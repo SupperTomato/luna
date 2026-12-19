@@ -76,6 +76,9 @@ internal fun CrashReportDialog(crash: CrashRecord, onDismiss: () -> Unit) {
     Dialog(
         visible = true,
         onDismissRequest = onDismiss,
+        // Opaque: it opens at start over whatever screen comes first, and the welcome's large heading and tagline
+        // showed through the glass panel and ran into its text (seen on a Galaxy S23).
+        solid = true,
         title = stringResource(Res.string.appdesk_crash_title),
         message = stringResource(Res.string.appdesk_crash_message, DiagnosticsLog.formatTime(crash.atMillis), crash.type.substringAfterLast('.').ifBlank { crash.kind }),
         actions = {
