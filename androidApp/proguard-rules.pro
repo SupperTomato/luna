@@ -49,3 +49,8 @@
 -dontwarn org.apache.logging.log4j.**
 -dontwarn org.slf4j.**
 -dontwarn org.ietf.jgss.**
+
+# ML Kit (composer4's document scanner) builds its parts through Firebase's ComponentDiscovery, which makes each
+# ComponentRegistrar through its no-argument constructor by reflection. firebase-components' own rule keeps those
+# classes but not that constructor, and R8's full mode drops it ("Could not instantiate ...CommonComponentRegistrar").
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
