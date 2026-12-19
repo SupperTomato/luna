@@ -116,6 +116,7 @@ import dev.hermeskotlin.ui.components.ScreenHeader
 import dev.hermeskotlin.ui.components.ScreenScaffold
 import dev.hermeskotlin.ui.components.rememberClientCertPicker
 import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.flow.drop
@@ -160,6 +161,12 @@ internal fun ConnectScreen(
     // A fresh start (nothing saved, so nothing to go back to) opens on the welcome; a setup link skips it.
     var welcomed by rememberSaveable { mutableStateOf(onCancel != null || firstRun.started) }
     LaunchedEffect(fromLink) { if (fromLink != null) welcomed = true }
+    // Back on the first run's Connect step goes back to the welcome it came from; without this it closed the app
+    // (seen on a Galaxy S23). Sheets and pages opened above it register later, so their own Back still wins.
+    PlatformBackHandler(enabled = welcomed && onCancel == null && fromLink == null) {
+        firstRun.clear()
+        welcomed = false
+    }
 
     Box(Modifier.fillMaxSize()) {
     if (!welcomed) {
