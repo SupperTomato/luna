@@ -52,21 +52,31 @@ class EncryptedKeyValueStore(context: Context) : KeyValueStore {
         return cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES).decodeToString()
     }
 
+    /**
+     * The one key, made once. On a fresh install several saves start together, and when each made the key itself one
+     * replaced the key another was using: the first launch crashed in KeyStore.getEntry (UnsupportedOperationException)
+     * or Cipher.init (KeyPermanentlyInvalidatedException), seen on a Galaxy S23 with Android 15. So making and reading
+     * it is one step at a time, and getKey (null for a missing key) replaces getEntry, which can throw meanwhile.
+     */
     private fun secretKey(): SecretKey {
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-        generator.init(
-            KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build(),
-        )
-        return generator.generateKey()
+        synchronized(KEY_LOCK) {
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+            generator.init(
+                KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build(),
+            )
+            return generator.generateKey()
+        }
     }
 
     private companion object {
+        /** Process-wide: the key belongs to the app, whatever instance asks for it. */
+        val KEY_LOCK = Any()
         const val PREFS_NAME = "hermes_secure"
         const val KEY_ALIAS = "hermes_kv_key"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
