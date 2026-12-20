@@ -1117,7 +1117,9 @@ internal fun IconTile(icon: ImageVector) {
 internal fun AccentPicker(selected: AccentPalette, onSelect: (AccentPalette) -> Unit) {
     val dark = Theme[colors][background].luminance() < 0.5f
     FlowRow(Modifier.selectableGroup()) {
-        AccentPalette.all.forEach { palette ->
+        // Olympus, the gold from before Luna's rebrand, is Luna's Gold to the eye (#8A5F00 by #855A08): side by
+        // side they read as one colour listed twice (seen on an emulator). It stays for a phone that has it chosen.
+        AccentPalette.all.filter { it != AccentPalette.Olympus || it == selected }.forEach { palette ->
             val isSelected = palette == selected
             val color = if (dark) palette.dark.accent else palette.light.accent
             // A colour's name, tooltip and all, in the app's language.
