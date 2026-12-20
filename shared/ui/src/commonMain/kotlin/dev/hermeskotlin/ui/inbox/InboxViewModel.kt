@@ -983,7 +983,10 @@ class InboxViewModel(
         val result = if (ready()) runCatching { api.following() } else null
         if (gen != generation || saves != savesBefore) return
         if (result == null) {
-            _state.update { it.copy(followingLoaded = false, followingError = words(Res.string.inbox_following_offline)) }
+            // Not asked: offline, or Notifications anywhere is off (the gateway knows this phone by it). Connected, the
+            // page said "Connect to the gateway" over the jobs it had just loaded (seen on an emulator).
+            val why = if (connection.state.value is ConnectionState.Connected) Res.string.inbox_needs_push else Res.string.inbox_following_offline
+            _state.update { it.copy(followingLoaded = false, followingError = words(why)) }
             return
         }
         result.onSuccess { following ->
