@@ -843,7 +843,9 @@ internal fun AccountCard(
                     DropdownMenu(
                         expanded = menuOpen,
                         onExpandedChange = { menuOpen = it },
-                        above = !isDesktop,
+                        // Under its button: this card heads the Account & gateways page, and opened above it the menu
+                        // was pushed against the top of the screen, over its own button and the page title (seen on an
+                        // emulator).
                         items = {
                             if (!primary) MenuAction(stringResource(Res.string.gateways_make_primary), Lucide.Star, onClick = { menuOpen = false; onSetPrimary(gateway) })
                             MenuAction(stringResource(Res.string.gateways_rename), Lucide.Pencil, onClick = { menuOpen = false; renameTarget = gateway })
