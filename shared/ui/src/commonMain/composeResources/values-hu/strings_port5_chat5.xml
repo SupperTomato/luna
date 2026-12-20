@@ -7,4 +7,6 @@
     <string name="chat5_quote_jump">Ugrás az idézett üzenetre</string>
     <string name="chat5_side_files_refused">Ez a Hermes még nem fogad fájlokat mellékkérdéssel, ezért semmi sem ment el. A kérdés és a fájlok visszakerültek a szerkesztőbe.</string>
     <string name="chat5_side_files_failed">A mellékkérdés nem ment el: %1$s. A kérdés és a fájlok visszakerültek a szerkesztőbe.</string>
+    <string name="chat5_card_stopped">A kártya programja leállt. Az utolsó értékeit mutatja.</string>
+    <string name="chat5_skill_update">A válaszkártya-képesség frissítése az átjárón</string>
 </resources>

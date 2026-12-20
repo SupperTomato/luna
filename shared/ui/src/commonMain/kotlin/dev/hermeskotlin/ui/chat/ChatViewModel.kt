@@ -1790,11 +1790,17 @@ class ChatViewModel(
         // Names put right in a dictated draft are learned (Settings › Voice › Learn words).
         listening2Learn(dictated, text, settings.settings.value)
         dictated = null
+        val cardChat = state.value.storedSessionId
+        val cardNote = dev.hermeskotlin.core.uicards4.CardState5Notes.note(cardChat).takeIf { !oneWay }
         val outgoing = (if (comments.isEmpty()) shaped.text else formatReview(comments, shaped.text)).let { if (oneWay) dictation3OneWayText(it) else it }
             // A chat linked to this computer tells Hermes once how to ask for commands (desktop4/LocalComputer4Send.kt).
             .let { dev.hermeskotlin.ui.desktop4.localComputer4Outgoing(settings.settings.value, target?.gateway?.gatewayUrl?.value, target?.profile, state.value.storedSessionId ?: target?.storedSessionId, it) }
+            // What the user set on live cards in this chat since the last prompt, told once (UiCardProgram5).
+            .let { dev.hermeskotlin.core.uicards4.cardState5Outgoing(cardNote, it) }
         // The bubble shows what was typed, not the mode's instruction around it.
-        val shown = shaped.display?.takeIf { comments.isEmpty() && !oneWay } ?: dev.hermeskotlin.ui.desktop4.localComputer4Shown(outgoing)
+        val shown = shaped.display?.takeIf { comments.isEmpty() && !oneWay }
+            ?: dev.hermeskotlin.ui.desktop4.localComputer4Shown(dev.hermeskotlin.core.uicards4.cardState5Shown(outgoing) ?: outgoing)
+            ?: dev.hermeskotlin.core.uicards4.cardState5Shown(outgoing)
         // Dictated, its reply may be read aloud; typed, it quiets the voice (SpokenReplies).
         spokenReplies.sending(chat, text, chat.gateway, chat.profile)
         tidy.dismiss()
@@ -1818,6 +1824,9 @@ class ChatViewModel(
             }
             // Nobody is there to answer a one-way note's questions: its turn's are answered for them.
             if (oneWay && outcome != SendOutcome.NotSent) dictation3.oneWay?.watch(chat)
+            if (cardNote != null && cardChat != null && outcome != SendOutcome.NotSent) {
+                dev.hermeskotlin.core.uicards4.CardState5Notes.told(cardChat, cardNote)
+            }
             // Give everything back if it never reached the gateway, so nothing typed or picked is lost. One
             // that may have arrived keeps its bubble to resend from instead, so it isn't in two places.
             if (outcome == SendOutcome.NotSent) {

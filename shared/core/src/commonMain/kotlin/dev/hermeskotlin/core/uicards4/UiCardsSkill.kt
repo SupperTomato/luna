@@ -6,7 +6,14 @@ import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.apiCall
 import io.ktor.client.HttpClient
 import io.ktor.client.request.parameter
+import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.statement.bodyAsText
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.content.TextContent
@@ -23,7 +30,7 @@ object UiCardsSkill {
     const val NAME = "luna-ui-cards"
 
     /** Bumped when [CONTENT] changes; the installed copy's `version:` line tells whether it is older. */
-    const val VERSION = "1"
+    const val VERSION = "2"
 
     /** The frontmatter description stays within the gateway's 60-character skill-index limit. */
     const val DESCRIPTION = "Use when replying in Luna with data: draw ```ui cards."
@@ -47,7 +54,8 @@ object UiCardsSkill {
         ## Rules
 
         - One ` ```ui ` fence. The body is one JSON object (a component tree) or a JSON array (drawn as a stack).
-        - Data only: no HTML, scripts, SVG, expressions or templates. Every value is a literal you computed.
+        - Data only: no HTML, SVG or templates, and no scripts or expressions outside a live card's `code` and
+          `bind` (below). Every other value is a literal you computed.
         - Put the card after the sentence that introduces it. Do not repeat its data in prose.
         - At most 200 components, depth 12, tables 50 rows x 8 columns, charts 200 points, strings 4,000 characters.
         - Prefer a card when the reply would otherwise be a comparison, a set of figures, a form or next-step buttons.
@@ -88,6 +96,38 @@ object UiCardsSkill {
         - `{"kind": "open", "url": "https://..."}`: opens an http, https or mailto address.
 
         Write the event as the words the user would say. Nothing is sent until the user taps.
+
+        ## Live cards
+
+        A card can run a small program of its own on the user's phone, so its inputs recompute it at once without a new
+        turn (a recipe scaler, a unit converter, a planner). Use one only when the inputs change what the card shows.
+
+        - On the root: `"state"`, an object of named values (numbers, text, true/false, or lists of numbers or of
+          text), and `"code"`, JavaScript defining `derive(state)` (returns more named values to show) and the
+          functions inputs and buttons name with `"on"` (each gets `(state, value)` and returns the values to change).
+        - On any component: `"bind"`, an object from a property (`value`, `text`, `label`, `title`, `note`, `tone`,
+          `hidden`, `min`, `max`, `rows`, `values`, `labels`, `series`, `items`) to an expression over the state and
+          what `derive` returned. An input whose `bind.value` names a state value writes it when the user changes it.
+        - Only in live cards: `stepper` (label, min, max, step, value) and `tabs` (each child a tab, named by its
+          `title`). A `button` with `"on"` and no action runs that function.
+        - The program runs in a sandbox with no network or storage, half a second per change: keep it short.
+        - Luna keeps the values per chat and tells you the ones the user changed with their next message, on a line
+          starting `[Card values the user set in Luna]`.
+        - Where nothing can run (the desktop app, older phones) the card shows its starting values, so every
+          component's starting `value` must already make sense.
+
+        ```ui
+        {
+          "type": "card", "title": "Pancakes",
+          "state": {"servings": 2},
+          "code": "function derive(s) { return {flour: s.servings * 60, milk: s.servings * 75} }",
+          "children": [
+            {"type": "stepper", "label": "Servings", "min": 1, "max": 12, "value": 2, "bind": {"value": "servings"}},
+            {"type": "metric", "label": "Flour", "value": "120 g", "bind": {"value": "flour + ' g'"}},
+            {"type": "metric", "label": "Milk", "value": "150 ml", "bind": {"value": "milk + ' ml'"}}
+          ]
+        }
+        ```
     """.trimIndent()
 
     /** The `version:` an installed SKILL.md declares, or null. */
@@ -99,6 +139,9 @@ object UiCardsSkill {
 sealed interface UiCardsSkillState {
     data object Missing : UiCardsSkillState
     data object Installed : UiCardsSkillState
+
+    /** Installed, but an older text than this app carries (before live cards): Update writes the new one. */
+    data object Outdated : UiCardsSkillState
 
     /** Written on the gateway but switched off there. */
     data object Disabled : UiCardsSkillState
@@ -115,7 +158,7 @@ class UiCardsSkillApi(private val client: HttpClient, private val capabilities: 
                 val skill = skills.value.firstOrNull { it.name == UiCardsSkill.NAME }
                 when {
                     skill == null -> UiCardsSkillState.Missing
-                    skill.enabled -> UiCardsSkillState.Installed
+                    skill.enabled -> if (outdated(url, profile)) UiCardsSkillState.Outdated else UiCardsSkillState.Installed
                     else -> UiCardsSkillState.Disabled
                 }
             }
@@ -135,6 +178,36 @@ class UiCardsSkillApi(private val client: HttpClient, private val capabilities: 
         }
         val now = state(url, profile)
         if (now == UiCardsSkillState.Missing && written !is ApiResult.Success) UiCardsSkillState.Failed(written.reason()) else now
+    }
+
+    /** Writes this version's text over an older copy the user installed (`PUT /api/skills/content`), on their tap. */
+    suspend fun update(url: GatewayUrl, profile: String?): UiCardsSkillState = guarded {
+        val written = apiCall {
+            client.put(url.resolve("api/skills/content")) {
+                profile?.takeIf { it.isNotBlank() }?.let { parameter("profile", it) }
+                setBody(TextContent(body(profile), ContentType.Application.Json))
+            }
+        }
+        val now = state(url, profile)
+        if (now == UiCardsSkillState.Outdated && written !is ApiResult.Success) UiCardsSkillState.Failed(written.reason()) else now
+    }
+
+    /** The installed copy declares an older `version:` than this app's (a read that fails counts as current). */
+    private suspend fun outdated(url: GatewayUrl, profile: String?): Boolean = try {
+        val read = apiCall {
+            client.get(url.resolve("api/skills/content")) {
+                parameter("name", UiCardsSkill.NAME)
+                profile?.takeIf { it.isNotBlank() }?.let { parameter("profile", it) }
+            }
+        }
+        val text = (read as? ApiResult.Success)?.value?.bodyAsText()
+        val content = text?.let { (Json.parseToJsonElement(it) as? JsonObject)?.get("content") as? JsonPrimitive }?.contentOrNull
+        val version = content?.let { UiCardsSkill.versionOf(it) }
+        version != null && version != UiCardsSkill.VERSION
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
     }
 
     /** Off leaves the skill on the gateway, switched off; on switches it back on. */

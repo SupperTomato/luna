@@ -7,4 +7,6 @@
     <string name="chat5_quote_jump">跳到被引用的消息</string>
     <string name="chat5_side_files_refused">此 Hermes 还不支持随旁问发送文件，因此没有发送任何内容。你的问题和文件已放回输入框。</string>
     <string name="chat5_side_files_failed">旁问未发送：%1$s。你的问题和文件已放回输入框。</string>
+    <string name="chat5_card_stopped">此卡片的程序已停止，显示的是最后的数值。</string>
+    <string name="chat5_skill_update">在网关上更新回复卡片技能</string>
 </resources>

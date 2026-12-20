@@ -7,4 +7,6 @@
     <string name="chat5_quote_jump">Go to the quoted message</string>
     <string name="chat5_side_files_refused">This Hermes can’t take files with a side question yet, so nothing was sent. Your question and files are back in the composer.</string>
     <string name="chat5_side_files_failed">The side question didn’t go: %1$s. Your question and files are back in the composer.</string>
+    <string name="chat5_card_stopped">This card’s program stopped. It shows its last values.</string>
+    <string name="chat5_skill_update">Update the reply cards skill on the gateway</string>
 </resources>

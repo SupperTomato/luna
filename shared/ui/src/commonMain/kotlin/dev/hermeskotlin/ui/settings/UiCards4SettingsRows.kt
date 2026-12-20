@@ -37,6 +37,7 @@ private fun UiCards4SkillRows(gateway: SavedGateway) {
     val action = when (status) {
         UiCardsSkillState.Installed -> Res.string.uicards4_skill_disable
         UiCardsSkillState.Disabled -> Res.string.uicards4_skill_enable
+        UiCardsSkillState.Outdated -> Res.string.chat5_skill_update
         else -> Res.string.uicards4_skill_install
     }
     if (busy) {
@@ -52,6 +53,7 @@ private fun UiCards4SkillRows(gateway: SavedGateway) {
                             UiCardsSkillState.Installed -> if (status == current) api.setEnabled(gateway.gatewayUrl, profile, false) else current
                             UiCardsSkillState.Disabled -> if (status == current) api.setEnabled(gateway.gatewayUrl, profile, true) else current
                             UiCardsSkillState.Missing -> api.install(gateway.gatewayUrl, profile)
+                            UiCardsSkillState.Outdated -> api.update(gateway.gatewayUrl, profile)
                             is UiCardsSkillState.Failed -> current
                         }
                     } finally {

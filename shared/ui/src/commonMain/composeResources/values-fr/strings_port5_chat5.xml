@@ -7,4 +7,6 @@
     <string name="chat5_quote_jump">Aller au message cité</string>
     <string name="chat5_side_files_refused">Ce Hermes n’accepte pas encore de fichiers avec une question annexe : rien n’a été envoyé. Votre question et vos fichiers sont de retour dans la zone de saisie.</string>
     <string name="chat5_side_files_failed">La question annexe n’est pas partie : %1$s. Votre question et vos fichiers sont de retour dans la zone de saisie.</string>
+    <string name="chat5_card_stopped">Le programme de cette carte s’est arrêté. Elle affiche ses dernières valeurs.</string>
+    <string name="chat5_skill_update">Mettre à jour la compétence des cartes de réponse sur la passerelle</string>
 </resources>
