@@ -2062,4 +2062,21 @@ class ChatViewModelTest {
         assertTrue(vm.attachmentError.value != ComposerNotice.QueuedEditOvertaken)
         assertEquals("second, edited", vm.composer.text.toString())
     }
+
+    // Quote selected words of a reply (B4-3): into the composer at the cursor, unsent, the draft kept.
+
+    @Test
+    fun quotingASelectionKeepsTheDraftAndSendsNothing() = runTest(dispatcher) {
+        val (vm, _) = viewModel { if (it == "session.resume") """{"session_id":"rt","running":false}""" else null }
+        connection.start(gateway.gatewayUrl)
+        vm.connectionState.first { it is ConnectionState.Connected }
+        vm.open(ChatTarget(gateway, "s1", "Chat"))
+        runCurrent()
+        vm.composer.setTextAndPlaceCursorAtEnd("About this:")
+        vm.quoteSelection("Line one\nmail @file:secret.txt")
+        runCurrent()
+        assertEquals("About this:\n\n> Line one\n> mail @\u2060file:secret.txt\n\n", vm.composer.text.toString())
+        assertEquals(vm.composer.text.length, vm.composer.selection.max)
+        assertTrue(sentMethods().none { it == "prompt.submit" })
+    }
 }

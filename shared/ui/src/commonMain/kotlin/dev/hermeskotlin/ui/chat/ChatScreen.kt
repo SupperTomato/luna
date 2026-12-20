@@ -1244,6 +1244,8 @@ internal fun ChatView(
             }
             override fun highlights(messageKey: String) =
                 comments.filter { it.source.messageKey == messageKey }.flatMap { it.highlights }
+            override fun canQuote() = true
+            override fun quote(text: String) = actions.quoteSelection(text)
         }
     }
     val closeThread by rememberUpdatedState(onCloseReplyThread)

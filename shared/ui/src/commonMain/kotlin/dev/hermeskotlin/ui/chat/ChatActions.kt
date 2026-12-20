@@ -69,6 +69,9 @@ interface ChatActions {
     /** Quotes the finished reply identified by [key] above the composer. */
     fun replyTo(key: String, text: String) {}
 
+    /** Puts selected words of a message into the composer as a "> " quote at the cursor, unsent (SelectionQuote.kt). */
+    fun quoteSelection(text: String) {}
+
     fun answer(request: InputRequest, result: JsonObject)
 
     fun pickSuggestion(suggestion: SlashSuggestion)

@@ -35,6 +35,7 @@ internal actual fun PlatformCommentableSelection(
     val latestOnAction by rememberUpdatedState(onAction)
     val labels = SelectionAction.entries.associateWith { stringResource(it.label) }
     val webSearchLabel = stringResource(Res.string.chat_select_web_search)
+    val quoteLabel = stringResource(Res.string.composer3_quote)
     val otherApps = rememberOtherAppTextActions()
     SelectionContainer(
         state = state,
@@ -50,6 +51,15 @@ internal actual fun PlatformCommentableSelection(
                     anchorOf(state)?.let { act(action, it) }
                     state.clear()
                     close()
+                }
+                // Quote, after Comment: the words go into the composer as a quote, unsent.
+                if (action == SelectionAction.Comment && host?.canQuote() == true) {
+                    item(key = QuoteKey, label = quoteLabel) {
+                        val text = state.selectedTexts.joinToString("\n") { it.text }
+                        if (text.isNotBlank()) host.quote(text)
+                        state.clear()
+                        close()
+                    }
                 }
             }
             // Web search, as Android's own menus have it, before other apps' text actions (upstream #737): the
@@ -69,6 +79,8 @@ internal actual fun PlatformCommentableSelection(
 }
 
 private object WebSearchKey
+
+private object QuoteKey
 
 private val SelectionAction.label: StringResource
     get() = when (this) {

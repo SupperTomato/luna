@@ -1420,6 +1420,15 @@ class ChatViewModel(
         viewModelScope.launch { _requests.send(ChatRequest.FocusComposer) }
     }
 
+    override fun quoteSelection(text: String) {
+        // As [replyTo]: not into an edit, a command, a hidden composer or a draft still being restored.
+        if (_editing.value != null || state.value.inputRequests.isNotEmpty() || (target != null && draftOf == null)) return
+        if (_attachments.value.isEmpty() && SlashCommand.looksLikeCommand(composer.text.trim().toString())) return
+        val quote = selectionQuote(text) ?: return
+        insertSelectionQuote(composer, quote)
+        viewModelScope.launch { _requests.send(ChatRequest.FocusComposer) }
+    }
+
     /** Shows [message], already in words (a picker's or a share's own), over the composer. */
     fun showAttachmentError(message: String) = showNotice(ComposerNotice.Said(message))
 

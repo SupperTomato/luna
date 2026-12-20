@@ -13,6 +13,12 @@ interface CommentHost {
 
     /** What the comments waiting in the composer mark in message [messageKey]. */
     fun highlights(messageKey: String): List<TextHighlight>
+
+    /** Whether the selection menu offers Quote: the chat's composer is there to take it. */
+    fun canQuote(): Boolean = false
+
+    /** Quote: [text] goes into the composer as a "> " quote at its cursor, unsent (SelectionQuote.kt). */
+    fun quote(text: String) {}
 }
 
 /** The chat's [CommentHost]; without one, text is only selectable. */
