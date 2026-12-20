@@ -8,5 +8,13 @@
     <string name="chat5_side_files_refused">此 Hermes 还不支持随旁问发送文件，因此没有发送任何内容。你的问题和文件已放回输入框。</string>
     <string name="chat5_side_files_failed">旁问未发送：%1$s。你的问题和文件已放回输入框。</string>
     <string name="chat5_card_stopped">此卡片的程序已停止，显示的是最后的数值。</string>
+    <string name="chat5_effort_light">轻</string>
+    <string name="chat5_effort_normal">普通</string>
+    <string name="chat5_effort_deep">深入</string>
+    <string name="chat5_effort_chip">思考：%1$s</string>
+    <string name="chat5_effort_chip_next">思考：%1$s · 下一条：%2$s</string>
+    <string name="chat5_effort_change">为下一条消息选择思考程度</string>
+    <string name="chat5_settings_auto_effort">按消息自动选择思考程度</string>
+    <string name="chat5_settings_auto_effort_detail">Luna 会根据每条消息的措辞（“仔细想想”“简单问一下”、代码、长请求）选择轻、普通或深入思考，回复后恢复聊天自己的设置。点按消息下方的标签可为下一条选择。</string>
     <string name="chat5_skill_update">在网关上更新回复卡片技能</string>
 </resources>

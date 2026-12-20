@@ -828,6 +828,9 @@ data class AppSettings(
      */
     @DeviceLocal
     val desktop4: dev.hermeskotlin.core.desktop4.Desktop4Settings = dev.hermeskotlin.core.desktop4.Desktop4Settings(),
+    // --- chat5 (round 5) ---
+    /** The thinking picked per message, the provider named under a reply (core/chat/Chat5Settings.kt); all off. */
+    val chat5: dev.hermeskotlin.core.chat.Chat5Settings = dev.hermeskotlin.core.chat.Chat5Settings(),
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

@@ -8,5 +8,13 @@
     <string name="chat5_side_files_refused">Ez a Hermes még nem fogad fájlokat mellékkérdéssel, ezért semmi sem ment el. A kérdés és a fájlok visszakerültek a szerkesztőbe.</string>
     <string name="chat5_side_files_failed">A mellékkérdés nem ment el: %1$s. A kérdés és a fájlok visszakerültek a szerkesztőbe.</string>
     <string name="chat5_card_stopped">A kártya programja leállt. Az utolsó értékeit mutatja.</string>
+    <string name="chat5_effort_light">Könnyű</string>
+    <string name="chat5_effort_normal">Normál</string>
+    <string name="chat5_effort_deep">Alapos</string>
+    <string name="chat5_effort_chip">Gondolkodás: %1$s</string>
+    <string name="chat5_effort_chip_next">Gondolkodás: %1$s · következő: %2$s</string>
+    <string name="chat5_effort_change">A következő üzenet gondolkodásának kiválasztása</string>
+    <string name="chat5_settings_auto_effort">Automatikus gondolkodás üzenetenként</string>
+    <string name="chat5_settings_auto_effort_detail">A Luna minden üzenethez a szavai alapján („gondold át alaposan”, „gyors kérdés”, kód, hosszú kérés) könnyű, normál vagy alapos gondolkodást választ, majd visszaállítja a csevegés beállítását. Az üzenet alatti címkére koppintva a következőhöz választhatsz.</string>
     <string name="chat5_skill_update">A válaszkártya-képesség frissítése az átjárón</string>
 </resources>

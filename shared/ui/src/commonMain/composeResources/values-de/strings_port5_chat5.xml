@@ -8,5 +8,13 @@
     <string name="chat5_side_files_refused">Dieses Hermes kann noch keine Dateien mit einer Nebenfrage annehmen, daher wurde nichts gesendet. Frage und Dateien sind wieder im Eingabefeld.</string>
     <string name="chat5_side_files_failed">Die Nebenfrage wurde nicht gesendet: %1$s. Frage und Dateien sind wieder im Eingabefeld.</string>
     <string name="chat5_card_stopped">Das Programm dieser Karte wurde angehalten. Sie zeigt ihre letzten Werte.</string>
+    <string name="chat5_effort_light">Leicht</string>
+    <string name="chat5_effort_normal">Normal</string>
+    <string name="chat5_effort_deep">Gründlich</string>
+    <string name="chat5_effort_chip">Nachdenken: %1$s</string>
+    <string name="chat5_effort_chip_next">Nachdenken: %1$s · nächste: %2$s</string>
+    <string name="chat5_effort_change">Nachdenken für die nächste Nachricht wählen</string>
+    <string name="chat5_settings_auto_effort">Automatisches Nachdenken pro Nachricht</string>
+    <string name="chat5_settings_auto_effort_detail">Luna wählt für jede Nachricht anhand ihrer Worte („denk gründlich nach“, „kurze Frage“, Code, eine lange Anfrage) leichtes, normales oder gründliches Nachdenken und stellt danach die Einstellung des Chats wieder her. Tippe auf den Chip unter einer Nachricht, um für die nächste zu wählen.</string>
     <string name="chat5_skill_update">Den Antwortkarten-Skill auf dem Gateway aktualisieren</string>
 </resources>

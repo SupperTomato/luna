@@ -8,5 +8,13 @@
     <string name="chat5_side_files_refused">This Hermes can’t take files with a side question yet, so nothing was sent. Your question and files are back in the composer.</string>
     <string name="chat5_side_files_failed">The side question didn’t go: %1$s. Your question and files are back in the composer.</string>
     <string name="chat5_card_stopped">This card’s program stopped. It shows its last values.</string>
+    <string name="chat5_effort_light">Light</string>
+    <string name="chat5_effort_normal">Normal</string>
+    <string name="chat5_effort_deep">Deep</string>
+    <string name="chat5_effort_chip">Thinking: %1$s</string>
+    <string name="chat5_effort_chip_next">Thinking: %1$s · next: %2$s</string>
+    <string name="chat5_effort_change">Pick the thinking for your next message</string>
+    <string name="chat5_settings_auto_effort">Automatic thinking per message</string>
+    <string name="chat5_settings_auto_effort_detail">Luna picks light, normal or deep thinking for each message from its words (“think hard”, “quick question”, code, a long request) and puts the chat’s own setting back after the reply. Tap the chip under a message to choose for the next one.</string>
     <string name="chat5_skill_update">Update the reply cards skill on the gateway</string>
 </resources>

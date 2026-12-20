@@ -8,5 +8,13 @@
     <string name="chat5_side_files_refused">Este Hermes ainda não aceita arquivos com uma pergunta paralela, então nada foi enviado. Sua pergunta e seus arquivos voltaram ao editor.</string>
     <string name="chat5_side_files_failed">A pergunta paralela não foi enviada: %1$s. Sua pergunta e seus arquivos voltaram ao editor.</string>
     <string name="chat5_card_stopped">O programa deste cartão parou. Ele mostra os últimos valores.</string>
+    <string name="chat5_effort_light">Leve</string>
+    <string name="chat5_effort_normal">Normal</string>
+    <string name="chat5_effort_deep">Profundo</string>
+    <string name="chat5_effort_chip">Raciocínio: %1$s</string>
+    <string name="chat5_effort_chip_next">Raciocínio: %1$s · próxima: %2$s</string>
+    <string name="chat5_effort_change">Escolher o raciocínio da próxima mensagem</string>
+    <string name="chat5_settings_auto_effort">Raciocínio automático por mensagem</string>
+    <string name="chat5_settings_auto_effort_detail">A Luna escolhe raciocínio leve, normal ou profundo para cada mensagem pelas palavras dela (“pense bem”, “pergunta rápida”, código, um pedido longo) e depois restaura a configuração do chat. Toque no chip sob uma mensagem para escolher a próxima.</string>
     <string name="chat5_skill_update">Atualizar a habilidade de cartões de resposta no gateway</string>
 </resources>

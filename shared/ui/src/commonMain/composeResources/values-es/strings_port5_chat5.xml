@@ -8,5 +8,13 @@
     <string name="chat5_side_files_refused">Este Hermes aún no acepta archivos con una pregunta aparte, así que no se envió nada. Tu pregunta y tus archivos vuelven al editor.</string>
     <string name="chat5_side_files_failed">La pregunta aparte no se envió: %1$s. Tu pregunta y tus archivos vuelven al editor.</string>
     <string name="chat5_card_stopped">El programa de esta tarjeta se detuvo. Muestra sus últimos valores.</string>
+    <string name="chat5_effort_light">Ligero</string>
+    <string name="chat5_effort_normal">Normal</string>
+    <string name="chat5_effort_deep">Profundo</string>
+    <string name="chat5_effort_chip">Razonamiento: %1$s</string>
+    <string name="chat5_effort_chip_next">Razonamiento: %1$s · siguiente: %2$s</string>
+    <string name="chat5_effort_change">Elegir el razonamiento del próximo mensaje</string>
+    <string name="chat5_settings_auto_effort">Razonamiento automático por mensaje</string>
+    <string name="chat5_settings_auto_effort_detail">Luna elige razonamiento ligero, normal o profundo para cada mensaje según sus palabras («piensa a fondo», «pregunta rápida», código, una petición larga) y luego restaura el ajuste del chat. Toca el chip bajo un mensaje para elegir el siguiente.</string>
     <string name="chat5_skill_update">Actualizar la habilidad de tarjetas de respuesta en el gateway</string>
 </resources>

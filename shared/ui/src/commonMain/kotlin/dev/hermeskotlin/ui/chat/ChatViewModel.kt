@@ -1785,6 +1785,7 @@ class ChatViewModel(
         if (settings.settings.value?.hideKeyboardAfterSend == true) viewModelScope.launch { _requests.send(ChatRequest.HideKeyboard) }
         // Spoken (dictated as it went, or with a voice memo), it may go as a one-way voice note (Dictation3OneWay).
         val oneWay = dictation3.oneWay?.take(spoken = dictated == text || dictation3MemoTray.anyIn(attachments.map { it.id })) == true
+        val autoEffortSpoken = dictated == text
         // Sent as dictation left it: a spoken request (Read background results aloud); anything typed isn't.
         LaterRepliesInput.sent(chat, spoken = dictated == text)
         // Names put right in a dictated draft are learned (Settings › Voice › Learn words).
@@ -1811,6 +1812,8 @@ class ChatViewModel(
         viewModelScope.launch {
             // The gateway out of reach: kept in the outbox to go once it's back (OfflineOutbox), not failed.
             if (attachments.isEmpty() && offlineOutbox?.offer(chat, quoteTo.pastedBefore(outgoing)) == true) return@launch
+            // The thinking for this turn, from its words (AutoEffort5Turns.kt); off by default.
+            val autoEffort5 = if (running == null) AutoEffort5Turns.before(chat, settings.settings.value, true, shaped.text, autoEffortSpoken) else null
             val outcome = when (running) {
                 null -> chat.submit(outgoing, attachments, display = shown, replyTo = quoteTo)
                 RunningSend.Steer -> chat.steer(quoteTo.pastedBefore(outgoing), attachments = attachments)
@@ -1822,6 +1825,7 @@ class ChatViewModel(
                     result.outcome
                 }
             }
+            AutoEffort5Turns.after(chat, autoEffort5, outcome, viewModelScope)
             // Nobody is there to answer a one-way note's questions: its turn's are answered for them.
             if (oneWay && outcome != SendOutcome.NotSent) dictation3.oneWay?.watch(chat)
             if (cardNote != null && cardChat != null && outcome != SendOutcome.NotSent) {

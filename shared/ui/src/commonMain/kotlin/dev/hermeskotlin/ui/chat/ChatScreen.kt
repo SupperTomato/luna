@@ -3270,6 +3270,8 @@ internal fun Messages(
                     }
                     // A prompt sent with a quote links back to the message quoted (composer3).
                     dev.hermeskotlin.ui.composer3.Composer3QuoteJump(message, messages, index)
+                    // The thinking the automatic effort picked for this prompt (AutoEffort5Turns.kt).
+                    AutoEffort5Chip(message)
                     for (card in cardsByMessage[message.key].orEmpty()) {
                         key(card.cardId) {
                             Box(Modifier.padding(top = 12.dp)) { GatewayAgentScreenCard(card) }

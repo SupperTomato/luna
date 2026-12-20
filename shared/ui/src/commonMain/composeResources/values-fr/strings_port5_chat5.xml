@@ -8,5 +8,13 @@
     <string name="chat5_side_files_refused">Ce Hermes n’accepte pas encore de fichiers avec une question annexe : rien n’a été envoyé. Votre question et vos fichiers sont de retour dans la zone de saisie.</string>
     <string name="chat5_side_files_failed">La question annexe n’est pas partie : %1$s. Votre question et vos fichiers sont de retour dans la zone de saisie.</string>
     <string name="chat5_card_stopped">Le programme de cette carte s’est arrêté. Elle affiche ses dernières valeurs.</string>
+    <string name="chat5_effort_light">Léger</string>
+    <string name="chat5_effort_normal">Normal</string>
+    <string name="chat5_effort_deep">Approfondi</string>
+    <string name="chat5_effort_chip">Réflexion : %1$s</string>
+    <string name="chat5_effort_chip_next">Réflexion : %1$s · suivant : %2$s</string>
+    <string name="chat5_effort_change">Choisir la réflexion du prochain message</string>
+    <string name="chat5_settings_auto_effort">Réflexion automatique par message</string>
+    <string name="chat5_settings_auto_effort_detail">Luna choisit une réflexion légère, normale ou approfondie pour chaque message selon ses mots (« réfléchis bien », « petite question », du code, une longue demande), puis rétablit le réglage de la discussion. Touchez la puce sous un message pour choisir le suivant.</string>
     <string name="chat5_skill_update">Mettre à jour la compétence des cartes de réponse sur la passerelle</string>
 </resources>
