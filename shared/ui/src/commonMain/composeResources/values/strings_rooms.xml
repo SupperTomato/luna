@@ -173,4 +173,5 @@
     <string name="bots_change_failed">Couldn’t change %1$s.</string>
     <string name="bots_dismiss_routine_failure">Dismiss routine failure</string>
     <string name="bots_routine_dismiss_failed">Couldn’t dismiss the routine failure.</string>
+    <string name="rooms_need_more_bots">A room needs at least %1$d bots. Make another with New bot first.</string>
 </resources>

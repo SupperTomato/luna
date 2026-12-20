@@ -170,4 +170,5 @@
     <string name="bots_change_failed">Impossible de modifier %1$s.</string>
     <string name="bots_dismiss_routine_failure">Ignorer l’échec de la routine</string>
     <string name="bots_routine_dismiss_failed">Impossible d’ignorer l’échec de la routine.</string>
+    <string name="rooms_need_more_bots">Un salon a besoin d’au moins %1$d bots. Créez-en d’abord un autre avec « Nouveau bot ».</string>
 </resources>

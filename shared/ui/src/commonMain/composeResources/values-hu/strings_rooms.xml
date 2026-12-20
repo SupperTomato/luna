@@ -170,4 +170,5 @@
     <string name="bots_change_failed">Nem sikerült módosítani: %1$s.</string>
     <string name="bots_dismiss_routine_failure">Rutinhiba elvetése</string>
     <string name="bots_routine_dismiss_failed">Nem sikerült elvetni a rutin hibajelzését.</string>
+    <string name="rooms_need_more_bots">Egy szobához legalább %1$d bot kell. Előbb hozz létre egy másikat az „Új bot” gombbal.</string>
 </resources>

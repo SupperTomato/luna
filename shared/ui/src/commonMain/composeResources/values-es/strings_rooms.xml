@@ -170,4 +170,5 @@
     <string name="bots_change_failed">No se pudo cambiar %1$s.</string>
     <string name="bots_dismiss_routine_failure">Descartar el fallo de la rutina</string>
     <string name="bots_routine_dismiss_failed">No se pudo descartar el fallo de la rutina.</string>
+    <string name="rooms_need_more_bots">Una sala necesita al menos %1$d bots. Crea otro primero con «Nuevo bot».</string>
 </resources>

@@ -91,6 +91,8 @@ fun CreateRoomDialog(
     Dialog(
         visible = visible,
         onDismissRequest = { if (busy == null) onDismiss() },
+        // Opaque: through glass the bots list behind it read as a second copy of its own rows (seen on an emulator).
+        solid = true,
         title = stringResource(Res.string.rooms_new_room),
         actions = {
             Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = busy == null)
@@ -120,6 +122,14 @@ fun CreateRoomDialog(
             color = Theme[colors][textSecondary],
         )
         SectionLabel(stringResource(Res.string.rooms_pick_bots, MIN_MEMBERS, MAX_MEMBERS))
+        // With fewer bots than a room needs, Create could never light up: say why, and where more come from.
+        if (bots.size < MIN_MEMBERS) {
+            Text(
+                stringResource(Res.string.rooms_need_more_bots, MIN_MEMBERS),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textSecondary],
+            )
+        }
         Column(
             Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScrollWithBar(),
         ) {
