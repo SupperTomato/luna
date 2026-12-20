@@ -165,6 +165,8 @@ internal fun ScheduledPage(
 
     LaunchedEffect(gateway, owner) { viewModel.bind(gateway, owner) }
     LaunchedEffect(Unit) { viewModel.refresh() }
+    // A job's receipt card in a chat asked for this job's page (chatfinish5/ReceiptOpen5.kt).
+    LaunchedEffect(gateway, owner, state.jobs, state.loading) { if (owner == null) dev.hermeskotlin.ui.chatfinish5.ChatFinish5JobFocus.take(gateway.gatewayUrl.value, state.jobs.map { it.id }, state.loading)?.let(viewModel::openJob) }
     // Consume before the callback: the route changes on it, and the view model outlives the screen,
     // so a stale flag must not bounce the next mount after a fresh sign-in.
     LaunchedEffect(state.sessionExpired) {

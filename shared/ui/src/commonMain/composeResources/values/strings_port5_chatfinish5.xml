@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_kanban_open_task">Open the task on the board</string>
+    <string name="cf5_kanban_task_gone">Task %1$s isn’t on this board any more.</string>
+    <string name="cf5_kanban_title">Couldn’t open the task</string>
+    <string name="cf5_kanban_no_gateway">Luna can’t open this board: it doesn’t know which gateway this chat is on.</string>
+    <string name="cf5_kanban_sign_in">Your sign-in to the gateway ran out, so the board closed. Sign in again, then tap the card once more.</string>
+    <string name="cf5_ok">OK</string>
+</resources>

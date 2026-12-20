@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_kanban_open_task">Feladat megnyitása a táblán</string>
+    <string name="cf5_kanban_task_gone">A(z) %1$s feladat már nincs ezen a táblán.</string>
+    <string name="cf5_kanban_title">A feladat nem nyitható meg</string>
+    <string name="cf5_kanban_no_gateway">A Luna nem tudja megnyitni ezt a táblát: nem tudja, melyik gatewayen van ez a csevegés.</string>
+    <string name="cf5_kanban_sign_in">A gatewayhez való bejelentkezésed lejárt, ezért a tábla bezárult. Jelentkezz be újra, majd koppints még egyszer a kártyára.</string>
+    <string name="cf5_ok">OK</string>
+</resources>

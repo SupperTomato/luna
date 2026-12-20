@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_kanban_open_task">Aufgabe auf dem Board öffnen</string>
+    <string name="cf5_kanban_task_gone">Die Aufgabe %1$s ist nicht mehr auf diesem Board.</string>
+    <string name="cf5_kanban_title">Aufgabe konnte nicht geöffnet werden</string>
+    <string name="cf5_kanban_no_gateway">Luna kann dieses Board nicht öffnen: Unbekannt, auf welchem Gateway dieser Chat liegt.</string>
+    <string name="cf5_kanban_sign_in">Deine Anmeldung beim Gateway ist abgelaufen, daher wurde das Board geschlossen. Melde dich neu an und tippe dann noch einmal auf die Karte.</string>
+    <string name="cf5_ok">OK</string>
+</resources>

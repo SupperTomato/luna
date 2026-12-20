@@ -57,8 +57,39 @@ class Kanban4BoardViewModel(
 
     private var quietRead: Job? = null
 
+    /** A task to show once the board is read (a receipt card's tap, chatfinish5): the board it's on and its id. */
+    private var focus: Pair<String?, String>? = null
+
     override fun reset() {
+        focus = null
         _state.value = Kanban4UiState()
+    }
+
+    /**
+     * Shows task [id] on [board] (null: the board shown) once it's read: its lane picked and its sheet open. A task
+     * the board no longer holds, or a board that's gone, is said in words ([chatFinish5TaskGone]).
+     */
+    fun focusTask(board: String?, id: String) {
+        focus = board to id
+        val s = _state.value
+        when {
+            board != null && s.boards == null -> _state.update { it.copy(board = board) }
+            board != null && board != s.shownBoard -> pickBoard(board)
+            // Read again: the task was made since the board was last read.
+            s.view != null -> readBoard(showLoading = false)
+        }
+    }
+
+    private fun applyFocus(view: Kanban4BoardView) {
+        val (_, id) = focus ?: return
+        focus = null
+        val task = view.task(id)
+        if (task == null) {
+            notify(chatFinish5TaskGone(id))
+            return
+        }
+        _state.update { it.copy(lane = task.status, open = id, detail = null) }
+        readTask(id)
     }
 
     override fun refresh() {
@@ -87,7 +118,10 @@ class Kanban4BoardViewModel(
             val result = api.board(url, p, board)
             if (gateway != url || profile != p || _state.value.shownBoard != board) return@launch
             when (result) {
-                is ApiResult.Success -> _state.update { it.copy(view = result.value, loading = false, loadError = null) }
+                is ApiResult.Success -> {
+                    _state.update { it.copy(view = result.value, loading = false, loadError = null) }
+                    applyFocus(result.value)
+                }
                 else -> {
                     val notice = failure(result)
                     _state.update { it.copy(loading = false, loadError = if (it.view == null) notice else it.loadError) }
@@ -246,3 +280,6 @@ class Kanban4BoardViewModel(
         const val MAX_FAILURES = 6
     }
 }
+
+/** What a receipt card's task that the board no longer holds says (chatfinish5). */
+internal fun chatFinish5TaskGone(id: String) = AdminNotice(res = Res.string.cf5_kanban_task_gone, args = listOf(id), error = true)

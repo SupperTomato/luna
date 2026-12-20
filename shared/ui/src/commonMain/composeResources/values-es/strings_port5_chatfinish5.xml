@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_kanban_open_task">Abrir la tarea en el tablero</string>
+    <string name="cf5_kanban_task_gone">La tarea %1$s ya no está en este tablero.</string>
+    <string name="cf5_kanban_title">No se pudo abrir la tarea</string>
+    <string name="cf5_kanban_no_gateway">Luna no puede abrir este tablero: no sabe en qué gateway está este chat.</string>
+    <string name="cf5_kanban_sign_in">Tu sesión en el gateway caducó, así que el tablero se cerró. Vuelve a iniciar sesión y toca la tarjeta otra vez.</string>
+    <string name="cf5_ok">Aceptar</string>
+</resources>

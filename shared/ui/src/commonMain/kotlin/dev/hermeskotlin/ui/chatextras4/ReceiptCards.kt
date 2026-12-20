@@ -64,6 +64,8 @@ fun ChatExtras4ReceiptOr(run: List<ToolActivity>, fallback: @Composable () -> Un
 @Composable
 internal fun ReceiptCard(receipt: ToolReceipt) {
     val shortcuts = LocalShortcuts.current
+    // The open chat: the gateway and profile a job or task card opens on (chatfinish5/ReceiptOpen5.kt).
+    val chat = LocalChatExtras4Chat.current
     when (receipt) {
         is ToolReceipt.Job -> ReceiptCardView(
             icon = Lucide.AlarmClock,
@@ -80,7 +82,11 @@ internal fun ReceiptCard(receipt: ToolReceipt) {
                 else -> null
             },
             // Removed, there's no job to open.
-            onOpen = if (receipt.action == "remove") null else ({ shortcuts.fire(Shortcut.Go(SidebarPage.Scheduled)) }),
+            onOpen = if (receipt.action == "remove") null else ({
+                // The Scheduled page opens on this job's own page once it has read the jobs.
+                chat?.let { dev.hermeskotlin.ui.chatfinish5.ChatFinish5JobFocus.request(it.gateway, receipt.id) }
+                shortcuts.fire(Shortcut.Go(SidebarPage.Scheduled))
+            }),
             openLabel = stringResource(Res.string.cx4_receipt_open_scheduled),
         )
         is ToolReceipt.Task -> ReceiptCardView(
@@ -93,8 +99,9 @@ internal fun ReceiptCard(receipt: ToolReceipt) {
                 receipt.waitingOn?.let { if (CX4_TASK_ID.matches(it)) stringResource(Res.string.pl4_receipt_waiting_task) else stringResource(Res.string.cx4_receipt_waiting_on, it) },
             ),
             flag = null,
-            onOpen = null,
-            openLabel = null,
+            // The task on Luna's board, its sheet open; no chat (a preview), nothing to open it on.
+            onOpen = chat?.let { c -> { c.kanbanFocus = dev.hermeskotlin.ui.chatfinish5.ChatFinish5KanbanFocus(c.gateway, c.profile, receipt.board, receipt.id) } },
+            openLabel = stringResource(Res.string.cf5_kanban_open_task),
         )
         is ToolReceipt.ForMe -> ReceiptCardView(
             icon = Lucide.ListChecks,

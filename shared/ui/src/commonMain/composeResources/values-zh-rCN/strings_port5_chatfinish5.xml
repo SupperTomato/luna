@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_kanban_open_task">在看板上打开此任务</string>
+    <string name="cf5_kanban_task_gone">任务 %1$s 已不在此看板上。</string>
+    <string name="cf5_kanban_title">无法打开任务</string>
+    <string name="cf5_kanban_no_gateway">Luna 无法打开此看板：不知道此对话在哪个网关上。</string>
+    <string name="cf5_kanban_sign_in">你在网关的登录已过期，因此看板已关闭。请重新登录，然后再轻点一次卡片。</string>
+    <string name="cf5_ok">好</string>
+</resources>

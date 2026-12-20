@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_kanban_open_task">Ouvrir la tâche sur le tableau</string>
+    <string name="cf5_kanban_task_gone">La tâche %1$s n’est plus sur ce tableau.</string>
+    <string name="cf5_kanban_title">Impossible d’ouvrir la tâche</string>
+    <string name="cf5_kanban_no_gateway">Luna ne peut pas ouvrir ce tableau : elle ne sait pas sur quelle passerelle se trouve ce chat.</string>
+    <string name="cf5_kanban_sign_in">Ta connexion à la passerelle a expiré : le tableau s’est fermé. Reconnecte-toi, puis touche de nouveau la carte.</string>
+    <string name="cf5_ok">OK</string>
+</resources>

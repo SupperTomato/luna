@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_kanban_open_task">Abrir a tarefa no quadro</string>
+    <string name="cf5_kanban_task_gone">A tarefa %1$s não está mais neste quadro.</string>
+    <string name="cf5_kanban_title">Não foi possível abrir a tarefa</string>
+    <string name="cf5_kanban_no_gateway">O Luna não consegue abrir este quadro: não sabe em qual gateway este chat está.</string>
+    <string name="cf5_kanban_sign_in">Seu login no gateway expirou, então o quadro foi fechado. Entre de novo e toque no cartão mais uma vez.</string>
+    <string name="cf5_ok">OK</string>
+</resources>
