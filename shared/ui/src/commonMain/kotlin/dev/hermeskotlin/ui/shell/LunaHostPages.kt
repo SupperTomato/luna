@@ -21,6 +21,7 @@ import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Wrench
 import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.designsystem.components.SegmentedControl
+import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.CapabilitiesPage
 import dev.hermeskotlin.ui.sessions.InsightsPage
@@ -101,6 +102,8 @@ internal fun LunaSkillsToolsHost(
             // Browse hub turns the switch below to the hub: a second hub opened over Yours left the switch on Yours.
             LunaSkillsTab.Yours -> CapabilitiesPage(gateway, profile, onBack = onBack, onSessionExpired = onSessionExpired, onBrowseHub = { tab = LunaSkillsTab.Hub })
             LunaSkillsTab.Hub -> {
+                // The phone's Back does what the hub's own back arrow does: back to Yours, not out of Skills & tools.
+                PlatformBackHandler(enabled = true) { tab = LunaSkillsTab.Yours }
                 // The same hub the Yours side binds and installs through, so both agree on what's installed.
                 val hubModel: SkillsHubViewModel = koinViewModel(key = "skills-hub-${profile ?: "default"}")
                 SkillsHubPage(gateway, profile, profileLabel = null, onBack = { tab = LunaSkillsTab.Yours }, onSessionExpired = onSessionExpired, viewModel = hubModel)
