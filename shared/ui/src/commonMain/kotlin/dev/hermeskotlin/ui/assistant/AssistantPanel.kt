@@ -10,6 +10,7 @@ import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.designsystem.heading
 import dev.hermeskotlin.ui.ReleaseFocusWhenKeyboardPutAway
+import dev.hermeskotlin.ui.hideKeyboardOnSend
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -278,9 +279,12 @@ internal fun holdsScreen(listening: Boolean, sending: Boolean, chat: ChatState, 
 internal interface AssistantActions {
     val composer: TextFieldState
     fun send()
+    /** [send], then [hideKeyboard] once it was accepted (Settings › Hide the keyboard after sending). */
+    fun send(hideKeyboard: () -> Unit) = send()
     fun stop()
     fun answer(request: InputRequest, result: JsonObject)
     fun toggleDictation()
+    fun toggleDictation(hideKeyboard: () -> Unit) = toggleDictation()
     fun setIncludeScreen(include: Boolean)
     fun startCircling()
     fun dropCircled()
@@ -335,9 +339,11 @@ private fun Card(
         object : AssistantActions {
             override val composer get() = model.composer
             override fun send() = model.send()
+            override fun send(hideKeyboard: () -> Unit) = model.send(hideKeyboard)
             override fun stop() = model.stop()
             override fun answer(request: InputRequest, result: JsonObject) = model.answer(request, result)
             override fun toggleDictation() = model.toggleDictation()
+            override fun toggleDictation(hideKeyboard: () -> Unit) = model.toggleDictation(hideKeyboard)
             override fun setIncludeScreen(include: Boolean) = model.setIncludeScreen(include)
             override fun startCircling() = model.startCircling()
             override fun dropCircled() = model.dropCircled()
@@ -668,6 +674,8 @@ private fun Composer(
     var focused by remember { mutableStateOf(false) }
     // As in the chat: a focused field also lights the edge.
     ReleaseFocusWhenKeyboardPutAway(focused)
+    // Only while this composer is still focused with nothing newer typed (upstream #754).
+    val hideKeyboard = hideKeyboardOnSend { focused && actions.composer.text.isEmpty() }
     val tray: (@Composable () -> Unit)? = when {
         // Nothing to ask in: the screen isn't offered either.
         !askable -> null
@@ -727,7 +735,7 @@ private fun Composer(
             }
             Spacer(Modifier.weight(1f))
             if (canDictate) {
-                DictationButton(dictation, onClick = actions::toggleDictation, enabled = askable && (!chat.running || dictation.active))
+                DictationButton(dictation, onClick = { actions.toggleDictation(hideKeyboard) }, enabled = askable && (!chat.running || dictation.active))
             } else {
                 DictationButton(dictation, onClick = onAllowMicrophone, enabled = askable)
             }
@@ -735,7 +743,7 @@ private fun Composer(
                 SendButton(SendIcon.Stop, onClick = actions::stop, enabled = connected)
             } else {
                 // Something shown is sendable alone: it asks "What's this?" or about the screen.
-                SendButton(SendIcon.Send, onClick = actions::send, enabled = askable && connected && (hasText || circled != null || includeScreen))
+                SendButton(SendIcon.Send, onClick = { actions.send(hideKeyboard) }, enabled = askable && connected && (hasText || circled != null || includeScreen))
             }
         }
     }

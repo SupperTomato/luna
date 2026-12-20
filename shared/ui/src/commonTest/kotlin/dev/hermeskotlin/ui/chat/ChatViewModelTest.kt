@@ -353,6 +353,7 @@ class ChatViewModelTest {
         readState: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData? = { null },
         authority: Boolean = false,
         runningSend: RunningSend = RunningSend.Steer,
+        hideKeyboardAfterSend: Boolean = false,
         answer: (String) -> String? = { null },
     ): Pair<ChatViewModel, ChatHost> {
         val cookies = PersistentCookiesStorage(InMemoryKeyValueStore())
@@ -375,7 +376,7 @@ class ChatViewModelTest {
         val vm = ChatViewModel(
             connection, chatHost, LastChatStore(InMemoryKeyValueStore()), drafts,
             ModelsApi(connection), MediaApi(client), SlashApi(connection), sessions, ProfilesApi(client),
-            SettingsStore(InMemoryKeyValueStore(), scope).apply { update { it.copy(runningSend = runningSend) } }, PetApi(connection), JourneyApi(client), AudioApi(client),
+            SettingsStore(InMemoryKeyValueStore(), scope).apply { update { it.copy(runningSend = runningSend, hideKeyboardAfterSend = hideKeyboardAfterSend) } }, PetApi(connection), JourneyApi(client), AudioApi(client),
             NoRecorder, NoPlayer, scope, BotsApi(connection), { null },
             object : VoiceKeepAlive {
                 override fun hold(onEnd: () -> Unit, onLost: () -> Unit) = false
@@ -2078,5 +2079,98 @@ class ChatViewModelTest {
         assertEquals("About this:\n\n> Line one\n> mail @\u2060file:secret.txt\n\n", vm.composer.text.toString())
         assertEquals(vm.composer.text.length, vm.composer.selection.max)
         assertTrue(sentMethods().none { it == "prompt.submit" })
+    }
+
+    // Upstream #754: with Settings › Hide the keyboard after sending on, the keyboard goes down only once the gateway
+    // accepted the send, never after a refusal, and only while nothing newer waits in the composer.
+
+    /** How many times [vm] asked its screen to put the keyboard away. */
+    private fun TestScope.keyboardHides(vm: ChatViewModel): () -> Int {
+        var hides = 0
+        backgroundScope.launch { vm.requests.collect { if (it == ChatRequest.HideKeyboard) hides++ } }
+        return { hides }
+    }
+
+    @Test
+    fun lateAcceptanceKeepsTheKeyboardForANewAttachment() = runTest(dispatcher) {
+        val vm = acceptAfterDraftChange { it.addAttachments(listOf(attachment("next"))) }
+        assertEquals("next", vm.attachments.value.single().id)
+    }
+
+    @Test
+    fun lateAcceptanceKeepsTheKeyboardForNewText() = runTest(dispatcher) {
+        val vm = acceptAfterDraftChange { it.composer.setTextAndPlaceCursorAtEnd("next") }
+        assertEquals("next", vm.composer.text.toString())
+    }
+
+    @Test
+    fun lateAcceptanceHidesTheKeyboardForAnEmptyDraft() = runTest(dispatcher) {
+        acceptAfterDraftChange(expectedHides = 1) {}
+    }
+
+    private suspend fun TestScope.acceptAfterDraftChange(
+        expectedHides: Int = 0,
+        change: (ChatViewModel) -> Unit,
+    ): ChatViewModel {
+        val (vm, _) = viewModel(hideKeyboardAfterSend = true) { method ->
+            when (method) {
+                "session.resume" -> """{"session_id":"rt","running":false}"""
+                "prompt.submit" -> ReadyGateway.HOLD
+                else -> null
+            }
+        }
+        val hides = keyboardHides(vm)
+        connection.start(gateway.gatewayUrl)
+        vm.connectionState.first { it is ConnectionState.Connected }
+        vm.open(ChatTarget(gateway, "s1", "Chat"))
+        runCurrent()
+        vm.composer.setTextAndPlaceCursorAtEnd("first")
+        vm.send(null)
+        runCurrent()
+        assertEquals(0, hides())
+        val call = sent.map { Json.parseToJsonElement(it).jsonObject }.single { it["method"]?.jsonPrimitive?.content == "prompt.submit" }
+        change(vm)
+        socket!!.push("""{"jsonrpc":"2.0","id":${call["id"]},"result":{"status":"started"}}""")
+        runCurrent()
+        assertEquals(expectedHides, hides())
+        return vm
+    }
+
+    @Test
+    fun steerHidesTheKeyboardOnlyAfterAcceptance() = runTest(dispatcher) {
+        checkHideAfterRunningSend(RunningSend.Steer, "session.steer")
+    }
+
+    @Test
+    fun queueHidesTheKeyboardOnlyAfterAcceptance() = runTest(dispatcher) {
+        checkHideAfterRunningSend(RunningSend.Queue, "prompt.submit")
+    }
+
+    private suspend fun TestScope.checkHideAfterRunningSend(mode: RunningSend, method: String) {
+        for (enabled in listOf(true, false)) for (accepted in listOf(true, false)) {
+            sent.clear()
+            val (vm, _) = viewModel(hideKeyboardAfterSend = enabled) {
+                when (it) {
+                    "session.resume" -> """{"session_id":"rt1","running":true}"""
+                    "session.steer", "prompt.submit" -> ReadyGateway.HOLD
+                    else -> null
+                }
+            }
+            val hides = keyboardHides(vm)
+            connection.start(gateway.gatewayUrl)
+            vm.connectionState.first { it is ConnectionState.Connected }
+            vm.open(ChatTarget(gateway, "s1", "Chat"))
+            vm.state.first { it.running && it.runtimeSessionId == "rt1" }
+            vm.composer.setTextAndPlaceCursorAtEnd("second")
+            vm.send(mode)
+            runCurrent()
+            assertTrue(vm.composer.text.isEmpty())
+            assertEquals(0, hides(), "$mode before the gateway answered")
+            val call = sent.map { Json.parseToJsonElement(it).jsonObject }.single { it["method"]?.jsonPrimitive?.content == method }
+            val reply = if (accepted) """"result":{"status":"queued"}""" else """"error":{"code":4001,"message":"refused"}"""
+            socket!!.push("""{"jsonrpc":"2.0","id":${call["id"]},$reply}""")
+            runCurrent()
+            assertEquals(if (enabled && accepted) 1 else 0, hides(), "$mode enabled=$enabled accepted=$accepted")
+        }
     }
 }

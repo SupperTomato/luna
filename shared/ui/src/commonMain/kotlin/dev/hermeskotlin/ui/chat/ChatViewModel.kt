@@ -1791,7 +1791,6 @@ class ChatViewModel(
         composer.clearText()
         _attachments.value = emptyList()
         _comments.value = emptyList()
-        if (settings.settings.value?.hideKeyboardAfterSend == true) viewModelScope.launch { _requests.send(ChatRequest.HideKeyboard) }
         // Spoken (dictated as it went, or with a voice memo), it may go as a one-way voice note (Dictation3OneWay).
         val oneWay = dictation3.oneWay?.take(spoken = dictated == text || dictation3MemoTray.anyIn(attachments.map { it.id })) == true
         // Sent as dictation left it: a spoken request (Read background results aloud); anything typed isn't.
@@ -1826,6 +1825,9 @@ class ChatViewModel(
             }
             // Nobody is there to answer a one-way note's questions: its turn's are answered for them.
             if (oneWay && outcome != SendOutcome.NotSent) dictation3.oneWay?.watch(chat)
+            // Settings › Hide the keyboard after sending: only once the gateway took it (queued and Send again too),
+            // never after a refusal, and only while this chat's composer holds nothing newer (upstream #754).
+            if (hidesKeyboardAfter(outcome, chat)) _requests.send(ChatRequest.HideKeyboard)
             // Give everything back if it never reached the gateway, so nothing typed or picked is lost. One
             // that may have arrived keeps its bubble to resend from instead, so it isn't in two places.
             if (outcome == SendOutcome.NotSent) {
@@ -1841,6 +1843,12 @@ class ChatViewModel(
             }
         }
     }
+
+    /** Whether an accepted send of [chat] puts the keyboard away: the switch is on and nothing newer was typed or added. */
+    private fun hidesKeyboardAfter(outcome: SendOutcome, chat: ChatSession): Boolean =
+        outcome == SendOutcome.Sent && chat === session.value && composer.text.isEmpty() &&
+            _attachments.value.isEmpty() && _comments.value.isEmpty() &&
+            settings.settings.value?.hideKeyboardAfterSend == true
 
     internal suspend fun refreshReplyThreads(owner: ChatTarget, retry: Boolean = false) {
         if (target?.sameChatAs(owner) == true && owner.bot != null) session.value?.refreshReplyThreads(retry)
