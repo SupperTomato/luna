@@ -45,11 +45,16 @@ class LunaSkill(private val skills: SkillsExtrasApi, private val store: KeyValue
         const val CATEGORY = "apps"
         const val VERSION_MARK = "luna-skill-version: 1"
 
-        /** The SKILL.md Luna installs. Keep it free of anything about the user: it is the same for everyone. */
+        /**
+         * The SKILL.md Luna installs. Keep it free of anything about the user: it is the same for everyone. Its
+         * description must fit the gateway's skill index (60 characters unless the profile widens it): Hermes refuses a
+         * longer one, and the first text's 142 characters made "Add the skill" fail (seen on an emulator). The
+         * version mark stays: a gateway that took the longer text has the same skill, and Outdated offers no update.
+         */
         val TEXT: String = """
 ---
 name: luna-app
-description: "Use when the user asks about Luna, the app they talk to you through: where a setting or page is, what a notice means, how to set something up."
+description: "Use when the user asks how Luna works or where things are."
 metadata:
   hermes:
     tags: [luna, app, help]
@@ -65,6 +70,7 @@ user's own Hermes gateway and uses the gateway's normal routes and RPCs, so what
 routines, tools) is what Luna shows.
 
 ## How to help
+- This is for questions about Luna itself: where a setting or page is, what a notice means, how to set something up.
 - Answer "where is that setting?" with the path below, written as Luna names it: Settings › Chats › Reading.
 - If you aren't sure a row exists in their version, say where it most likely is and suggest Settings' search (the
   magnifier at the top of Settings), which finds every row by its words.
