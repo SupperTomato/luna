@@ -109,6 +109,8 @@ fun LunaShellLayout(
     dockedBreakpoint: Dp?,
     dockedWidth: Dp,
     onDockedWidthChange: ((Dp) -> Unit)?,
+    /** On the whole shell; [Unreachable] while a page drawn over all of it is open. */
+    modifier: Modifier = Modifier,
     list: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -116,7 +118,7 @@ fun LunaShellLayout(
     val latestContent by rememberUpdatedState(content)
     val movableList = remember { movableContentOf { latestList() } }
     val movableContent = remember { movableContentOf { latestContent() } }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val direction = LocalLayoutDirection.current
         val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -177,7 +179,7 @@ private fun LunaPhoneFrame(homeShown: Boolean, home: @Composable () -> Unit, cha
 }
 
 /** Out of sight: nothing for a screen reader, and Tab doesn't go in. */
-private val Unreachable: Modifier = Modifier
+internal val Unreachable: Modifier = Modifier
     .clearAndSetSemantics { }
     .focusProperties { onEnter = { cancelFocusChange() } }
     .focusGroup()

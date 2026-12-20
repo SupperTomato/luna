@@ -952,6 +952,9 @@ private fun Home(
 
     dev.hermeskotlin.ui.shell.LunaShellLayout(
         shell = shell,
+        // Under Settings, a plugin's page or the bot editor, Home and the chat are out of reach: a screen reader moved
+        // onto Home's chips behind Settings, and Tab went in (seen on an emulator's UI tree).
+        modifier = if (settingsOpen || pluginUrl != null || editing != null) dev.hermeskotlin.ui.shell.Unreachable else Modifier,
         // A desktop window keeps its sidebar docked down to the window's smallest size: a phone's drawer, with a
         // scrim and the chat dragged aside, has no place in one. A phone or tablet docks it where the chat keeps a
         // phone's width beside it.
