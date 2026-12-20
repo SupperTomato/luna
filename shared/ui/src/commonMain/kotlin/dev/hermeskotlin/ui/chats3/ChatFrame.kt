@@ -35,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -189,12 +191,10 @@ fun Chats3ChatFrame(
     }
 
     val tabs by (tabsStore?.tabs ?: MutableStateFlow(emptyList())).collectAsState()
-    Column(Modifier.fillMaxSize()) {
-        if (settings.chatTabs && tabs.isNotEmpty()) {
-            ChatTabsStrip(tabs.filter { it.gateway == gateway }, openSessionId, onOpen = navigation.openTab, onClose = { tab ->
-                scope.launch { tabsStore?.close(tab) }
-            }, onMove = { tab, index -> scope.launch { tabsStore?.move(tab, index) } }, onNew = navigation.newChat)
-        }
+    // The temporary-chat switch and the notes go under the chat's own title bar, which draws them (ChatScreen, through
+    // LocalChatFrameTop): drawn above the chat they sat over its bar, where a phone's status bar covers them (seen on
+    // an emulator).
+    val frameTop: @Composable () -> Unit = {
         if (target.storedSessionId == null && openSessionId == null && temps != null && !chatState.hasConversation && target.bot == null) {
             TemporaryToggle(on = armed == target.nonce, onChange = { temps.arm(target.nonce, it) })
         } else if (temporary) {
@@ -213,13 +213,22 @@ fun Chats3ChatFrame(
                 navigation.openTab(from)
             }
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val rail = settings.sessionRail && maxWidth >= RAIL_FROM
-            Row(Modifier.fillMaxSize()) {
-                if (rail) SessionRail(railChats, railStatuses, openSessionId, onOpen = { chat ->
-                    navigation.openTab(ChatTab(gateway, chatsProfile, chat.id, chat.displayTitle))
-                }, onNew = navigation.newChat)
-                Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+    }
+    Column(Modifier.fillMaxSize()) {
+        if (settings.chatTabs && tabs.isNotEmpty()) {
+            ChatTabsStrip(tabs.filter { it.gateway == gateway }, openSessionId, onOpen = navigation.openTab, onClose = { tab ->
+                scope.launch { tabsStore?.close(tab) }
+            }, onMove = { tab, index -> scope.launch { tabsStore?.move(tab, index) } }, onNew = navigation.newChat)
+        }
+        CompositionLocalProvider(LocalChatFrameTop provides frameTop) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val rail = settings.sessionRail && maxWidth >= RAIL_FROM
+                Row(Modifier.fillMaxSize()) {
+                    if (rail) SessionRail(railChats, railStatuses, openSessionId, onOpen = { chat ->
+                        navigation.openTab(ChatTab(gateway, chatsProfile, chat.id, chat.displayTitle))
+                    }, onNew = navigation.newChat)
+                    Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+                }
             }
         }
     }
@@ -229,6 +238,12 @@ fun Chats3ChatFrame(
 private const val PAUSE_WAIT_MS = 8_000L
 private const val PAUSE_NOTE_MS = 8_000L
 private val RAIL_FROM = 640.dp
+
+/**
+ * What [Chats3ChatFrame] puts under the open chat's title bar: the temporary-chat switch and its notes. The chat draws
+ * it under its bar (chat/ChatScreen.kt); a chat open beside the main one (a desktop's split panes) gets none.
+ */
+val LocalChatFrameTop = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 @Composable
 private fun TemporaryToggle(on: Boolean, onChange: (Boolean) -> Unit) {

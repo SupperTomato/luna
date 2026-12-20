@@ -1461,7 +1461,10 @@ internal fun ChatView(
                 )
                 ChatContextBar(state, onOpenUsage)
             }
-            if (!overlayHeader) header()
+            if (!overlayHeader) {
+                header()
+                dev.hermeskotlin.ui.chats3.LocalChatFrameTop.current?.invoke()
+            }
             // The composer floats over the conversation, which scrolls on beneath it; its height pads the list.
             var dockHeight by remember { mutableIntStateOf(0) }
             val dockInset = with(LocalDensity.current) { dockHeight.toDp() }
@@ -1834,6 +1837,7 @@ internal fun ChatView(
                 if (overlayHeader) {
                     Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { headerHeight = it.height }) {
                         header()
+                        dev.hermeskotlin.ui.chats3.LocalChatFrameTop.current?.invoke()
                         findBar()
                     }
                 }
