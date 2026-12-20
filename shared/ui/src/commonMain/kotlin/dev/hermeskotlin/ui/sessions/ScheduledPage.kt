@@ -223,11 +223,14 @@ internal fun ScheduledPage(
             )
         }
     }
+    // Describe a job for Hermes to set up; the Watchers (composer3/Composer3Watchers.kt). Under the list's header:
+    // drawn above it, they pushed the back arrow and the page's title down below them (seen on an emulator).
+    val scheduledExtras: (@Composable () -> Unit)? = if (job == null && state.editor == null) {
+        { dev.hermeskotlin.ui.composer3.Composer3ScheduledExtras(owner?.profile, onWatchers = { watchersOpen = true }.takeIf { owner == null }) }
+    } else {
+        null
+    }
     Column(Modifier.fillMaxSize()) {
-        // Describe a job for Hermes to set up; the Watchers (composer3/Composer3Watchers.kt).
-        if (job == null && state.editor == null) {
-            dev.hermeskotlin.ui.composer3.Composer3ScheduledExtras(owner?.profile, onWatchers = { watchersOpen = true }.takeIf { owner == null })
-        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             ScheduledView(
                 state,
@@ -250,6 +253,7 @@ internal fun ScheduledPage(
                 },
                 onBlueprints = { blueprintsOpen = true }.takeIf { owner == null },
                 onStopRun = { stoppingRun = true },
+                headerExtras = scheduledExtras,
             )
         }
         state.message?.let { MessageBanner(it.text(), onDismiss = viewModel::dismissMessage, modifier = Modifier.padding(bottom = PageFoot)) }
@@ -354,6 +358,8 @@ internal fun ScheduledView(
     onBlueprints: (() -> Unit)? = null,
     /** Stops the open job's run that's going now; asks first. */
     onStopRun: (() -> Unit)? = null,
+    /** Drawn under the list's header: composer3's describe-a-job field and its Watchers chip. */
+    headerExtras: (@Composable () -> Unit)? = null,
 ) {
     val job = state.openJob
     val routines = owner != null
@@ -366,6 +372,7 @@ internal fun ScheduledView(
         if (split) {
             Column(Modifier.fillMaxSize()) {
                 JobsHeader(state, actions, owner, onBack, leaveEditor, onBlueprints)
+                headerExtras?.invoke()
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Box(Modifier.width(SPLIT_LIST_WIDTH).fillMaxHeight()) {
                         // A new job being written isn't the one that was open: nothing in the list is marked.
@@ -418,6 +425,7 @@ internal fun ScheduledView(
         } else if (job == null) {
             Column(Modifier.fillMaxSize()) {
                 JobsHeader(state, actions, owner, onBack, leaveEditor, onBlueprints)
+                headerExtras?.invoke()
                 Box(Modifier.weight(1f).fillMaxWidth()) { JobsList(state, actions, owner, openId = null, leaveEditor = leaveEditor) }
             }
         } else {
