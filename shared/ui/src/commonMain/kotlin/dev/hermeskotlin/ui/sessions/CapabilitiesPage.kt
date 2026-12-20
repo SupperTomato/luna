@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -126,6 +127,8 @@ internal fun CapabilitiesPage(
     note: String? = null,
     viewModel: CapabilitiesViewModel = koinViewModel(),
     hubViewModel: SkillsHubViewModel = koinViewModel(key = "skills-hub-${profile ?: "default"}"),
+    /** Opens the Skills Hub where the page's host keeps it (Luna's Yours / Skills Hub switch); null opens it over this page. */
+    onBrowseHub: (() -> Unit)? = null,
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val hub = hubViewModel.state.collectAsStateWithLifecycle().value
@@ -168,6 +171,7 @@ internal fun CapabilitiesPage(
     val browser = remember { runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<BrowserSignIn>() }.getOrNull() }
     val connection = remember { runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<GatewayConnection>() }.getOrNull() }
     val handler = LocalUriHandler.current
+    val browseHub by rememberUpdatedState(onBrowseHub)
     val actions = remember(viewModel, gateway, profile, handler, connection, browser) {
         object : CapabilitiesActions by viewModel {
             override fun signIn(server: McpServer) {
@@ -176,7 +180,10 @@ internal fun CapabilitiesPage(
                     browser.signInMcp(client, owner, server.name, handler::openUri)
                 }
             }
-            override fun openHub() { hubOpen = true }
+            override fun openHub() {
+                val open = browseHub
+                if (open != null) open() else hubOpen = true
+            }
             override fun uninstallSkill(skill: Skill) { uninstalling = skill }
         }
     }

@@ -98,7 +98,8 @@ internal fun LunaSkillsToolsHost(
         },
     ) {
         when (tab) {
-            LunaSkillsTab.Yours -> CapabilitiesPage(gateway, profile, onBack = onBack, onSessionExpired = onSessionExpired)
+            // Browse hub turns the switch below to the hub: a second hub opened over Yours left the switch on Yours.
+            LunaSkillsTab.Yours -> CapabilitiesPage(gateway, profile, onBack = onBack, onSessionExpired = onSessionExpired, onBrowseHub = { tab = LunaSkillsTab.Hub })
             LunaSkillsTab.Hub -> {
                 // The same hub the Yours side binds and installs through, so both agree on what's installed.
                 val hubModel: SkillsHubViewModel = koinViewModel(key = "skills-hub-${profile ?: "default"}")
