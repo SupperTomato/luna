@@ -18,6 +18,14 @@ class LunaInboxPreviewTest {
     }
 
     @Test
+    fun emphasisMarksGoButSnakeCaseAndProductsStay() {
+        assertEquals(
+            "Test reply Here is bold, italic and inline code. my_file_name and 2*3*4 stay",
+            "## Test reply\nHere is **bold**, *italic* and `inline code`.\nmy_file_name and 2*3*4 stay".toPreview(),
+        )
+    }
+
+    @Test
     fun textWithoutATableIsAsBefore() {
         assertEquals("Outside -12 Inside 20", "- Outside -12\n* Inside 20".toPreview())
     }

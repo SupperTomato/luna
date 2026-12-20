@@ -38,6 +38,7 @@ import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.components.localMoment
 import dev.hermeskotlin.ui.components.messageTime
 import dev.hermeskotlin.ui.components.uses24HourClock
+import dev.hermeskotlin.ui.inbox.toPreview
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -113,7 +114,9 @@ internal fun ActivityRowView(row: ProactiveActivityRow, onOpen: () -> Unit) {
             Text(row.title, style = Theme[typography][body], color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(messageTime(row.at, uses24HourClock()), style = Theme[typography][caption], color = Theme[colors][textTertiary])
         }
-        row.summary?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        // The reply's start as a preview, its Markdown markup dropped: as it came, "## Test reply Here is **bold**"
+        // showed its marks (seen on an emulator).
+        row.summary?.toPreview()?.takeIf { it.isNotEmpty() }?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 3, overflow = TextOverflow.Ellipsis) }
         val where = listOfNotNull(row.chatTitle.takeIf { it.isNotBlank() && it != row.title }, row.source, row.profile).joinToString(" · ")
         if (where.isNotEmpty()) Text(where, style = Theme[typography][caption], color = Theme[colors][textTertiary])
     }

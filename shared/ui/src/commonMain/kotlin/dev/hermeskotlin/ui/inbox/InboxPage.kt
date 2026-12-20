@@ -1237,6 +1237,8 @@ internal fun String.toPreview(): String = this
     .replace(Regex("[ \\t]*\\|[ \\t]*"), " \u00b7 ")
     .replace(Regex("(?m)^#{1,6}\\s+"), "")
     .replace(Regex("(\\*\\*|__)(.+?)\\1"), "$2")
+    // Single marks too, *italic* and _italic_, but not a snake_case name or 2*3*4.
+    .replace(Regex("(?<![\\w*])([*_])(?=\\S)(.+?)(?<=\\S)\\1(?![\\w*])"), "$2")
     .replace(Regex("`([^`]+)`"), "$1")
     .replace(Regex("(?m)^\\s*([-*]\\s+|━+|-{3,})\\s*"), "")
     .replace(Regex("\\s+"), " ")
