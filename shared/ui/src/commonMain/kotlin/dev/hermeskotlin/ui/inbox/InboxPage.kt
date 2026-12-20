@@ -130,6 +130,7 @@ import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.sessions.readableScheduleText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import dev.hermeskotlin.ui.components.EmptyState
@@ -1201,7 +1202,7 @@ private fun FollowRow(job: CronJob, follow: Follow, enabled: Boolean, onChange: 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(job.displayName, style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
             job.scheduleDisplay.takeIf { it.isNotBlank() && it != "?" }?.let {
-                Text(it, style = Theme[typography][bodySmall].copy(fontSize = 12.5.sp), color = Theme[colors][textTertiary], maxLines = 1)
+                Text(readableScheduleText(it), style = Theme[typography][bodySmall].copy(fontSize = 12.5.sp), color = Theme[colors][textTertiary], maxLines = 1)
             }
         }
         val labels = Follow.entries.associateWith {

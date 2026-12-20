@@ -36,7 +36,7 @@
     <string name="proactive_brief_morning">Brief du matin à</string>
     <string name="proactive_brief_needs_you">Vous attend</string>
     <string name="proactive_brief_none_yet">Pas encore de brief</string>
-    <string name="proactive_brief_none_yet_detail">La tâche du brief s’exécute %1$s. Le premier brief s’affichera ici après son exécution, ou touchez Actualiser pour la lancer maintenant (un tour de modèle payant).</string>
+    <string name="proactive_brief_none_yet_detail">Horaire de la tâche du brief : %1$s. Le premier brief s’affichera ici après son exécution, ou touchez Actualiser pour la lancer maintenant (un tour de modèle payant).</string>
     <string name="proactive_brief_refresh">Lancer le brief maintenant</string>
     <string name="proactive_brief_running">Le brief est en cours… il s’affichera ici une fois prêt.</string>
     <string name="proactive_brief_setup_button">Configurer le brief</string>

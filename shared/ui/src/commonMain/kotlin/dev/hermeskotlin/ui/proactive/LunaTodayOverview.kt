@@ -54,6 +54,7 @@ import dev.hermeskotlin.ui.inbox.LunaFeedLabel
 import dev.hermeskotlin.ui.inbox.LunaFeedRow
 import dev.hermeskotlin.ui.inbox.lunaFeedTint
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.sessions.readableScheduleText
 import dev.hermeskotlin.ui.settings.lunaMoonPhaseName
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -183,7 +184,7 @@ internal fun TodayComingUpSection(items: List<TodayComingUp>) {
                 if (i > 0) LunaFeedDivider()
                 LunaFeedRow(
                     headline = job.name,
-                    detail = job.schedule.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.luna_today_scheduled_every, it) },
+                    detail = job.schedule.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.luna_today_scheduled_every, readableScheduleText(it)) },
                     icon = Lucide.Clock,
                     tint = lunaFeedTint(job.id),
                     time = messageTime(job.at, clock),

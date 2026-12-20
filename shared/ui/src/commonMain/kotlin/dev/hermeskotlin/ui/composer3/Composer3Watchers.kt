@@ -73,6 +73,7 @@ import dev.hermeskotlin.ui.components.messageTime
 import dev.hermeskotlin.ui.components.uses24HourClock
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.SubpageHeader
+import dev.hermeskotlin.ui.sessions.readableScheduleText
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
@@ -242,7 +243,7 @@ private fun WatcherCard(job: CronJob, readings: List<Composer3Reading>?, onPause
             Column(Modifier.weight(1f)) {
                 Text(job.composer3WatchedThing, style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOfNotNull(job.scheduleDisplay.takeIf { it.isNotBlank() }, stringResource(Res.string.composer3_watcher_paused).takeIf { job.paused }).joinToString(" · "),
+                    listOfNotNull(job.scheduleDisplay.takeIf { it.isNotBlank() }?.let { readableScheduleText(it) }, stringResource(Res.string.composer3_watcher_paused).takeIf { job.paused }).joinToString(" · "),
                     style = Theme[typography][caption], color = Theme[colors][textTertiary],
                 )
             }

@@ -36,7 +36,7 @@
     <string name="proactive_brief_morning">Morning brief at</string>
     <string name="proactive_brief_needs_you">Needs you</string>
     <string name="proactive_brief_none_yet">No brief yet</string>
-    <string name="proactive_brief_none_yet_detail">The brief job runs %1$s. Its first brief shows here once it has run, or tap Refresh to run it now (a paid model turn).</string>
+    <string name="proactive_brief_none_yet_detail">The brief job’s schedule: %1$s. Its first brief shows here once it has run, or tap Refresh to run it now (a paid model turn).</string>
     <string name="proactive_brief_refresh">Run the brief now</string>
     <string name="proactive_brief_running">Running the brief job… it shows here when it’s done.</string>
     <string name="proactive_brief_setup_button">Set up the brief</string>

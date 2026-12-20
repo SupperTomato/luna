@@ -882,7 +882,7 @@ private fun CronJob.statusLine(): String = listOfNotNull(
     },
 ).joinToString(" · ")
 
-/** The common five-field cron shapes, read: [time] is the 24-hour "09:00". */
+/** The common five-field cron shapes, read: [time] is the 24-hour "09:00", or several, "09:00, 18:00". */
 internal sealed interface ReadableSchedule {
     data class Daily(val time: String) : ReadableSchedule
     data class Weekdays(val time: String) : ReadableSchedule
@@ -901,9 +901,10 @@ internal fun readableSchedule(display: String): ReadableSchedule {
     if (fields.size != 5) return asIs
     val (minute, hour, dayOfMonth, month, dayOfWeek) = fields
     val m = minute.toIntOrNull() ?: return asIs
-    val h = hour.toIntOrNull() ?: return asIs
-    if (dayOfMonth != "*" || month != "*" || m !in 0..59 || h !in 0..23) return asIs
-    val time = "${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}"
+    // One hour or a list of them: Luna's own brief job runs at "0 9,18 * * *", which was shown as it is.
+    val hours = hour.split(',').map { it.toIntOrNull() ?: return asIs }
+    if (dayOfMonth != "*" || month != "*" || m !in 0..59 || hours.any { it !in 0..23 }) return asIs
+    val time = hours.distinct().sorted().joinToString(", ") { h -> "${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}" }
     return when (dayOfWeek) {
         "*" -> ReadableSchedule.Daily(time)
         "1-5" -> ReadableSchedule.Weekdays(time)

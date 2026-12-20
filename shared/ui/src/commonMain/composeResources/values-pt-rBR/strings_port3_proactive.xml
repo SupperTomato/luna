@@ -36,7 +36,7 @@
     <string name="proactive_brief_morning">Resumo da manhã às</string>
     <string name="proactive_brief_needs_you">Precisa de você</string>
     <string name="proactive_brief_none_yet">Ainda não há resumo</string>
-    <string name="proactive_brief_none_yet_detail">A tarefa do resumo roda %1$s. O primeiro aparece aqui depois que rodar, ou toque em Atualizar para rodar agora (um turno de modelo pago).</string>
+    <string name="proactive_brief_none_yet_detail">Horário da tarefa do resumo: %1$s. O primeiro aparece aqui depois que rodar, ou toque em Atualizar para rodar agora (um turno de modelo pago).</string>
     <string name="proactive_brief_refresh">Rodar o resumo agora</string>
     <string name="proactive_brief_running">Executando o resumo… ele aparece aqui quando terminar.</string>
     <string name="proactive_brief_setup_button">Configurar o resumo</string>

@@ -36,7 +36,7 @@
     <string name="proactive_brief_morning">Morgen-Briefing um</string>
     <string name="proactive_brief_needs_you">Braucht dich</string>
     <string name="proactive_brief_none_yet">Noch kein Briefing</string>
-    <string name="proactive_brief_none_yet_detail">Der Briefing-Job läuft %1$s. Das erste Briefing erscheint hier nach dem Lauf, oder tippe auf Aktualisieren, um es jetzt auszuführen (ein kostenpflichtiger Modellaufruf).</string>
+    <string name="proactive_brief_none_yet_detail">Zeitplan des Briefing-Jobs: %1$s. Das erste Briefing erscheint hier nach dem Lauf, oder tippe auf Aktualisieren, um es jetzt auszuführen (ein kostenpflichtiger Modellaufruf).</string>
     <string name="proactive_brief_refresh">Briefing jetzt ausführen</string>
     <string name="proactive_brief_running">Briefing-Job läuft… es erscheint hier, sobald es fertig ist.</string>
     <string name="proactive_brief_setup_button">Briefing einrichten</string>

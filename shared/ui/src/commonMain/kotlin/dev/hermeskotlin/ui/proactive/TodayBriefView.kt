@@ -62,6 +62,7 @@ import dev.hermeskotlin.ui.inbox.LunaFeedLabel
 import dev.hermeskotlin.ui.inbox.LunaFeedRow
 import dev.hermeskotlin.ui.inbox.LunaFeedSkeleton
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.sessions.readableScheduleText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -283,7 +284,7 @@ private fun BriefHeaderCard(s: BriefTabState.Ready, onRefresh: () -> Unit, play:
         }
         Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (brief == null) {
-                Text(stringResource(Res.string.proactive_brief_none_yet_detail, s.job.scheduleDisplay), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+                Text(stringResource(Res.string.proactive_brief_none_yet_detail, readableScheduleText(s.job.scheduleDisplay)), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
             } else {
                 brief.headline?.let { Text(it, style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text]) }
                 brief.summary?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) }
