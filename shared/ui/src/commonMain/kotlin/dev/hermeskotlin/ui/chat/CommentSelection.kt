@@ -51,3 +51,10 @@ internal expect fun PlatformCommentableSelection(
     probe: SelectionProbe? = null,
     content: @Composable () -> Unit,
 )
+
+/**
+ * The action that searches the web for a selection, for the Web search item Compose's text menu on Android
+ * does not have (upstream #737); null on the desktop, whose text menu is the app's own.
+ */
+@Composable
+internal expect fun rememberWebSearch(): ((String) -> Unit)?

@@ -3,4 +3,5 @@
     <!-- Round 5 ports of the upstream project's changes since 2026-12-18 (upstream5). -->
     <string name="chat_html_encoding">La vista previa de HTML requiere texto en UTF-8.</string>
     <string name="chat_html_limit">El archivo supera el límite de 2 MiB de la vista previa HTML. Puedes guardarlo o abrirlo en otra app.</string>
+    <string name="chat_select_web_search">Buscar en la web</string>
 </resources>

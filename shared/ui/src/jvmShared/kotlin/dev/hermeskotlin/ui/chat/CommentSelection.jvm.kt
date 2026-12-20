@@ -26,13 +26,15 @@ internal actual fun PlatformCommentableSelection(
 ) {
     val state = remember { SelectionState() }
     probe?.selected = { state.selectedTexts.any { it.text.isNotEmpty() } }
-    if (onAction == null) {
+    val searchTheWeb = rememberWebSearch()
+    if (onAction == null && searchTheWeb == null) {
         SelectionContainer(state = state, content = content)
         return
     }
     val host = LocalCommentHost.current
     val latestOnAction by rememberUpdatedState(onAction)
     val labels = SelectionAction.entries.associateWith { stringResource(it.label) }
+    val webSearchLabel = stringResource(Res.string.chat_select_web_search)
     val otherApps = rememberOtherAppTextActions()
     SelectionContainer(
         state = state,
@@ -41,10 +43,21 @@ internal actual fun PlatformCommentableSelection(
             // They act on the selection: a desktop's right-click on text with nothing selected offers only Select
             // all. A phone's toolbar shows only for a selection, as it always has.
             if (isDesktop && state.selectedTexts.none { it.text.isNotEmpty() }) return@appendTextContextMenuComponents
-            SelectionAction.entries.forEach { action ->
+            val act = latestOnAction
+            if (act != null) SelectionAction.entries.forEach { action ->
                 if (action == SelectionAction.AskAside && host?.canAskAside() != true) return@forEach
                 item(key = action, label = labels.getValue(action)) {
-                    anchorOf(state)?.let { latestOnAction(action, it) }
+                    anchorOf(state)?.let { act(action, it) }
+                    state.clear()
+                    close()
+                }
+            }
+            // Web search, as Android's own menus have it, before other apps' text actions (upstream #737): the
+            // selection goes only to the phone's search app.
+            if (searchTheWeb != null) {
+                item(key = WebSearchKey, label = webSearchLabel) {
+                    val text = state.selectedTexts.joinToString("\n") { it.text }.trim()
+                    if (text.isNotEmpty()) searchTheWeb(text)
                     state.clear()
                     close()
                 }
@@ -54,6 +67,8 @@ internal actual fun PlatformCommentableSelection(
         content = content,
     )
 }
+
+private object WebSearchKey
 
 private val SelectionAction.label: StringResource
     get() = when (this) {
