@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.json.JSONObject
 
 /**
  * The plugin page in a WebView: the gateway's own HTML and JS for it, loaded at the gateway's origin.
@@ -156,29 +157,23 @@ actual fun PluginWebView(url: String, gateway: String, title: String, onClose: (
                 override fun onPageFinished(view: WebView, finishedUrl: String?) {
                     loading = false
                     val loaded = finishedUrl?.substringBefore('#') ?: return
-                    val route = webappRoute
-                    when {
-                        // A gateway serving Hermes's Webapp answers a dashboard plugin's path with the Webapp's
-                        // home: the page lives on Hermes's dashboard, not there (seen on an emulator: Kanban
-                        // opened the Webapp's home). Open the Webapp's own route for it, after the #.
-                        route == null && loaded == url.substringBefore('#') -> view.evaluateJavascript(WEBAPP_PROBE) { surface ->
-                            if (surface == "\"webapp\"") {
-                                webappRouteFor(url, gateway)?.let { target ->
-                                    webappRoute = target
-                                    loading = true
-                                    view.loadUrl(target, headers)
-                                }
-                            }
-                        }
-                        route != null && loaded == route.substringBefore('#') -> {
-                            // Back closes the page rather than going to the Webapp's home it first answered with.
-                            view.clearHistory()
-                            scope.launch {
-                                // The Webapp sends a route it hasn't got to its home once it has started.
-                                delay(WEBAPP_SETTLE_MS)
-                                view.evaluateJavascript("location.hash") { hash ->
-                                    if (!hash.orEmpty().trim('"').startsWith("#" + route.substringAfter('#'))) webappHasNoPage = true
-                                }
+                    if (webappRoute != null || loaded != url.substringBefore('#')) return
+                    // A gateway serving Hermes's Webapp answers a dashboard plugin's path with the Webapp's home: the
+                    // page lives on Hermes's dashboard, not there (seen on an emulator: Kanban opened the Webapp's
+                    // home). The Webapp is moved to its own route for the page, after the #, in the same document:
+                    // loading that route as a second page straight after the first crashed the emulator's WebView
+                    // (Chromium's dangling-pointer check, 3 of 5 tries), and a replaced fragment leaves no history
+                    // entry, so Back still closes the page.
+                    view.evaluateJavascript(WEBAPP_PROBE) { surface ->
+                        val route = webappRouteFor(url, gateway)?.substringAfter('#')
+                        if (surface != "\"webapp\"" || route == null) return@evaluateJavascript
+                        webappRoute = route
+                        view.post { view.evaluateJavascript("location.replace(${JSONObject.quote("#$route")})", null) }
+                        scope.launch {
+                            // The Webapp sends a route it hasn't got to its home once it has started.
+                            delay(WEBAPP_SETTLE_MS)
+                            view.evaluateJavascript("location.hash") { hash ->
+                                if (!hash.orEmpty().trim('"').startsWith("#$route")) webappHasNoPage = true
                             }
                         }
                     }
