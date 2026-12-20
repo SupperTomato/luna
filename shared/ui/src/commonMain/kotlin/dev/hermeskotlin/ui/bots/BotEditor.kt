@@ -116,6 +116,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.jetbrains.compose.resources.stringResource
 import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.components.skyBackground
+import dev.hermeskotlin.ui.coverPointer
 
 /**
  * Making a bot or changing one, as a page over the app: its face (a picture, or a shape and colour), name,
@@ -272,7 +274,10 @@ fun BotEditor(
         null
     }
     BoxWithConstraints(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        // Its own ground and every press: it's drawn over the screen it was opened from (App.kt), which showed through
+        // it once the restyle took its background off (seen on an emulator); its empty parts let taps through too.
+        Modifier.fillMaxSize().background(Theme[colors][background]).skyBackground().coverPointer()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         // Keep the action bar pinned unless a very short viewport (such as phone landscape with the IME up)
         // needs the full height for the form fields.

@@ -305,7 +305,7 @@ private val MAIN_PAGE_WIDTH = 880.dp
 private val WIDE_PAGE_WIDTH = 1240.dp
 
 /** A page drawn over another: every press, wheel turn and hover stops here, whatever the page leaves untaken. */
-private fun Modifier.coverPointer(): Modifier = pointerInput(Unit) {
+internal fun Modifier.coverPointer(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) awaitPointerEvent().changes.forEach { it.consume() }
     }
