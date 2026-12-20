@@ -315,6 +315,8 @@ import com.composables.icons.lucide.FileDiff
 import com.composables.icons.lucide.ShieldAlert
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Globe
+import com.composables.icons.lucide.BookMarked
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.ListTodo
 import com.composables.icons.lucide.SquareTerminal
@@ -541,6 +543,8 @@ fun ChatScreen(
     val attachmentError = viewModel.attachmentError.collectAsStateWithLifecycle().value?.text()
     var modelsOpen by remember { mutableStateOf(false) }
     var attachOpen by remember { mutableStateOf(false) }
+    // The composer's buttons that didn't fit beside its field on a narrow phone; the + sheet lists them.
+    val foldedTools = remember { ComposerFoldedTools() }
     var petsOpen by remember { mutableStateOf(false) }
     var journeyOpen by remember { mutableStateOf(false) }
     var usageOpen by remember { mutableStateOf(false) }
@@ -842,6 +846,7 @@ fun ChatScreen(
     ) {
     Box(Modifier.fillMaxSize().onSizeChanged { paneWidth = with(density) { it.width.toDp() } }) {
     CompositionLocalProvider(
+        LocalComposerFoldedTools provides foldedTools,
         dev.hermeskotlin.ui.composer3.LocalComposer3Chat provides composer3,
         dev.hermeskotlin.ui.chatextras4.LocalChatExtras4Chat provides chatextras4,
         // This chat's own display settings over the app's (Chat display…).
@@ -1001,7 +1006,7 @@ fun ChatScreen(
     }
     }
 
-    AttachSheet(visible = attachOpen, onDismiss = { attachOpen = false }, picker = attachmentPicker)
+    AttachSheet(visible = attachOpen, onDismiss = { attachOpen = false }, picker = attachmentPicker, more = foldedTools.tools)
     PetSheet(
         visible = petsOpen,
         controller = viewModel.pets,
@@ -3375,6 +3380,26 @@ private val FOLD_RANGE = 160.dp
 private const val PAGE_SCROLL = 0.85f
 
 /**
+ * The composer's buttons that don't fit beside its field on a narrow phone (Prompts and modes, Hermes's browser): the
+ * + sheet lists them instead, so the field keeps room to write in. [Composer] writes them, [AttachSheet] reads them.
+ */
+@Stable
+internal class ComposerFoldedTools {
+    var tools: List<ComposerTool> by mutableStateOf(emptyList())
+}
+
+/** A composer button folded into the + sheet ([ComposerFoldedTools]). */
+internal class ComposerTool(val label: String, val icon: ImageVector, val onClick: () -> Unit)
+
+internal val LocalComposerFoldedTools = staticCompositionLocalOf<ComposerFoldedTools?> { null }
+
+/**
+ * Below this window width a phone's composer folds its extra buttons into the + sheet. Beside five buttons the field
+ * kept about 95 of a 360 dp phone's width and cut its placeholder to "Start with a …" (seen on an emulator).
+ */
+private val FOLD_COMPOSER_TOOLS_BELOW = 420.dp
+
+/**
  * How far the composer is open. Scroll-linked: fully open with the end of the chat in view, folding over the
  * [FOLD_RANGE] above it and folded beyond; a tap on the folded line holds it open until the reader scrolls back up.
  */
@@ -5338,6 +5363,25 @@ private fun Composer(
 ) {
     // Attachments or comments alone are sendable: the gateway gets Desktop's image prompt or the file references.
     val hasText = actions.composer.text.isNotBlank() || attachments.isNotEmpty() || comments.isNotEmpty()
+    // On a narrow phone the buttons beyond +, the mic and the orb go into the + sheet (ComposerFoldedTools).
+    val composer3Chat = dev.hermeskotlin.ui.composer3.LocalComposer3Chat.current
+    val browserDock = dev.hermeskotlin.ui.browser4.LocalBrowserDock.current
+    val foldedTools = LocalComposerFoldedTools.current
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val foldTools = foldedTools != null && !isDesktop && windowWidth < FOLD_COMPOSER_TOOLS_BELOW
+    val toolsLabel = stringResource(Res.string.composer3_tools)
+    val browserLabel = stringResource(if (browserDock?.open == true) Res.string.browser4_close else Res.string.browser4_open)
+    DisposableEffect(foldedTools, foldTools, composer3Chat, browserDock, toolsLabel, browserLabel) {
+        foldedTools?.tools = if (!foldTools) {
+            emptyList()
+        } else {
+            listOfNotNull(
+                composer3Chat?.let { chat -> ComposerTool(toolsLabel, Lucide.BookMarked) { chat.toolsOpen = true } },
+                browserDock?.let { dock -> ComposerTool(browserLabel, Lucide.Globe) { dock.toggle() } },
+            )
+        }
+        onDispose { foldedTools?.tools = emptyList() }
+    }
     val runningSend by actions.runningSend.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(Theme[radii][radiusXLarge])
     val page = Theme[colors][background]
@@ -5420,10 +5464,10 @@ private fun Composer(
                         // the bottom as the field grows.
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                             AttachButton(onClick = onAttach, enabled = attachments.size < OutgoingAttachment.MAX_COUNT)
-                            // Saved prompts, the mode, Schedule this and Watch (composer3).
-                            if (dev.hermeskotlin.ui.composer3.LocalComposer3Chat.current != null) Snug { dev.hermeskotlin.ui.composer3.Composer3ToolsButton() }
+                            // Saved prompts, the mode, Schedule this and Watch (composer3); in the + sheet when narrow.
+                            if (composer3Chat != null && !foldTools) Snug { dev.hermeskotlin.ui.composer3.Composer3ToolsButton() }
                             // Hermes's browser beside the chat, where the gateway has a bot's screen (browser4/BrowserDock.kt).
-                            if (dev.hermeskotlin.ui.browser4.LocalBrowserDock.current != null) Snug { dev.hermeskotlin.ui.browser4.Browser4Globe() }
+                            if (browserDock != null && !foldTools) Snug { dev.hermeskotlin.ui.browser4.Browser4Globe() }
                             Box(Modifier.weight(1f).heightIn(min = MinTouchTarget), contentAlignment = Alignment.CenterStart) {
                                 ComposerTextInput(
                                     state = actions.composer,

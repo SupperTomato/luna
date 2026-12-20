@@ -214,9 +214,18 @@ private val AttachmentKind.label: StringResource
         AttachmentKind.File -> Res.string.chat_kind_file
     }
 
-/** The + button's choices; [subtitle] defaults to the chat's own limits. */
+/**
+ * The + button's choices; [subtitle] defaults to the chat's own limits. [more] are the composer's own buttons that
+ * didn't fit beside its field on a narrow phone ([ComposerFoldedTools]), listed after the ways to attach.
+ */
 @Composable
-internal fun AttachSheet(visible: Boolean, onDismiss: () -> Unit, picker: AttachmentPicker, subtitle: String? = null) {
+internal fun AttachSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    picker: AttachmentPicker,
+    subtitle: String? = null,
+    more: List<ComposerTool> = emptyList(),
+) {
     fun pick(action: () -> Unit) {
         onDismiss()
         action()
@@ -231,5 +240,6 @@ internal fun AttachSheet(visible: Boolean, onDismiss: () -> Unit, picker: Attach
         dev.hermeskotlin.ui.composer4.Composer4AttachScan(picker, ::pick) // Scan document (composer4)
         dev.hermeskotlin.ui.chatextras4.ChatExtras4AttachVideo(picker, ::pick) // Record video (chatextras4)
         SheetAction(stringResource(Res.string.chat_attach_files), Lucide.Paperclip, onClick = { pick(picker::pickFiles) })
+        more.forEach { tool -> SheetAction(tool.label, tool.icon, onClick = { pick(tool.onClick) }) }
     }
 }

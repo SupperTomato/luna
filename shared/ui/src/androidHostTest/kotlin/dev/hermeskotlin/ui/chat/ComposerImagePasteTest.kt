@@ -182,6 +182,30 @@ class ComposerImagePasteTest {
 
     private val target = mutableStateOf(ChatTarget(gateway, "stored", "Paste test"))
 
+    /** Beside +, the mic, the orb and the extra buttons a 360 dp phone's field had about 95 dp (seen on an emulator). */
+    @Test
+    fun aNarrowPhoneFoldsTheComposersExtraButtonsIntoThePlusSheet() {
+        showChat()
+        composeRule.onNodeWithContentDescription("Prompts and modes").assertDoesNotExist()
+
+        composeRule.onAllNodesWithContentDescription("Add photos or files")[0].performClick()
+        composeRule.onNodeWithText("Files").assertExists()
+        composeRule.onNodeWithText("Prompts and modes").performClick()
+
+        composeRule.onNodeWithText("Mode for this chat").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h800dp-xxhdpi")
+    fun aWideScreenKeepsTheExtraButtonsBesideTheField() {
+        showChat()
+        composeRule.onNodeWithContentDescription("Prompts and modes").assertExists()
+
+        composeRule.onAllNodesWithContentDescription("Add photos or files")[0].performClick()
+        composeRule.onNodeWithText("Files").assertExists()
+        composeRule.onNodeWithText("Prompts and modes").assertDoesNotExist()
+    }
+
     @Test
     fun switchingChatsDuringAFileReadDoesNotAttachItToTheNextChat() {
         showChat()
