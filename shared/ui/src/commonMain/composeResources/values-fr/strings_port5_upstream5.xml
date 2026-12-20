@@ -4,4 +4,5 @@
     <string name="chat_html_encoding">L’aperçu HTML nécessite du texte en UTF-8.</string>
     <string name="chat_html_limit">Ce fichier dépasse la limite de 2 Mio pour l’aperçu HTML. Vous pouvez quand même l’enregistrer ou l’ouvrir dans une autre app.</string>
     <string name="chat_select_web_search">Rechercher sur le Web</string>
+    <string name="port5_upstream5_model_recommended">Recommandé</string>
 </resources>

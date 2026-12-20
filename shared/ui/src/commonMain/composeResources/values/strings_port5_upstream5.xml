@@ -4,4 +4,5 @@
     <string name="chat_html_encoding">HTML preview requires UTF-8 text.</string>
     <string name="chat_html_limit">This file is over the 2 MiB HTML preview limit. You can still save it or open it in another app.</string>
     <string name="chat_select_web_search">Web search</string>
+    <string name="port5_upstream5_model_recommended">Recommended</string>
 </resources>

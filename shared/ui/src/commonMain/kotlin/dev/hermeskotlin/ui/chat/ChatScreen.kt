@@ -1075,6 +1075,8 @@ fun ChatScreen(
     }
     CompositionLocalProvider(LocalChatMediaPlayer provides mediaPlayer) { VideoViewer() }
     ReplyModelActionsDialogs(replyModelActions, state, picker, onRefresh = { viewModel.loadModels(withPrices = true) })
+    // The gateway's recommended model as a Recommended row in the quick picker, for an empty chat (RecommendedModel.kt).
+    ProvideRecommendedModel(target.gateway.gatewayUrl, target.profile, emptyChat = state.messages.isEmpty()) {
     ModelSheet(
         visible = modelsOpen,
         onDismiss = { modelsOpen = false },
@@ -1094,6 +1096,7 @@ fun ChatScreen(
         // A Bot Chat's model is its bot's (selectModel sets it there), so say what a pick changes.
         note = target.bot?.let { stringResource(Res.string.chat_model_bot_note, it.label) },
     )
+    }
     ModelConfirmDialog(
         pending = picker.confirm,
         onConfirm = { viewModel.selectModel(it, confirmed = true) },
