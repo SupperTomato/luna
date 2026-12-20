@@ -16,5 +16,8 @@
     <string name="chat5_effort_change">Nachdenken für die nächste Nachricht wählen</string>
     <string name="chat5_settings_auto_effort">Automatisches Nachdenken pro Nachricht</string>
     <string name="chat5_settings_auto_effort_detail">Luna wählt für jede Nachricht anhand ihrer Worte („denk gründlich nach“, „kurze Frage“, Code, eine lange Anfrage) leichtes, normales oder gründliches Nachdenken und stellt danach die Einstellung des Chats wieder her. Tippe auf den Chip unter einer Nachricht, um für die nächste zu wählen.</string>
+    <string name="chat5_settings_served_by">Anzeigen, welcher Anbieter eine Antwort lieferte</string>
+    <string name="chat5_settings_served_by_detail">Für Modelle über Magpie: Nach einer Antwort liest Luna das Anfrageprotokoll von Magpie auf deinem Gateway und zeigt „über …“ unter der Geschwindigkeit, außer die Zuordnung ist unsicher.</string>
+    <string name="chat5_served_via">über %1$s</string>
     <string name="chat5_skill_update">Den Antwortkarten-Skill auf dem Gateway aktualisieren</string>
 </resources>

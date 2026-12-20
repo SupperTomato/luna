@@ -16,5 +16,8 @@
     <string name="chat5_effort_change">A következő üzenet gondolkodásának kiválasztása</string>
     <string name="chat5_settings_auto_effort">Automatikus gondolkodás üzenetenként</string>
     <string name="chat5_settings_auto_effort_detail">A Luna minden üzenethez a szavai alapján („gondold át alaposan”, „gyors kérdés”, kód, hosszú kérés) könnyű, normál vagy alapos gondolkodást választ, majd visszaállítja a csevegés beállítását. Az üzenet alatti címkére koppintva a következőhöz választhatsz.</string>
+    <string name="chat5_settings_served_by">Mutassa, melyik szolgáltató adta a választ</string>
+    <string name="chat5_settings_served_by_detail">A Magpie-n át futó modelleknél: válasz után a Luna beolvassa a Magpie kérésnaplóját az átjáródon, és a sebesség alá kiírja: „via …”, hacsak a párosítás nem bizonytalan.</string>
+    <string name="chat5_served_via">via %1$s</string>
     <string name="chat5_skill_update">A válaszkártya-képesség frissítése az átjárón</string>
 </resources>

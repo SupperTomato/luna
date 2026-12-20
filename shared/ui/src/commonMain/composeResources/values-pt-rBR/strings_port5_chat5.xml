@@ -16,5 +16,8 @@
     <string name="chat5_effort_change">Escolher o raciocínio da próxima mensagem</string>
     <string name="chat5_settings_auto_effort">Raciocínio automático por mensagem</string>
     <string name="chat5_settings_auto_effort_detail">A Luna escolhe raciocínio leve, normal ou profundo para cada mensagem pelas palavras dela (“pense bem”, “pergunta rápida”, código, um pedido longo) e depois restaura a configuração do chat. Toque no chip sob uma mensagem para escolher a próxima.</string>
+    <string name="chat5_settings_served_by">Mostrar qual provedor serviu uma resposta</string>
+    <string name="chat5_settings_served_by_detail">Para modelos que passam pelo Magpie: depois de uma resposta, a Luna lê o registro de solicitações do Magpie no seu gateway e mostra “via …” abaixo da velocidade, a menos que a correspondência não seja certa.</string>
+    <string name="chat5_served_via">via %1$s</string>
     <string name="chat5_skill_update">Atualizar a habilidade de cartões de resposta no gateway</string>
 </resources>

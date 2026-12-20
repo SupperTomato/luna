@@ -7,4 +7,6 @@ import kotlinx.serialization.Serializable
 data class Chat5Settings(
     /** Pick light, normal or deep reasoning per turn from the words of the prompt (AutoEffort5). */
     val autoEffort: Boolean = false,
+    /** Under a reply, name the provider Magpie's request log says served it (MagpieServedBy5). */
+    val magpieServedBy: Boolean = false,
 )

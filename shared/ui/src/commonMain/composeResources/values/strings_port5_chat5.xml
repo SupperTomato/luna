@@ -16,5 +16,8 @@
     <string name="chat5_effort_change">Pick the thinking for your next message</string>
     <string name="chat5_settings_auto_effort">Automatic thinking per message</string>
     <string name="chat5_settings_auto_effort_detail">Luna picks light, normal or deep thinking for each message from its words (“think hard”, “quick question”, code, a long request) and puts the chat’s own setting back after the reply. Tap the chip under a message to choose for the next one.</string>
+    <string name="chat5_settings_served_by">Show which provider served a reply</string>
+    <string name="chat5_settings_served_by_detail">For models that go through Magpie: after a reply, Luna reads Magpie’s request log on your gateway and shows “via …” under its speed, unless the match is unsure.</string>
+    <string name="chat5_served_via">via %1$s</string>
     <string name="chat5_skill_update">Update the reply cards skill on the gateway</string>
 </resources>

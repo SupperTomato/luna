@@ -4471,6 +4471,8 @@ internal fun AssistantReply(
         dev.hermeskotlin.ui.chatextras4.ChatExtras4CutShort(message, last)
         // What the turn took: its steps, the wait for its first token, its speed and how long it worked.
         ReplyTimingLine(message)
+        // The provider Magpie's request log says served it (MagpieServedBy5Label.kt).
+        MagpieServedBy5Label(message)
         val usage = message.usage?.takeIf { settings.showUsage && !message.streaming }
         val actions = if (actionable) listOfNotNull(
             onReply?.let { reply -> RowMenuItem(replyLabel, Lucide.MessageSquareReply) { reply(text) } },

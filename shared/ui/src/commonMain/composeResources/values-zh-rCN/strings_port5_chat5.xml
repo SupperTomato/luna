@@ -16,5 +16,8 @@
     <string name="chat5_effort_change">为下一条消息选择思考程度</string>
     <string name="chat5_settings_auto_effort">按消息自动选择思考程度</string>
     <string name="chat5_settings_auto_effort_detail">Luna 会根据每条消息的措辞（“仔细想想”“简单问一下”、代码、长请求）选择轻、普通或深入思考，回复后恢复聊天自己的设置。点按消息下方的标签可为下一条选择。</string>
+    <string name="chat5_settings_served_by">显示回复由哪个提供方生成</string>
+    <string name="chat5_settings_served_by_detail">对于经过 Magpie 的模型：回复后，Luna 会读取网关上 Magpie 的请求日志，并在速度下方显示“经由 …”，匹配不确定时不显示。</string>
+    <string name="chat5_served_via">经由 %1$s</string>
     <string name="chat5_skill_update">在网关上更新回复卡片技能</string>
 </resources>
