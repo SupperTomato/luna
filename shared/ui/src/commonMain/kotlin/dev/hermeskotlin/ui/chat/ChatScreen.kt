@@ -3153,6 +3153,8 @@ internal fun Messages(
                 Column(if (message === settled) row.then(fold) else row) {
                 CompositionLocalProvider(LocalMessageKey provides message.key) {
                     // The line marking where the new messages start sits on top of the first of them.
+                    // Today / Yesterday / a date above each day's first message, in a chat of several days (DaySeparator5.kt).
+                    DaySeparator5(messages, index)
                     if (divided) UnreadDivider(Modifier.padding(bottom = 20.dp))
                     // A voice call's turns are framed by a thin line before and after (LiveCallViews.kt).
                     dev.hermeskotlin.ui.voice.LiveCallMarker(messages, index, above = true)
