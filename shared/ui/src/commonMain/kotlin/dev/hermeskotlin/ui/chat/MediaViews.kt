@@ -123,6 +123,9 @@ internal val LocalGalleryViewport = compositionLocalOf { 0.dp }
 
 internal val LocalCachedMedia = staticCompositionLocalOf<(String) -> ByteArray?> { { null } }
 
+/** Only Android chat attachments offer an interactive preview. */
+internal val LocalOpenHtml = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
 /** Opens the full-screen viewer for a picture. */
 internal val LocalOpenImage = staticCompositionLocalOf<(ViewerImage) -> Unit> { {} }
 
@@ -446,6 +449,9 @@ internal fun ReplyFile(
         Spacer(Modifier.height(MinTouchTarget))
         return
     }
+    // Android chats only: a delivered .html file runs as a page in the isolated widget WebView (HtmlAttachment.kt).
+    val openHtml = LocalOpenHtml.current
+    val html = if (!insidePreview && openHtml != null) htmlAttachment(item) else null
     val container = if (insidePreview) Modifier.fillMaxWidth() else Modifier
         .widthIn(max = 420.dp)
         .fillMaxWidth()
@@ -454,7 +460,9 @@ internal fun ReplyFile(
     Row(
         container
             .clickable(enabled = enabled && !busy, onClickLabel = openNamed) {
-                withBytes { bytes, name -> preview = ChatPreview(name, bytes) }
+                // A delivered .html file opens as a working page, fetched by the viewer (upstream #751).
+                if (html != null && openHtml != null) openHtml(html.path)
+                else withBytes { bytes, name -> preview = ChatPreview(name, bytes) }
             }
             .padding(start = 14.dp, end = 4.dp, top = verticalPadding, bottom = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,

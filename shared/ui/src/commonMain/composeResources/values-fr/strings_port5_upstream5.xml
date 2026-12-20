@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5 ports of the upstream project's changes since 2026-12-18 (upstream5). -->
+    <string name="chat_html_encoding">L’aperçu HTML nécessite du texte en UTF-8.</string>
+    <string name="chat_html_limit">Ce fichier dépasse la limite de 2 Mio pour l’aperçu HTML. Vous pouvez quand même l’enregistrer ou l’ouvrir dans une autre app.</string>
+</resources>

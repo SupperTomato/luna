@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5 ports of the upstream project's changes since 2026-12-18 (upstream5). -->
+    <string name="chat_html_encoding">A HTML-előnézethez UTF-8 kódolású szöveg szükséges.</string>
+    <string name="chat_html_limit">A fájl meghaladja a HTML-előnézet 2 MiB-os korlátját. Ettől még mentheted, vagy megnyithatod egy másik alkalmazásban.</string>
+</resources>

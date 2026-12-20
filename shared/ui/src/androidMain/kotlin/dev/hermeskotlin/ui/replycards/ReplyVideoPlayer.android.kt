@@ -17,7 +17,14 @@ import dev.hermeskotlin.ui.chat.createWidgetWebView
 @Composable
 internal actual fun ReplyVideoPlayer(page: String, name: String, modifier: Modifier): Boolean {
     val context = LocalContext.current
-    val view = remember(page) { createWidgetWebView(context, name, { page }, {}, network = true) {} }
+    // No WebView provider, or one that won't apply the isolation settings: no player (upstream #751's guard).
+    val view = remember(page) {
+        try {
+            createWidgetWebView(context, name, { page }, {}, network = true) {}
+        } catch (_: RuntimeException) {
+            null
+        }
+    } ?: return false
     DisposableEffect(view) {
         onDispose { view.stopLoading(); view.destroy() }
     }

@@ -17,6 +17,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,11 +37,12 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal actual fun WidgetWebView(html: String, theme: WidgetTheme, name: String, modifier: Modifier, onReport: (WidgetReport) -> Unit, onFailure: (String) -> Unit) {
     val context = LocalContext.current
-    var provider by remember { mutableStateOf(WebView.getCurrentWebViewPackage()) }
+    // A missing or broken WebView provider throws here: treat it as one that can't isolate a page (upstream #751).
+    var provider by remember { mutableStateOf(currentWebViewPackageOrNull()) }
     if (!supportsWidgetIsolation(provider?.versionName)) {
         WidgetWebViewRecovery(
             openUpdate = { openWebViewUpdate(context, provider?.packageName) },
-            onRetry = { provider = WebView.getCurrentWebViewPackage() },
+            onRetry = { provider = currentWebViewPackageOrNull() },
         )
         return
     }
@@ -50,7 +52,17 @@ internal actual fun WidgetWebView(html: String, theme: WidgetTheme, name: String
     val font = remember { widgetFont(context) }
     val document = remember(html, theme, font) { widgetDocument(html, theme, font) }
     val currentDocument = rememberUpdatedState(document)
-    val view = remember { createWidgetWebView(context, name, { currentDocument.value }, { report.value(it) }) { failure.value(failed.value) } }
+    val view = remember {
+        try {
+            createWidgetWebView(context, name, { currentDocument.value }, { report.value(it) }) { failure.value(failed.value) }
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
+    if (view == null) {
+        LaunchedEffect(Unit) { failure.value(failed.value) }
+        return
+    }
     DisposableEffect(view) {
         onDispose { view.stopLoading(); view.destroy() }
     }
@@ -62,6 +74,14 @@ internal actual fun WidgetWebView(html: String, theme: WidgetTheme, name: String
         }
     })
 }
+
+/** The current WebView provider, or null when there is none or it can't be read (a missing provider throws). */
+internal fun currentWebViewPackageOrNull(): android.content.pm.PackageInfo? =
+    try {
+        WebView.getCurrentWebViewPackage()
+    } catch (_: RuntimeException) {
+        null
+    }
 
 internal const val WIDGET_URL = "https://luna-widget.invalid/"
 
@@ -83,6 +103,9 @@ internal fun createWidgetWebView(context: Context, name: String, document: () ->
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setBackgroundColor(Color.TRANSPARENT)
         contentDescription = name
+        isSaveEnabled = false
+        importantForAutofill = ViewGroup.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        setDownloadListener { _, _, _, _, _ -> }
         // Each drag goes to the widget or to the transcript, decided once from the widget's last report (as the title)
         // after a little movement, before the transcript's own touch slop: widgetKeepsDrag. A second finger (a pinch)
         // always stays in the widget. WebView owns clicks.
@@ -128,6 +151,12 @@ internal fun createWidgetWebView(context: Context, name: String, document: () ->
             textZoom = 100
             blockNetworkLoads = !network
             if (network) mediaPlaybackRequiresUserGesture = false
+        }
+        // Never load the supplied page if the provider did not apply the isolation settings (upstream #751); a
+        // tapped player's network is its only allowed opening.
+        if (settings.blockNetworkLoads == network || settings.allowFileAccess || settings.allowContentAccess || settings.domStorageEnabled) {
+            destroy()
+            error("WebView isolation unavailable")
         }
         webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
