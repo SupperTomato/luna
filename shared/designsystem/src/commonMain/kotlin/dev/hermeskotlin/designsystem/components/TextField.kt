@@ -52,6 +52,7 @@ import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import com.composeunstyled.Text
+import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.TextInput
 import com.composeunstyled.UnstyledButton
 import com.composeunstyled.UnstyledIcon
@@ -213,8 +214,18 @@ fun TextField(
                 }
                 TextInput(
                     modifier = Modifier.weight(1f),
+                    // A hint keeps to the field's lines and ends in an ellipsis: wrapped in a one-line field, its second
+                    // line was cut off unseen, so hints read as if they stopped mid-phrase (seen on an emulator).
                     placeholder = placeholder?.let {
-                        { Text(it, style = Theme[typography][body], color = Theme[colors][textTertiary]) }
+                        {
+                            Text(
+                                it,
+                                style = Theme[typography][body],
+                                color = Theme[colors][textTertiary],
+                                maxLines = if (singleLine) 1 else maxLines,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     },
                 )
                 if (clearable && state.text.isNotEmpty()) {
