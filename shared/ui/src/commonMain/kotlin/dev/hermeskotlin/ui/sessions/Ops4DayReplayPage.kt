@@ -151,8 +151,10 @@ internal fun Ops4DayReplayView(replay: Ops4DayReplay, onRefresh: (() -> Unit)? =
         Ops4HourBars(replay, hour, onSelect = { playing = false; hour = it })
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val slot = replay.hours[hour].startEpochSeconds
+            // The hours are the last 24 counted back from now (08:47-09:47), not clock hours: by its hour alone, the
+            // last one read "08:00 - 09:00" over events at 09:11 (seen on an emulator). So every label has minutes.
             Text(
-                stringResource(Res.string.ops4_replay_hour, ops4HourLabel(slot), ops4HourLabel(slot + 3_600)),
+                stringResource(Res.string.ops4_replay_hour, ops4HourLabel(slot, minutes = true), ops4HourLabel(slot + 3_600, minutes = true)),
                 style = Theme[typography][label],
                 color = Theme[colors][text],
                 modifier = Modifier.weight(1f),
@@ -200,7 +202,7 @@ private fun Ops4Digest(replay: Ops4DayReplay) {
                 if (pair.size == 1) Box(Modifier.weight(1f))
             }
         }
-        d.busiestHour?.let { Text(stringResource(Res.string.ops4_replay_busiest, ops4HourLabel(it)), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) }
+        d.busiestHour?.let { Text(stringResource(Res.string.ops4_replay_busiest, ops4HourLabel(it, minutes = true)), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) }
     }
 }
 
@@ -224,7 +226,7 @@ private fun Ops4HourBars(replay: Ops4DayReplay, selected: Int, onSelect: (Int) -
         ) {
             replay.hours.forEachIndexed { i, h ->
                 val chosen = i == selected
-                val spoken = stringResource(Res.string.ops4_replay_bar, ops4HourLabel(h.startEpochSeconds), h.active, h.cronRuns, h.failures)
+                val spoken = stringResource(Res.string.ops4_replay_bar, ops4HourLabel(h.startEpochSeconds, minutes = true), h.active, h.cronRuns, h.failures)
                 val bar = RoundedCornerShape(3.dp)
                 Box(
                     Modifier
@@ -248,8 +250,8 @@ private fun Ops4HourBars(replay: Ops4DayReplay, selected: Int, onSelect: (Int) -
         }
         Row(Modifier.fillMaxWidth()) {
             val axis = Theme[typography][caption]
-            Text(ops4HourLabel(replay.hours.first().startEpochSeconds), style = axis, color = Theme[colors][textTertiary], modifier = Modifier.weight(1f))
-            Text(ops4HourLabel(replay.hours[count / 2].startEpochSeconds), style = axis, color = Theme[colors][textTertiary], modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            Text(ops4HourLabel(replay.hours.first().startEpochSeconds, minutes = true), style = axis, color = Theme[colors][textTertiary], modifier = Modifier.weight(1f))
+            Text(ops4HourLabel(replay.hours[count / 2].startEpochSeconds, minutes = true), style = axis, color = Theme[colors][textTertiary], modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             Text(stringResource(Res.string.ops4_replay_now), style = axis, color = Theme[colors][textTertiary], modifier = Modifier.weight(1f), textAlign = TextAlign.End)
         }
     }
