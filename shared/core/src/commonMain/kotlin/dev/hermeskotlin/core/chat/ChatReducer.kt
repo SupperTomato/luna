@@ -862,6 +862,7 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
                         // Pictures and files went up once and can't be sent again with the text.
                         sentText = raw.takeIf { attachments.isEmpty() && raw.isNotEmpty() },
                         timestamp = row.timestamp,
+                        replyQuote = replyQuote5Of(row.displayMetadata),
                     )
                 }
             }

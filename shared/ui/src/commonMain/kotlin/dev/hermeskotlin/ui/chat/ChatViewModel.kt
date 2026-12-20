@@ -1752,10 +1752,13 @@ class ChatViewModel(
             }
             return
         }
+        // A staged quote goes as `reply_to` where Hermes takes it, the text then without it (ReplyQuote5Send.kt).
+        val quoteTo = replyQuote?.takeIf { spokenRoute == null && comments.isEmpty() }
+            ?.let { replyQuote5For(it.key, it.prefix, text, state.value.messages) }
         // A saved prompt's trigger phrase and the chat's mode (Plan, Ask) shape what goes (composer3); Agent leaves it as typed.
         val shaped = dev.hermeskotlin.ui.composer3.composer3Shape(
             settings.settings.value, target?.gateway?.gatewayUrl?.value, target?.profile,
-            state.value.storedSessionId ?: target?.storedSessionId, spokenRoute?.text ?: text, attachments.isNotEmpty(),
+            state.value.storedSessionId ?: target?.storedSessionId, spokenRoute?.text ?: quoteTo?.let { text.removePrefix(it.pasted) } ?: text, attachments.isNotEmpty(),
         )
         val command = SlashCommand.parse(shaped.text.trim()).takeIf { attachments.isEmpty() && spokenRoute == null }
             // A `/word` neither this app nor the gateway knows goes as plain text (chatextras4).
@@ -1796,14 +1799,14 @@ class ChatViewModel(
         }
         viewModelScope.launch {
             // The gateway out of reach: kept in the outbox to go once it's back (OfflineOutbox), not failed.
-            if (attachments.isEmpty() && offlineOutbox?.offer(chat, outgoing) == true) return@launch
+            if (attachments.isEmpty() && offlineOutbox?.offer(chat, quoteTo.pastedBefore(outgoing)) == true) return@launch
             val outcome = when (running) {
-                null -> chat.submit(outgoing, attachments, display = shown)
-                RunningSend.Steer -> chat.steer(outgoing)
-                RunningSend.Queue -> chat.submit(outgoing, attachments, display = shown, queue = true)
-                RunningSend.Redirect -> chat.steer(outgoing, redirect = true)
+                null -> chat.submit(outgoing, attachments, display = shown, replyTo = quoteTo)
+                RunningSend.Steer -> chat.steer(quoteTo.pastedBefore(outgoing))
+                RunningSend.Queue -> chat.submit(outgoing, attachments, display = shown, queue = true, replyTo = quoteTo)
+                RunningSend.Redirect -> chat.steer(quoteTo.pastedBefore(outgoing), redirect = true)
                 RunningSend.StopAndSend -> {
-                    val result = chat.stopAndSubmit(outgoing, attachments, display = shown)
+                    val result = chat.stopAndSubmit(quoteTo.pastedBefore(outgoing), attachments, display = shown?.let { quoteTo.pastedBefore(it) })
                     restorePrompts(chat, result.dropped)
                     result.outcome
                 }

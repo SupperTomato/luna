@@ -3156,6 +3156,8 @@ internal fun Messages(
                     if (divided) UnreadDivider(Modifier.padding(bottom = 20.dp))
                     // A voice call's turns are framed by a thin line before and after (LiveCallViews.kt).
                     dev.hermeskotlin.ui.voice.LiveCallMarker(messages, index, above = true)
+                    // A prompt sent with a structured quote shows it above (ReplyQuote5Header.kt).
+                    ReplyQuote5Header(message, messages, index)
                     // Drawn just outside the message, so marking it doesn't move a line of it.
                     val foundColor = Theme[colors][accent]
                     val foundOutline = if (message.key == found) {

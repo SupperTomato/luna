@@ -648,7 +648,14 @@ class ChatSession(
         voiceLive: VoiceLiveTurn? = null,
         voiceTurn: Boolean = false,
         replyThreadRoot: Long? = null,
-    ): SendOutcome = submitPrompt(text, attachments, display, queue, voiceLive, resent = emptyList(), voiceTurn = voiceTurn, replyThreadRoot = replyThreadRoot)
+        replyTo: ReplyQuote5? = null,
+    ): SendOutcome = submitPrompt(
+        text, attachments, display, queue, voiceLive, resent = emptyList(), voiceTurn = voiceTurn, replyThreadRoot = replyThreadRoot,
+        replyTo = replyTo?.normalized(),
+    )
+
+    /** The socket that refused `reply_to` (Hermes before 1.0.8): its quotes go pasted into the text, as before. */
+    @kotlin.concurrent.Volatile private var replyToRefusedBy: JsonRpcClient? = null
 
     /** Goes with the next spoken turn ([submit] with `voiceTurn`), then is cleared: see [VoiceTurnNote]. */
     @kotlin.concurrent.Volatile var voiceTurnNote: VoiceTurnNote? = null
@@ -834,6 +841,7 @@ class ChatSession(
         replyReactionRowId: Long? = null,
         voiceTurn: Boolean = false,
         talkReceipt: TalkReceipt? = null,
+        replyTo: ReplyQuote5? = null,
     ): SendOutcome {
         val trimmed = text.trim()
         if (trimmed.isEmpty() && attachments.isEmpty() && resent.isEmpty() && resentImages.isEmpty()) return SendOutcome.NotSent
@@ -873,6 +881,7 @@ class ChatSession(
                     attachments = resent.map { (_, shown) -> shown } + resentImages.map { (_, shown) -> shown } + attachments.map { a -> a.toShown() },
                     timestamp = nowSeconds(),
                     replyThreadRoot = replyThreadRoot,
+                    replyQuote = replyTo,
                 ),
                 keySeq = it.keySeq + 1,
                 error = null,
@@ -941,13 +950,15 @@ class ChatSession(
             }
             val standaloneStartsBeforeSubmit = if (standaloneThread) streamMutex.withLock { standaloneTurnStarts } else null
             submitted = true
-            val result = client.request(
-                "prompt.submit",
-                buildJsonObject {
+            // Taken once, though the params may be built twice.
+            val turnNote = if (voiceTurn) voiceTurnNote.also { voiceTurnNote = null } else null
+            // A quote goes as `reply_to` where the gateway takes it, else pasted in front of the text as before (ReplyQuote5).
+            fun promptParams(quoted: Boolean) = buildJsonObject {
                     put("session_id", runtimeId)
                     submissionId?.let { put("submission_id", it) }
+                    val typed = if (replyTo != null && !quoted) replyTo.pasted + visible else visible
                     // Keep the context ahead of file references so standalone history can remove it first.
-                    val body = (refs + visible).filter { it.isNotEmpty() }.joinToString("\n\n")
+                    val body = (refs + typed).filter { it.isNotEmpty() }.joinToString("\n\n")
                     // Hermes only offers Edit and Steer for plain queued text, excluding api_text.
                     val separate = client.sessionAuthority && (!queued || replyThreadRoot != null)
                     put("text", if (separate || context == null) body else context + body)
@@ -974,9 +985,18 @@ class ChatSession(
                     }
                     if (voiceTurn) put("voice_turn", true)
                     // How the agent's last spoken line played, once, with the next spoken turn (VoiceTurnNote).
-                    if (voiceTurn) putVoiceTurnNote(voiceTurnNote.also { voiceTurnNote = null })
-                },
-            ) as? JsonObject
+                    if (voiceTurn) putVoiceTurnNote(turnNote)
+                    if (quoted && replyTo != null) put("reply_to", replyTo.toJson())
+                }
+            val quoted = replyTo != null && replyToRefusedBy !== client
+            val result = try {
+                client.request("prompt.submit", promptParams(quoted))
+            } catch (e: RpcException) {
+                // Refused before anything was admitted: once more without it, the quote pasted in, as before.
+                if (!quoted || !refusedUnknownParam5(e, "reply_to")) throw e
+                replyToRefusedBy = client
+                client.request("prompt.submit", promptParams(false))
+            } as? JsonObject
             result.long("execution_generation")?.let { executionGeneration = it }
             rowExists = true
             val status = result.string("status")

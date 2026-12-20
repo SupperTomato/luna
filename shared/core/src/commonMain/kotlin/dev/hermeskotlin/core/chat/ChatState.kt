@@ -175,6 +175,8 @@ sealed interface ChatMessage {
         val queuedAfter: Long? = null,
         /** Keep the original main-chat context across edits and retries of this queued prompt. */
         internal val queuedMainContext: String? = null,
+        /** The message it quotes (`reply_to`), drawn above it (ReplyQuote5). */
+        val replyQuote: ReplyQuote5? = null,
     ) : ChatMessage {
         internal val agentReactionRowId: Long? get() = reactionRowId ?: rowId
     }

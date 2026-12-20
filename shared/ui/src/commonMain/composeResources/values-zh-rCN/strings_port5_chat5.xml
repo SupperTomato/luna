@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5 chat features (chat5): structured quotes, files with side questions and corrections, live
+     cards, automatic reasoning effort, the provider that served a reply, day headings, link and code lists. -->
+<resources>
+    <string name="chat5_quote_hermes">Hermes</string>
+    <string name="chat5_quote_you">你</string>
+    <string name="chat5_quote_jump">跳到被引用的消息</string>
+</resources>
