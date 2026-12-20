@@ -869,7 +869,8 @@ class ChatNotifications(
             .setContentTitle(
                 if (failed) str(R.string.notification_turn_failed) else title?.takeIf { it.isNotBlank() } ?: str(R.string.notification_hermes_replied),
             )
-            .setContentText(preview)
+            // Collapsed: the reply's result, not its opening progress lines (ReplyLead.kt); expanded: all of it.
+            .setContentText(if (failed) preview else text.replyLead(preview) ?: preview)
             .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
             .addAction(
                 NotificationCompat.Action.Builder(
@@ -881,7 +882,7 @@ class ChatNotifications(
                 ).addRemoteInput(input).setAllowGeneratedReplies(true).setAuthenticationRequired(true).let(Car4Notices::replyAction).build(),
             )
             // Android Auto (car4): read aloud and answered by voice in the car, only while it's connected (Car4Notices.kt).
-            .also { Car4Notices.reply(context, it, storedSessionId, REPLY_ID, title, preview, str(R.string.notification_you)) }
+            .also { Car4Notices.reply(context, it, storedSessionId, REPLY_ID, title, if (failed) preview else text.leadFirst(preview, MAX_PREVIEW), str(R.string.notification_you)) }
             .apply { if (!failed) dev.hermeskotlin.android.phone.Tools3TileActions.add(context, this, text, storedSessionId) }
             .build()
         post(storedSessionId, REPLY_ID, notification)
@@ -933,8 +934,10 @@ class ChatNotifications(
         val shortcut = BotShortcuts.push(context, bot, picture)
         val person = BotShortcuts.person(bot, picture)
         val me = Person.Builder().setName(str(R.string.notification_you)).build()
-        // Messages stack like a messaging app's until the bot's notification is opened or cleared.
-        val history = (unreadBotMessages[bot.name].orEmpty() + (preview to System.currentTimeMillis())).takeLast(MAX_STACKED)
+        // Messages stack like a messaging app's until the bot's notification is opened or cleared. MessagingStyle shows
+        // one text collapsed and expanded: the result leads, the rest follows (ReplyLead.kt).
+        val message = text.leadFirst(preview, MAX_PREVIEW)
+        val history = (unreadBotMessages[bot.name].orEmpty() + (message to System.currentTimeMillis())).takeLast(MAX_STACKED)
         unreadBotMessages[bot.name] = history
         val input = RemoteInput.Builder(NotificationActionReceiver.KEY_TEXT).setLabel(str(R.string.notification_message_bot, bot.label)).build()
         val notification = NotificationCompat.Builder(context, CHANNEL_BOTS)
