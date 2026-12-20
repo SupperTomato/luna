@@ -19,5 +19,10 @@
     <string name="chat5_settings_served_by">Mostrar qual provedor serviu uma resposta</string>
     <string name="chat5_settings_served_by_detail">Para modelos que passam pelo Magpie: depois de uma resposta, a Luna lê o registro de solicitações do Magpie no seu gateway e mostra “via …” abaixo da velocidade, a menos que a correspondência não seja certa.</string>
     <string name="chat5_served_via">via %1$s</string>
+    <string name="chat5_links_count">Links (%1$d)</string>
+    <string name="chat5_code_count">Blocos de código (%1$d)</string>
+    <string name="chat5_list_open">Abrir</string>
+    <string name="chat5_list_copy">Copiar</string>
+    <string name="chat5_list_code_plain">texto</string>
     <string name="chat5_skill_update">Atualizar a habilidade de cartões de resposta no gateway</string>
 </resources>

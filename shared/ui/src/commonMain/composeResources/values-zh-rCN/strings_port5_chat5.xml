@@ -19,5 +19,10 @@
     <string name="chat5_settings_served_by">显示回复由哪个提供方生成</string>
     <string name="chat5_settings_served_by_detail">对于经过 Magpie 的模型：回复后，Luna 会读取网关上 Magpie 的请求日志，并在速度下方显示“经由 …”，匹配不确定时不显示。</string>
     <string name="chat5_served_via">经由 %1$s</string>
+    <string name="chat5_links_count">链接（%1$d）</string>
+    <string name="chat5_code_count">代码块（%1$d）</string>
+    <string name="chat5_list_open">打开</string>
+    <string name="chat5_list_copy">复制</string>
+    <string name="chat5_list_code_plain">文本</string>
     <string name="chat5_skill_update">在网关上更新回复卡片技能</string>
 </resources>

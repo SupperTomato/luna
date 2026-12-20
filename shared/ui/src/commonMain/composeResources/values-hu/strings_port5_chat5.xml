@@ -19,5 +19,10 @@
     <string name="chat5_settings_served_by">Mutassa, melyik szolgáltató adta a választ</string>
     <string name="chat5_settings_served_by_detail">A Magpie-n át futó modelleknél: válasz után a Luna beolvassa a Magpie kérésnaplóját az átjáródon, és a sebesség alá kiírja: „via …”, hacsak a párosítás nem bizonytalan.</string>
     <string name="chat5_served_via">via %1$s</string>
+    <string name="chat5_links_count">Linkek (%1$d)</string>
+    <string name="chat5_code_count">Kódblokkok (%1$d)</string>
+    <string name="chat5_list_open">Megnyitás</string>
+    <string name="chat5_list_copy">Másolás</string>
+    <string name="chat5_list_code_plain">szöveg</string>
     <string name="chat5_skill_update">A válaszkártya-képesség frissítése az átjárón</string>
 </resources>
