@@ -134,16 +134,22 @@ internal fun ChatListSortChip(
     onCatchUp: (() -> Unit)? = null,
 ) {
     Row(modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(
-            text = stringResource(Res.string.port4_chatlist4_sort_chip, stringResource(sort.label)),
-            selected = changed,
-            onClick = onClick,
-            // Gold is the unread dots'; a changed sort is said in ink.
-            neutral = true,
-        )
-        if (catchUp > 0 && onCatchUp != null) {
-            Chip(stringResource(Res.string.port4_chatnav4_catchup_chip), selected = false, onClick = onCatchUp, count = catchUp, countColor = Theme[colors][warning])
-        }
+        ChatListSortChips(sort, changed, onClick, catchUp, onCatchUp)
+    }
+}
+
+/** [ChatListSortChip]'s chips without their row, for a row that holds the list's other chips too. */
+@Composable
+internal fun ChatListSortChips(sort: ChatSort, changed: Boolean, onClick: () -> Unit, catchUp: Int = 0, onCatchUp: (() -> Unit)? = null) {
+    Chip(
+        text = stringResource(Res.string.port4_chatlist4_sort_chip, stringResource(sort.label)),
+        selected = changed,
+        onClick = onClick,
+        // Gold is the unread dots'; a changed sort is said in ink.
+        neutral = true,
+    )
+    if (catchUp > 0 && onCatchUp != null) {
+        Chip(stringResource(Res.string.port4_chatnav4_catchup_chip), selected = false, onClick = onCatchUp, count = catchUp, countColor = Theme[colors][warning])
     }
 }
 

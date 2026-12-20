@@ -377,10 +377,9 @@ internal fun Chats3ListEntries(gateway: SavedGateway, roster: ProfileRoster?, on
     val savedCount = all.count { it.gateway == gateway.gatewayUrl.value }
     val profiles = roster?.profiles?.size ?: 0
     if (profiles < 2 && savedCount == 0) return
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 6.dp, end = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (profiles >= 2) Chip(text = stringResource(Res.string.chats3_all_profiles), selected = false, onClick = { onOpen(Chats3Page.AllProfiles) })
-        if (savedCount > 0) Chip(text = stringResource(Res.string.chats3_saved), count = savedCount, selected = false, onClick = { onOpen(Chats3Page.Saved) })
-    }
+    // Chips alone: the chat list puts them in its one row of chips.
+    if (profiles >= 2) Chip(text = stringResource(Res.string.chats3_all_profiles), selected = false, onClick = { onOpen(Chats3Page.AllProfiles) })
+    if (savedCount > 0) Chip(text = stringResource(Res.string.chats3_saved), count = savedCount, selected = false, onClick = { onOpen(Chats3Page.Saved) })
 }
 
 /** The Users icon for the all-profiles entry, where a menu wants one. */

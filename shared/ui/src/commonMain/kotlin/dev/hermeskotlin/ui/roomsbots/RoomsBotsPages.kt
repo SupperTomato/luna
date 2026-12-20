@@ -78,14 +78,15 @@ enum class RoomsBotsPage { Fleet, Arena }
 
 private inline fun <reified T : Any> koinOrNull(): T? = runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<T>() }.getOrNull()
 
-/** The entries to them, beside the chat list's other chips: Fleet always, Bot Arena with two bots or more. */
+/**
+ * The entries to them, among the chat list's other chips (in the row the list puts them in): Fleet always, Bot Arena
+ * with two bots or more.
+ */
 @Composable
 internal fun RoomsBotsListEntries(roster: ProfileRoster?, onOpen: (RoomsBotsPage) -> Unit) {
     val bots = roster?.profiles?.size ?: 0
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 6.dp, end = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Chip(text = stringResource(Res.string.fleet_title), selected = false, onClick = { onOpen(RoomsBotsPage.Fleet) })
-        if (bots >= 2) Chip(text = stringResource(Res.string.arena_title), selected = false, onClick = { onOpen(RoomsBotsPage.Arena) })
-    }
+    Chip(text = stringResource(Res.string.fleet_title), selected = false, onClick = { onOpen(RoomsBotsPage.Fleet) })
+    if (bots >= 2) Chip(text = stringResource(Res.string.arena_title), selected = false, onClick = { onOpen(RoomsBotsPage.Arena) })
 }
 
 @Composable

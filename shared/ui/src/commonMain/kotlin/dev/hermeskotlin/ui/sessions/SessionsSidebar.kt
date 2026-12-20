@@ -1573,7 +1573,8 @@ fun SessionsSidebar(
                                     projects = state.projects,
                                     selectedProject = state.project,
                                     onSelectProject = viewModel::selectProject,
-                                    onNewProject = if (state.canMakeProjects) ({ newProject = ProjectDraft() }) else null,
+                                    // With no project yet, Luna's New project sits in the chips' row below, not in a row alone.
+                                    onNewProject = if (state.canMakeProjects && !(luna && state.projects.isEmpty() && !(isDesktop && !projectsAsDropdown))) ({ newProject = ProjectDraft() }) else null,
                                     onProjectOptions = { project, button ->
                                         projectAnchor = button
                                         projectActions = project
@@ -1587,14 +1588,25 @@ fun SessionsSidebar(
                                 )
                             }
                             item(key = "chat-sort") {
-                                ChatListSortChip(
-                                    state.sort, changed = listFiltered || ordered || showChosen != AttentionFilter.All, onClick = { filterOpen = true },
-                                    catchUp = needsHere, onCatchUp = { catchUpOpen = true },
-                                )
+                                // The list's chips share one row that scrolls sideways: a row each put New project, Sort and
+                                // Fleet at three left edges and pushed the chats a third of a phone down (seen on an emulator).
+                                Row(
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (state.canMakeProjects && luna && state.projects.isEmpty() && !(isDesktop && !projectsAsDropdown)) {
+                                        Chip(text = stringResource(Res.string.sessions_new_project), selected = false, onClick = { newProject = ProjectDraft() })
+                                    }
+                                    ChatListSortChips(
+                                        state.sort, changed = listFiltered || ordered || showChosen != AttentionFilter.All, onClick = { filterOpen = true },
+                                        catchUp = needsHere, onCatchUp = { catchUpOpen = true },
+                                    )
+                                    dev.hermeskotlin.ui.chats3.Chats3ListEntries(gateway, roster) { closePages(); chats3Page = it }
+                                    dev.hermeskotlin.ui.roomsbots.RoomsBotsListEntries(roster) { closePages(); roomsBotsPage = it }
+                                }
                             }
                             item(key = "chat-lens") {
-                                dev.hermeskotlin.ui.chats3.Chats3ListEntries(gateway, roster) { closePages(); chats3Page = it }
-                                dev.hermeskotlin.ui.roomsbots.RoomsBotsListEntries(roster) { closePages(); roomsBotsPage = it }
                                 ChatListLensRow(chatLens, state.listed, shown = lensListed.size)
                             }
                         }
