@@ -5,4 +5,6 @@
     <string name="chat5_quote_hermes">Hermes</string>
     <string name="chat5_quote_you">Te</string>
     <string name="chat5_quote_jump">Ugrás az idézett üzenetre</string>
+    <string name="chat5_side_files_refused">Ez a Hermes még nem fogad fájlokat mellékkérdéssel, ezért semmi sem ment el. A kérdés és a fájlok visszakerültek a szerkesztőbe.</string>
+    <string name="chat5_side_files_failed">A mellékkérdés nem ment el: %1$s. A kérdés és a fájlok visszakerültek a szerkesztőbe.</string>
 </resources>

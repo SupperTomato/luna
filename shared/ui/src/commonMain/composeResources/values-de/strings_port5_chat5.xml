@@ -5,4 +5,6 @@
     <string name="chat5_quote_hermes">Hermes</string>
     <string name="chat5_quote_you">Du</string>
     <string name="chat5_quote_jump">Zur zitierten Nachricht</string>
+    <string name="chat5_side_files_refused">Dieses Hermes kann noch keine Dateien mit einer Nebenfrage annehmen, daher wurde nichts gesendet. Frage und Dateien sind wieder im Eingabefeld.</string>
+    <string name="chat5_side_files_failed">Die Nebenfrage wurde nicht gesendet: %1$s. Frage und Dateien sind wieder im Eingabefeld.</string>
 </resources>

@@ -1760,6 +1760,10 @@ class ChatViewModel(
             settings.settings.value, target?.gateway?.gatewayUrl?.value, target?.profile,
             state.value.storedSessionId ?: target?.storedSessionId, spokenRoute?.text ?: quoteTo?.let { text.removePrefix(it.pasted) } ?: text, attachments.isNotEmpty(),
         )
+        // `/btw` with files staged: they go with the side question where the gateway takes them (SideFiles5Send.kt).
+        if (attachments.isNotEmpty() && spokenRoute == null && comments.isEmpty()) {
+            sideFiles5Question(shaped.text)?.let { question -> return askAsideWithFiles(chat, text, question, attachments) }
+        }
         val command = SlashCommand.parse(shaped.text.trim()).takeIf { attachments.isEmpty() && spokenRoute == null }
             // A `/word` neither this app nor the gateway knows goes as plain text (chatextras4).
             ?.takeIf { it.name.isEmpty() || chatextras4.runsAsCommand(it.name) }
@@ -1795,16 +1799,17 @@ class ChatViewModel(
         spokenReplies.sending(chat, text, chat.gateway, chat.profile)
         tidy.dismiss()
         val running = if (state.value.running && chat.replyThreadRunning) RunningSend.Queue else {
-            sendModeFor(state.value.running, mode, settings.settings.value?.runningSend, attachments.isNotEmpty())
+            // A correction carries the staged files where the gateway takes them there (SideFiles5); else it queues.
+            sendModeFor(state.value.running, mode, settings.settings.value?.runningSend, attachments.isNotEmpty() && !chat.mayTakeSideFiles)
         }
         viewModelScope.launch {
             // The gateway out of reach: kept in the outbox to go once it's back (OfflineOutbox), not failed.
             if (attachments.isEmpty() && offlineOutbox?.offer(chat, quoteTo.pastedBefore(outgoing)) == true) return@launch
             val outcome = when (running) {
                 null -> chat.submit(outgoing, attachments, display = shown, replyTo = quoteTo)
-                RunningSend.Steer -> chat.steer(quoteTo.pastedBefore(outgoing))
+                RunningSend.Steer -> chat.steer(quoteTo.pastedBefore(outgoing), attachments = attachments)
                 RunningSend.Queue -> chat.submit(outgoing, attachments, display = shown, queue = true, replyTo = quoteTo)
-                RunningSend.Redirect -> chat.steer(quoteTo.pastedBefore(outgoing), redirect = true)
+                RunningSend.Redirect -> chat.steer(quoteTo.pastedBefore(outgoing), redirect = true, attachments = attachments)
                 RunningSend.StopAndSend -> {
                     val result = chat.stopAndSubmit(quoteTo.pastedBefore(outgoing), attachments, display = shown?.let { quoteTo.pastedBefore(it) })
                     restorePrompts(chat, result.dropped)
@@ -1826,6 +1831,23 @@ class ChatViewModel(
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * `/btw` [question] with [files]: the composer empties while it goes; if the gateway takes no files with a side
+     * question, or it can't go, the words and the files come back with a note (SideFiles5Send.kt).
+     */
+    private fun askAsideWithFiles(chat: ChatSession, text: String, question: String, files: List<OutgoingAttachment>) {
+        discardImagePastes()
+        composer.clearText()
+        _attachments.value = emptyList()
+        replyQuote = null
+        dictated = null
+        viewModelScope.launch {
+            val failure = sideFiles5Failure(chat.askAsideWithFiles(question, files)) ?: return@launch
+            returnDraft(chat, text, files)
+            if (session.value === chat) showAttachmentError(failure)
         }
     }
 

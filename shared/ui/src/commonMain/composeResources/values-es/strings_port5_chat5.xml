@@ -5,4 +5,6 @@
     <string name="chat5_quote_hermes">Hermes</string>
     <string name="chat5_quote_you">Tú</string>
     <string name="chat5_quote_jump">Ir al mensaje citado</string>
+    <string name="chat5_side_files_refused">Este Hermes aún no acepta archivos con una pregunta aparte, así que no se envió nada. Tu pregunta y tus archivos vuelven al editor.</string>
+    <string name="chat5_side_files_failed">La pregunta aparte no se envió: %1$s. Tu pregunta y tus archivos vuelven al editor.</string>
 </resources>

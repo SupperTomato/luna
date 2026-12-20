@@ -5,4 +5,6 @@
     <string name="chat5_quote_hermes">Hermes</string>
     <string name="chat5_quote_you">Vous</string>
     <string name="chat5_quote_jump">Aller au message cité</string>
+    <string name="chat5_side_files_refused">Ce Hermes n’accepte pas encore de fichiers avec une question annexe : rien n’a été envoyé. Votre question et vos fichiers sont de retour dans la zone de saisie.</string>
+    <string name="chat5_side_files_failed">La question annexe n’est pas partie : %1$s. Votre question et vos fichiers sont de retour dans la zone de saisie.</string>
 </resources>

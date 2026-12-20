@@ -5,4 +5,6 @@
     <string name="chat5_quote_hermes">Hermes</string>
     <string name="chat5_quote_you">Você</string>
     <string name="chat5_quote_jump">Ir para a mensagem citada</string>
+    <string name="chat5_side_files_refused">Este Hermes ainda não aceita arquivos com uma pergunta paralela, então nada foi enviado. Sua pergunta e seus arquivos voltaram ao editor.</string>
+    <string name="chat5_side_files_failed">A pergunta paralela não foi enviada: %1$s. Sua pergunta e seus arquivos voltaram ao editor.</string>
 </resources>
