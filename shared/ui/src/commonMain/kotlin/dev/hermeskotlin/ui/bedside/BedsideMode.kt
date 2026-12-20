@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import dev.hermeskotlin.designsystem.components.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -198,6 +200,8 @@ internal fun BedsideView(
         // A short window (the Flip's cover screen) gets a smaller moon and clock, so the glance and the hint still fit.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < BEDSIDE_COMPACT_HEIGHT
+        // The clock's room: the column's width less its padding on both sides.
+        val clockRoom = maxWidth - (if (compact) 24.dp else 48.dp)
         Column(
             Modifier.fillMaxSize().alpha(if (dim) BEDSIDE_DIM_ALPHA else 1f).padding(if (compact) 12.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -219,13 +223,22 @@ internal fun BedsideView(
                 dev.hermeskotlin.ui.composer4.DeskMoon(if (compact) 30.dp else 48.dp, thinking = mood == BedsideMood.Working, strength = if (dim) 0.6f else 0.82f)
             }
             Spacer(Modifier.height(if (compact) 2.dp else 16.dp))
+            // Scaled down to its room when it doesn't fit: "11:42 AM" at 108sp is wider than a phone, so it wrapped, its
+            // one line kept "11:42" (the AM went) and its full-width box set it left of the centre (seen on an emulator).
+            val clockStyle = Theme[typography][display].copy(
+                fontSize = if (compact) 64.sp else 108.sp,
+                lineHeight = if (compact) 68.sp else 112.sp,
+                fontWeight = FontWeight.Normal,
+            )
+            val measurer = rememberTextMeasurer()
+            val room = with(LocalDensity.current) { clockRoom.toPx() }
+            val natural = remember(time.clock, clockStyle, measurer) {
+                measurer.measure(time.clock, clockStyle, softWrap = false, maxLines = 1).size.width
+            }
+            val fit = if (natural > room) room / natural * 0.98f else 1f
             Text(
                 time.clock,
-                style = Theme[typography][display].copy(
-                    fontSize = if (compact) 64.sp else 108.sp,
-                    lineHeight = if (compact) 68.sp else 112.sp,
-                    fontWeight = FontWeight.Normal,
-                ),
+                style = clockStyle.copy(fontSize = clockStyle.fontSize * fit, lineHeight = clockStyle.lineHeight * fit),
                 color = if (dim) Theme[colors][accentText] else Theme[colors][text],
                 maxLines = 1,
             )
