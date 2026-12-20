@@ -4343,6 +4343,8 @@ internal fun AssistantReply(
     val resumeReadingLabel = stringResource(Res.string.chat_resume_reading)
     val readAloudLabel = stringResource(Res.string.chat_read_aloud)
     val replyLabel = stringResource(Res.string.chat_reply)
+    val replyCommentLabel = stringResource(Res.string.chat_select_comment)
+    val replyCommentHost = LocalCommentHost.current
     val threadAction = onOpenReplyThread?.let {
         val label = if (threadCount > 0) stringResource(Res.string.chat_view_reply_thread, threadCount)
             else stringResource(Res.string.chat_reply_in_thread)
@@ -4483,6 +4485,11 @@ internal fun AssistantReply(
         val usage = message.usage?.takeIf { settings.showUsage && !message.streaming }
         val actions = if (actionable) listOfNotNull(
             onReply?.let { reply -> RowMenuItem(replyLabel, Lucide.MessageSquareReply) { reply(text) } },
+            // The selection toolbar's Comment can sit in Android's overflow behind other apps' actions; from here the
+            // comment is on all of the reply (upstream #749). Only where a comment can be started.
+            replyCommentHost?.takeIf { text.isNotBlank() }?.let { host ->
+                RowMenuItem(replyCommentLabel, Lucide.MessageSquare) { host.onSelection(SelectionAction.Comment, source, SelectionAnchor.whole(text)) }
+            },
             onBranch?.let { RowMenuItem(branchLabel, Lucide.GitBranch, run = it) },
             onRegenerate?.let { RowMenuItem(regenerateLabel, Lucide.RefreshCw, run = it) },
             onReadAloud?.takeIf { !reading && speakable }?.let { read -> RowMenuItem(readAloudLabel, Lucide.Volume2) { read(text) } },
