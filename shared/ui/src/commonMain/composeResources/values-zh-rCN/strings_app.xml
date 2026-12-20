@@ -214,6 +214,7 @@
     <string name="plugins_empty_detail">带有自己页面的插件（例如看板）会显示在这里。</string>
     <string name="plugins_open">打开 %1$s</string>
     <string name="plugins_close_page">关闭页面</string>
+    <string name="plugins_webapp_no_page">此网关提供的是 Hermes 网页应用，其中没有 %1$s 页面，或该页面已关闭。</string>
     <string name="plugins_page_failed">无法打开该页面。</string>
     <string name="app_open_link">打开链接</string>
     <string name="app_copy_link">复制链接</string>

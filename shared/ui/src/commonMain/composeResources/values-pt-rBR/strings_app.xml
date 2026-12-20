@@ -217,6 +217,7 @@
     <string name="plugins_empty_detail">Um plugin com página própria, como o Kanban, aparece aqui.</string>
     <string name="plugins_open">Abrir %1$s</string>
     <string name="plugins_close_page">Fechar a página</string>
+    <string name="plugins_webapp_no_page">Este gateway serve o app web do Hermes, que não tem página de %1$s ou está com ela desativada.</string>
     <string name="plugins_page_failed">Não foi possível abrir a página.</string>
     <string name="app_open_link">Abrir link</string>
     <string name="app_copy_link">Copiar link</string>

@@ -217,6 +217,7 @@
     <string name="plugins_empty_detail">Un plugin avec sa propre page, comme Kanban, apparaît ici.</string>
     <string name="plugins_open">Ouvrir %1$s</string>
     <string name="plugins_close_page">Fermer la page</string>
+    <string name="plugins_webapp_no_page">Cette passerelle sert l’application web de Hermes, qui n’a pas de page %1$s ou l’a désactivée.</string>
     <string name="plugins_page_failed">Impossible d’ouvrir la page.</string>
     <string name="app_open_link">Ouvrir le lien</string>
     <string name="app_copy_link">Copier le lien</string>

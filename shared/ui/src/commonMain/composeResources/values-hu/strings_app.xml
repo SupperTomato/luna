@@ -217,6 +217,7 @@
     <string name="plugins_empty_detail">Egy saját oldallal rendelkező bővítmény, például a Kanban, itt jelenik meg.</string>
     <string name="plugins_open">%1$s megnyitása</string>
     <string name="plugins_close_page">Az oldal bezárása</string>
+    <string name="plugins_webapp_no_page">Ez a gateway a Hermes webalkalmazását szolgálja ki, amelyben nincs %1$s oldal, vagy ki van kapcsolva.</string>
     <string name="plugins_page_failed">Nem sikerült megnyitni az oldalt.</string>
     <string name="app_open_link">Hivatkozás megnyitása</string>
     <string name="app_copy_link">Hivatkozás másolása</string>

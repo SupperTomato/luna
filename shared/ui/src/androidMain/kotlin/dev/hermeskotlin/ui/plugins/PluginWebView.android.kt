@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.composables.icons.lucide.Lucide
@@ -60,6 +61,7 @@ import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.app_try_again
 import dev.hermeskotlin.ui.resources.plugins_close_page
 import dev.hermeskotlin.ui.resources.plugins_page_failed
+import dev.hermeskotlin.ui.resources.plugins_webapp_no_page
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -88,6 +90,10 @@ actual fun PluginWebView(url: String, gateway: String, title: String, onClose: (
     // What the first load sent beyond cookies; a retry sends it again, as a plain reload wouldn't.
     var headers by remember { mutableStateOf(emptyMap<String, String>()) }
     val loginPath = remember(gateway) { (Uri.parse(gateway).path ?: "").trimEnd('/') + "/login" }
+    // The Webapp's own route for this page, once the gateway turned out to serve its Webapp here, and whether the
+    // Webapp sent that route on to its home (it has no such page, or has it turned off).
+    var webappRoute by remember { mutableStateOf<String?>(null) }
+    var webappHasNoPage by remember { mutableStateOf(false) }
 
     /** Puts the app's current sign-in in the view's jar; [fresh] first drops whatever the jar held. */
     suspend fun lend(fresh: Boolean): WebSession {
@@ -149,6 +155,33 @@ actual fun PluginWebView(url: String, gateway: String, title: String, onClose: (
 
                 override fun onPageFinished(view: WebView, finishedUrl: String?) {
                     loading = false
+                    val loaded = finishedUrl?.substringBefore('#') ?: return
+                    val route = webappRoute
+                    when {
+                        // A gateway serving Hermes's Webapp answers a dashboard plugin's path with the Webapp's
+                        // home: the page lives on Hermes's dashboard, not there (seen on an emulator: Kanban
+                        // opened the Webapp's home). Open the Webapp's own route for it, after the #.
+                        route == null && loaded == url.substringBefore('#') -> view.evaluateJavascript(WEBAPP_PROBE) { surface ->
+                            if (surface == "\"webapp\"") {
+                                webappRouteFor(url, gateway)?.let { target ->
+                                    webappRoute = target
+                                    loading = true
+                                    view.loadUrl(target, headers)
+                                }
+                            }
+                        }
+                        route != null && loaded == route.substringBefore('#') -> {
+                            // Back closes the page rather than going to the Webapp's home it first answered with.
+                            view.clearHistory()
+                            scope.launch {
+                                // The Webapp sends a route it hasn't got to its home once it has started.
+                                delay(WEBAPP_SETTLE_MS)
+                                view.evaluateJavascript("location.hash") { hash ->
+                                    if (!hash.orEmpty().trim('"').startsWith("#" + route.substringAfter('#'))) webappHasNoPage = true
+                                }
+                            }
+                        }
+                    }
                 }
 
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -170,6 +203,9 @@ actual fun PluginWebView(url: String, gateway: String, title: String, onClose: (
         }
     }
     LaunchedEffect(url) {
+        // A page opened in this view anew starts from the gateway's answer for it, Webapp or not.
+        webappRoute = null
+        webappHasNoPage = false
         // The jar first, so the first navigation already carries the session.
         var session = lend(fresh = true)
         webView.loadUrl(url, headers)
@@ -218,6 +254,20 @@ actual fun PluginWebView(url: String, gateway: String, title: String, onClose: (
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
+            if (webappHasNoPage && !failed) {
+                Column(
+                    Modifier.fillMaxSize().background(Theme[colors][background]).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        stringResource(Res.string.plugins_webapp_no_page, title),
+                        style = Theme[typography][body],
+                        color = Theme[colors][textTertiary],
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
             if (failed) {
                 Column(
                     Modifier.fillMaxSize().background(Theme[colors][background]).padding(24.dp),
@@ -235,6 +285,27 @@ actual fun PluginWebView(url: String, gateway: String, title: String, onClose: (
             }
         }
     }
+}
+
+/** What the page says it is: "webapp" on a gateway serving Hermes's Webapp, empty on Hermes's dashboard. */
+private const val WEBAPP_PROBE = "(window.__HERMES_UI_SURFACE__||'')"
+
+/** How long the Webapp gets to start and route before its address is read. */
+private const val WEBAPP_SETTLE_MS = 4_000L
+
+/**
+ * Where Hermes's Webapp keeps its own page for the dashboard plugin page at [url]: the same path after the # (its
+ * HashRouter), under [gateway]'s base. Null when [url] isn't a page of [gateway] or names no page.
+ */
+internal fun webappRouteFor(url: String, gateway: String): String? {
+    val base = gateway.trimEnd('/')
+    val origin = base.substringBefore("://") + "://" + base.substringAfter("://").substringBefore('/')
+    val path = when {
+        url.startsWith("$base/") -> url.removePrefix(base)
+        url.startsWith("$origin/") -> url.removePrefix(origin)
+        else -> return null
+    }.substringBefore('#')
+    return if (path.length > 1) "$base/#$path" else null
 }
 
 /** Past the lent token's expiry, so the app's own jar has dropped it too and the next call renews. */
