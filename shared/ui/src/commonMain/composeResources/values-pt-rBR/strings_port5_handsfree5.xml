@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="hf5_stop_section">Tecla de parada</string>
+    <string name="hf5_stop_title">Abaixar o volume duas vezes para o Hermes</string>
+    <string name="hf5_stop_detail">Enquanto o Hermes controla o telefone, aperte abaixar volume duas vezes rápido para pará-lo na hora, de qualquer app, até no bolso. A sessão termina, o telefone vibra duas vezes e as ações no telefone ficam paradas até você retomá-las em Aprovações e chamadas › Parada de emergência. O volume continua mudando. Desligue para remover o serviço.</string>
+    <string name="hf5_stop_off">Ative a tecla de parada do Luna nas configurações de acessibilidade do Android.</string>
+    <string name="hf5_stop_open">Abrir acessibilidade</string>
+    <string name="hf5_stop_ready">A tecla de parada está ativa. Ela só observa abaixar volume durante uma sessão.</string>
+    <string name="hf5_stop_eink">Virar páginas no E Ink: durante uma sessão, abaixar volume muda o volume e conta para a parada em vez de virar a página; aumentar volume ainda volta.</string>
+</resources>

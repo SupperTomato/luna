@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="hf5_stop_section">Stop key</string>
+    <string name="hf5_stop_title">Volume down twice stops Hermes</string>
+    <string name="hf5_stop_detail">While Hermes controls the phone, press volume down twice quickly to stop it at once, from any app, even in a pocket. The session ends, the phone buzzes twice, and phone actions stay stopped until you resume them under Approvals and calls › Emergency stop. The volume still changes. Turn this off to remove the service.</string>
+    <string name="hf5_stop_off">Turn on Luna stop key in Android’s Accessibility settings.</string>
+    <string name="hf5_stop_open">Open Accessibility</string>
+    <string name="hf5_stop_ready">The stop key is on. It looks at volume down only while a session runs.</string>
+    <string name="hf5_stop_eink">E Ink page turns: during a session volume down changes the volume and counts towards the stop instead of turning the page; volume up still pages back.</string>
+</resources>

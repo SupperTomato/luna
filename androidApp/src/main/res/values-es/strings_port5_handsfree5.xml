@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="stopkey5_label">Tecla de parada de Luna</string>
+    <string name="stopkey5_service_description">Detiene a Hermes cuando pulsas bajar volumen dos veces rápido mientras controla el teléfono. Solo mira bajar volumen durante una sesión de control de pantalla, nunca se queda con la tecla (el volumen sigue cambiando) y no puede leer la pantalla.</string>
+</resources>

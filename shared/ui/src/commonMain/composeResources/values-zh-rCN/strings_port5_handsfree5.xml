@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="hf5_stop_section">停止键</string>
+    <string name="hf5_stop_title">连按两下音量减停止 Hermes</string>
+    <string name="hf5_stop_detail">Hermes 控制手机时，快速连按两下音量减即可立即停止它，在任何应用中都可以，放在口袋里也行。会话结束，手机振动两次，手机操作保持停止，直到你在“审批与来电 › 紧急停止”中恢复。音量仍会照常变化。关闭此项即可移除该服务。</string>
+    <string name="hf5_stop_off">请在 Android 的无障碍设置中开启 Luna 停止键。</string>
+    <string name="hf5_stop_open">打开无障碍设置</string>
+    <string name="hf5_stop_ready">停止键已开启。它只在会话进行时留意音量减。</string>
+    <string name="hf5_stop_eink">E Ink 翻页：会话期间，音量减会调节音量并计入停止，而不是翻页；音量加仍可向前翻页。</string>
+</resources>

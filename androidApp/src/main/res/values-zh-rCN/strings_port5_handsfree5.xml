@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="stopkey5_label">Luna 停止键</string>
+    <string name="stopkey5_service_description">Hermes 控制手机时，快速连按两下音量减即可停止它。它只在屏幕控制会话期间留意音量减，从不拦截按键（音量仍会变化），也无法读取屏幕。</string>
+</resources>

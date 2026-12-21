@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The stop key (handsfree5/StopKey5Service.kt): it may only filter key events. No window content, no event types: it
+    never reads the screen, never takes a key, and looks at volume-down only while a screen-control session runs.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/stopkey5_service_description"
+    android:notificationTimeout="0" />

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="stopkey5_label">Luna-Stopptaste</string>
+    <string name="stopkey5_service_description">Stoppt Hermes, wenn du zweimal schnell Leiser drückst, während es das Telefon steuert. Sie achtet nur während einer Bildschirmsteuerung auf Leiser, nimmt die Taste nie weg (die Lautstärke ändert sich weiterhin) und kann den Bildschirm nicht lesen.</string>
+</resources>

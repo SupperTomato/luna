@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="hf5_stop_section">Stopptaste</string>
+    <string name="hf5_stop_title">Zweimal Leiser stoppt Hermes</string>
+    <string name="hf5_stop_detail">Während Hermes das Telefon steuert, drücke zweimal schnell Leiser, um es sofort zu stoppen, aus jeder App, sogar in der Tasche. Die Sitzung endet, das Telefon vibriert zweimal, und Telefonaktionen bleiben gestoppt, bis du sie unter Freigaben und Anrufe › Notstopp fortsetzt. Die Lautstärke ändert sich weiterhin. Schalte dies aus, um den Dienst zu entfernen.</string>
+    <string name="hf5_stop_off">Schalte die Luna-Stopptaste in den Bedienungshilfen von Android ein.</string>
+    <string name="hf5_stop_open">Bedienungshilfen öffnen</string>
+    <string name="hf5_stop_ready">Die Stopptaste ist an. Sie achtet nur während einer Sitzung auf Leiser.</string>
+    <string name="hf5_stop_eink">E-Ink-Blättern: Während einer Sitzung ändert Leiser die Lautstärke und zählt für den Stopp, statt zu blättern; Lauter blättert weiter zurück.</string>
+</resources>

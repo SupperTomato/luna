@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="stopkey5_label">Luna stop key</string>
+    <string name="stopkey5_service_description">Stops Hermes when you press volume down twice quickly while it controls the phone. It looks at volume down only during a screen-control session, never takes the key (the volume still changes) and can’t read the screen.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="stopkey5_label">Touche d’arrêt Luna</string>
+    <string name="stopkey5_service_description">Arrête Hermes quand tu appuies deux fois vite sur volume bas pendant qu’il contrôle le téléphone. Elle ne regarde volume bas que pendant une session de contrôle de l’écran, ne garde jamais la touche (le volume change toujours) et ne peut pas lire l’écran.</string>
+</resources>

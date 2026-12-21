@@ -249,6 +249,9 @@ internal fun PhoneControl4SettingsView(
                     )
                 }
 
+                // ---- The stop key: volume down twice stops a session (handsfree5, StopKey5Settings.kt) ----
+                StopKey5Group(settings, onUpdate, phone?.openAccessibility)
+
                 // ---- [52] Luna's control service, [92] Shizuku ----
                 PolishGroup(stringResource(Res.string.pc4ui_section_ways)) {
                     // Which way a session would take now, once a switch is on: the service first, else Shizuku.
