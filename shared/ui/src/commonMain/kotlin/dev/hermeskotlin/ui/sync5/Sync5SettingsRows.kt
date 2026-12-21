@@ -2,6 +2,7 @@ package dev.hermeskotlin.ui.sync5
 
 import androidx.compose.runtime.Composable
 import com.composables.icons.lucide.BellMinus
+import com.composables.icons.lucide.NotebookPen
 import com.composables.icons.lucide.Lucide
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
@@ -24,3 +25,18 @@ internal fun Sync5NotificationRows(on: Boolean, onChange: (Boolean) -> Unit) {
     )
 }
 
+/**
+ * Settings › Sync: "Drafts follow you" (sync5, B2-3). Off by default: draft text leaves the device for a file on the
+ * gateway's computer. Pinned chats need no switch: they are the gateway's own and every device shows them.
+ */
+@Composable
+internal fun Sync5DraftRows(on: Boolean, onChange: (Boolean) -> Unit) {
+    Divider()
+    SwitchRow(
+        title = stringResource(Res.string.port5_sync5_drafts_title),
+        detail = stringResource(Res.string.port5_sync5_drafts_detail),
+        checked = on,
+        onCheckedChange = onChange,
+        icon = Lucide.NotebookPen,
+    )
+}

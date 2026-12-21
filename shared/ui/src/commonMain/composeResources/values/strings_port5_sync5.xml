@@ -2,4 +2,12 @@
 <resources>
     <string name="port5_sync5_clear_title">Clear notifications read on another device</string>
     <string name="port5_sync5_clear_detail">Its notification goes here too once you read a chat or answer an approval on another device. Only ids are shared, never words.</string>
+    <string name="port5_sync5_drafts_title">Drafts follow you</string>
+    <string name="port5_sync5_drafts_detail">An unsent message follows you to the same chat on your other devices. The text is kept in a file on the gateway’s computer.</string>
+    <string name="port5_sync5_draft_offer_title">Draft from another device</string>
+    <string name="port5_sync5_draft_offer_empty">It was cleared there.</string>
+    <string name="port5_sync5_draft_files">Files attached there (%1$d) stay on that device.</string>
+    <string name="port5_sync5_draft_use">Use it</string>
+    <string name="port5_sync5_draft_keep">Keep mine</string>
+    <string name="port5_sync5_draft_ok">OK</string>
 </resources>

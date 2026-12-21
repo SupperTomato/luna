@@ -2,4 +2,12 @@
 <resources>
     <string name="port5_sync5_clear_title">清除在其他设备上已读的通知</string>
     <string name="port5_sync5_clear_detail">在其他设备上读过聊天或回答审批后，这里的通知也会消失。只共享 ID，从不共享文字。</string>
+    <string name="port5_sync5_drafts_title">草稿跟随你的设备</string>
+    <string name="port5_sync5_drafts_detail">未发送的消息会跟随你出现在其他设备的同一聊天中。文字保存在网关电脑上的一个文件中。</string>
+    <string name="port5_sync5_draft_offer_title">来自其他设备的草稿</string>
+    <string name="port5_sync5_draft_offer_empty">那里已清空。</string>
+    <string name="port5_sync5_draft_files">在那里附加的文件（%1$d 个）留在那台设备上。</string>
+    <string name="port5_sync5_draft_use">使用</string>
+    <string name="port5_sync5_draft_keep">保留我的</string>
+    <string name="port5_sync5_draft_ok">好</string>
 </resources>

@@ -2,4 +2,12 @@
 <resources>
     <string name="port5_sync5_clear_title">Más eszközön olvasott értesítések törlése</string>
     <string name="port5_sync5_clear_detail">Az értesítés itt is eltűnik, ha egy csevegést másik eszközön olvasol el, vagy ott válaszolsz egy jóváhagyásra. Csak azonosítók mennek, szöveg soha.</string>
+    <string name="port5_sync5_drafts_title">Piszkozatok minden eszközön</string>
+    <string name="port5_sync5_drafts_detail">Az el nem küldött üzenet követ ugyanabba a csevegésbe a többi eszközödön. A szöveg egy fájlban van az átjáró gépén.</string>
+    <string name="port5_sync5_draft_offer_title">Piszkozat egy másik eszközről</string>
+    <string name="port5_sync5_draft_offer_empty">Ott törölték.</string>
+    <string name="port5_sync5_draft_files">Az ott csatolt fájlok (%1$d) azon az eszközön maradnak.</string>
+    <string name="port5_sync5_draft_use">Használom</string>
+    <string name="port5_sync5_draft_keep">Az enyém marad</string>
+    <string name="port5_sync5_draft_ok">OK</string>
 </resources>

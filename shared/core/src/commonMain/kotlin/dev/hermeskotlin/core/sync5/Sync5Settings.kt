@@ -11,4 +11,9 @@ data class Sync5Settings(
      * hide a reply the user hasn't seen. Settings › Notifications.
      */
     val clearReadElsewhere: Boolean = false,
+    /**
+     * Composer drafts follow the user to their other devices through a file on the gateway (B2-3). Off: draft text
+     * leaves the device for the gateway's computer. Settings › Sync.
+     */
+    val syncDrafts: Boolean = false,
 )

@@ -2,4 +2,12 @@
 <resources>
     <string name="port5_sync5_clear_title">Limpar notificações lidas em outro dispositivo</string>
     <string name="port5_sync5_clear_detail">A notificação também some aqui quando você lê uma conversa ou responde a uma aprovação em outro dispositivo. Só ids são compartilhados, nunca texto.</string>
+    <string name="port5_sync5_drafts_title">Rascunhos em todos os dispositivos</string>
+    <string name="port5_sync5_drafts_detail">Uma mensagem não enviada segue você para a mesma conversa nos outros dispositivos. O texto fica em um arquivo no computador do gateway.</string>
+    <string name="port5_sync5_draft_offer_title">Rascunho de outro dispositivo</string>
+    <string name="port5_sync5_draft_offer_empty">Ele foi apagado lá.</string>
+    <string name="port5_sync5_draft_files">Os arquivos anexados lá (%1$d) ficam naquele dispositivo.</string>
+    <string name="port5_sync5_draft_use">Usar</string>
+    <string name="port5_sync5_draft_keep">Manter o meu</string>
+    <string name="port5_sync5_draft_ok">OK</string>
 </resources>

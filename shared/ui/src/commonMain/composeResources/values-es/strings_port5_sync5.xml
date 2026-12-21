@@ -2,4 +2,12 @@
 <resources>
     <string name="port5_sync5_clear_title">Quitar avisos leídos en otro dispositivo</string>
     <string name="port5_sync5_clear_detail">Su aviso también se quita aquí cuando lees un chat o respondes una aprobación en otro dispositivo. Solo se comparten ids, nunca texto.</string>
+    <string name="port5_sync5_drafts_title">Borradores en todos tus dispositivos</string>
+    <string name="port5_sync5_drafts_detail">Un mensaje sin enviar te sigue al mismo chat en tus otros dispositivos. El texto se guarda en un archivo en el equipo del gateway.</string>
+    <string name="port5_sync5_draft_offer_title">Borrador de otro dispositivo</string>
+    <string name="port5_sync5_draft_offer_empty">Allí se borró.</string>
+    <string name="port5_sync5_draft_files">Los archivos adjuntos allí (%1$d) se quedan en ese dispositivo.</string>
+    <string name="port5_sync5_draft_use">Usar</string>
+    <string name="port5_sync5_draft_keep">Dejar el mío</string>
+    <string name="port5_sync5_draft_ok">Vale</string>
 </resources>

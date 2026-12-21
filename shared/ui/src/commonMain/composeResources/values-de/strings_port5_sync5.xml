@@ -2,4 +2,12 @@
 <resources>
     <string name="port5_sync5_clear_title">Auf anderem Gerät gelesene Mitteilungen entfernen</string>
     <string name="port5_sync5_clear_detail">Die Mitteilung verschwindet auch hier, sobald du einen Chat auf einem anderen Gerät liest oder eine Freigabe beantwortest. Geteilt werden nur IDs, nie Text.</string>
+    <string name="port5_sync5_drafts_title">Entwürfe auf allen Geräten</string>
+    <string name="port5_sync5_drafts_detail">Eine ungesendete Nachricht folgt dir in denselben Chat auf deinen anderen Geräten. Der Text liegt in einer Datei auf dem Rechner des Gateways.</string>
+    <string name="port5_sync5_draft_offer_title">Entwurf von einem anderen Gerät</string>
+    <string name="port5_sync5_draft_offer_empty">Dort wurde er geleert.</string>
+    <string name="port5_sync5_draft_files">Dort angehängte Dateien (%1$d) bleiben auf jenem Gerät.</string>
+    <string name="port5_sync5_draft_use">Übernehmen</string>
+    <string name="port5_sync5_draft_keep">Meinen behalten</string>
+    <string name="port5_sync5_draft_ok">OK</string>
 </resources>
