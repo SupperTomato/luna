@@ -37,4 +37,19 @@
     <string name="projects5_bots_move_up">%1$s feljebb</string>
     <string name="projects5_bots_move_down">%1$s lejjebb</string>
     <string name="projects5_bots_drag">Húzd a(z) %1$s botot az átrendezéshez</string>
+    <string name="projects5_share_menu">Megosztás profilokkal…</string>
+    <string name="projects5_share_title">%1$s megosztása</string>
+    <string name="projects5_share_detail">Válaszd ki, mely profilok lássák ezt a projektet (legalább egy). A projekt mappájában lévő csevegéseik alá kerülnek.</string>
+    <string name="projects5_ok">OK</string>
+    <string name="projects5_share_none">Válassz legalább egy profilt.</string>
+    <string name="projects5_share_no_profiles">Az átjáró nem sorolt fel profilt.</string>
+    <string name="projects5_share_unsupported">Egy projekt több profillal való megosztásához Hermes 1.0.8 vagy újabb kell. Ezen az átjárón régebbi verzió fut: frissítsd a Hermest a használatához.</string>
+    <plurals name="projects5_share_menu_count">
+        <item quantity="one">%1$d profillal megosztva…</item>
+        <item quantity="other">%1$d profillal megosztva…</item>
+    </plurals>
+    <plurals name="projects5_share_count">
+        <item quantity="one">%1$d profil</item>
+        <item quantity="other">%1$d profil</item>
+    </plurals>
 </resources>

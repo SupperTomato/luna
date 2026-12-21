@@ -4405,7 +4405,7 @@ internal fun RowScope.ProjectMenuButton(projects: List<Project>, selected: Proje
                 MenuChoice(stringResource(Res.string.sessions_all_projects), projectIcon(null), selected = selected == null, onClick = { onSelect(null) })
                 projects.forEach { project ->
                     MenuChoice(
-                        project.label,
+                        project.label + dev.hermeskotlin.ui.projects5.projects5ShareSuffix(project),
                         projectIcon(project),
                         selected = project.id == selected?.id,
                         onClick = { onSelect(project) },

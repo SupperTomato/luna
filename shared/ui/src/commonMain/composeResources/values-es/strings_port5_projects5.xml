@@ -37,4 +37,19 @@
     <string name="projects5_bots_move_up">Subir %1$s</string>
     <string name="projects5_bots_move_down">Bajar %1$s</string>
     <string name="projects5_bots_drag">Arrastra %1$s para reordenar</string>
+    <string name="projects5_share_menu">Compartir con perfiles…</string>
+    <string name="projects5_share_title">Compartir %1$s</string>
+    <string name="projects5_share_detail">Elige qué perfiles ven este proyecto (al menos uno). Sus chats en la carpeta del proyecto se agrupan en él.</string>
+    <string name="projects5_ok">Aceptar</string>
+    <string name="projects5_share_none">Elige al menos un perfil.</string>
+    <string name="projects5_share_no_profiles">El gateway no listó perfiles.</string>
+    <string name="projects5_share_unsupported">Compartir un proyecto con varios perfiles requiere Hermes 1.0.8 o posterior. Este gateway tiene una versión anterior: actualiza Hermes para usarlo.</string>
+    <plurals name="projects5_share_menu_count">
+        <item quantity="one">Compartido con %1$d perfil…</item>
+        <item quantity="other">Compartido con %1$d perfiles…</item>
+    </plurals>
+    <plurals name="projects5_share_count">
+        <item quantity="one">%1$d perfil</item>
+        <item quantity="other">%1$d perfiles</item>
+    </plurals>
 </resources>

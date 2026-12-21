@@ -37,4 +37,19 @@
     <string name="projects5_bots_move_up">Monter %1$s</string>
     <string name="projects5_bots_move_down">Descendre %1$s</string>
     <string name="projects5_bots_drag">Faites glisser %1$s pour réorganiser</string>
+    <string name="projects5_share_menu">Partager avec des profils…</string>
+    <string name="projects5_share_title">Partager %1$s</string>
+    <string name="projects5_share_detail">Choisissez les profils qui voient ce projet (au moins un). Leurs chats dans le dossier du projet y sont regroupés.</string>
+    <string name="projects5_ok">OK</string>
+    <string name="projects5_share_none">Choisissez au moins un profil.</string>
+    <string name="projects5_share_no_profiles">La passerelle n’a listé aucun profil.</string>
+    <string name="projects5_share_unsupported">Partager un projet avec plusieurs profils nécessite Hermes 1.0.8 ou plus récent. Cette passerelle a une version plus ancienne : mettez Hermes à jour pour l’utiliser.</string>
+    <plurals name="projects5_share_menu_count">
+        <item quantity="one">Partagé avec %1$d profil…</item>
+        <item quantity="other">Partagé avec %1$d profils…</item>
+    </plurals>
+    <plurals name="projects5_share_count">
+        <item quantity="one">%1$d profil</item>
+        <item quantity="other">%1$d profils</item>
+    </plurals>
 </resources>
