@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">Tool results by kind</string>
+    <string name="rv5_settings_tool_views_detail">Searches as sources, opened pages as cards, files as numbered code, lists as tables; the raw output stays a tap away. File names in a reply link to the file the turn read or changed.</string>
+    <string name="rv5_search_results">Search results · %1$d</string>
+    <string name="rv5_pages_opened">Pages opened</string>
+    <string name="rv5_code_read">Read %1$s</string>
+    <string name="rv5_code_wrote">Wrote %1$s</string>
+    <string name="rv5_code_more">%1$d more lines</string>
+    <string name="rv5_rows_title">Table</string>
+    <string name="rv5_rows_clipped">Showing the first rows and columns</string>
+    <string name="rv5_raw_output">Raw output</string>
+    <string name="rv5_sources">Sources</string>
+    <string name="rv5_sources_all">All %1$d</string>
+    <string name="rv5_open_link">Open %1$s</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">按类型显示工具结果</string>
+    <string name="rv5_settings_tool_views_detail">搜索显示为来源，打开的网页显示为卡片，文件显示为带行号的代码，列表显示为表格；原始输出点一下即可查看。回复中的文件名会链接到本轮读取或修改的文件。</string>
+    <string name="rv5_search_results">搜索结果 · %1$d</string>
+    <string name="rv5_pages_opened">打开的网页</string>
+    <string name="rv5_code_read">已读取 %1$s</string>
+    <string name="rv5_code_wrote">已写入 %1$s</string>
+    <string name="rv5_code_more">还有 %1$d 行</string>
+    <string name="rv5_rows_title">表格</string>
+    <string name="rv5_rows_clipped">只显示前面的行和列</string>
+    <string name="rv5_raw_output">原始输出</string>
+    <string name="rv5_sources">来源</string>
+    <string name="rv5_sources_all">全部 %1$d 个</string>
+    <string name="rv5_open_link">打开 %1$s</string>
+</resources>

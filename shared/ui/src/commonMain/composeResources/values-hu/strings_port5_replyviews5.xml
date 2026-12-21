@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">Eszközeredmények típus szerint</string>
+    <string name="rv5_settings_tool_views_detail">Keresések forrásként, megnyitott oldalak kártyaként, fájlok számozott kódként, listák táblázatként; a nyers kimenet egy koppintásra marad. A válaszban szereplő fájlnevek a beolvasott vagy módosított fájlra mutatnak.</string>
+    <string name="rv5_search_results">Találatok · %1$d</string>
+    <string name="rv5_pages_opened">Megnyitott oldalak</string>
+    <string name="rv5_code_read">Beolvasva: %1$s</string>
+    <string name="rv5_code_wrote">Írva: %1$s</string>
+    <string name="rv5_code_more">még %1$d sor</string>
+    <string name="rv5_rows_title">Táblázat</string>
+    <string name="rv5_rows_clipped">Az első sorok és oszlopok láthatók</string>
+    <string name="rv5_raw_output">Nyers kimenet</string>
+    <string name="rv5_sources">Források</string>
+    <string name="rv5_sources_all">Mind a(z) %1$d</string>
+    <string name="rv5_open_link">%1$s megnyitása</string>
+</resources>

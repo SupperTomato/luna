@@ -1,0 +1,17 @@
+package dev.hermeskotlin.core.settings
+
+import kotlinx.serialization.Serializable
+
+/**
+ * How tool calls and places look in a reply (round 5, replyviews5). Each changes only what is drawn: nothing is sent,
+ * and nothing is fetched from the web without a tap (or the link-preview switch, for a tool's web picture).
+ */
+@Serializable
+data class ReplyViews5Settings(
+    /**
+     * A tool's result drawn as what it is: web_search's sources (and a row of them under the reply), the pages it
+     * opened as cards, read_file and write_file as numbered code, a list of records as a table; the raw output a tap
+     * away. Also links a file name in a reply to the one file the turn read or changed.
+     */
+    val toolViews: Boolean = true,
+)

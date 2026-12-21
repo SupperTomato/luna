@@ -4429,6 +4429,8 @@ internal fun AssistantReply(
         if (!message.streaming) PhoneActionTilesRow(message.text, tilesOn)
         // How sure it sounds, its sources, memory and tools, when the user asked for them (Markdown3ReplyChips.kt).
         Markdown3ReplyChips(message, text)
+        // The pages its web searches found, as chips (replyviews5/ReplySourcesRow5.kt).
+        dev.hermeskotlin.ui.replyviews5.ReplySourcesRow5(message)
         // Reply choices, files changed, video cards (replycards/ReplyCardsUnderReply.kt).
         dev.hermeskotlin.ui.replycards.ReplyCardsUnderReply(message, text, last)
         // Screens the agent drew, under what it said and whatever the tool-activity setting: they're for the user to answer.

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">Werkzeugergebnisse nach Art</string>
+    <string name="rv5_settings_tool_views_detail">Suchen als Quellen, geöffnete Seiten als Karten, Dateien als nummerierter Code, Listen als Tabellen; die Rohausgabe bleibt einen Tipp entfernt. Dateinamen in einer Antwort verlinken auf die gelesene oder geänderte Datei.</string>
+    <string name="rv5_search_results">Suchergebnisse · %1$d</string>
+    <string name="rv5_pages_opened">Geöffnete Seiten</string>
+    <string name="rv5_code_read">Gelesen: %1$s</string>
+    <string name="rv5_code_wrote">Geschrieben: %1$s</string>
+    <string name="rv5_code_more">%1$d weitere Zeilen</string>
+    <string name="rv5_rows_title">Tabelle</string>
+    <string name="rv5_rows_clipped">Die ersten Zeilen und Spalten</string>
+    <string name="rv5_raw_output">Rohausgabe</string>
+    <string name="rv5_sources">Quellen</string>
+    <string name="rv5_sources_all">Alle %1$d</string>
+    <string name="rv5_open_link">%1$s öffnen</string>
+</resources>

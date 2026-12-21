@@ -158,7 +158,10 @@ internal fun ToolDetailsContent(tool: ToolActivity, messageKey: String?, modifie
         // A `ui` part or an MCP result drawn as a card, above the raw output (replycards/ToolResultCardView.kt).
         dev.hermeskotlin.ui.replycards.ToolResultCardView(tool)
         tool.output?.let {
-            Block(stringResource(if (tool.failed) Res.string.chat_tool_error else Res.string.chat_tool_output), it, source = source(if (tool.failed) "error" else "output"))
+            // Folded behind “Raw output” when the result is drawn above (replyviews5/ToolBody5Views.kt).
+            dev.hermeskotlin.ui.replyviews5.ToolRawOutput5(tool) {
+                Block(stringResource(if (tool.failed) Res.string.chat_tool_error else Res.string.chat_tool_output), it, source = source(if (tool.failed) "error" else "output"))
+            }
         }
         if (tool.running && tool.output == null) {
             Text(stringResource(Res.string.chat_tool_still_running), style = Theme[typography][caption], color = Theme[colors][textTertiary])

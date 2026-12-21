@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">Resultados de ferramentas por tipo</string>
+    <string name="rv5_settings_tool_views_detail">Buscas como fontes, páginas abertas como cartões, arquivos como código numerado, listas como tabelas; a saída bruta fica a um toque. Nomes de arquivo na resposta levam ao arquivo lido ou alterado.</string>
+    <string name="rv5_search_results">Resultados da busca · %1$d</string>
+    <string name="rv5_pages_opened">Páginas abertas</string>
+    <string name="rv5_code_read">Lido: %1$s</string>
+    <string name="rv5_code_wrote">Escrito: %1$s</string>
+    <string name="rv5_code_more">mais %1$d linhas</string>
+    <string name="rv5_rows_title">Tabela</string>
+    <string name="rv5_rows_clipped">Mostrando as primeiras linhas e colunas</string>
+    <string name="rv5_raw_output">Saída bruta</string>
+    <string name="rv5_sources">Fontes</string>
+    <string name="rv5_sources_all">Todas as %1$d</string>
+    <string name="rv5_open_link">Abrir %1$s</string>
+</resources>

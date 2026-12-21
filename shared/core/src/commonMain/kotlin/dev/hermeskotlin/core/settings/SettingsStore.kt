@@ -828,6 +828,9 @@ data class AppSettings(
      */
     @DeviceLocal
     val desktop4: dev.hermeskotlin.core.desktop4.Desktop4Settings = dev.hermeskotlin.core.desktop4.Desktop4Settings(),
+    // --- replyviews5 (round 5) ---
+    /** Tool results drawn by kind, tool pictures on their rows, and the places card’s tap-to-load map (ReplyViews5Settings.kt). */
+    val replyViews5: ReplyViews5Settings = ReplyViews5Settings(),
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

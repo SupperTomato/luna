@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">Résultats d’outils par type</string>
+    <string name="rv5_settings_tool_views_detail">Recherches en sources, pages ouvertes en cartes, fichiers en code numéroté, listes en tableaux ; la sortie brute reste à un toucher. Les noms de fichiers d’une réponse mènent au fichier lu ou modifié.</string>
+    <string name="rv5_search_results">Résultats de recherche · %1$d</string>
+    <string name="rv5_pages_opened">Pages ouvertes</string>
+    <string name="rv5_code_read">Lu : %1$s</string>
+    <string name="rv5_code_wrote">Écrit : %1$s</string>
+    <string name="rv5_code_more">%1$d lignes de plus</string>
+    <string name="rv5_rows_title">Tableau</string>
+    <string name="rv5_rows_clipped">Premières lignes et colonnes affichées</string>
+    <string name="rv5_raw_output">Sortie brute</string>
+    <string name="rv5_sources">Sources</string>
+    <string name="rv5_sources_all">Les %1$d</string>
+    <string name="rv5_open_link">Ouvrir %1$s</string>
+</resources>
