@@ -96,8 +96,12 @@ class OpaqueComposerRenderingTest {
         return root.captureToImage().toPixelMap()[2, (y - top).toInt()]
     }
 
-    private val wallpaper = ImageBitmap(8, 8).also {
-        Canvas(it).drawRect(Rect(0f, 0f, 8f, 8f), Paint().apply { color = Color.Magenta })
+    // Made on first use, inside the test's scene: an ImageBitmap needs Compose's graphics registered, which a
+    // running scene does, not JUnit building this class (it failed whenever this class ran before other UI tests).
+    private val wallpaper by lazy {
+        ImageBitmap(8, 8).also {
+            Canvas(it).drawRect(Rect(0f, 0f, 8f, 8f), Paint().apply { color = Color.Magenta })
+        }
     }
 
     @Composable
