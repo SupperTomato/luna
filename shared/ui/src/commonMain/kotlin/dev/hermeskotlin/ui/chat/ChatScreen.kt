@@ -3172,9 +3172,13 @@ internal fun Messages(
                 Column(if (message === settled) row.then(fold) else row) {
                 CompositionLocalProvider(LocalMessageKey provides message.key) {
                     // The line marking where the new messages start sits on top of the first of them.
+                    // Today / Yesterday / a date above each day's first message, in a chat of several days (DaySeparator5.kt).
+                    DaySeparator5(messages, index)
                     if (divided) UnreadDivider(Modifier.padding(bottom = 20.dp))
                     // A voice call's turns are framed by a thin line before and after (LiveCallViews.kt).
                     dev.hermeskotlin.ui.voice.LiveCallMarker(messages, index, above = true)
+                    // A prompt sent with a structured quote shows it above (ReplyQuote5Header.kt).
+                    ReplyQuote5Header(message, messages, index)
                     // Drawn just outside the message, so marking it doesn't move a line of it.
                     val foundColor = Theme[colors][accent]
                     val foundOutline = if (message.key == found) {
@@ -3287,6 +3291,8 @@ internal fun Messages(
                     }
                     // A prompt sent with a quote links back to the message quoted (composer3).
                     dev.hermeskotlin.ui.composer3.Composer3QuoteJump(message, messages, index)
+                    // The thinking the automatic effort picked for this prompt (AutoEffort5Turns.kt).
+                    AutoEffort5Chip(message)
                     for (card in cardsByMessage[message.key].orEmpty()) {
                         key(card.cardId) {
                             Box(Modifier.padding(top = 12.dp)) { GatewayAgentScreenCard(card) }
@@ -4488,6 +4494,8 @@ internal fun AssistantReply(
         dev.hermeskotlin.ui.chatextras4.ChatExtras4CutShort(message, last)
         // What the turn took: its steps, the wait for its first token, its speed and how long it worked.
         ReplyTimingLine(message)
+        // The provider Magpie's request log says served it (MagpieServedBy5Label.kt).
+        MagpieServedBy5Label(message)
         val usage = message.usage?.takeIf { settings.showUsage && !message.streaming }
         val actions = if (actionable) listOfNotNull(
             onReply?.let { reply -> RowMenuItem(replyLabel, Lucide.MessageSquareReply) { reply(text) } },
@@ -4502,6 +4510,8 @@ internal fun AssistantReply(
         ) + spoken4ListeningItems(message, text, speakable) + replyModelItems(message) + dev.hermeskotlin.ui.chats3.chats3MessageItems(message) + dev.hermeskotlin.ui.proactive.miniAppReplyItems(text) +
             dev.hermeskotlin.ui.files.filesReplyItems(message, text) + dev.hermeskotlin.ui.chatextras4.chatextras4ReplyItems(message, text) +
             dev.hermeskotlin.ui.replycards.replyFormatItems(message, text) +
+            // Links (N) and Code blocks (N) of this reply (chat5/ChatLists5Sheet.kt).
+            dev.hermeskotlin.ui.chat5.chat5ReplyListItems(message, text) +
             dev.hermeskotlin.ui.composer3.composer3MessageItems(message) + dev.hermeskotlin.ui.chatnav4.sideChatReplyItems(text) else emptyList()
         val react = onReact.takeIf { !message.streaming && message.reactionRowId != null }
         val reaction = message.userReaction.takeUnless { message.streaming }

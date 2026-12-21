@@ -648,7 +648,14 @@ class ChatSession(
         voiceLive: VoiceLiveTurn? = null,
         voiceTurn: Boolean = false,
         replyThreadRoot: Long? = null,
-    ): SendOutcome = submitPrompt(text, attachments, display, queue, voiceLive, resent = emptyList(), voiceTurn = voiceTurn, replyThreadRoot = replyThreadRoot)
+        replyTo: ReplyQuote5? = null,
+    ): SendOutcome = submitPrompt(
+        text, attachments, display, queue, voiceLive, resent = emptyList(), voiceTurn = voiceTurn, replyThreadRoot = replyThreadRoot,
+        replyTo = replyTo?.normalized(),
+    )
+
+    /** The socket that refused `reply_to` (Hermes before 1.0.8): its quotes go pasted into the text, as before. */
+    @kotlin.concurrent.Volatile private var replyToRefusedBy: JsonRpcClient? = null
 
     /** Goes with the next spoken turn ([submit] with `voiceTurn`), then is cleared: see [VoiceTurnNote]. */
     @kotlin.concurrent.Volatile var voiceTurnNote: VoiceTurnNote? = null
@@ -834,6 +841,7 @@ class ChatSession(
         replyReactionRowId: Long? = null,
         voiceTurn: Boolean = false,
         talkReceipt: TalkReceipt? = null,
+        replyTo: ReplyQuote5? = null,
     ): SendOutcome {
         val trimmed = text.trim()
         if (trimmed.isEmpty() && attachments.isEmpty() && resent.isEmpty() && resentImages.isEmpty()) return SendOutcome.NotSent
@@ -873,6 +881,7 @@ class ChatSession(
                     attachments = resent.map { (_, shown) -> shown } + resentImages.map { (_, shown) -> shown } + attachments.map { a -> a.toShown() },
                     timestamp = nowSeconds(),
                     replyThreadRoot = replyThreadRoot,
+                    replyQuote = replyTo,
                 ),
                 keySeq = it.keySeq + 1,
                 error = null,
@@ -941,13 +950,15 @@ class ChatSession(
             }
             val standaloneStartsBeforeSubmit = if (standaloneThread) streamMutex.withLock { standaloneTurnStarts } else null
             submitted = true
-            val result = client.request(
-                "prompt.submit",
-                buildJsonObject {
+            // Taken once, though the params may be built twice.
+            val turnNote = if (voiceTurn) voiceTurnNote.also { voiceTurnNote = null } else null
+            // A quote goes as `reply_to` where the gateway takes it, else pasted in front of the text as before (ReplyQuote5).
+            fun promptParams(quoted: Boolean) = buildJsonObject {
                     put("session_id", runtimeId)
                     submissionId?.let { put("submission_id", it) }
+                    val typed = if (replyTo != null && !quoted) replyTo.pasted + visible else visible
                     // Keep the context ahead of file references so standalone history can remove it first.
-                    val body = (refs + visible).filter { it.isNotEmpty() }.joinToString("\n\n")
+                    val body = (refs + typed).filter { it.isNotEmpty() }.joinToString("\n\n")
                     // Hermes only offers Edit and Steer for plain queued text, excluding api_text.
                     val separate = client.sessionAuthority && (!queued || replyThreadRoot != null)
                     put("text", if (separate || context == null) body else context + body)
@@ -974,9 +985,18 @@ class ChatSession(
                     }
                     if (voiceTurn) put("voice_turn", true)
                     // How the agent's last spoken line played, once, with the next spoken turn (VoiceTurnNote).
-                    if (voiceTurn) putVoiceTurnNote(voiceTurnNote.also { voiceTurnNote = null })
-                },
-            ) as? JsonObject
+                    if (voiceTurn) putVoiceTurnNote(turnNote)
+                    if (quoted && replyTo != null) put("reply_to", replyTo.toJson())
+                }
+            val quoted = replyTo != null && replyToRefusedBy !== client
+            val result = try {
+                client.request("prompt.submit", promptParams(quoted))
+            } catch (e: RpcException) {
+                // Refused before anything was admitted: once more without it, the quote pasted in, as before.
+                if (!quoted || !refusedUnknownParam5(e, "reply_to")) throw e
+                replyToRefusedBy = client
+                client.request("prompt.submit", promptParams(false))
+            } as? JsonObject
             result.long("execution_generation")?.let { executionGeneration = it }
             rowExists = true
             val status = result.string("status")
@@ -2394,6 +2414,38 @@ class ChatSession(
     }
 
     /**
+     * [askAside] with [files] staged in the composer, sent the way a prompt's are and named in `prompt.btw`'s
+     * `attachments` (SideFiles5). A gateway that takes no files there (stock Hermes) is told apart by its refusal, and
+     * nothing goes: [SideFiles5Outcome.Refused], so the caller keeps the question and its files.
+     */
+    suspend fun askAsideWithFiles(question: String, files: List<OutgoingAttachment>): SideFiles5Outcome =
+        if (question.isBlank()) SideFiles5Outcome.Failed("Usage: /btw <question>.")
+        else startSideTask("/btw", "prompt.btw", question.trim(), "Couldn't ask the side question.", files)
+
+    /** The socket that refused files with a side question or a correction (stock Hermes): those go its old way there. */
+    @kotlin.concurrent.Volatile private var sideFilesRefusedBy: JsonRpcClient? = null
+
+    /** Whether a side question or a correction may try to carry staged files on this connection. */
+    val mayTakeSideFiles: Boolean get() = connectedClient()?.let { it !== sideFilesRefusedBy } ?: false
+
+    /** Sends [files] up for a side request on [runtimeId], the way [submitPrompt]'s go. */
+    private suspend fun uploadSideFiles(client: JsonRpcClient, runtimeId: String, files: List<OutgoingAttachment>, key: String): SideFiles5 {
+        files.firstOrNull { it.size > OutgoingAttachment.MAX_BYTES }?.let {
+            throw RpcException(JsonRpcClient.MESSAGE_TOO_LARGE, "${it.name} is larger than ${OutgoingAttachment.MAX_SIZE}, too large to send.")
+        }
+        val queued = mutableListOf<String>()
+        val staged = mutableListOf<Pair<StagedImage, ShownAttachment>>()
+        val refs = mutableListOf<String>()
+        try {
+            files.forEach { file -> upload(client, runtimeId, file, queued, staged, key)?.let(refs::add) }
+        } catch (e: Exception) {
+            withContext(NonCancellable) { detach(client, runtimeId, queued) }
+            throw e
+        }
+        return SideFiles5(refs, staged.map { it.first }, queued)
+    }
+
+    /**
      * `/bg <prompt>`: a fresh agent runs [prompt] in its own session beside this chat (`prompt.background`),
      * as the TUI and Desktop do. The reply arrives later as `background.complete` and fills in the card.
      * Through `slash.exec` the slash worker would print it after its output was already collected, so it
@@ -2412,13 +2464,41 @@ class ChatSession(
      * event with the returned `task_id`, which the reducer matches to the card; a `/bg` answer is also read
      * from the task's stored session ([followBackgroundTask]), since the event is lost after a reconnect.
      */
-    private suspend fun startSideTask(command: String, method: String, text: String, failure: String) {
+    private suspend fun startSideTask(
+        command: String,
+        method: String,
+        text: String,
+        failure: String,
+        files: List<OutgoingAttachment> = emptyList(),
+    ): SideFiles5Outcome {
         val key = addCommand("$command $text")
-        val client = connectedClient() ?: return finishCommand(key, NOT_CONNECTED, failed = true)
+        val client = connectedClient() ?: run {
+            // With files nothing is left on a card: the question and its files go back to the composer.
+            if (files.isNotEmpty()) return SideFiles5Outcome.Failed(NOT_CONNECTED).also { removeMessage(key) }
+            finishCommand(key, NOT_CONNECTED, failed = true)
+            return SideFiles5Outcome.Sent
+        }
+        if (files.isNotEmpty() && client === sideFilesRefusedBy) return SideFiles5Outcome.Refused.also { removeMessage(key) }
+        var sideFiles: SideFiles5? = null
+        var uploadRuntimeId: String? = null
         try {
             val runtimeId = ensureAttached(client)
-            val taskId = (client.request(method, buildJsonObject { put("session_id", runtimeId); put("text", text) }) as? JsonObject)
-                .string("task_id")
+            uploadRuntimeId = runtimeId
+            if (files.isNotEmpty()) sideFiles = uploadSideFiles(client, runtimeId, files, key)
+            val params = buildJsonObject {
+                put("session_id", runtimeId)
+                put("text", sideFiles?.text(text) ?: text)
+                sideFiles?.put(this)
+            }
+            val taskId = try {
+                (client.request(method, params) as? JsonObject).string("task_id")
+            } catch (e: RpcException) {
+                // Refused before anything ran: this gateway takes no files here.
+                if (sideFiles == null || !refusedUnknownParam5(e, "attachments")) throw e
+                sideFilesRefusedBy = client
+                removeMessage(key)
+                return SideFiles5Outcome.Refused
+            }
             var dismissed = false
             _state.update { state ->
                 dismissed = taskId in state.dismissedSideTaskIds
@@ -2441,8 +2521,16 @@ class ChatSession(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (files.isNotEmpty()) {
+                removeMessage(key)
+                return SideFiles5Outcome.Failed(e.message ?: failure)
+            }
             finishCommand(key, e.message ?: failure, failed = true)
+        } finally {
+            // A legacy gateway also queued the pictures for the next prompt: they went with this request instead.
+            sideFiles?.let { sent -> withContext(NonCancellable) { detach(client, uploadRuntimeId, sent.queued) } }
         }
+        return SideFiles5Outcome.Sent
     }
 
     /**
@@ -2904,23 +2992,31 @@ class ChatSession(
      * and that turn shows up like one started elsewhere, its prompt pulled from the transcript.
      * A card answer opts out of client fallback so a refused steer cannot start another turn.
      */
-    suspend fun steer(text: String, fallbackToPrompt: Boolean = true, redirect: Boolean = false, replyThreadRoot: Long? = null): SendOutcome {
+    suspend fun steer(
+        text: String,
+        fallbackToPrompt: Boolean = true,
+        redirect: Boolean = false,
+        replyThreadRoot: Long? = null,
+        attachments: List<OutgoingAttachment> = emptyList(),
+    ): SendOutcome {
         val trimmed = text.trim()
-        if (trimmed.isEmpty()) return SendOutcome.NotSent
+        if (trimmed.isEmpty() && attachments.isEmpty()) return SendOutcome.NotSent
         val client = connectedClient()
         val runtimeId = client?.let(::liveRuntimeId)
         val generation = executionGeneration
         val wrongThread = replyThreadRoot != null && _state.value.runningReplyThread()?.second != replyThreadRoot
-        if (wrongThread || !_state.value.running || client == null || runtimeId == null ||
+        // Files go into the turn only where the gateway takes them there (SideFiles5); elsewhere they queue, as before.
+        val filesRefused = attachments.isNotEmpty() && (client == null || client === sideFilesRefusedBy)
+        if (wrongThread || !_state.value.running || client == null || runtimeId == null || filesRefused || trimmed.isEmpty() ||
             ((!fallbackToPrompt || replyThreadRoot != null) && client.sessionAuthority && generation == null)
         ) {
-            if (fallbackToPrompt) return submit(trimmed, queue = true, replyThreadRoot = replyThreadRoot)
+            if (fallbackToPrompt) return submit(trimmed, attachments, queue = true, replyThreadRoot = replyThreadRoot)
             _state.update { it.copy(error = STEER_NOT_SENT) }
             return SendOutcome.NotSent
         }
         val key = "local-${_state.value.keySeq}"
         _state.update {
-            val prompt = ChatMessage.User(key, trimmed, pending = true, replyThreadRoot = replyThreadRoot)
+            val prompt = ChatMessage.User(key, trimmed, pending = true, replyThreadRoot = replyThreadRoot, attachments = attachments.map { a -> a.toShown() })
             // Keep the live reply (and its thread link) open below the steer.
             val messages = if (replyThreadRoot == null) it.messages + prompt else it.messages.toMutableList().apply {
                 val open = indexOfLast { row -> row is ChatMessage.Assistant && row.streaming }
@@ -2939,18 +3035,41 @@ class ChatSession(
                 } ?: message.firstStoredRowId() ?: 0L
             } ?: 0L,
         )
+        // Staged files go up first, as a prompt's do; one that can't leaves the correction unsent and given back.
+        val sideFiles = if (attachments.isEmpty()) null else try {
+            uploadSideFiles(client, runtimeId, attachments, key)
+        } catch (e: CancellationException) {
+            removeMessage(key)
+            throw e
+        } catch (e: Exception) {
+            removeMessage(key)
+            _state.update { it.copy(error = e.message ?: STEER_NOT_SENT) }
+            return SendOutcome.NotSent
+        }
         val reply = try {
-            steerOnGateway(client, runtimeId, trimmed, generation, if (redirect) "session.redirect" else "session.steer")
+            steerOnGateway(client, runtimeId, sideFiles?.text(trimmed) ?: trimmed, generation, if (redirect) "session.redirect" else "session.steer", sideFiles)
         } catch (e: CancellationException) {
             throw e
         } catch (e: RpcException) {
             removeMessage(key)
+            // A gateway that takes no files with a correction (stock Hermes): they ride with the next prompt, as before.
+            if (sideFiles != null && refusedUnknownParam5(e, "attachments")) {
+                sideFilesRefusedBy = client
+                withContext(NonCancellable) { detach(client, runtimeId, sideFiles.queued) }
+                if (fallbackToPrompt) return submit(trimmed, attachments, queue = true, replyThreadRoot = replyThreadRoot)
+                _state.update { it.copy(error = STEER_NOT_SENT) }
+                return SendOutcome.NotSent
+            }
             // An agent that can't redirect (or an older gateway) still takes it as a steer (composer3).
-            if (redirect && (e.code == STEER_UNSUPPORTED || e.code == METHOD_NOT_FOUND)) return steer(trimmed, fallbackToPrompt)
+            if (redirect && (e.code == STEER_UNSUPPORTED || e.code == METHOD_NOT_FOUND)) {
+                withContext(NonCancellable) { sideFiles?.let { detach(client, runtimeId, it.queued) } }
+                return steer(trimmed, fallbackToPrompt, attachments = attachments)
+            }
+            withContext(NonCancellable) { sideFiles?.let { detach(client, runtimeId, it.queued) } }
             if (fallbackToPrompt) {
-                if (e.code == STEER_UNSUPPORTED) return submit(trimmed, queue = replyThreadRoot != null, replyThreadRoot = replyThreadRoot)
+                if (e.code == STEER_UNSUPPORTED) return submit(trimmed, attachments, queue = replyThreadRoot != null, replyThreadRoot = replyThreadRoot)
                 // Refused before any agent saw it: it can run next as an ordinary prompt.
-                if (client.sessionAuthority && e.reason in UNDELIVERED_STEER_REFUSALS) return submit(trimmed, queue = true, replyThreadRoot = replyThreadRoot)
+                if (client.sessionAuthority && e.reason in UNDELIVERED_STEER_REFUSALS) return submit(trimmed, attachments, queue = true, replyThreadRoot = replyThreadRoot)
             }
             _state.update { it.copy(error = e.message.ifBlank { STEER_NOT_SENT }) }
             return SendOutcome.NotSent
@@ -2975,9 +3094,11 @@ class ChatSession(
                 unknownError = STEER_MAYBE_DELIVERED,
             ) {}
         }
+        // Answered: the pictures a legacy gateway also queued went with the correction, not the next prompt.
+        sideFiles?.let { withContext(NonCancellable) { detach(client, runtimeId, it.queued) } }
         if (status != STEER_ACCEPTED && !(redirect && status == REDIRECT_ACCEPTED)) {
             removeMessage(key)
-            if (fallbackToPrompt) return submit(trimmed, queue = true, replyThreadRoot = replyThreadRoot)
+            if (fallbackToPrompt) return submit(trimmed, attachments, queue = true, replyThreadRoot = replyThreadRoot)
             _state.update { it.copy(error = STEER_NOT_SENT) }
             return SendOutcome.NotSent
         }
@@ -3272,6 +3393,7 @@ class ChatSession(
         text: String,
         generation: Long?,
         method: String = "session.steer",
+        files: SideFiles5? = null,
     ): JsonObject? {
         suspend fun send(id: String, generation: Long?) = client.request(
             method,
@@ -3279,6 +3401,7 @@ class ChatSession(
                 put("session_id", id)
                 put("text", text)
                 generation?.let { put("execution_generation", it) }
+                files?.put(this)
             },
         ) as? JsonObject
         if (!client.sessionAuthority) return send(runtimeId, null)

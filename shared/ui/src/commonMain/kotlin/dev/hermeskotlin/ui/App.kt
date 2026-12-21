@@ -1311,6 +1311,8 @@ private fun Home(
             dev.hermeskotlin.ui.desktop4.LocalComputer4MenuAction(route.target.gateway.gatewayUrl.value, route.target.profile, openSessionId, dismiss)
             // For me and Share replay (chatextras4).
             dev.hermeskotlin.ui.chatextras4.ChatExtras4MenuActions(chatextras4Panels, dismiss)
+            // Links and code blocks of the whole chat (chat5/ChatLists5Sheet.kt).
+            dev.hermeskotlin.ui.chat5.Chat5ChatListActions(chatState.messages, dismiss)
         },
         onFind = { findRequest = FindRequest(openSessionId) },
     )
@@ -1323,6 +1325,7 @@ private fun Home(
     dev.hermeskotlin.ui.voice.RecentAudioOverlay(recentAudio, route.target.gateway.gatewayUrl, route.target.profile) { id, title -> app.openSession(id, title) }
     dev.hermeskotlin.ui.skilltools.ToolsQuickOverlay(toolsQuick, route.target.gateway.gatewayUrl, route.target.profile)
     dev.hermeskotlin.ui.memorybots.ChatPersonalityOverlay(chatPersonality, route.target.gateway.gatewayUrl, route.target.profile, chat::runGatewayCommand)
+    dev.hermeskotlin.ui.chat5.Chat5ListsHost(chatState.messages)
     StartOverDialog(startOver, onDismiss = { startOver = null }) { bot ->
         bots.startFresh(bot) { id -> app.openBotChat(bot, id) }
     }

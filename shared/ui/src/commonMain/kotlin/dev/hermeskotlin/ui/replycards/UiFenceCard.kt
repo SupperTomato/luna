@@ -92,9 +92,10 @@ import kotlin.math.round
  * form controls whose values a Send button carries back to the agent.
  */
 @Composable
-internal fun UiFenceCard(block: UiCardNode, modifier: Modifier = Modifier) {
-    val blockHash = remember(block) { uiCardContentHash(block) }
-    val values = remember(block) { mutableStateMapOf<String, String>() }
+internal fun UiFenceCard(block: UiCardNode, modifier: Modifier = Modifier, stableKey: Int? = null) {
+    // A live card (UiProgramCard5) redraws with new values and keeps its inputs: its own key, not its content's.
+    val blockHash = stableKey ?: remember(block) { uiCardContentHash(block) }
+    val values = remember(blockHash) { mutableStateMapOf<String, String>() }
     val host = LocalReplyCardsHost.current
     val send = host?.takeUnless { it.running || it.questionOpen }?.send
     var sent by rememberSaveable(blockHash) { mutableStateOf(false) }
@@ -144,6 +145,9 @@ private fun UiCardNodeView(
     values: MutableMap<String, String>,
     onAction: (UiCardNode, UiCardAction) -> Unit,
 ) {
+    // A live card's program can hide a part (`bind.hidden`); live tabs and steppers are drawn in UiCardLive5.kt.
+    if (LocalUiCardInput5.current != null && node.bool("hidden") == true) return
+    if (UiCardLive5(node, path, blockHash, values) { child, childPath -> UiCardNodeView(child, childPath, blockHash, values, onAction) }) return
     when (UiFenceCards.canonical(node.type)) {
         "card", "stack" -> UiCardStack(node, path, blockHash, values, onAction)
         "row" -> UiCardRow(node, path, blockHash, values, onAction)
@@ -159,7 +163,7 @@ private fun UiCardNodeView(
         "list" -> UiCardList(node)
         "progress" -> UiCardProgress(node)
         "code" -> UiCardCode(node)
-        "button" -> UiCardButton(node, onAction)
+        "button" -> UiCardButton(node, path, onAction)
         "choice" -> UiCardChoice(node, path, blockHash, values)
         "slider" -> UiCardSlider(node, path, blockHash, values)
         "toggle" -> UiCardToggle(node, path, blockHash, values)
@@ -421,7 +425,18 @@ private fun UiCardCode(node: UiCardNode) {
 }
 
 @Composable
-private fun UiCardButton(node: UiCardNode, onAction: (UiCardNode, UiCardAction) -> Unit) {
+private fun UiCardButton(node: UiCardNode, path: String, onAction: (UiCardNode, UiCardAction) -> Unit) {
+    // A live card's run button (`on` without an action) runs its program instead of sending anything.
+    val input = LocalUiCardInput5.current
+    if (input != null && node.string("on") != null && node.props["action"] == null && node.event() == null) {
+        Button(
+            text = node.string("text") ?: node.string("label") ?: "Run",
+            onClick = { input(path, null) },
+            variant = ButtonVariant.Secondary,
+            size = ButtonSize.Small,
+        )
+        return
+    }
     val action = node.action() ?: return
     // A model may send an empty text (or only whitespace): fall through to its label, event, then the action's
     // own name, so a button is never a blank circle.
@@ -456,7 +471,8 @@ private fun UiCardChoice(
 ) {
     val options = node.options()
     val fieldKey = node.fieldKey(path)
-    var selected by rememberSaveable(blockHash, path) {
+    val input = LocalUiCardInput5.current
+    var selected by rememberSaveable(blockHash, path, uiCardLive5Value(node, input)) {
         mutableStateOf(node.string("value").orEmpty())
     }
     SideEffect { values[fieldKey] = selected }
@@ -472,7 +488,10 @@ private fun UiCardChoice(
                 Chip(
                     text = option.second,
                     selected = selected == option.first,
-                    onClick = { selected = option.first },
+                    onClick = {
+                        selected = option.first
+                        input?.invoke(path, JsonPrimitive(option.first))
+                    },
                 )
             }
         }
@@ -491,14 +510,19 @@ private fun UiCardSlider(
     val step = (node.double("step") ?: 1.0).takeIf { it > 0 } ?: 1.0
     val initial = (node.double("value") ?: min).coerceIn(min, max)
     val fieldKey = node.fieldKey(path)
-    var value by rememberSaveable(blockHash, path) { mutableStateOf(initial) }
+    val input = LocalUiCardInput5.current
+    var value by rememberSaveable(blockHash, path, uiCardLive5Value(node, input)) { mutableStateOf(initial) }
     val shown = uiCardNumberText(value)
     SideEffect { values[fieldKey] = shown }
     UiCardRangeSlider(node.string("label").orEmpty(), shown, ((value - min) / (max - min)).toFloat(), enabled = true) { fraction ->
         val offset = fraction * (max - min)
         val stops = offset / step
         val snapped = if (stops.isFinite()) kotlin.math.floor(stops + 0.5) * step else offset
-        value = (min + snapped).coerceIn(min, max)
+        val next = (min + snapped).coerceIn(min, max)
+        if (next != value) {
+            value = next
+            input?.invoke(path, JsonPrimitive(next))
+        }
     }
 }
 
@@ -510,12 +534,16 @@ private fun UiCardToggle(
     values: MutableMap<String, String>,
 ) {
     val fieldKey = node.fieldKey(path)
-    var checked by rememberSaveable(blockHash, path) { mutableStateOf(node.bool("value") ?: false) }
+    val input = LocalUiCardInput5.current
+    var checked by rememberSaveable(blockHash, path, uiCardLive5Value(node, input)) { mutableStateOf(node.bool("value") ?: false) }
     SideEffect { values[fieldKey] = checked.toString() }
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { checked = !checked }
+            .clickable {
+                checked = !checked
+                input?.invoke(path, JsonPrimitive(checked))
+            }
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -539,7 +567,8 @@ private fun UiCardChecklist(
 ) {
     val options = node.options()
     val fieldKey = node.fieldKey(path)
-    var selected by rememberSaveable(blockHash, path) {
+    val input = LocalUiCardInput5.current
+    var selected by rememberSaveable(blockHash, path, uiCardLive5Value(node, input)) {
         mutableStateOf(node.strings("values").toCollection(ArrayList()))
     }
     val chosen = selected.toSet()
@@ -562,6 +591,7 @@ private fun UiCardChecklist(
                         } else {
                             ArrayList(chosen + option.first)
                         }
+                        input?.invoke(path, JsonArray(selected.map { JsonPrimitive(it) }))
                     },
                 )
             }

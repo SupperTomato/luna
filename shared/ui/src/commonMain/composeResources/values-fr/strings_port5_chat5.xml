@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5 chat features (chat5): structured quotes, files with side questions and corrections, live
+     cards, automatic reasoning effort, the provider that served a reply, day headings, link and code lists. -->
+<resources>
+    <string name="chat5_quote_hermes">Hermes</string>
+    <string name="chat5_quote_you">Vous</string>
+    <string name="chat5_quote_jump">Aller au message cité</string>
+    <string name="chat5_side_files_refused">Ce Hermes n’accepte pas encore de fichiers avec une question annexe : rien n’a été envoyé. Votre question et vos fichiers sont de retour dans la zone de saisie.</string>
+    <string name="chat5_side_files_failed">La question annexe n’est pas partie : %1$s. Votre question et vos fichiers sont de retour dans la zone de saisie.</string>
+    <string name="chat5_card_stopped">Le programme de cette carte s’est arrêté. Elle affiche ses dernières valeurs.</string>
+    <string name="chat5_effort_light">Léger</string>
+    <string name="chat5_effort_normal">Normal</string>
+    <string name="chat5_effort_deep">Approfondi</string>
+    <string name="chat5_effort_chip">Réflexion : %1$s</string>
+    <string name="chat5_effort_chip_next">Réflexion : %1$s · suivant : %2$s</string>
+    <string name="chat5_effort_change">Choisir la réflexion du prochain message</string>
+    <string name="chat5_settings_auto_effort">Réflexion automatique par message</string>
+    <string name="chat5_settings_auto_effort_detail">Luna choisit une réflexion légère, normale ou approfondie pour chaque message selon ses mots (« réfléchis bien », « petite question », du code, une longue demande), puis rétablit le réglage de la discussion. Touchez la puce sous un message pour choisir le suivant.</string>
+    <string name="chat5_settings_served_by">Afficher le fournisseur qui a servi une réponse</string>
+    <string name="chat5_settings_served_by_detail">Pour les modèles qui passent par Magpie : après une réponse, Luna lit le journal des requêtes de Magpie sur votre passerelle et affiche « via … » sous sa vitesse, sauf si la correspondance n’est pas sûre.</string>
+    <string name="chat5_served_via">via %1$s</string>
+    <string name="chat5_links_count">Liens (%1$d)</string>
+    <string name="chat5_code_count">Blocs de code (%1$d)</string>
+    <string name="chat5_list_open">Ouvrir</string>
+    <string name="chat5_list_copy">Copier</string>
+    <string name="chat5_list_code_plain">texte</string>
+    <string name="chat5_skill_update">Mettre à jour la compétence des cartes de réponse sur la passerelle</string>
+</resources>

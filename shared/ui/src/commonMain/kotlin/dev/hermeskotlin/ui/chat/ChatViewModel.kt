@@ -1768,11 +1768,18 @@ class ChatViewModel(
             }
             return
         }
+        // A staged quote goes as `reply_to` where Hermes takes it, the text then without it (ReplyQuote5Send.kt).
+        val quoteTo = replyQuote?.takeIf { spokenRoute == null && comments.isEmpty() }
+            ?.let { replyQuote5For(it.key, it.prefix, text, state.value.messages) }
         // A saved prompt's trigger phrase and the chat's mode (Plan, Ask) shape what goes (composer3); Agent leaves it as typed.
         val shaped = dev.hermeskotlin.ui.composer3.composer3Shape(
             settings.settings.value, target?.gateway?.gatewayUrl?.value, target?.profile,
-            state.value.storedSessionId ?: target?.storedSessionId, spokenRoute?.text ?: text, attachments.isNotEmpty(),
+            state.value.storedSessionId ?: target?.storedSessionId, spokenRoute?.text ?: quoteTo?.let { text.removePrefix(it.pasted) } ?: text, attachments.isNotEmpty(),
         )
+        // `/btw` with files staged: they go with the side question where the gateway takes them (SideFiles5Send.kt).
+        if (attachments.isNotEmpty() && spokenRoute == null && comments.isEmpty()) {
+            sideFiles5Question(shaped.text)?.let { question -> return askAsideWithFiles(chat, text, question, attachments) }
+        }
         val command = SlashCommand.parse(shaped.text.trim()).takeIf { attachments.isEmpty() && spokenRoute == null }
             // A `/word` neither this app nor the gateway knows goes as plain text (chatextras4).
             ?.takeIf { it.name.isEmpty() || chatextras4.runsAsCommand(it.name) }
@@ -1793,41 +1800,55 @@ class ChatViewModel(
         _comments.value = emptyList()
         // Spoken (dictated as it went, or with a voice memo), it may go as a one-way voice note (Dictation3OneWay).
         val oneWay = dictation3.oneWay?.take(spoken = dictated == text || dictation3MemoTray.anyIn(attachments.map { it.id })) == true
+        val autoEffortSpoken = dictated == text
         // Sent as dictation left it: a spoken request (Read background results aloud); anything typed isn't.
         LaterRepliesInput.sent(chat, spoken = dictated == text)
         // Names put right in a dictated draft are learned (Settings › Voice › Learn words).
         listening2Learn(dictated, text, settings.settings.value)
         dictated = null
+        val cardChat = state.value.storedSessionId
+        val cardNote = dev.hermeskotlin.core.uicards4.CardState5Notes.note(cardChat).takeIf { !oneWay }
         val outgoing = (if (comments.isEmpty()) shaped.text else formatReview(comments, shaped.text)).let { if (oneWay) dictation3OneWayText(it) else it }
             // A chat linked to this computer tells Hermes once how to ask for commands (desktop4/LocalComputer4Send.kt).
             .let { dev.hermeskotlin.ui.desktop4.localComputer4Outgoing(settings.settings.value, target?.gateway?.gatewayUrl?.value, target?.profile, state.value.storedSessionId ?: target?.storedSessionId, it) }
+            // What the user set on live cards in this chat since the last prompt, told once (UiCardProgram5).
+            .let { dev.hermeskotlin.core.uicards4.cardState5Outgoing(cardNote, it) }
         // The bubble shows what was typed, not the mode's instruction around it.
-        val shown = shaped.display?.takeIf { comments.isEmpty() && !oneWay } ?: dev.hermeskotlin.ui.desktop4.localComputer4Shown(outgoing)
+        val shown = shaped.display?.takeIf { comments.isEmpty() && !oneWay }
+            ?: dev.hermeskotlin.ui.desktop4.localComputer4Shown(dev.hermeskotlin.core.uicards4.cardState5Shown(outgoing) ?: outgoing)
+            ?: dev.hermeskotlin.core.uicards4.cardState5Shown(outgoing)
         // Dictated, its reply may be read aloud; typed, it quiets the voice (SpokenReplies).
         spokenReplies.sending(chat, text, chat.gateway, chat.profile)
         tidy.dismiss()
         val running = if (state.value.running && chat.replyThreadRunning) RunningSend.Queue else {
-            sendModeFor(state.value.running, mode, settings.settings.value?.runningSend, attachments.isNotEmpty())
+            // A correction carries the staged files where the gateway takes them there (SideFiles5); else it queues.
+            sendModeFor(state.value.running, mode, settings.settings.value?.runningSend, attachments.isNotEmpty() && !chat.mayTakeSideFiles)
         }
         viewModelScope.launch {
             // The gateway out of reach: kept in the outbox to go once it's back (OfflineOutbox), not failed.
-            if (attachments.isEmpty() && offlineOutbox?.offer(chat, outgoing) == true) return@launch
+            if (attachments.isEmpty() && offlineOutbox?.offer(chat, quoteTo.pastedBefore(outgoing)) == true) return@launch
+            // The thinking for this turn, from its words (AutoEffort5Turns.kt); off by default.
+            val autoEffort5 = if (running == null) AutoEffort5Turns.before(chat, settings.settings.value, true, shaped.text, autoEffortSpoken) else null
             val outcome = when (running) {
-                null -> chat.submit(outgoing, attachments, display = shown)
-                RunningSend.Steer -> chat.steer(outgoing)
-                RunningSend.Queue -> chat.submit(outgoing, attachments, display = shown, queue = true)
-                RunningSend.Redirect -> chat.steer(outgoing, redirect = true)
+                null -> chat.submit(outgoing, attachments, display = shown, replyTo = quoteTo)
+                RunningSend.Steer -> chat.steer(quoteTo.pastedBefore(outgoing), attachments = attachments)
+                RunningSend.Queue -> chat.submit(outgoing, attachments, display = shown, queue = true, replyTo = quoteTo)
+                RunningSend.Redirect -> chat.steer(quoteTo.pastedBefore(outgoing), redirect = true, attachments = attachments)
                 RunningSend.StopAndSend -> {
-                    val result = chat.stopAndSubmit(outgoing, attachments, display = shown)
+                    val result = chat.stopAndSubmit(quoteTo.pastedBefore(outgoing), attachments, display = shown?.let { quoteTo.pastedBefore(it) })
                     restorePrompts(chat, result.dropped)
                     result.outcome
                 }
             }
+            AutoEffort5Turns.after(chat, autoEffort5, outcome, viewModelScope)
             // Nobody is there to answer a one-way note's questions: its turn's are answered for them.
             if (oneWay && outcome != SendOutcome.NotSent) dictation3.oneWay?.watch(chat)
             // Settings › Hide the keyboard after sending: only once the gateway took it (queued and Send again too),
             // never after a refusal, and only while this chat's composer holds nothing newer (upstream #754).
             if (hidesKeyboardAfter(outcome, chat)) _requests.send(ChatRequest.HideKeyboard)
+            if (cardNote != null && cardChat != null && outcome != SendOutcome.NotSent) {
+                dev.hermeskotlin.core.uicards4.CardState5Notes.told(cardChat, cardNote)
+            }
             // Give everything back if it never reached the gateway, so nothing typed or picked is lost. One
             // that may have arrived keeps its bubble to resend from instead, so it isn't in two places.
             if (outcome == SendOutcome.NotSent) {
@@ -1849,6 +1870,22 @@ class ChatViewModel(
         outcome == SendOutcome.Sent && chat === session.value && composer.text.isEmpty() &&
             _attachments.value.isEmpty() && _comments.value.isEmpty() &&
             settings.settings.value?.hideKeyboardAfterSend == true
+    /**
+     * `/btw` [question] with [files]: the composer empties while it goes; if the gateway takes no files with a side
+     * question, or it can't go, the words and the files come back with a note (SideFiles5Send.kt).
+     */
+    private fun askAsideWithFiles(chat: ChatSession, text: String, question: String, files: List<OutgoingAttachment>) {
+        discardImagePastes()
+        composer.clearText()
+        _attachments.value = emptyList()
+        replyQuote = null
+        dictated = null
+        viewModelScope.launch {
+            val failure = sideFiles5Failure(chat.askAsideWithFiles(question, files)) ?: return@launch
+            returnDraft(chat, text, files)
+            if (session.value === chat) showAttachmentError(failure)
+        }
+    }
 
     internal suspend fun refreshReplyThreads(owner: ChatTarget, retry: Boolean = false) {
         if (target?.sameChatAs(owner) == true && owner.bot != null) session.value?.refreshReplyThreads(retry)

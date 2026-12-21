@@ -691,6 +691,8 @@ private fun ChatsModelsPage(d: LunaSettingsDeps) {
     LunaStack {
         LunaGroup(stringResource(Res.string.luna_settings_group_replies)) {
             ModelsUsageChatRows(settings, onUpdate)
+            // The thinking per message and the provider that served a reply (Chat5SettingsRows.kt).
+            Chat5SettingsRows(settings, onUpdate)
             Divider()
             SwitchRow(
                 title = stringResource(Res.string.settings_show_usage),
