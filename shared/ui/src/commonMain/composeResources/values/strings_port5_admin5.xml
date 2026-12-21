@@ -17,4 +17,31 @@
     <string name="cs5_check_now">Check now</string>
     <string name="cs5_waiting">The restart waits for %1$d live chats or jobs.</string>
     <string name="cs5_restarting">The gateway is restarting.</string>
+    <string name="dk5_title">Containers</string>
+    <string name="dk5_detail">Docker on the gateway’s computer over SSH: list, logs, start, stop, restart</string>
+    <string name="dk5_intro">The containers on the gateway’s computer, read over its SSH way in only while this page is open. Start, stop and restart show the exact command and ask first.</string>
+    <string name="dk5_section">Containers · %1$d of %2$d running</string>
+    <string name="dk5_none">No containers</string>
+    <string name="dk5_none_detail">Docker answered with an empty list.</string>
+    <string name="dk5_logs">Logs</string>
+    <string name="dk5_logs_of">Logs · %1$s</string>
+    <string name="dk5_logs_close">Close</string>
+    <string name="dk5_logs_failed">Couldn’t read the log</string>
+    <string name="dk5_logs_reading">Reading the last 200 lines…</string>
+    <string name="dk5_logs_empty">The log is empty.</string>
+    <string name="dk5_start">Start</string>
+    <string name="dk5_stop">Stop</string>
+    <string name="dk5_restart">Restart</string>
+    <string name="dk5_ask_title">%1$s %2$s?</string>
+    <string name="dk5_ask_message">Luna runs this on the gateway’s computer over SSH:
+
+%1$s</string>
+    <string name="dk5_done">%1$s sent for %2$s.</string>
+    <string name="dk5_fail_noway">No SSH way in to the gateway’s computer is set up. Add one under the gateway’s ways in.</string>
+    <string name="dk5_fail_unreachable">The gateway’s computer didn’t answer over SSH.</string>
+    <string name="dk5_fail_missing">Docker isn’t installed on the gateway’s computer, or isn’t on the SSH user’s path.</string>
+    <string name="dk5_fail_denied">The SSH user may not use Docker. Add it to the docker group on that computer.</string>
+    <string name="dk5_fail_daemon">Docker is installed but not running on the gateway’s computer.</string>
+    <string name="dk5_fail_not_listed">That container isn’t in the list any more. Refresh and try again.</string>
+    <string name="dk5_fail_failed">Docker answered with an error.</string>
 </resources>

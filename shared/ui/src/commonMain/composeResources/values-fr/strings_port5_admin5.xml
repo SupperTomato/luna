@@ -17,4 +17,31 @@
     <string name="cs5_check_now">Vérifier maintenant</string>
     <string name="cs5_waiting">Le redémarrage attend %1$d chats ou tâches en cours.</string>
     <string name="cs5_restarting">La passerelle redémarre.</string>
+    <string name="dk5_title">Conteneurs</string>
+    <string name="dk5_detail">Docker sur l’ordinateur de la passerelle via SSH : liste, journaux, démarrer, arrêter, redémarrer</string>
+    <string name="dk5_intro">Les conteneurs de l’ordinateur de la passerelle, lus via son accès SSH seulement tant que cette page est ouverte. Démarrer, arrêter et redémarrer montrent d’abord la commande exacte et demandent confirmation.</string>
+    <string name="dk5_section">Conteneurs · %1$d sur %2$d en marche</string>
+    <string name="dk5_none">Aucun conteneur</string>
+    <string name="dk5_none_detail">Docker a répondu par une liste vide.</string>
+    <string name="dk5_logs">Journaux</string>
+    <string name="dk5_logs_of">Journaux · %1$s</string>
+    <string name="dk5_logs_close">Fermer</string>
+    <string name="dk5_logs_failed">Impossible de lire le journal</string>
+    <string name="dk5_logs_reading">Lecture des 200 dernières lignes…</string>
+    <string name="dk5_logs_empty">Le journal est vide.</string>
+    <string name="dk5_start">Démarrer</string>
+    <string name="dk5_stop">Arrêter</string>
+    <string name="dk5_restart">Redémarrer</string>
+    <string name="dk5_ask_title">%1$s %2$s ?</string>
+    <string name="dk5_ask_message">Luna exécute ceci sur l’ordinateur de la passerelle via SSH :
+
+%1$s</string>
+    <string name="dk5_done">%1$s envoyé pour %2$s.</string>
+    <string name="dk5_fail_noway">Aucun accès SSH à l’ordinateur de la passerelle. Ajoutez-en un dans les accès de la passerelle.</string>
+    <string name="dk5_fail_unreachable">L’ordinateur de la passerelle n’a pas répondu en SSH.</string>
+    <string name="dk5_fail_missing">Docker n’est pas installé sur l’ordinateur de la passerelle, ou pas dans le chemin de l’utilisateur SSH.</string>
+    <string name="dk5_fail_denied">L’utilisateur SSH n’a pas le droit d’utiliser Docker. Ajoutez-le au groupe docker sur cet ordinateur.</string>
+    <string name="dk5_fail_daemon">Docker est installé mais ne tourne pas sur l’ordinateur de la passerelle.</string>
+    <string name="dk5_fail_not_listed">Ce conteneur n’est plus dans la liste. Actualisez et réessayez.</string>
+    <string name="dk5_fail_failed">Docker a répondu par une erreur.</string>
 </resources>

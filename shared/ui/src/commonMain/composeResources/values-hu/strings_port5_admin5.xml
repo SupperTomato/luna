@@ -17,4 +17,31 @@
     <string name="cs5_check_now">Ellenőrzés most</string>
     <string name="cs5_waiting">Az újraindítás %1$d futó csevegésre vagy feladatra vár.</string>
     <string name="cs5_restarting">Az átjáró újraindul.</string>
+    <string name="dk5_title">Konténerek</string>
+    <string name="dk5_detail">Docker az átjáró gépén SSH-n át: lista, naplók, indítás, leállítás, újraindítás</string>
+    <string name="dk5_intro">Az átjáró gépének konténerei, SSH-n át csak addig olvasva, amíg ez az oldal nyitva van. Az indítás, leállítás és újraindítás előbb megmutatja a pontos parancsot, és rákérdez.</string>
+    <string name="dk5_section">Konténerek · %2$d közül %1$d fut</string>
+    <string name="dk5_none">Nincs konténer</string>
+    <string name="dk5_none_detail">A Docker üres listával válaszolt.</string>
+    <string name="dk5_logs">Naplók</string>
+    <string name="dk5_logs_of">Naplók · %1$s</string>
+    <string name="dk5_logs_close">Bezárás</string>
+    <string name="dk5_logs_failed">A napló nem olvasható</string>
+    <string name="dk5_logs_reading">Az utolsó 200 sor olvasása…</string>
+    <string name="dk5_logs_empty">A napló üres.</string>
+    <string name="dk5_start">Indítás</string>
+    <string name="dk5_stop">Leállítás</string>
+    <string name="dk5_restart">Újraindítás</string>
+    <string name="dk5_ask_title">%2$s: %1$s?</string>
+    <string name="dk5_ask_message">A Luna ezt futtatja az átjáró gépén SSH-n át:
+
+%1$s</string>
+    <string name="dk5_done">%1$s elküldve: %2$s.</string>
+    <string name="dk5_fail_noway">Nincs SSH-hozzáférés az átjáró gépéhez. Adj hozzá egyet az átjáró elérési módjainál.</string>
+    <string name="dk5_fail_unreachable">Az átjáró gépe nem válaszolt SSH-n.</string>
+    <string name="dk5_fail_missing">A Docker nincs telepítve az átjáró gépén, vagy nincs az SSH-felhasználó útvonalán.</string>
+    <string name="dk5_fail_denied">Az SSH-felhasználó nem használhatja a Dockert. Add hozzá a docker csoporthoz azon a gépen.</string>
+    <string name="dk5_fail_daemon">A Docker telepítve van, de nem fut az átjáró gépén.</string>
+    <string name="dk5_fail_not_listed">Ez a konténer már nincs a listában. Frissíts, és próbáld újra.</string>
+    <string name="dk5_fail_failed">A Docker hibával válaszolt.</string>
 </resources>

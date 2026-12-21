@@ -38,6 +38,11 @@ val adminCoreModule = module {
         val reads = get<RestartWait5Api>()
         GatewayRestartWait5({ url, profile -> reads.liveCount(url, profile) }, { url, profile -> maintenance.restart(url, profile) })
     }
+    // Docker on the gateway's computer over its SSH way in (Docker5.kt): fixed commands, run only from its page.
+    single {
+        val reach = getOrNull<dev.hermeskotlin.core.reach.ReachStore>()
+        Docker5Host(getOrNull()) { gateway -> reach?.get(gateway)?.transport?.ssh }
+    }
     // One console per page that opens it.
     factory {
         val client = get<HttpClient>()

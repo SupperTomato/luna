@@ -27,4 +27,5 @@ val gatewayAdminModule = module {
     viewModel { DelegationPresetsViewModel(get(), getOrNull()) }
     viewModel { KanbanFleetViewModel(get(), getOrNull()) }
     viewModel { OpsViewModel(get(), getOrNull()) }
+    viewModel { Docker5ViewModel(getOrNull()) }
 }

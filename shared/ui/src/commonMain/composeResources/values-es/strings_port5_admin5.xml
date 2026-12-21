@@ -17,4 +17,31 @@
     <string name="cs5_check_now">Comprobar ahora</string>
     <string name="cs5_waiting">El reinicio espera a %1$d chats o tareas activos.</string>
     <string name="cs5_restarting">El gateway se está reiniciando.</string>
+    <string name="dk5_title">Contenedores</string>
+    <string name="dk5_detail">Docker en el equipo del gateway por SSH: lista, registros, iniciar, detener, reiniciar</string>
+    <string name="dk5_intro">Los contenedores del equipo del gateway, leídos por su acceso SSH solo mientras esta página está abierta. Iniciar, detener y reiniciar muestran antes el comando exacto y preguntan.</string>
+    <string name="dk5_section">Contenedores · %1$d de %2$d en marcha</string>
+    <string name="dk5_none">Sin contenedores</string>
+    <string name="dk5_none_detail">Docker respondió con una lista vacía.</string>
+    <string name="dk5_logs">Registros</string>
+    <string name="dk5_logs_of">Registros · %1$s</string>
+    <string name="dk5_logs_close">Cerrar</string>
+    <string name="dk5_logs_failed">No se pudo leer el registro</string>
+    <string name="dk5_logs_reading">Leyendo las últimas 200 líneas…</string>
+    <string name="dk5_logs_empty">El registro está vacío.</string>
+    <string name="dk5_start">Iniciar</string>
+    <string name="dk5_stop">Detener</string>
+    <string name="dk5_restart">Reiniciar</string>
+    <string name="dk5_ask_title">¿%1$s %2$s?</string>
+    <string name="dk5_ask_message">Luna ejecutará esto en el equipo del gateway por SSH:
+
+%1$s</string>
+    <string name="dk5_done">%1$s enviado para %2$s.</string>
+    <string name="dk5_fail_noway">No hay acceso SSH al equipo del gateway. Añade uno en los accesos del gateway.</string>
+    <string name="dk5_fail_unreachable">El equipo del gateway no respondió por SSH.</string>
+    <string name="dk5_fail_missing">Docker no está instalado en el equipo del gateway o no está en la ruta del usuario SSH.</string>
+    <string name="dk5_fail_denied">El usuario SSH no puede usar Docker. Añádelo al grupo docker en ese equipo.</string>
+    <string name="dk5_fail_daemon">Docker está instalado pero no se está ejecutando en el equipo del gateway.</string>
+    <string name="dk5_fail_not_listed">Ese contenedor ya no está en la lista. Actualiza y vuelve a intentarlo.</string>
+    <string name="dk5_fail_failed">Docker respondió con un error.</string>
 </resources>

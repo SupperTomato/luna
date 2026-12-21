@@ -17,4 +17,31 @@
     <string name="cs5_check_now">Jetzt prüfen</string>
     <string name="cs5_waiting">Der Neustart wartet auf %1$d laufende Chats oder Jobs.</string>
     <string name="cs5_restarting">Das Gateway startet neu.</string>
+    <string name="dk5_title">Container</string>
+    <string name="dk5_detail">Docker auf dem Rechner des Gateways über SSH: Liste, Logs, Start, Stopp, Neustart</string>
+    <string name="dk5_intro">Die Container auf dem Rechner des Gateways, über seinen SSH-Zugang nur gelesen, solange diese Seite offen ist. Start, Stopp und Neustart zeigen erst den genauen Befehl und fragen nach.</string>
+    <string name="dk5_section">Container · %1$d von %2$d laufen</string>
+    <string name="dk5_none">Keine Container</string>
+    <string name="dk5_none_detail">Docker hat eine leere Liste geliefert.</string>
+    <string name="dk5_logs">Logs</string>
+    <string name="dk5_logs_of">Logs · %1$s</string>
+    <string name="dk5_logs_close">Schließen</string>
+    <string name="dk5_logs_failed">Log konnte nicht gelesen werden</string>
+    <string name="dk5_logs_reading">Die letzten 200 Zeilen werden gelesen …</string>
+    <string name="dk5_logs_empty">Das Log ist leer.</string>
+    <string name="dk5_start">Starten</string>
+    <string name="dk5_stop">Stoppen</string>
+    <string name="dk5_restart">Neu starten</string>
+    <string name="dk5_ask_title">%2$s: %1$s?</string>
+    <string name="dk5_ask_message">Luna führt dies über SSH auf dem Rechner des Gateways aus:
+
+%1$s</string>
+    <string name="dk5_done">%1$s für %2$s gesendet.</string>
+    <string name="dk5_fail_noway">Kein SSH-Zugang zum Rechner des Gateways eingerichtet. Lege einen unter den Zugängen des Gateways an.</string>
+    <string name="dk5_fail_unreachable">Der Rechner des Gateways hat über SSH nicht geantwortet.</string>
+    <string name="dk5_fail_missing">Docker ist auf dem Rechner des Gateways nicht installiert oder nicht im Pfad des SSH-Nutzers.</string>
+    <string name="dk5_fail_denied">Der SSH-Nutzer darf Docker nicht verwenden. Füge ihn auf dem Rechner der Gruppe docker hinzu.</string>
+    <string name="dk5_fail_daemon">Docker ist installiert, läuft aber nicht auf dem Rechner des Gateways.</string>
+    <string name="dk5_fail_not_listed">Dieser Container ist nicht mehr in der Liste. Aktualisiere und versuche es erneut.</string>
+    <string name="dk5_fail_failed">Docker hat mit einem Fehler geantwortet.</string>
 </resources>

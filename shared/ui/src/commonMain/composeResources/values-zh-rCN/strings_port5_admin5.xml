@@ -17,4 +17,31 @@
     <string name="cs5_check_now">立即检查</string>
     <string name="cs5_waiting">重启正在等待 %1$d 个进行中的聊天或任务。</string>
     <string name="cs5_restarting">网关正在重启。</string>
+    <string name="dk5_title">容器</string>
+    <string name="dk5_detail">通过 SSH 管理网关电脑上的 Docker：列表、日志、启动、停止、重启</string>
+    <string name="dk5_intro">网关电脑上的容器，仅在此页面打开时通过 SSH 读取。启动、停止和重启会先显示确切命令并请你确认。</string>
+    <string name="dk5_section">容器 · %2$d 个中 %1$d 个在运行</string>
+    <string name="dk5_none">没有容器</string>
+    <string name="dk5_none_detail">Docker 返回了空列表。</string>
+    <string name="dk5_logs">日志</string>
+    <string name="dk5_logs_of">日志 · %1$s</string>
+    <string name="dk5_logs_close">关闭</string>
+    <string name="dk5_logs_failed">无法读取日志</string>
+    <string name="dk5_logs_reading">正在读取最后 200 行…</string>
+    <string name="dk5_logs_empty">日志为空。</string>
+    <string name="dk5_start">启动</string>
+    <string name="dk5_stop">停止</string>
+    <string name="dk5_restart">重启</string>
+    <string name="dk5_ask_title">%1$s %2$s？</string>
+    <string name="dk5_ask_message">Luna 将通过 SSH 在网关电脑上运行：
+
+%1$s</string>
+    <string name="dk5_done">已对 %2$s 发送“%1$s”。</string>
+    <string name="dk5_fail_noway">尚未设置到网关电脑的 SSH 通道。请在网关的连接方式中添加。</string>
+    <string name="dk5_fail_unreachable">网关电脑没有通过 SSH 响应。</string>
+    <string name="dk5_fail_missing">网关电脑上没有安装 Docker，或不在 SSH 用户的路径中。</string>
+    <string name="dk5_fail_denied">SSH 用户无权使用 Docker。请在那台电脑上把它加入 docker 组。</string>
+    <string name="dk5_fail_daemon">网关电脑上已安装 Docker，但没有运行。</string>
+    <string name="dk5_fail_not_listed">该容器已不在列表中。请刷新后重试。</string>
+    <string name="dk5_fail_failed">Docker 返回了错误。</string>
 </resources>
