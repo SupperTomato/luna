@@ -1324,6 +1324,7 @@ fun SessionsSidebar(
                     }
                     !searchOpen && state.filter == SessionListFilter.Recent && sidebarTab == MobileSidebarTab.Bots -> {
                         BotsRoster(
+                            orderKey = gateway.gatewayUrl.value,
                             state = botsState,
                             avatars = avatars,
                             selectedId = selectedId,
@@ -1812,6 +1813,7 @@ fun SessionsSidebar(
         onOpenFiles = { filesProject = it },
         canSave = state.canMakeProjects,
         gateway = gateway.gatewayUrl,
+        profile = profile,
     )
     RenameProjectDialog(renameProject, onDismiss = { renameProject = null }, onRename = viewModel::renameProject)
     DeleteProjectDialog(deleteProject, onDismiss = { deleteProject = null }, onDelete = viewModel::deleteProject)
@@ -3251,6 +3253,8 @@ private fun SessionList(
     }
     // Folders the user made of chats whose titles start alike (chatnav4/ChatNav4SmartFolders.kt); none, no change.
     val smartFolders = dev.hermeskotlin.ui.chatnav4.rememberSmartFolders()
+    // The list under project headings, when that option is on and the list shows every project (projects5).
+    val byProject5 = chatList5Prefs().byProject && shownProject == null
     val lunaRows: LazyListScope.() -> Unit = lunaRows@{
         header()
         val compact = listMode == dev.hermeskotlin.ui.shell.LunaListMode.Nav
@@ -3374,7 +3378,14 @@ private fun SessionList(
         }
         status()
         val rest = dev.hermeskotlin.ui.chatnav4.smartFolderItems(this, smartFolders, unnested, statuses) { s, first, last -> lunaRow(s, first, last, false) }
-        if (mobileGrouped && rest.isNotEmpty()) {
+        if (byProject5 && rest.isNotEmpty()) {
+            chatProjectSections5(rest, projectIndex).forEach { section ->
+                item(key = "project5-${section.project?.id ?: "none"}", contentType = SectionLabelType) {
+                    dev.hermeskotlin.ui.home.LunaSectionLabel(section.project?.label ?: stringResource(Res.string.projects5_list_no_project))
+                }
+                lunaGroup(section.chats)
+            }
+        } else if (mobileGrouped && rest.isNotEmpty()) {
             groupByDateBucket(rest, nowMillis).forEach { (bucket, chats) ->
                 item(key = "bucket-${bucket.name}", contentType = SectionLabelType) {
                     dev.hermeskotlin.ui.home.LunaSectionLabel(stringResource(bucket.lunaLabel))
@@ -4145,7 +4156,7 @@ private fun SessionRowContent(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 TitleAndProject(projectLabel, Modifier.weight(1f, fill = false)) {
                     Text(
-                        session.displayTitle,
+                        chatListTitle5(session),
                         style = Theme[typography][body].copy(
                             fontSize = if (isDesktop) 14.sp else 14.5.sp,
                             lineHeight = 19.sp,
@@ -4403,7 +4414,7 @@ internal fun RowScope.ProjectMenuButton(projects: List<Project>, selected: Proje
                 MenuChoice(stringResource(Res.string.sessions_all_projects), projectIcon(null), selected = selected == null, onClick = { onSelect(null) })
                 projects.forEach { project ->
                     MenuChoice(
-                        project.label,
+                        project.label + dev.hermeskotlin.ui.projects5.projects5ShareSuffix(project),
                         projectIcon(project),
                         selected = project.id == selected?.id,
                         onClick = { onSelect(project) },

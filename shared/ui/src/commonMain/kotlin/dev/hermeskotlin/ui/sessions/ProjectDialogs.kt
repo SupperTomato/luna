@@ -83,6 +83,8 @@ internal fun ProjectActionsSheet(
     anchor: Rect? = null,
     /** The gateway the project is on, for its brief (chats3); null leaves Project brief out. */
     gateway: dev.hermeskotlin.core.gateway.GatewayUrl? = null,
+    /** The profile the project is listed for, for its pinboard and sharing (projects5). */
+    profile: String? = null,
 ) {
     var shown by remember { mutableStateOf(project) }
     if (project != null) shown = project
@@ -90,6 +92,7 @@ internal fun ProjectActionsSheet(
     ActionSheet(visible = project != null, onDismiss = onDismiss, anchor = anchor) {
         SheetHeader(p.label, subtitle = p.path)
         gateway?.let { dev.hermeskotlin.ui.chats3.Chats3ProjectBriefAction(it, p, onDismiss) }
+        gateway?.let { dev.hermeskotlin.ui.projects5.Projects5ProjectActions(it, profile, p, onDismiss) }
         val act = { action: (Project) -> Unit -> { onDismiss(); action(p) } }
         if (p.path != null && onOpenFiles != null) {
             SheetAction(stringResource(Res.string.portmedia_project_files), Lucide.FolderOpen, act(onOpenFiles))

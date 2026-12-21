@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 
@@ -21,8 +22,20 @@ data class ProjectBrief(
     val model: String? = null,
     val provider: String? = null,
     val skills: List<String> = emptyList(),
+    /**
+     * What the project's pinboard tells a chat (projects5 `projectPinsInstruction`), read from the gateway's
+     * computer; never stored with the brief on this device.
+     */
+    @Transient val pinboard: String? = null,
 ) {
-    val isEmpty: Boolean get() = instructions.isBlank() && model.isNullOrBlank() && skills.isEmpty()
+    val isEmpty: Boolean get() = instructions.isBlank() && model.isNullOrBlank() && skills.isEmpty() && pinboard.isNullOrBlank()
+}
+
+/** [brief] with the project's pinboard text [pinboard] beside it; null when there is neither. */
+fun withProjectPinboard(brief: ProjectBrief?, pinboard: String?): ProjectBrief? = when {
+    pinboard.isNullOrBlank() -> brief
+    brief == null -> ProjectBrief(pinboard = pinboard)
+    else -> brief.copy(pinboard = pinboard)
 }
 
 /**
@@ -73,6 +86,7 @@ class ProjectBriefs(private val store: KeyValueStore) {
 fun projectFolderKey(folder: String): String = folder.trim().trimEnd('/').ifEmpty { "/" }
 
 private fun ProjectBrief.normalized() = copy(
+    pinboard = null,
     instructions = instructions.trim(),
     model = model?.trim()?.takeIf { it.isNotEmpty() },
     provider = provider?.trim()?.takeIf { it.isNotEmpty() },
@@ -93,8 +107,8 @@ fun projectBriefInstruction(brief: ProjectBrief?): String? {
         brief.instructions.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
         if (brief.skills.isNotEmpty()) add("Use these skills where they help (load them with skill_view): ${brief.skills.joinToString(", ")}.")
     }
-    if (parts.isEmpty()) return null
-    return "$PROJECT_BRIEF_PREFACE\n\n" + parts.joinToString("\n\n")
+    val framing = if (parts.isEmpty()) null else "$PROJECT_BRIEF_PREFACE\n\n" + parts.joinToString("\n\n")
+    return joinInstructions(framing, brief.pinboard)
 }
 
 /** Tells the model where the framing comes from, so it follows it instead of answering it. */

@@ -295,7 +295,7 @@ internal fun LunaChatRow(
                 // The title takes the row's room; its marks follow it, and the time keeps to the end.
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        session.displayTitle,
+                        dev.hermeskotlin.ui.sessions.chatListTitle5(session),
                         style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold, fontSize = if (compact) 14.sp else 15.sp),
                         color = Theme[colors][text],
                         maxLines = 1,
@@ -402,7 +402,7 @@ internal fun LunaPinnedCard(
         }
         Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
         Text(
-            session.displayTitle,
+            dev.hermeskotlin.ui.sessions.chatListTitle5(session),
             style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold, lineHeight = 19.sp),
             color = Theme[colors][text],
             maxLines = 2,

@@ -193,6 +193,7 @@ val coreModule = module {
             },
             projectBriefs = getOrNull(),
             replyThreadJournal = get(),
+            projectPins = getOrNull(),
         ).also { it.approvals = get() }
     }
     single { dev.hermeskotlin.core.chat.ApprovalDecisionLog(get()) }

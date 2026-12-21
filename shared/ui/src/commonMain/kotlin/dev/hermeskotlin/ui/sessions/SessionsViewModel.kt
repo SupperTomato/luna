@@ -747,6 +747,8 @@ class SessionsViewModel(
                 null
             }
             if (projects != null && bound.value == scope) {
+                // Which profiles share the projects, for their rows (projects5).
+                if (projects.any { it.isUserMade }) dev.hermeskotlin.ui.projects5.projects5RefreshAgents(scope?.second)
                 // Only worth a filter when some chats are in a project, not all in Home.
                 val shown = projects.takeIf { list -> list.any { !it.isNoProject } }.orEmpty()
                 val made = selectAfterLoad
