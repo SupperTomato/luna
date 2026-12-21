@@ -205,6 +205,7 @@ val coreModule = module {
     single { SeenStore(get()) { getTimeMillis() / 1000.0 } }
     single { ChatLinks() }
     single { ModelsApi(get()) }
+    single { dev.hermeskotlin.core.models.RecommendedModels(get()) }
     single { SlashApi(get()) }
     single { PetApi(get()) }
     single { BotsApi(get()) }

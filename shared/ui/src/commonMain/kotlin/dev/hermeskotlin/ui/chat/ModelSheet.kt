@@ -354,8 +354,11 @@ private fun ColumnScope.ModelList(
     val needle = query.text.toString().trim()
     val scope = pickerScope(chosen, hasYours, searching = needle.isNotEmpty())
     val current = selection.option?.starKey
-    val sections = remember(usable, needle, scope, starred, recent, current) {
-        usable.pickerSections(needle, scope, starred, recent, current)
+    val sections = remember(usable, needle, scope, starred, recent, current, selection.provider) {
+        // A grouped tap is safe only when the model can stay on the provider in use (upstream #746): rows it doesn't
+        // offer are split per provider and labelled, and with no provider known every copy is its own row.
+        usable.pickerSections(needle, scope, starred, recent, current,
+            separateProviders = selection.provider == null, activeProvider = selection.provider)
     }
     val providerNames = remember(catalog) { catalog.providers.associate { it.slug to displayProviderName(it.slug, it.name) } }
     val allCount = remember(usable) { usable.pickerModels().size }

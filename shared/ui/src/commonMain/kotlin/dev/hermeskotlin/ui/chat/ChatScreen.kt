@@ -584,6 +584,9 @@ fun ChatScreen(
         }
     }
     var viewing by remember(conversationKey, target.nonce) { mutableStateOf<ViewerImage?>(null) }
+    // A tapped .html file running in the viewer (HtmlAttachment.kt): only its path survives a rotation, and another
+    // chat never inherits a running page.
+    var htmlPath by key(conversationKey, target.nonce) { rememberSaveable { mutableStateOf<String?>(null) } }
     var previewing by remember(conversationKey, target.nonce) { mutableStateOf<GatewayFile?>(null) }
     // On a wide desktop window a file opens in a rail beside the chat, as Hermes Desktop's right panel, which
     // Ctrl+J puts away and brings back; a picture still opens in the picture viewer.
@@ -597,7 +600,7 @@ fun ChatScreen(
     // Over a sheet or a viewer, typing and shortcuts are the dialog's, not the chat's behind it.
     val processesShown = processesOpen && ownsTranscript
     val dialogOpen = modelsOpen || attachOpen || petsOpen || journeyOpen || usageOpen || processesShown ||
-        checkpointsOpen || controlOpen || viewing != null || (previewing != null && !docked)
+        checkpointsOpen || controlOpen || viewing != null || htmlPath != null || (previewing != null && !docked)
     val canThread = ownsTranscript && target.bot != null && state.replyThreads != null
     val threadRoot = replyThread.takeIf { canThread }
     LaunchedEffect(target, threadRoot, connected) {
@@ -736,6 +739,7 @@ fun ChatScreen(
         viewModel.voice.reading.collectAsStateWithLifecycle().value.key != null
     LaunchedEffect(voiceBusy) { if (voiceBusy) mediaPlayer.pause() }
     val hideKeyboard = rememberHideKeyboard()
+    val overChat by rememberUpdatedState(dialogOpen)
     LaunchedEffect(viewModel) {
         viewModel.requests.collect { request ->
             when (request) {
@@ -761,7 +765,7 @@ fun ChatScreen(
                 ChatRequest.StartCall -> if (hasVoice) startVoiceChat(true) else notice = noDesktopVoice
                 ChatRequest.StartDictation -> if (hasVoice) toggleDictation() else notice = noDesktopDictation
                 ChatRequest.FocusComposer -> focusComposer++
-                ChatRequest.HideKeyboard -> hideKeyboard()
+                ChatRequest.HideKeyboard -> if (!overChat) hideKeyboard()
             }
         }
     }
@@ -953,6 +957,7 @@ fun ChatScreen(
         onOpenPets = { petsOpen = true },
         onOpenControl = viewModel::openControl,
         onViewImage = { viewing = it },
+        onOpenHtml = if (isDesktop || !ownsTranscript) null else { path -> htmlPath = path },
         // The same file again, after Ctrl+J put the rail away, still has to bring it back.
         onOpenFile = { previewing = it; railShown = true },
         onNotice = { notice = it },
@@ -1057,6 +1062,12 @@ fun ChatScreen(
         download = { viewModel.downloadFile(it, target) },
         saver = rememberChatFileSaver(target),
     )
+    ChatHtmlFileDialog(
+        htmlPath.takeIf { ownsTranscript },
+        onDismiss = { htmlPath = null },
+        preview = { viewModel.previewFile(it, target) },
+        download = { file, preview -> viewModel.htmlDownload(file, target, preview) },
+    )
     viewing?.let { image ->
         CompositionLocalProvider(LocalMediaLoader provides viewModel::loadMedia, dev.hermeskotlin.ui.files.LocalFilesChat provides filesChat) {
             ImageViewer(image, onDismiss = { viewing = null })
@@ -1064,6 +1075,8 @@ fun ChatScreen(
     }
     CompositionLocalProvider(LocalChatMediaPlayer provides mediaPlayer) { VideoViewer() }
     ReplyModelActionsDialogs(replyModelActions, state, picker, onRefresh = { viewModel.loadModels(withPrices = true) })
+    // The gateway's recommended model as a Recommended row in the quick picker, for an empty chat (RecommendedModel.kt).
+    ProvideRecommendedModel(target.gateway.gatewayUrl, target.profile, emptyChat = state.messages.isEmpty()) {
     ModelSheet(
         visible = modelsOpen,
         onDismiss = { modelsOpen = false },
@@ -1083,6 +1096,7 @@ fun ChatScreen(
         // A Bot Chat's model is its bot's (selectModel sets it there), so say what a pick changes.
         note = target.bot?.let { stringResource(Res.string.chat_model_bot_note, it.label) },
     )
+    }
     ModelConfirmDialog(
         pending = picker.confirm,
         onConfirm = { viewModel.selectModel(it, confirmed = true) },
@@ -1168,6 +1182,8 @@ internal fun ChatView(
     onViewImage: (ViewerImage) -> Unit,
     /** A tapped link to a file on the gateway. */
     onOpenFile: (GatewayFile) -> Unit = {},
+    /** A tapped delivered .html file, to run as a page; null where that isn't offered (the desktop). */
+    onOpenHtml: ((String) -> Unit)? = null,
     onNotice: (String) -> Unit,
     /** The chat background from Settings, drawn behind the conversation (and frosted under the composer). */
     wallpaper: ImageBitmap? = null,
@@ -1232,6 +1248,8 @@ internal fun ChatView(
             }
             override fun highlights(messageKey: String) =
                 comments.filter { it.source.messageKey == messageKey }.flatMap { it.highlights }
+            override fun canQuote() = true
+            override fun quote(text: String) = actions.quoteSelection(text)
         }
     }
     val closeThread by rememberUpdatedState(onCloseReplyThread)
@@ -1734,6 +1752,7 @@ internal fun ChatView(
                             LocalWidgetFiles provides widgetFiles,
                             LocalLinkPreviewLoader provides linkPreviewLoader,
                             LocalOpenImage provides onViewImage,
+                            LocalOpenHtml provides onOpenHtml,
                             LocalFileLinks provides { link -> GatewayFile.fromLink(link)?.let(onOpenFile) },
                             LocalNotice provides onNotice,
                             LocalSubagents provides SubagentContext(
@@ -4330,6 +4349,8 @@ internal fun AssistantReply(
     val resumeReadingLabel = stringResource(Res.string.chat_resume_reading)
     val readAloudLabel = stringResource(Res.string.chat_read_aloud)
     val replyLabel = stringResource(Res.string.chat_reply)
+    val replyCommentLabel = stringResource(Res.string.chat_select_comment)
+    val replyCommentHost = LocalCommentHost.current
     val threadAction = onOpenReplyThread?.let {
         val label = if (threadCount > 0) stringResource(Res.string.chat_view_reply_thread, threadCount)
             else stringResource(Res.string.chat_reply_in_thread)
@@ -4470,6 +4491,11 @@ internal fun AssistantReply(
         val usage = message.usage?.takeIf { settings.showUsage && !message.streaming }
         val actions = if (actionable) listOfNotNull(
             onReply?.let { reply -> RowMenuItem(replyLabel, Lucide.MessageSquareReply) { reply(text) } },
+            // The selection toolbar's Comment can sit in Android's overflow behind other apps' actions; from here the
+            // comment is on all of the reply (upstream #749). Only where a comment can be started.
+            replyCommentHost?.takeIf { text.isNotBlank() }?.let { host ->
+                RowMenuItem(replyCommentLabel, Lucide.MessageSquare) { host.onSelection(SelectionAction.Comment, source, SelectionAnchor.whole(text)) }
+            },
             onBranch?.let { RowMenuItem(branchLabel, Lucide.GitBranch, run = it) },
             onRegenerate?.let { RowMenuItem(regenerateLabel, Lucide.RefreshCw, run = it) },
             onReadAloud?.takeIf { !reading && speakable }?.let { read -> RowMenuItem(readAloudLabel, Lucide.Volume2) { read(text) } },

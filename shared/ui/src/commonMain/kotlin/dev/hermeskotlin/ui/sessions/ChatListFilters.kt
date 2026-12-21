@@ -73,7 +73,7 @@ internal fun sortChats(rows: List<SessionSummary>, sort: ChatSort, pinsFirst: Bo
             ChatSort.Oldest -> a.activityAt.orHigh().compareTo(b.activityAt.orHigh())
             ChatSort.Created -> b.startedAt.orLow().compareTo(a.startedAt.orLow())
             ChatSort.Title -> naturalCompare(a.displayTitle.trim(), b.displayTitle.trim())
-            ChatSort.Messages -> b.messageCount.compareTo(a.messageCount)
+            ChatSort.Messages -> (b.messageCount ?: 0).compareTo(a.messageCount ?: 0)
         }
         if (order == 0) order = b.activityAt.orLow().compareTo(a.activityAt.orLow())
         if (order == 0) order = a.id.compareTo(b.id)

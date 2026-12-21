@@ -202,6 +202,7 @@ sealed interface FileProblem {
     data object PdfBroken : FileProblem
     data object PdfNoRoom : FileProblem
     data object PdfDesktopLimit : FileProblem
+    data object HtmlEncoding : FileProblem
     data object WidgetNotHtml : FileProblem
     data object WidgetTooBig : FileProblem
     data object WidgetEmpty : FileProblem
@@ -227,6 +228,7 @@ private fun FileProblem.resource(): Pair<StringResource, String?>? = when (this)
     FileProblem.PdfBroken -> Res.string.chat_pdf_broken to null
     FileProblem.PdfNoRoom -> Res.string.chat_pdf_no_room to null
     FileProblem.PdfDesktopLimit -> Res.string.chat_pdf_desktop_limit to null
+    FileProblem.HtmlEncoding -> Res.string.chat_html_encoding to null
     FileProblem.WidgetNotHtml -> Res.string.chat_widget_not_html to null
     FileProblem.WidgetTooBig -> Res.string.chat_widget_too_big to null
     FileProblem.WidgetEmpty -> Res.string.chat_widget_empty to null
@@ -360,22 +362,32 @@ internal fun FileViewerPage(
     onOpenExternal: (() -> Unit)? = null,
     /** Given, a text file gets Edit and Save, written back to the gateway. */
     saver: FileSaver? = null,
+    /**
+     * Given, a delivered .html file runs as a page in the isolated widget WebView (upstream #751): the whole file,
+     * fetched by this, up to [HTML_PREVIEW_BYTES] of strict UTF-8; Source, Save and Share stay.
+     */
+    htmlPreview: (suspend (GatewayFile) -> FileDownload)? = null,
 ) {
     val kind = file.kind
-    // A PDF's whole bytes once fetched for its pages, so Save and Share don't fetch them again.
+    // A PDF's or a running page's whole bytes once fetched, so Save and Share don't fetch them again.
+    val whole = kind == GatewayFileKind.Pdf || htmlPreview != null
     var fetched by remember(file) { mutableStateOf<ByteArray?>(null) }
-    val result by produceState(preset ?: if (kind.previewable) FileLoad.Loading else null, file, preset) {
-        if (preset != null || !kind.previewable) return@produceState
-        if (kind != GatewayFileKind.Pdf) {
+    val result by produceState(preset ?: if (kind.previewable || htmlPreview != null) FileLoad.Loading else null, file, preset) {
+        if (preset != null || !kind.previewable && htmlPreview == null) return@produceState
+        if (!whole) {
             value = load(file)
             return@produceState
         }
-        val got = download(file)
+        val got = (htmlPreview ?: download)(file)
         if (got is FileDownload.Failed) {
             value = FileLoad.Failed(got.problem)
             return@produceState
         }
         fetched = (got as FileDownload.Ready).bytes
+        if (htmlPreview != null) {
+            value = withContext(Dispatchers.Default) { attachmentHtml(got.bytes) }
+            return@produceState
+        }
         // Platform openers own cancellation cleanup; an opened document closes with this page.
         when (val opened = openPdf(got.bytes)) {
             is PdfOpen.Failed -> value = FileLoad.Failed(opened.problem)
@@ -390,10 +402,13 @@ internal fun FileViewerPage(
         }
     }
     val pdf = result as? FileLoad.Pdf
-    // Save and Share wait for the PDF the preview is already fetching, rather than fetch it a second time.
-    val fetching = kind == GatewayFileKind.Pdf && result == FileLoad.Loading
+    // Save and Share wait for the PDF or page the preview is already fetching, rather than fetch it a second time.
+    val fetching = whole && result == FileLoad.Loading
     var wrap by remember(file) { mutableStateOf(false) }
-    var raw by remember(file) { mutableStateOf(false) }
+    // A running page keeps Source or Preview across a rotation: rebuilding it would run its script again.
+    var raw by if (htmlPreview != null) rememberSaveable(file) { mutableStateOf(false) } else remember(file) { mutableStateOf(false) }
+    // Why the page couldn't run (an old WebView): said above it, and the page is drawn without its script instead.
+    var htmlFailure by remember(file) { mutableStateOf<String?>(null) }
     val actions = rememberMediaActions()
     val scope = rememberCoroutineScope()
     var busy by remember(file) { mutableStateOf(false) }
@@ -403,6 +418,7 @@ internal fun FileViewerPage(
     val ready = editor.saved ?: (result as? FileLoad.Ready)?.text?.takeUnless { it.binary }
     val clipboard = LocalClipboard.current
     var copied by remember(file) { mutableStateOf(false) }
+    val html = htmlPreview != null && htmlFailure == null && ready?.truncated == false
 
     fun withBytes(action: suspend (ByteArray) -> Unit) {
         if (busy || fetching) return
@@ -419,6 +435,8 @@ internal fun FileViewerPage(
             }
         }
     }
+
+    fun save() = withBytes { notice = Notice(actions.save(it, file.name)) }
 
     fun share() = withBytes { bytes ->
         notice = actions.shareFailure(bytes, file.name)?.let { Notice(it, error = true) }
@@ -465,9 +483,7 @@ internal fun FileViewerPage(
                 if (onOpenExternal != null) {
                     IconButton(Lucide.ExternalLink, contentDescription = stringResource(Res.string.chat_open_in_app), onClick = onOpenExternal)
                 } else {
-                    IconButton(Lucide.Download, contentDescription = stringResource(Res.string.chat_save_named, file.name), onClick = {
-                        withBytes { notice = Notice(actions.save(it, file.name)) }
-                    })
+                    IconButton(Lucide.Download, contentDescription = stringResource(Res.string.chat_save_named, file.name), onClick = ::save)
                 }
                 IconButton(shareIcon, contentDescription = shareNamed(file.name), onClick = ::share)
             }
@@ -536,6 +552,7 @@ internal fun FileViewerPage(
             }
         }
 
+        htmlFailure?.let { NoticeLine(Notice(it, error = true)) }
         notice?.let { NoticeLine(it) }
         if (ready?.truncated == true) {
             val shownBytes = remember(ready) { ready.text.encodeToByteArray().size.toLong() }
@@ -552,14 +569,22 @@ internal fun FileViewerPage(
                     state == FileLoad.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Spinner() }
                     state is FileLoad.Pdf -> PdfDocumentView(state.pages, Modifier.fillMaxSize())
                     // A PDF that came but won't open (a password, damage) can still go to an app that reads it.
-                    state is FileLoad.Failed -> Unavailable(
-                        file,
-                        kind,
-                        fileProblemText(state.problem),
-                        onSave = { withBytes { notice = Notice(actions.save(it, file.name)) } },
-                        onShare = (::share).takeIf { fetched != null },
+                    state is FileLoad.Failed -> {
+                        // Over the page's own 2 MiB cap the file is still whole on the gateway: Save and Share fetch it.
+                        val overLimit = htmlPreview != null && state.problem == FileProblem.TooLargeToPreview
+                        Unavailable(
+                            file,
+                            kind,
+                            if (overLimit) stringResource(Res.string.chat_html_limit) else fileProblemText(state.problem),
+                            onSave = ::save,
+                            onShare = (::share).takeIf { fetched != null || overLimit },
+                        )
+                    }
+                    ready == null -> Unavailable(file, kind, null, onSave = ::save, onShare = ::share)
+                    html && !raw && !editor.editing -> WidgetWebView(
+                        ready.text, rememberWidgetTheme(), file.name, Modifier.fillMaxSize(),
+                        onReport = {}, onFailure = { htmlFailure = it },
                     )
-                    ready == null -> Unavailable(file, kind, null, onSave = { withBytes { notice = Notice(actions.save(it, file.name)) } }, onShare = ::share)
                     else -> {
                         val shown = rememberLinkedPictures(file, pictures, download, onOpenPicture)
                         val onLink by rememberUpdatedState(onOpenFile)

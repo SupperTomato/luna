@@ -529,9 +529,13 @@ class AssistantPanelModel(
      */
     fun send() = send(spoken = false)
 
+    /** [send], and [hideKeyboard] once it was accepted while Settings › Hide the keyboard after sending is on (upstream #754). */
+    fun send(hideKeyboard: () -> Unit) = send(spoken = false, hideKeyboard = hideKeyboard)
+
     /** [spoken]: a question said aloud, sent on [ui], whose answer is read aloud too; a typed one is answered in writing. */
-    private fun send(spoken: Boolean) {
+    private fun send(spoken: Boolean, hideKeyboard: () -> Unit = {}) {
         val gen = speakGeneration
+        val show = _shows.value
         val text = withoutEmptyListItem(composer.text).trim()
         val session = _session.value?.takeIf { !_targetUnavailable.value } ?: return run { if (spoken) settle(gen) }
         val circled = _circledPart.value
@@ -593,6 +597,10 @@ class AssistantPanelModel(
                 // shown stays for the retry.
                 if (!sent) restoreDraft(text)
                 if (sent) {
+                    // Still this call-up's panel on the same chat: an answer to an older one leaves the keyboard be.
+                    if (session === _session.value && show == _shows.value && settings?.settings?.value?.hideKeyboardAfterSend == true) {
+                        hideKeyboard()
+                    }
                     _screenOffered.value = false
                     _includeScreen.value = false
                     if (_circledPart.value.let { it === circled || it === part }) _circledPart.value = null
@@ -730,7 +738,10 @@ class AssistantPanelModel(
     private var circledFull: Pair<ScreenContext, Deferred<ScreenContext>>? = null
 
     /** Dictates into the composer and sends what was said, as an assistant does; its answer is read aloud. */
-    fun toggleDictation() {
+    fun toggleDictation() = toggleDictation {}
+
+    /** [toggleDictation], hiding the keyboard as [send] does once what was said is accepted. */
+    fun toggleDictation(hideKeyboard: () -> Unit) {
         val saved = gateway ?: return
         if (voice.dictation.value.recording) return voice.finishDictation()
         // The picked chat is gone: nothing said would have a chat to go to.
@@ -767,7 +778,7 @@ class AssistantPanelModel(
                 // Given up on while it was being made out (the panel closed): not sent as a spoken question.
                 if (gen != speakGeneration) return@launch
                 _answerPending.value = true
-                send(spoken = true)
+                send(spoken = true, hideKeyboard = hideKeyboard)
             }
         }
     }

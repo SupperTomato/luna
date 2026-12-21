@@ -302,6 +302,8 @@ internal fun ColumnScope.QuickModelList(
     val firstSearchResult = if (needle.isEmpty()) null
         else (favoriteRows.firstOrNull() ?: matches.firstOrNull())?.variants?.single()
     val searchSpansProviders = needle.isNotEmpty() && providerRows.size > 1
+    // The gateway's pick on the provider in use, for an empty chat (RecommendedModel.kt); a tap keeps the provider.
+    val recommended = rememberRecommendedRow(catalog, selection).takeIf { needle.isEmpty() }
     var expanded by remember(catalog.providers.map { it.slug }) {
         mutableStateOf(setOfNotNull(selection.provider ?: catalog.providers.firstOrNull()?.slug))
     }
@@ -339,6 +341,11 @@ internal fun ColumnScope.QuickModelList(
                 itemsIndexed(favoriteRows, key = { _, it -> "favorite-${it.variants.single().starKey}" }) { at, it ->
                     rowContent(it, true, at == 0, at == favoriteRows.lastIndex)
                 }
+            }
+            if (recommended != null) {
+                item("recommended") { ModelPickerSectionLabel(stringResource(Res.string.port5_upstream5_model_recommended)) }
+                item("recommended-${recommended.variants.single().starKey}") { // Named with its provider: the one the chat already uses.
+                    rowContent(recommended, true, true, true) }
             }
             item("providers") { ModelPickerSectionLabel(stringResource(Res.string.chat_quick_model_providers)) }
             for ((provider, models) in providerRows) {

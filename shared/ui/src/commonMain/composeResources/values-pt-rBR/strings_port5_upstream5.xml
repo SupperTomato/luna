@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5 ports of the upstream project's changes since 2026-12-18 (upstream5). -->
+    <string name="chat_html_encoding">A prévia de HTML requer texto em UTF-8.</string>
+    <string name="chat_html_limit">O arquivo excede o limite de 2 MiB da prévia de HTML. Você ainda pode salvá-lo ou abri-lo em outro app.</string>
+    <string name="chat_select_web_search">Pesquisar na web</string>
+    <string name="port5_upstream5_model_recommended">Recomendado</string>
+</resources>

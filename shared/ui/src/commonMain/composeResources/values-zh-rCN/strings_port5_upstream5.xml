@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5 ports of the upstream project's changes since 2026-12-18 (upstream5). -->
+    <string name="chat_html_encoding">HTML 预览需要使用 UTF-8 编码的文本。</string>
+    <string name="chat_html_limit">此文件超过了 HTML 预览的 2 MiB 限制。你仍可保存此文件，或在其他应用中打开。</string>
+    <string name="chat_select_web_search">网页搜索</string>
+    <string name="port5_upstream5_model_recommended">推荐</string>
+</resources>

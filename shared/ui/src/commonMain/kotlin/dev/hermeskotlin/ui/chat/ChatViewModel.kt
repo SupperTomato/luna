@@ -1251,6 +1251,13 @@ class ChatViewModel(
         return media.fileDownload(gateway, file, owner.profile)
     }
 
+    /** Delivered files belong to the managed download route, including when the profile has a sandbox. */
+    internal suspend fun htmlDownload(file: GatewayFile, owner: ChatTarget, preview: Boolean): FileDownload {
+        val gateway = owner.gateway.gatewayUrl
+        val limit = if (preview) HTML_PREVIEW_BYTES else null
+        return htmlDownloadResult(media.downloadAttachment(gateway, file.path, limit))
+    }
+
     /**
      * Adds picked files to the composer tray, up to [OutgoingAttachment.MAX_COUNT], each at most
      * [OutgoingAttachment.MAX_BYTES]: the pickers hold to that, a long paste or a drop may not.
@@ -1410,6 +1417,15 @@ class ChatViewModel(
             selection = TextRange(prefix.length)
         }
         replyQuote = ReplyQuote(key, prefix)
+        viewModelScope.launch { _requests.send(ChatRequest.FocusComposer) }
+    }
+
+    override fun quoteSelection(text: String) {
+        // As [replyTo]: not into an edit, a command, a hidden composer or a draft still being restored.
+        if (_editing.value != null || state.value.inputRequests.isNotEmpty() || (target != null && draftOf == null)) return
+        if (_attachments.value.isEmpty() && SlashCommand.looksLikeCommand(composer.text.trim().toString())) return
+        val quote = selectionQuote(text) ?: return
+        insertSelectionQuote(composer, quote)
         viewModelScope.launch { _requests.send(ChatRequest.FocusComposer) }
     }
 
@@ -1775,7 +1791,6 @@ class ChatViewModel(
         composer.clearText()
         _attachments.value = emptyList()
         _comments.value = emptyList()
-        if (settings.settings.value?.hideKeyboardAfterSend == true) viewModelScope.launch { _requests.send(ChatRequest.HideKeyboard) }
         // Spoken (dictated as it went, or with a voice memo), it may go as a one-way voice note (Dictation3OneWay).
         val oneWay = dictation3.oneWay?.take(spoken = dictated == text || dictation3MemoTray.anyIn(attachments.map { it.id })) == true
         // Sent as dictation left it: a spoken request (Read background results aloud); anything typed isn't.
@@ -1810,6 +1825,9 @@ class ChatViewModel(
             }
             // Nobody is there to answer a one-way note's questions: its turn's are answered for them.
             if (oneWay && outcome != SendOutcome.NotSent) dictation3.oneWay?.watch(chat)
+            // Settings › Hide the keyboard after sending: only once the gateway took it (queued and Send again too),
+            // never after a refusal, and only while this chat's composer holds nothing newer (upstream #754).
+            if (hidesKeyboardAfter(outcome, chat)) _requests.send(ChatRequest.HideKeyboard)
             // Give everything back if it never reached the gateway, so nothing typed or picked is lost. One
             // that may have arrived keeps its bubble to resend from instead, so it isn't in two places.
             if (outcome == SendOutcome.NotSent) {
@@ -1825,6 +1843,12 @@ class ChatViewModel(
             }
         }
     }
+
+    /** Whether an accepted send of [chat] puts the keyboard away: the switch is on and nothing newer was typed or added. */
+    private fun hidesKeyboardAfter(outcome: SendOutcome, chat: ChatSession): Boolean =
+        outcome == SendOutcome.Sent && chat === session.value && composer.text.isEmpty() &&
+            _attachments.value.isEmpty() && _comments.value.isEmpty() &&
+            settings.settings.value?.hideKeyboardAfterSend == true
 
     internal suspend fun refreshReplyThreads(owner: ChatTarget, retry: Boolean = false) {
         if (target?.sameChatAs(owner) == true && owner.bot != null) session.value?.refreshReplyThreads(retry)
@@ -2351,6 +2375,14 @@ internal fun quoteOneLine(text: String): String =
         // keeps a quoted one from pulling in files the user never asked for.
         cut.replace("@", "@\u2060") + if (quote.length > QUOTE_MAX) "…" else ""
     }
+
+/** A server refusal also applies to Save. Only the local preview cap leaves the download available. */
+internal fun htmlDownloadResult(result: ApiResult<ByteArray>): FileDownload = when {
+    result is ApiResult.Success -> FileDownload.Ready(result.value)
+    result is ApiResult.Failed && result.status == 0 ->
+        FileDownload.Failed(if (result.message == MediaApi.PREVIEW_TOO_LARGE) FileProblem.TooLargeToPreview else FileProblem.CouldNotOpen)
+    else -> FileDownload.Failed(fileError(result, whole = true))
+}
 
 /** The start of gateway [file] for its viewer, read through [profile]; the reason in plain words when it can't be had. */
 internal suspend fun MediaApi.fileLoad(gateway: GatewayUrl, file: GatewayFile, profile: String?): FileLoad =
