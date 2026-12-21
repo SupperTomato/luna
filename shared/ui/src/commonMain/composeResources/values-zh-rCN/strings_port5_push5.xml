@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- push5 (round 5): chat replies from notifications off-network. Generated from one table. -->
+<resources>
+    <string name="port5_push5_switch">离线时回复聊天</string>
+    <string name="port5_push5_switch_detail">当 Luna 无法连接网关时，解锁手机后仍可在机器人的通知上点“回复”：你的文字经推送服务密封发送，只有你的网关能读取，并由它加入该聊天。最多 1000 个字符。网关可达时，回复照常发送。关闭：回复会等待网关。</string>
+    <string name="port5_push5_gap_unknown">请在打开此页面时连接一次网关，让它开始读取这部手机的回复。</string>
+    <string name="port5_push5_gap_plugin">网关的 herald-push 还不能读取回复：需要 Luna 针对通知回复的 herald-push 更新。</string>
+    <string name="port5_push5_gap_reader">herald-push 支持此功能，但网关的所有者尚未开启回复读取。</string>
+    <string name="port5_push5_gap_injection">还没有机器人允许 herald-push 向其聊天添加消息（在其配置的 plugins.entries.herald-push 下设置 allow_gateway_injection: true）。</string>
+    <string name="port5_push5_gap_none">就绪：网关会读取这部手机的回复。</string>
+    <string name="port5_push5_sent_title">从通知发送</string>
+    <string name="port5_push5_failed_title">回复未送达</string>
+    <string name="port5_push5_no_words">这部手机不会保存这些文字。</string>
+    <string name="port5_push5_waiting">正在等待网关接收。Hermes 会在此聊天中回复。</string>
+    <string name="port5_push5_reason_post">无法连接推送服务。</string>
+    <string name="port5_push5_reason_no_answer">网关始终没有确认。它的 herald-push 可能还不读取回复。</string>
+    <string name="port5_push5_reason_not_open">该聊天未在网关上打开，没有任何地方能接收它。回来后请在 Luna 中打开它。</string>
+    <string name="port5_push5_reason_not_allowed">网关不允许 herald-push 向聊天添加消息（allow_gateway_injection）。</string>
+    <string name="port5_push5_reason_stale">它到达网关太晚了。</string>
+    <string name="port5_push5_reason_rate">短时间内回复太多。请等一分钟再试。</string>
+    <string name="port5_push5_reason_session">该聊天已在网关上被替换。</string>
+    <string name="port5_push5_reason_too_long">对于从通知发送的回复来说太长了（最多 1000 个字符）。</string>
+    <string name="port5_push5_reason_profile">该机器人已对这部手机关闭。</string>
+    <string name="port5_push5_reason_not_enabled">这部手机未在网关上登记回复。请在连接时打开 设置 › 通知 › 推送与批准。</string>
+    <string name="port5_push5_reason_other">网关拒绝了它。</string>
+</resources>

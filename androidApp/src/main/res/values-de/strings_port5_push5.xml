@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- push5 (round 5): chat replies from notifications off-network. Generated from one table. -->
+<resources>
+    <string name="push5_title">Antwort aus der Benachrichtigung gesendet</string>
+    <string name="push5_sending">Deine Antwort geht über Push…</string>
+    <string name="push5_sent">Luna erreicht das Gateway nicht, deshalb ging deine Antwort über Push. Hermes antwortet hier, sobald das Gateway sie annimmt.</string>
+    <string name="push5_failed_title">Antwort nicht zugestellt</string>
+    <string name="push5_failed">Deine Antwort kam nicht im Chat an: %1$s</string>
+    <string name="push5_reason_post">Der Push-Dienst war nicht erreichbar.</string>
+    <string name="push5_reason_no_answer">Das Gateway hat sie nie bestätigt. Sein herald-push liest Antworten vielleicht noch nicht.</string>
+    <string name="push5_reason_not_open">Der Chat ist auf dem Gateway nicht geöffnet, also konnte sie niemand annehmen. Öffne ihn in Luna, wenn du wieder verbunden bist.</string>
+    <string name="push5_reason_not_allowed">Das Gateway erlaubt herald-push nicht, Nachrichten in Chats einzufügen (allow_gateway_injection).</string>
+    <string name="push5_reason_stale">Sie kam zu spät beim Gateway an.</string>
+    <string name="push5_reason_rate">Zu viele Antworten in kurzer Zeit. Warte eine Minute und versuche es erneut.</string>
+    <string name="push5_reason_session">Dieser Chat wurde auf dem Gateway ersetzt.</string>
+    <string name="push5_reason_too_long">Zu lang für eine Antwort aus einer Benachrichtigung (höchstens 1.000 Zeichen).</string>
+    <string name="push5_reason_profile">Dieser Bot ist für dieses Telefon ausgeschaltet.</string>
+    <string name="push5_reason_not_enabled">Dieses Telefon ist auf dem Gateway nicht für Antworten angemeldet. Öffne verbunden Einstellungen › Benachrichtigungen › Push und Freigaben.</string>
+    <string name="push5_reason_other">Das Gateway hat sie abgelehnt.</string>
+</resources>

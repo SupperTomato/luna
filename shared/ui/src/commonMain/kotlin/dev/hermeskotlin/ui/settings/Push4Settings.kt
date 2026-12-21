@@ -199,6 +199,7 @@ internal fun Push4SettingsOverlay(settings: AppSettings, onUpdate: ((AppSettings
         runCatching { api.profiles(keys.deviceId, if (blocked.isEmpty()) null else profiles - blocked.toSet()) }
     }
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
+    val push5Gap = rememberPush5Gap(settings, gateway)
     Push4SettingsView(
         settings = settings,
         onUpdate = onUpdate,
@@ -220,6 +221,7 @@ internal fun Push4SettingsOverlay(settings: AppSettings, onUpdate: ((AppSettings
         onCopy = { clipboard.setText(AnnotatedString(it)) },
         onConsent = { scripts, cli -> scope.launch { model.consent(scripts, cli) } },
         onBack = { Push4Nav.open = false },
+        push5Gap = push5Gap,
     )
 }
 
@@ -242,6 +244,8 @@ internal fun Push4SettingsView(
     onBack: () -> Unit,
     /** The phone's page: the connector's push and answering off-network are Android's only. */
     phone: Boolean = !isDesktop,
+    /** push5: what the gateway still lacks for chat replies from notifications (Push5Settings.kt). */
+    push5Gap: dev.hermeskotlin.core.push5.Push5GatewayGap = dev.hermeskotlin.core.push5.Push5GatewayGap.Unknown,
 ) {
     val own = settings.push4
     ScreenScaffold(title = stringResource(Res.string.port4_push4_title), onBack = onBack, titleMaxLines = 2) {
@@ -278,6 +282,8 @@ internal fun Push4SettingsView(
                     if (own.offlineAnswers && !settings.pushAnywhere) {
                         Push4Callout(stringResource(Res.string.port4_push4_offline_needs_push), LunaHermesTone.Warn)
                     }
+                    // push5: chat replies from notifications the same way (Push5Settings.kt).
+                    Push5OfflineRepliesRows(settings, onUpdate, push5Gap)
                 }
             }
         }

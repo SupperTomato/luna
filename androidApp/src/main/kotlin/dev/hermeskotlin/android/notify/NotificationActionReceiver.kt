@@ -94,6 +94,8 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                 val storedId = intent.getStringExtra(EXTRA_SESSION_ID) ?: return
                 if (text.isNullOrEmpty()) return
                 notifications.cancelBot(bot)
+                // push5: with the gateway out of reach and the user's leave, sealed through push instead (Push5Android.kt).
+                if (dev.hermeskotlin.android.push5.Push5OfflineReplies.replied(bot, storedId, text)) return
                 awaitConnection()
                 // The bot's answer comes back as its next notification.
                 val sent = scope.async { runCatching { bots.sendToBot(bot, storedId, text) }.isSuccess }

@@ -9,6 +9,8 @@ val push4CoreModule = module {
     single { Push4ConnectorSetup(get(), get()) }
     single { Push4PushLog(get()) }
     single { Push4ApprovalsApi(get()) }
+    // push5: replies sent from notifications off-network; the phone's storage when its module provides one.
+    single { dev.hermeskotlin.core.push5.Push5ReplyBook(getOrNull<dev.hermeskotlin.core.push5.Push5ReplyPersistence>() ?: dev.hermeskotlin.core.push5.Push5MemoryPersistence()) }
 }
 
 /** A forgotten gateway's push log entries and connector keys go with its Inbox (one line in AppViewModel). */

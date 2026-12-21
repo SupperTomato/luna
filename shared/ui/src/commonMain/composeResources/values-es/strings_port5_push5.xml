@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- push5 (round 5): chat replies from notifications off-network. Generated from one table. -->
+<resources>
+    <string name="port5_push5_switch">Responder a chats estando fuera</string>
+    <string name="port5_push5_switch_detail">Cuando Luna no puede contactar con el gateway, Responder en la notificación de un bot sigue funcionando tras desbloquear el teléfono: tus palabras van selladas por el servicio push, legibles solo para tu gateway, que las añade a ese chat. Hasta 1000 caracteres. Si el gateway está disponible, las respuestas van por la vía habitual. Desactivado: Responder espera al gateway.</string>
+    <string name="port5_push5_gap_unknown">Conéctate al gateway una vez con esta página abierta para que empiece a leer las respuestas de este teléfono.</string>
+    <string name="port5_push5_gap_plugin">El herald-push del gateway aún no lee respuestas: necesita la actualización de herald-push de Luna para respuestas desde notificaciones.</string>
+    <string name="port5_push5_gap_reader">herald-push puede hacerlo, pero el responsable del gateway aún no ha activado la lectura de respuestas.</string>
+    <string name="port5_push5_gap_injection">Ningún bot permite aún que herald-push añada mensajes a sus chats (allow_gateway_injection: true en plugins.entries.herald-push de su configuración).</string>
+    <string name="port5_push5_gap_none">Listo: el gateway lee las respuestas de este teléfono.</string>
+    <string name="port5_push5_sent_title">Enviada desde una notificación</string>
+    <string name="port5_push5_failed_title">La respuesta no llegó</string>
+    <string name="port5_push5_no_words">Las palabras no se guardan en este teléfono.</string>
+    <string name="port5_push5_waiting">Esperando a que el gateway la reciba. Hermes responde en este chat.</string>
+    <string name="port5_push5_reason_post">No se pudo contactar con el servicio push.</string>
+    <string name="port5_push5_reason_no_answer">El gateway nunca la confirmó. Puede que su herald-push aún no lea respuestas.</string>
+    <string name="port5_push5_reason_not_open">El chat no está abierto en el gateway, así que nada pudo recibirla. Ábrelo en Luna cuando vuelvas.</string>
+    <string name="port5_push5_reason_not_allowed">El gateway no permite que herald-push añada mensajes a los chats (allow_gateway_injection).</string>
+    <string name="port5_push5_reason_stale">Llegó demasiado tarde al gateway.</string>
+    <string name="port5_push5_reason_rate">Demasiadas respuestas en poco tiempo. Espera un minuto y vuelve a intentarlo.</string>
+    <string name="port5_push5_reason_session">Ese chat fue reemplazado en el gateway.</string>
+    <string name="port5_push5_reason_too_long">Demasiado larga para una respuesta desde una notificación (1000 caracteres como máximo).</string>
+    <string name="port5_push5_reason_profile">Ese bot está desactivado para este teléfono.</string>
+    <string name="port5_push5_reason_not_enabled">Este teléfono no está registrado para respuestas en el gateway. Abre Ajustes › Notificaciones › Push y aprobaciones mientras estés conectado.</string>
+    <string name="port5_push5_reason_other">El gateway la rechazó.</string>
+</resources>

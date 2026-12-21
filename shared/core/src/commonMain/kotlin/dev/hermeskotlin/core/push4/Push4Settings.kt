@@ -29,6 +29,11 @@ data class Push4Settings(
      * (herald-push's reply topic, end-to-end encrypted, `p2g`) ([178]).
      */
     val offlineAnswers: Boolean = false,
+    /**
+     * push5 ([178]): Reply on a bot's chat notification still goes while the gateway can't be reached, sealed through
+     * herald-push's reply topic like [offlineAnswers]; the gateway queues it in that chat (server-patches/port5-push5).
+     */
+    val offlineReplies: Boolean = false,
 ) {
     /** Whether [profile] of [gateway] may notify, push or ring this phone; a call without a profile always may. */
     fun allows(gateway: String?, profile: String?): Boolean =

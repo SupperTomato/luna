@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- push5 (round 5): chat replies from notifications off-network. Generated from one table. -->
+<resources>
+    <string name="push5_title">Respuesta enviada desde la notificación</string>
+    <string name="push5_sending">Enviando tu respuesta por push…</string>
+    <string name="push5_sent">Luna no puede contactar con el gateway, así que tu respuesta fue por push. Hermes responde aquí cuando el gateway la reciba.</string>
+    <string name="push5_failed_title">Respuesta no entregada</string>
+    <string name="push5_failed">Tu respuesta no llegó al chat: %1$s</string>
+    <string name="push5_reason_post">No se pudo contactar con el servicio push.</string>
+    <string name="push5_reason_no_answer">El gateway nunca la confirmó. Puede que su herald-push aún no lea respuestas.</string>
+    <string name="push5_reason_not_open">El chat no está abierto en el gateway, así que nada pudo recibirla. Ábrelo en Luna cuando vuelvas.</string>
+    <string name="push5_reason_not_allowed">El gateway no permite que herald-push añada mensajes a los chats (allow_gateway_injection).</string>
+    <string name="push5_reason_stale">Llegó demasiado tarde al gateway.</string>
+    <string name="push5_reason_rate">Demasiadas respuestas en poco tiempo. Espera un minuto y vuelve a intentarlo.</string>
+    <string name="push5_reason_session">Ese chat fue reemplazado en el gateway.</string>
+    <string name="push5_reason_too_long">Demasiado larga para una respuesta desde una notificación (1000 caracteres como máximo).</string>
+    <string name="push5_reason_profile">Ese bot está desactivado para este teléfono.</string>
+    <string name="push5_reason_not_enabled">Este teléfono no está registrado para respuestas en el gateway. Abre Ajustes › Notificaciones › Push y aprobaciones mientras estés conectado.</string>
+    <string name="push5_reason_other">El gateway la rechazó.</string>
+</resources>

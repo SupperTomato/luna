@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- push5 (round 5): chat replies from notifications off-network. Generated from one table. -->
+<resources>
+    <string name="push5_title">已从通知发送回复</string>
+    <string name="push5_sending">正在通过推送发送你的回复…</string>
+    <string name="push5_sent">Luna 无法连接网关，所以你的回复已通过推送发送。网关接收后，Hermes 会在这里回复。</string>
+    <string name="push5_failed_title">回复未送达</string>
+    <string name="push5_failed">你的回复没有到达聊天：%1$s</string>
+    <string name="push5_reason_post">无法连接推送服务。</string>
+    <string name="push5_reason_no_answer">网关始终没有确认。它的 herald-push 可能还不读取回复。</string>
+    <string name="push5_reason_not_open">该聊天未在网关上打开，没有任何地方能接收它。回来后请在 Luna 中打开它。</string>
+    <string name="push5_reason_not_allowed">网关不允许 herald-push 向聊天添加消息（allow_gateway_injection）。</string>
+    <string name="push5_reason_stale">它到达网关太晚了。</string>
+    <string name="push5_reason_rate">短时间内回复太多。请等一分钟再试。</string>
+    <string name="push5_reason_session">该聊天已在网关上被替换。</string>
+    <string name="push5_reason_too_long">对于从通知发送的回复来说太长了（最多 1000 个字符）。</string>
+    <string name="push5_reason_profile">该机器人已对这部手机关闭。</string>
+    <string name="push5_reason_not_enabled">这部手机未在网关上登记回复。请在连接时打开 设置 › 通知 › 推送与批准。</string>
+    <string name="push5_reason_other">网关拒绝了它。</string>
+</resources>

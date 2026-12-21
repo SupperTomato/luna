@@ -452,6 +452,17 @@ class PushApi(private val connection: GatewayConnection) {
         return command("profiles $body")?.ok
     }
 
+    /**
+     * push5: signs [deviceId] up for chat replies off the reply topic ([on]) or off; what the plugin printed (push5's
+     * `Push5RepliesStatus`), null when it isn't loaded. Needs the herald-push patch in server-patches/port5-push5.
+     */
+    suspend fun push5Replies(deviceId: String, on: Boolean): String? = output(
+        "replies " + kotlinx.serialization.json.buildJsonObject {
+            put("device_id", kotlinx.serialization.json.JsonPrimitive(deviceId))
+            put("on", kotlinx.serialization.json.JsonPrimitive(on))
+        },
+    )
+
     /** What `/herald-push cron <arg>` printed (the Inbox's calls), or null when the plugin isn't loaded. */
     suspend fun cron(arg: String): String? = output("cron $arg")
 
