@@ -22,4 +22,8 @@
     <string name="projects5_pin_edit">编辑</string>
     <string name="projects5_pin_edit_named">编辑 %1$s</string>
     <string name="projects5_pin_remove_named">取消固定 %1$s</string>
+    <string name="projects5_room_find">在房间中查找</string>
+    <string name="projects5_room_find_everyone">所有人</string>
+    <string name="projects5_room_find_you">你</string>
+    <string name="projects5_room_find_older">正在读取更早的消息…</string>
 </resources>

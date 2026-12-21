@@ -22,4 +22,8 @@
     <string name="projects5_pin_edit">Edit</string>
     <string name="projects5_pin_edit_named">Edit %1$s</string>
     <string name="projects5_pin_remove_named">Unpin %1$s</string>
+    <string name="projects5_room_find">Find in room</string>
+    <string name="projects5_room_find_everyone">Everyone</string>
+    <string name="projects5_room_find_you">You</string>
+    <string name="projects5_room_find_older">Reading older messages…</string>
 </resources>

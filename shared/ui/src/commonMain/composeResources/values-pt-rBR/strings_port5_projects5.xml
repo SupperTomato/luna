@@ -22,4 +22,8 @@
     <string name="projects5_pin_edit">Editar</string>
     <string name="projects5_pin_edit_named">Editar %1$s</string>
     <string name="projects5_pin_remove_named">Desafixar %1$s</string>
+    <string name="projects5_room_find">Buscar na sala</string>
+    <string name="projects5_room_find_everyone">Todos</string>
+    <string name="projects5_room_find_you">Você</string>
+    <string name="projects5_room_find_older">Lendo mensagens anteriores…</string>
 </resources>

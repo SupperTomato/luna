@@ -22,4 +22,8 @@
     <string name="projects5_pin_edit">Szerkesztés</string>
     <string name="projects5_pin_edit_named">%1$s szerkesztése</string>
     <string name="projects5_pin_remove_named">%1$s levétele</string>
+    <string name="projects5_room_find">Keresés a szobában</string>
+    <string name="projects5_room_find_everyone">Mindenki</string>
+    <string name="projects5_room_find_you">Te</string>
+    <string name="projects5_room_find_older">Régebbi üzenetek olvasása…</string>
 </resources>

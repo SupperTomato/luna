@@ -4,6 +4,7 @@ import dev.hermeskotlin.designsystem.fade
 import dev.hermeskotlin.designsystem.components.ScrollbarBox
 
 import androidx.compose.foundation.background
+import com.composables.icons.lucide.Search
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -282,6 +283,8 @@ internal fun RoomView(
     val media = remember(viewModel) { RoomMedia(load = viewModel::loadMedia, open = { profile, image -> viewing = profile to image }, notify = { said = it }) }
     var transcriptHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
+    // Find in the room (projects5): its words, speaker and match, this room's own.
+    val find = remember(room.room.roomId) { RoomFind5State() }
     Box(
         Modifier
             .fillMaxSize()
@@ -305,6 +308,7 @@ internal fun RoomView(
                 onNewChat = null,
                 onOpenMenu = null,
                 trailing = {
+                    BarButton(Lucide.Search, stringResource(Res.string.projects5_room_find), onClick = { find.openFromButton() }, keys = "Ctrl+F")
                     var menuOpen by remember { mutableStateOf(false) }
                     val options = stringResource(Res.string.rooms_options)
                     DropdownMenu(
@@ -323,6 +327,7 @@ internal fun RoomView(
                     BarButton(Lucide.X, stringResource(Res.string.rooms_close), onClick = onBack)
                 },
             )
+            RoomFind5Panel(find, room.lines, members, room.canLoadEarlier, room.loadingEarlier, room.loading, keysEnabled, viewModel::loadEarlier)
             Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { transcriptHeight = it.height }) {
                 // One transcript per room: another room's place and first jump don't carry over to this one.
                 key(room.room.roomId) {
@@ -332,7 +337,7 @@ internal fun RoomView(
                         LocalGalleryViewport provides with(density) { transcriptHeight.toDp() },
                         LocalRoomsBots provides viewModel.roomsBots?.let { RoomsBotsLocal(it, room.extras) },
                     ) {
-                        Transcript(room, faces, onLoadEarlier = viewModel::loadEarlier, onOpenFile = onOpenFile)
+                        Transcript(room, faces, onLoadEarlier = viewModel::loadEarlier, onOpenFile = onOpenFile, foundSeq = find.foundSeq.takeIf { find.open })
                     }
                 }
             }
@@ -382,7 +387,7 @@ internal fun RoomView(
  * the lines before it, while the log goes back further.
  */
 @Composable
-private fun Transcript(room: OpenRoom, faces: BotFaces, onLoadEarlier: () -> Unit, onOpenFile: (String?, GatewayFile) -> Unit) {
+private fun Transcript(room: OpenRoom, faces: BotFaces, onLoadEarlier: () -> Unit, onOpenFile: (String?, GatewayFile) -> Unit, foundSeq: Int? = null) {
     val lines = room.lines
     // Opened at the end of the newest line, also when that's a reply taller than the screen. The room is on
     // screen before its log is read, so the list is made again when the first lines come in, and its first
@@ -425,7 +430,9 @@ private fun Transcript(room: OpenRoom, faces: BotFaces, onLoadEarlier: () -> Uni
         (room.loading || room.loadingEarlier || room.canLoadEarlier) && lines.isEmpty() -> ListSpinner()
         lines.isEmpty() -> ListNotice(stringResource(Res.string.rooms_quiet))
         else -> Box(Modifier.fillMaxSize()) {
-            TranscriptList(lines, listState, faces, onOpenFile)
+            TranscriptList(lines, listState, faces, onOpenFile, foundSeq)
+            // Find's match brought on screen (projects5).
+            LaunchedEffect(foundSeq) { roomFind5Scroll(listState, lines, foundSeq) }
             // Over the list, not in it: a row on top would hold the scroll there and pull the reader up.
             if (room.loadingEarlier) {
                 Spinner(Modifier.align(Alignment.TopCenter).padding(top = 8.dp).size(18.dp))
@@ -436,7 +443,7 @@ private fun Transcript(room: OpenRoom, faces: BotFaces, onLoadEarlier: () -> Uni
 
 /** The transcript's lines, keyed by seq. */
 @Composable
-private fun TranscriptList(lines: List<RoomLine>, listState: LazyListState, faces: BotFaces, onOpenFile: (String?, GatewayFile) -> Unit) = ScrollbarBox(listState, Modifier.fillMaxSize()) {
+private fun TranscriptList(lines: List<RoomLine>, listState: LazyListState, faces: BotFaces, onOpenFile: (String?, GatewayFile) -> Unit, foundSeq: Int? = null) = ScrollbarBox(listState, Modifier.fillMaxSize()) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -444,7 +451,7 @@ private fun TranscriptList(lines: List<RoomLine>, listState: LazyListState, face
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         itemsIndexed(lines, key = { _, line -> line.seq }) { index, line ->
-            when (line) {
+            RoomFind5Mark(found = line.seq == foundSeq) { when (line) {
                 is RoomLine.Message -> if (line.fromUser) {
                     UserLine(line)
                 } else {
@@ -455,7 +462,7 @@ private fun TranscriptList(lines: List<RoomLine>, listState: LazyListState, face
                     MemberLine(line, continued, faces, onOpenFile)
                 }
                 is RoomLine.System -> SystemLine(line)
-            }
+            } }
         }
     }
 }
