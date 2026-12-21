@@ -149,6 +149,8 @@ class HermesApplication : Application() {
         dev.hermeskotlin.android.widget.Widgets4.start(this, koin)
         // Host health alerts: a 15-minute inexact alarm only while turned on in Settings › Notifications (ops4/Ops4HostAlertsAndroid.kt).
         dev.hermeskotlin.android.ops4.Ops4HostAlertsAndroid.start(this, koin)
+        // A gateway restart waiting for live chats says so in a notification (admin5/RestartWait5Android.kt).
+        dev.hermeskotlin.android.admin5.RestartWait5Android.start(this, koin)
         // Do Not Disturb during voice calls, and putting it back after a crash: off unless turned on in Settings › Voice (handsfree4).
         dev.hermeskotlin.android.voice.Handsfree4CallQuietAndroid.start(this, koin)
         // Android Auto (car4): its connection watched, so replies are made for the car only while it's on (car4/).

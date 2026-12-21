@@ -268,7 +268,9 @@ internal fun ColumnScope.QuickModelList(
     // Only what you can run: the providers you set up, local and custom endpoints, and free models elsewhere.
     val catalog = picker.catalog?.let { remember(it) { it.usable() } }
     if (catalog == null) {
-        if (picker.loading) LunaSheetSkeleton(rows = 4, modifier = Modifier.padding(top = 8.dp))
+        // Updated but not restarted: said in words, checked again every 20 s (admin/CodeSkew5Notice.kt).
+        if (dev.hermeskotlin.core.admin.CodeSkew5.isRpc(picker.errorCode)) dev.hermeskotlin.ui.admin.CodeSkew5Notice(onRecheck = onRefresh)
+        else if (picker.loading) LunaSheetSkeleton(rows = 4, modifier = Modifier.padding(top = 8.dp))
         else LunaSheetEmpty(
             Lucide.CloudOff,
             picker.error?.ifEmpty { null } ?: stringResource(Res.string.chat_model_load_failed),

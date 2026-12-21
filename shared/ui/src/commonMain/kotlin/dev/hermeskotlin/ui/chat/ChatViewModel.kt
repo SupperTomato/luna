@@ -147,6 +147,8 @@ data class ModelPickerState(
     /** A pick being saved where it takes a while (a bot's own model), and why the last one wasn't. */
     val saving: Boolean = false,
     val saveError: String? = null,
+    /** The gateway's JSON-RPC error code for [error]: 5098 means it still runs pre-update code (admin/CodeSkew5.kt). */
+    val errorCode: Int? = null,
 )
 
 data class PendingSwitch(val model: ModelOption, val message: String)
@@ -1119,7 +1121,7 @@ class ChatViewModel(
                 // Without a live session the catalog marks the default of the chat's profile.
                 val runtimeSessionId = session.value?.state?.value?.runtimeSessionId
                 val catalog = models.options(runtimeSessionId, target?.profile)
-                _picker.update { it.copy(catalog = catalog, loading = false) }
+                _picker.update { it.copy(catalog = catalog, loading = false, errorCode = null) }
                 if (!withPrices) return@launch
                 // Prices the gateway left out follow a few seconds later; the list works without them.
                 val prices = try {
@@ -1133,7 +1135,7 @@ class ChatViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _picker.update { it.copy(loading = false, error = e.message.orEmpty()) }
+                _picker.update { it.copy(loading = false, error = e.message.orEmpty(), errorCode = (e as? dev.hermeskotlin.core.rpc.RpcException)?.code) }
             }
         }
     }

@@ -282,6 +282,24 @@ internal fun PortalPage(gateway: GatewayUrl?, onBack: () -> Unit) {
         }
     }
 
+    // A window plan's "Keep going on credits" (PortalAllowances5View.kt asked first); a step-up retries it.
+    fun runKeepGoing(enabled: Boolean) {
+        val a = api ?: return
+        scope.launch {
+            busy = true
+            when (val result = a.keepGoingOnCredits(enabled)) {
+                is PortalRpc.Ok -> when {
+                    result.value.ok -> reads++
+                    result.value.needsStepUp -> ask = PortalAsk.StepUp(null).also { pendingRetry = { runKeepGoing(enabled) } }
+                    else -> ask = PortalAsk.Message(billingWords(result.value, texts), error = true)
+                }
+                is PortalRpc.Refused -> ask = PortalAsk.Message(result.message, error = true)
+                else -> ask = PortalAsk.Message(texts.unsupported, error = true)
+            }
+            busy = false
+        }
+    }
+
     fun runAutoRefill(enabled: Boolean, threshold: String, reloadTo: String) {
         val a = api ?: return
         scope.launch {
@@ -350,6 +368,7 @@ internal fun PortalPage(gateway: GatewayUrl?, onBack: () -> Unit) {
             ConnectLinkInbox.offer(ConnectLink(url = url, name = agent.name))
             Agents4Pages.close()
         },
+        onKeepGoing = ::runKeepGoing,
     )
     PortalDialogs(
         ask = ask,
@@ -455,6 +474,8 @@ internal fun PortalView(
     onCloudSignOut: () -> Unit,
     onPickOrg: (String) -> Unit,
     onConnectAgent: (CloudAgent) -> Unit,
+    /** A window plan's "Keep going on credits" switch, after its question (PortalAllowances5View.kt). */
+    onKeepGoing: (Boolean) -> Unit = {},
 ) {
     AdminScaffold(stringResource(Res.string.pt4_title), onBack, loading = account is GatewayAccountLoad.Loading || busy, onRefresh = onRefresh) {
         AdminHint(stringResource(Res.string.pt4_intro))
@@ -467,7 +488,7 @@ internal fun PortalView(
                 is GatewayAccountLoad.Ready -> if (!account.signedIn) {
                     GatewaySignedOut(gatewaySignIn, onGatewaySignIn, onOpen)
                 } else {
-                    AccountRows(account, chargeNote, onTopUp, onAutoRefill, onConnectors, onSwitchAccount, onDelete)
+                    AccountRows(account, chargeNote, onTopUp, onAutoRefill, onConnectors, onSwitchAccount, onDelete, busy, onKeepGoing)
                 }
             }
         }
@@ -496,6 +517,8 @@ private fun ColumnScope.AccountRows(
     onConnectors: () -> Unit,
     onSwitchAccount: () -> Unit,
     onDelete: (BillingState?, SubscriptionState?) -> Unit,
+    busy: Boolean = false,
+    onKeepGoing: (Boolean) -> Unit = {},
 ) {
     val billing = account.billing
     val plan = account.plan
@@ -530,6 +553,8 @@ private fun ColumnScope.AccountRows(
         )
         billing.monthlyCap?.let { Divider(); AdminValueRow(stringResource(Res.string.pt4_monthly_cap), "${it.spentDisplay} / ${it.limitDisplay}") }
     }
+    // A usage-window plan's allowances and its "Keep going on credits" (PortalAllowances5View.kt).
+    PortalAllowances5Rows(billing, busy, onKeepGoing)
     chargeNote?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][accentText], modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) }
     Buttons {
         if (billing != null && !billing.freeTier && billing.canCharge != false && billing.chargePresets.isNotEmpty()) {

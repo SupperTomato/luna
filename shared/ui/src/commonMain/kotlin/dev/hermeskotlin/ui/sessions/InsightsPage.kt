@@ -185,6 +185,8 @@ internal fun InsightsView(
         InsightsAllProfilesChip()
         // "Last 24 hours": the day's replay and digest, read only once opened (Ops4DayReplayPage.kt).
         Ops4DayReplayEntry()
+        // The yearly recap: a banner here in December (YearRecap5Page.kt).
+        YearRecap5Entry(banner = true)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 report == null && state.error != null -> EmptyState(Lucide.CloudOff, stringResource(Res.string.sessions_insights_load_failed), state.error, error = true) {
@@ -220,6 +222,7 @@ private fun ReportBody(report: UsageReport, days: List<UsageDay>, scroll: Scroll
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Breakdown(report)
                     InsightsExtras(report, days)
+                    YearRecap5Entry(banner = false)
                 }
             }
         } else {
@@ -227,6 +230,8 @@ private fun ReportBody(report: UsageReport, days: List<UsageDay>, scroll: Scroll
                 Summary(report, days)
                 Breakdown(report)
                 InsightsExtras(report, days)
+                // The rest of the year, the recap is a row at the end (YearRecap5Page.kt).
+                YearRecap5Entry(banner = false)
             }
         }
     }
@@ -674,7 +679,7 @@ private fun SectionTitle(text: String) {
  * and the order come from the catalogue, read once here so the result also works in semantics blocks.
  */
 @Composable
-private fun rememberShortDate(): (String) -> String {
+internal fun rememberShortDate(): (String) -> String {
     val months = MONTHS.map { stringResource(it) }
     val pattern = stringResource(Res.string.sessions_short_date, "\u0000M", "\u0000D")
     return { iso -> shortDate(iso, months, pattern) }

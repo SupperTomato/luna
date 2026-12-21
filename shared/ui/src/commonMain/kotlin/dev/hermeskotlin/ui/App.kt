@@ -219,7 +219,7 @@ fun App(
             dev.hermeskotlin.ui.look4.LocalLook4Dark provides dark,
             dev.hermeskotlin.designsystem.components.LocalReplyFenceRenderers provides dev.hermeskotlin.ui.look4.rememberLook4FenceRenderers(dev.hermeskotlin.ui.replycards.rememberReplyCardsFenceRenderers(settings.replyCards.drawnFences, settings.uiCards4.uiFences, settings.uiCards4.openUiCards)),
             // A JSON block's "Open as tree" (replycards/JsonTreeView.kt) ahead of Run in Termux.
-            dev.hermeskotlin.designsystem.components.LocalCodeBlockAction provides dev.hermeskotlin.ui.replycards.replies4CodeBlockAction(settings.replies4.jsonTree, dev.hermeskotlin.ui.sensitivecontrol.sensitiveTermuxCodeAction(settings.sensitiveControl.termux)),
+            dev.hermeskotlin.designsystem.components.LocalCodeBlockAction provides dev.hermeskotlin.ui.terminal.hostRun5CodeBlockAction(dev.hermeskotlin.ui.replycards.replies4CodeBlockAction(settings.replies4.jsonTree, dev.hermeskotlin.ui.sensitivecontrol.sensitiveTermuxCodeAction(settings.sensitiveControl.termux))),
             // Sorting reply tables and pinning a wide one's first column (replycards/Replies4Tables.kt).
             dev.hermeskotlin.designsystem.components.LocalReplyTableOptions provides dev.hermeskotlin.ui.replycards.rememberReplies4TableOptions(settings.replies4),
             // The E Ink look: no decorative motion or glow, tighter spacing (eink4/EInk4Theme.kt). Last, so it wins.

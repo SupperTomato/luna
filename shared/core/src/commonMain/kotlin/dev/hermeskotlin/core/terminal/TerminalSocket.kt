@@ -62,6 +62,8 @@ data class TerminalDial(
     val attach: String? = null,
     /** HostShell: end the shell [attach] names (`action=close`). */
     val closeShell: Boolean = false,
+    /** HostShell: the folder a new shell starts in (`cwd`; the gateway starts it at home when there's no such folder). */
+    val cwd: String? = null,
 )
 
 /** The gateway refused a terminal before it opened. */
@@ -156,6 +158,7 @@ internal suspend fun HttpClient.openTerminalSocket(url: GatewayUrl, how: Termina
                     parameter("cols", how.cols)
                     parameter("rows", how.rows)
                     how.attach?.let { parameter("attach", it) }
+                    if (how.attach == null) how.cwd?.takeIf { it.isNotBlank() }?.let { parameter("cwd", it) }
                     if (how.closeShell) parameter("action", "close")
                 }
             }

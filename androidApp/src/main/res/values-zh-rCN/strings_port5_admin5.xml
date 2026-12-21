@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_notify_title">网关重启等待中</string>
+    <string name="rw5_notify_checking">正在检查进行中的聊天…</string>
+    <string name="rw5_notify_text">仍有 %1$d 个聊天或任务在运行，结束后 Luna 会重启网关。</string>
+    <string name="rw5_notify_cancel">取消</string>
+    <string name="rw5_notify_gave_up_title">网关未重启</string>
+    <string name="rw5_notify_gave_up_text">30 分钟后仍有 %1$d 个聊天或任务在运行。没有停止任何内容。</string>
+    <string name="rw5_notify_failed_text">重启未完成：%1$s</string>
+</resources>

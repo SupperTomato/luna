@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_notify_title">Gateway-Neustart wartet</string>
+    <string name="rw5_notify_checking">Suche nach laufenden Chats …</string>
+    <string name="rw5_notify_text">%1$d Chats oder Jobs laufen noch. Luna startet das Gateway neu, sobald sie fertig sind.</string>
+    <string name="rw5_notify_cancel">Abbrechen</string>
+    <string name="rw5_notify_gave_up_title">Gateway nicht neu gestartet</string>
+    <string name="rw5_notify_gave_up_text">Nach 30 Minuten liefen noch %1$d Chats oder Jobs. Es wurde nichts angehalten.</string>
+    <string name="rw5_notify_failed_text">Der Neustart hat nicht geklappt: %1$s</string>
+</resources>

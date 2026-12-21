@@ -21,6 +21,7 @@ import com.composables.icons.lucide.Chrome
 import com.composables.icons.lucide.Import
 import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Package
 import com.composables.icons.lucide.MessageCircle
 import com.composables.icons.lucide.MessagesSquare
 import com.composables.icons.lucide.Plug
@@ -61,11 +62,14 @@ enum class AdminSection(val title: StringResource, val detail: StringResource, v
     Import(Res.string.gwa3_import, Res.string.gwa3_import_detail, Lucide.Import),
     Terminal(Res.string.port3term_title, Res.string.port3term_detail, Lucide.Terminal),
     Files(Res.string.files3_title, Res.string.files3_detail, Lucide.FolderOpen),
+
+    /** Docker on the gateway's computer, over its SSH way in (Docker5Page.kt); listed only when one is set up. */
+    Containers(Res.string.dk5_title, Res.string.dk5_detail, Lucide.Package),
 }
 
 /** The hub's groups, in order; every part is in one. */
 internal val AdminHubGroups: List<Pair<StringResource, List<AdminSection>>> = listOf(
-    Res.string.luna_hermes_admin_running to listOf(AdminSection.Maintenance, AdminSection.Logs, AdminSection.Console, AdminSection.Cli, AdminSection.Operations, AdminSection.Terminal, AdminSection.Files),
+    Res.string.luna_hermes_admin_running to listOf(AdminSection.Maintenance, AdminSection.Logs, AdminSection.Console, AdminSection.Cli, AdminSection.Operations, AdminSection.Terminal, AdminSection.Files, AdminSection.Containers),
     Res.string.luna_hermes_admin_models to listOf(AdminSection.Providers, AdminSection.Keys, AdminSection.Presets),
     Res.string.luna_hermes_admin_connections to listOf(AdminSection.Mcp, AdminSection.Messaging, AdminSection.Webhooks, AdminSection.Hooks, AdminSection.Browser),
     Res.string.luna_hermes_admin_agent to listOf(AdminSection.Memory, AdminSection.Plugins, AdminSection.Kanban),
@@ -76,7 +80,7 @@ internal val AdminHubGroups: List<Pair<StringResource, List<AdminSection>>> = li
 internal val AdminSection.tone: dev.hermeskotlin.ui.settings.LunaTone
     get() = when (this) {
         AdminSection.Maintenance, AdminSection.Operations -> dev.hermeskotlin.ui.settings.LunaTone.Mint
-        AdminSection.Logs, AdminSection.Console, AdminSection.Cli, AdminSection.Terminal -> dev.hermeskotlin.ui.settings.LunaTone.Silver
+        AdminSection.Logs, AdminSection.Console, AdminSection.Cli, AdminSection.Terminal, AdminSection.Containers -> dev.hermeskotlin.ui.settings.LunaTone.Silver
         AdminSection.Files, AdminSection.Import, AdminSection.Sessions -> dev.hermeskotlin.ui.settings.LunaTone.Sky
         AdminSection.Providers, AdminSection.Presets -> dev.hermeskotlin.ui.settings.LunaTone.Periwinkle
         AdminSection.Keys -> dev.hermeskotlin.ui.settings.LunaTone.Amber
@@ -98,7 +102,11 @@ fun GatewayAdminScreen(gateway: SavedGateway, profile: String?, onBack: () -> Un
     // The sign-in ending closes admin: the app asks for it again on its own.
     val expired = onBack
     when (section) {
-        null -> AdminHubView(subtitle = listOfNotNull(gateway.savedLabel(), profile).joinToString(" · "), onBack = onBack, onOpen = { open = it.name })
+        null -> AdminHubView(
+            subtitle = listOfNotNull(gateway.savedLabel(), profile).joinToString(" · "), onBack = onBack, onOpen = { open = it.name },
+            // The Docker panel only with an SSH way in to the gateway's computer.
+            hidden = if (rememberDocker5Ready(gateway.url)) emptySet() else setOf(AdminSection.Containers),
+        )
         AdminSection.Maintenance -> MaintenancePage(url, profile, back, expired, onOpen = { open = it.name })
         AdminSection.Logs -> LogsPage(url, profile, back, expired)
         AdminSection.Console -> ConsolePage(url, profile, back)
@@ -119,15 +127,17 @@ fun GatewayAdminScreen(gateway: SavedGateway, profile: String?, onBack: () -> Un
         AdminSection.Import -> ForeignImportPage(url, profile, back, expired, onOpenSession?.let { open -> { id, title -> onBack(); open(id, title) } })
         AdminSection.Terminal -> dev.hermeskotlin.ui.terminal.TerminalPage(url, profile, back)
         AdminSection.Files -> dev.hermeskotlin.ui.files.FilesManagerPage(url, profile, back)
+        AdminSection.Containers -> Docker5Page(gateway.url, back)
     }
 }
 
 /** The hub: what admin is for, then its parts in groups, a tinted icon each. */
 @Composable
-internal fun AdminHubView(subtitle: String, onBack: () -> Unit, onOpen: (AdminSection) -> Unit) {
+internal fun AdminHubView(subtitle: String, onBack: () -> Unit, onOpen: (AdminSection) -> Unit, hidden: Set<AdminSection> = emptySet()) {
     AdminScaffold(stringResource(Res.string.gwadmin_title), onBack, subtitle = subtitle) {
         AdminHint(stringResource(Res.string.gwadmin_hub_intro))
-        for ((group, sections) in AdminHubGroups) {
+        for ((group, all) in AdminHubGroups) {
+            val sections = all.filterNot { it in hidden }
             Section(stringResource(group)) {
                 sections.forEachIndexed { i, s ->
                     if (i > 0) Divider()
