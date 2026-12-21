@@ -8,4 +8,7 @@
     <string name="hf5_stop_open">Abrir accesibilidad</string>
     <string name="hf5_stop_ready">La tecla de parada está activa. Solo mira bajar volumen mientras hay una sesión.</string>
     <string name="hf5_stop_eink">Pasar página en E Ink: durante una sesión, bajar volumen cambia el volumen y cuenta para la parada en vez de pasar página; subir volumen sigue retrocediendo.</string>
+    <string name="hf5_goodbye_title">Hermes puede terminar el chat de voz</string>
+    <string name="hf5_goodbye_detail">Hermes se despide brevemente cuando está claro que has terminado, y el chat de voz termina después. Habla o toca Saltar para seguir. No en llamadas en directo; necesita una pasarela con autoridad de sesión.</string>
+    <string name="hf5_goodbye_missing">Esta pasarela no admite la instrucción de despedida de Hermes; di “para” o “adiós” para terminar el chat de voz.</string>
 </resources>

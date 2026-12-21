@@ -8,4 +8,7 @@
     <string name="hf5_stop_open">Open Accessibility</string>
     <string name="hf5_stop_ready">The stop key is on. It looks at volume down only while a session runs.</string>
     <string name="hf5_stop_eink">E Ink page turns: during a session volume down changes the volume and counts towards the stop instead of turning the page; volume up still pages back.</string>
+    <string name="hf5_goodbye_title">Hermes can end the voice chat</string>
+    <string name="hf5_goodbye_detail">Hermes says a short goodbye when you’re clearly done, and the voice chat ends after it. Talk or tap Skip to keep going. Not for live calls; needs a gateway with session authority.</string>
+    <string name="hf5_goodbye_missing">This gateway can’t take Hermes’s goodbye instruction, so say “stop” or “goodbye” to end the voice chat.</string>
 </resources>

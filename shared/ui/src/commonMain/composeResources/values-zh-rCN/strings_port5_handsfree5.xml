@@ -8,4 +8,7 @@
     <string name="hf5_stop_open">打开无障碍设置</string>
     <string name="hf5_stop_ready">停止键已开启。它只在会话进行时留意音量减。</string>
     <string name="hf5_stop_eink">E Ink 翻页：会话期间，音量减会调节音量并计入停止，而不是翻页；音量加仍可向前翻页。</string>
+    <string name="hf5_goodbye_title">Hermes 可以结束语音对话</string>
+    <string name="hf5_goodbye_detail">当你明确说完时，Hermes 会简短道别，随后语音对话结束。说话或点按“跳过”即可继续。不适用于实时通话；需要具备会话权限的网关。</string>
+    <string name="hf5_goodbye_missing">此网关不支持 Hermes 的道别指令，请说“停止”或“再见”来结束语音对话。</string>
 </resources>

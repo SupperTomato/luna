@@ -61,6 +61,8 @@ data class VoiceOptions(
     val handsfree4: dev.hermeskotlin.core.settings.Handsfree4Settings = dev.hermeskotlin.core.settings.Handsfree4Settings(),
     /** "Send now" and "hold on" spotted while you talk (listen4, Listen4CallCommands.kt). */
     val listen4Commands: Boolean = false,
+    /** Round 5: Hermes ends the voice chat after a goodbye (Hangup5Voice.kt). */
+    val handsfree5: dev.hermeskotlin.core.handsfree5.Handsfree5Settings = dev.hermeskotlin.core.handsfree5.Handsfree5Settings(),
 )
 
 /** [settings] as the voice chat reads them. [phone]: a chat started from the phone's own chat screen. */
@@ -85,6 +87,7 @@ fun voiceOptionsOf(settings: AppSettings, phone: Boolean = true): VoiceOptions =
     spoken4 = settings.spoken4,
     handsfree4 = settings.handsfree4,
     listen4Commands = phone && settings.listen4.callCommands,
+    handsfree5 = settings.handsfree5,
 )
 
 /** Keeps [VoiceController.options] in step with [settings] as they change, for as long as [scope] lives. */

@@ -213,6 +213,9 @@ class VoiceController(
 
     /** This phone's voice settings ([followOptions]); everything off until they're read. */
     @Volatile var options: VoiceOptions = VoiceOptions()
+
+    /** Hermes ending the chained chat after a goodbye (Hangup5Voice.kt). */
+    internal val hangup5 = Hangup5Voice()
     /** The last listen heard nothing, so the next one, right after it, opens without its sound again. */
     private var lastListenQuiet = false
     /** The sound for what was said ([VoiceCue.GotIt]), playing alongside its transcription. */
@@ -574,6 +577,7 @@ class VoiceController(
         _chat.update { if (it.phase == VoicePhase.Connecting) it.copy(phase = VoicePhase.Listening) else it }
         // The own-voice gate, room asides and the memory review count this chat from here (handsfree4).
         handsfree4.chatStarted(this, _chat, session, profile, options)
+        hangup5.chatStarted()
         var failures = 0
         var cutIn: String? = null
         try {
@@ -598,7 +602,11 @@ class VoiceController(
                         cutIn = turn.transcript
                     }
                     Turn.End -> break
-                    Turn.Done -> failures = 0
+                    Turn.Done -> {
+                        failures = 0
+                        // Hermes's goodbye played to its end: the chat ends (Hangup5Voice.kt).
+                        if (hangup5.endsChat { note -> _chat.update { it.copy(error = note) } }) break
+                    }
                     // Nobody spoke: nothing failed, nor came right. The last error stays on show meanwhile.
                     Turn.Quiet -> Unit
                     Turn.Failed -> {
@@ -881,6 +889,7 @@ class VoiceController(
 
     /** Cuts the reply being read aloud and listens again. */
     fun skipSpeech(user: Boolean = true) {
+        if (user) hangup5.skipped()
         if (user && options.spoken4.stopHold && (speechJob?.isActive == true || narration?.isActive == true)) {
             dev.hermeskotlin.core.voice.StopHolds.stopped()
             narration?.cancel()
@@ -1071,6 +1080,7 @@ class VoiceController(
     ): Turn {
         // Each turn listens over its reply afresh, a turn that starts on a question already asked included.
         echoHolds = 0
+        hangup5.newTurn()
         // The microphone that wouldn't open last turn is asked again: a single failure costs its own turn, never the
         // rest of the chat.
         micRefusedOver = false
@@ -1141,6 +1151,7 @@ class VoiceController(
             val sent = try {
                 // How the last spoken line played goes with this turn (VoiceOutputLine).
                 session.voiceTurnNote = output.noteForNextTurn(audio, gateway, profile, session.state.value.storedSessionId)
+                hangup5.beforeSend(session, sentAt, options.handsfree5.goodbyeEnds)
                 // What was said over a reply replaces it: a turn still running stops first.
                 val photos = voicePhotos.forWords(transcript)
                 // Said aloud, so it runs on the profile's voice chat model (`voice_turn`).

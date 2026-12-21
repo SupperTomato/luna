@@ -8,4 +8,7 @@
     <string name="hf5_stop_open">Bedienungshilfen öffnen</string>
     <string name="hf5_stop_ready">Die Stopptaste ist an. Sie achtet nur während einer Sitzung auf Leiser.</string>
     <string name="hf5_stop_eink">E-Ink-Blättern: Während einer Sitzung ändert Leiser die Lautstärke und zählt für den Stopp, statt zu blättern; Lauter blättert weiter zurück.</string>
+    <string name="hf5_goodbye_title">Hermes kann den Sprachchat beenden</string>
+    <string name="hf5_goodbye_detail">Hermes verabschiedet sich kurz, wenn du eindeutig fertig bist, und der Sprachchat endet danach. Sprich oder tippe auf Überspringen, um weiterzumachen. Nicht für Live-Anrufe; nötig ist ein Gateway mit Sitzungshoheit.</string>
+    <string name="hf5_goodbye_missing">Dieses Gateway nimmt die Abschiedsanweisung für Hermes nicht an; sag „Stopp“ oder „Tschüss“, um den Sprachchat zu beenden.</string>
 </resources>

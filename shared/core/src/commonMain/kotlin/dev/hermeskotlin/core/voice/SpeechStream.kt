@@ -178,7 +178,9 @@ private const val MEDIA = "MEDIA:"
  * words, so the result only ever grows as the reply does and the new part can be sent as it comes. Once the
  * reply is [complete], nothing is waiting for more: what was held back is voiced.
  */
-fun speakableSoFar(reply: String, complete: Boolean = false): String {
+fun speakableSoFar(written: String, complete: Boolean = false): String {
+    // Hermes's goodbye marker is never voiced, nor its start while it streams in (handsfree5/Hangup5.kt).
+    val reply = dev.hermeskotlin.core.handsfree5.withoutHangup5(written, streaming = !complete)
     // Fences are cut three backticks at a time from the left, so the one or two after the last whole fence
     // could still become one.
     val ticks = reply.takeLastWhile { it == '`' }.length % 3

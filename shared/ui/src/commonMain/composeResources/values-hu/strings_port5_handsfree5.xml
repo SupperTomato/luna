@@ -8,4 +8,7 @@
     <string name="hf5_stop_open">Kisegítő lehetőségek</string>
     <string name="hf5_stop_ready">A leállító gomb be van kapcsolva. Csak munkamenet közben figyeli a halkítást.</string>
     <string name="hf5_stop_eink">E Ink lapozás: munkamenet közben a halkítás a hangerőt állítja és a leállításba számít lapozás helyett; a hangosítás továbbra is visszalapoz.</string>
+    <string name="hf5_goodbye_title">A Hermes befejezheti a hangos csevegést</string>
+    <string name="hf5_goodbye_detail">A Hermes röviden elköszön, ha egyértelműen végeztél, és utána véget ér a hangos csevegés. Beszélj, vagy koppints a Kihagyásra, ha folytatnád. Élő hívásoknál nem; munkamenet-felügyeletes átjáró kell hozzá.</string>
+    <string name="hf5_goodbye_missing">Ez az átjáró nem fogadja a Hermes búcsúutasítását, ezért mondd, hogy „állj” vagy „viszlát”, ha befejeznéd a hangos csevegést.</string>
 </resources>
