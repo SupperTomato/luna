@@ -456,19 +456,22 @@ private fun HighlightedParagraph(content: String, node: ASTNode) {
         null -> LocalLayoutDirection.current
     }
     val highlights = LocalTextHighlights.current
+    // Find's words, marked while it is open (FindMarks5.kt).
+    val findMarks = LocalFindMarks.current?.takeIf { it.words.isNotBlank() }
+    val (findSoft, findStrong, findInk) = findMarkColors()
     CompositionLocalProvider(LocalLayoutDirection provides layout) {
-        if (highlights.isEmpty()) {
+        if (highlights.isEmpty() && findMarks == null) {
             MarkdownParagraph(content, node, Modifier.fillMaxWidth(), style = style)
             return@CompositionLocalProvider
         }
         val settings = annotatorSettings()
         val color = highlightColor()
-        val text = remember(content, node, style, settings, highlights, color) {
+        val text = remember(content, node, style, settings, highlights, color, findMarks, findSoft, findStrong, findInk) {
             buildAnnotatedString {
                 pushStyle(style.toSpanStyle())
                 buildMarkdownAnnotatedString(content, node, settings)
                 pop()
-            }.withHighlights(highlights, color)
+            }.withHighlights(highlights, color).withFindMarks(findMarks, findSoft, findStrong, findInk)
         }
         LibraryMarkdownText(text, node, Modifier.fillMaxWidth(), style = style)
     }

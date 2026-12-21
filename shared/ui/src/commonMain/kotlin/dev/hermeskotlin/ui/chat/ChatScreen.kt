@@ -436,6 +436,7 @@ import dev.hermeskotlin.designsystem.components.LocalTextHighlights
 import dev.hermeskotlin.designsystem.components.MarkdownText
 import dev.hermeskotlin.designsystem.components.highlightColor
 import dev.hermeskotlin.designsystem.components.withHighlights
+import dev.hermeskotlin.designsystem.components.withFindMarks
 import dev.hermeskotlin.designsystem.components.Spinner
 import dev.hermeskotlin.designsystem.components.Surface
 import dev.hermeskotlin.designsystem.danger
@@ -1799,6 +1800,7 @@ internal fun ChatView(
                                     // The voice chat and dictation have the speaker and the microphone.
                                     canReadAloud = hasSpeechPlayback && !voiceOn && !dictation.active,
                                     found = found,
+                                    findWords = findText.takeIf { findOpen },
                                     gatewayCards = gatewayCards,
                                     onOpenReplyThread = onOpenReplyThread,
                                     replyThreads = state.replyThreads,
@@ -2780,6 +2782,8 @@ internal fun Messages(
     canReadAloud: Boolean = true,
     /** The message Find in chat is on, by its key, marked with an outline. */
     found: String? = null,
+    /** The words Find in chat looks for, marked in every message while it is open (projects5 B5-5). */
+    findWords: String? = null,
     gatewayCards: List<AgentScreens.GatewayCard> = emptyList(),
     onOpenReplyThread: ((Long) -> Unit)? = null,
     replyThreads: BotReplyThreads? = null,
@@ -3151,7 +3155,10 @@ internal fun Messages(
                 val entrance = replyReveal(0, reveals[message.key], outer = true)
                 val row = if (reveals.isNotEmpty() && index < messages.lastIndex) entrance.padding(bottom = gap) else entrance
                 Column(if (message === settled) row.then(fold) else row) {
-                CompositionLocalProvider(LocalMessageKey provides message.key) {
+                CompositionLocalProvider(
+                    LocalMessageKey provides message.key,
+                    dev.hermeskotlin.designsystem.components.LocalFindMarks provides findWords?.let { dev.hermeskotlin.designsystem.components.FindMarks(it, strong = message.key == found) },
+                ) {
                     // The line marking where the new messages start sits on top of the first of them.
                     if (divided) UnreadDivider(Modifier.padding(bottom = 20.dp))
                     // A voice call's turns are framed by a thin line before and after (LiveCallViews.kt).
@@ -3870,7 +3877,8 @@ internal fun UserBubble(
                                         if (markdown3PromptsOn(message.text)) {
                                             Markdown3PromptText(message.text, onBubble, folded = !unfolded, foldLines = PROMPT_FOLD_LINES) { long = it }
                                         } else Text(
-                                            AnnotatedString(message.text).withHighlights(LocalTextHighlights.current, onBubble.copy(alpha = 0.24f)),
+                                            AnnotatedString(message.text).withHighlights(LocalTextHighlights.current, onBubble.copy(alpha = 0.24f))
+                                                .withFindMarks(dev.hermeskotlin.designsystem.components.LocalFindMarks.current, onBubble.fade(0.28f), onBubble.fade(0.5f)),
                                             style = Theme[typography][body],
                                             color = onBubble,
                                             maxLines = promptLines,
@@ -3882,7 +3890,8 @@ internal fun UserBubble(
                                 message.text.isNotEmpty() && markdown3PromptsOn(message.text) ->
                                     Markdown3PromptText(message.text, onBubble, folded = !unfolded, foldLines = PROMPT_FOLD_LINES) { long = it }
                                 message.text.isNotEmpty() -> Text(
-                                    message.text,
+                                    AnnotatedString(message.text)
+                                        .withFindMarks(dev.hermeskotlin.designsystem.components.LocalFindMarks.current, onBubble.fade(0.28f), onBubble.fade(0.5f)),
                                     style = Theme[typography][body],
                                     color = onBubble,
                                     maxLines = promptLines,

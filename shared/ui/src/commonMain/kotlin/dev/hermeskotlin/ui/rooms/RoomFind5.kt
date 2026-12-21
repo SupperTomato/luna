@@ -17,6 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import dev.hermeskotlin.designsystem.components.FindMarks
+import dev.hermeskotlin.designsystem.components.LocalFindMarks
+import dev.hermeskotlin.designsystem.components.withFindMarks
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -234,9 +240,35 @@ internal suspend fun roomFind5Scroll(listState: LazyListState, lines: List<RoomL
     if (index >= 0) listState.animateScrollToItem(index)
 }
 
+/** Find's words for the transcript's marks, narrowed to the lines of the speaker chip picked ([speaker]). */
+@androidx.compose.runtime.Immutable
+internal data class RoomFind5Words(val words: String, val speaker: String?) {
+    /** The words to mark in [line]: none in the gateway's own lines or another speaker's while a chip is picked. */
+    fun on(line: RoomLine): String? = when {
+        line !is RoomLine.Message -> null
+        speaker == null || roomFindSpeakerKey(line) == speaker -> words
+        else -> null
+    }
+}
+
+/** What the transcript marks while Find is open with some words. */
+internal fun RoomFind5State.marks(): RoomFind5Words? =
+    query.text.toString().takeIf { open && it.isNotBlank() }?.let { RoomFind5Words(it, speaker) }
+
 /** The line Find is on: a soft accent ground and ring around it, drawn from the theme's tokens. */
 @Composable
-internal fun RoomFind5Mark(found: Boolean, content: @Composable () -> Unit) {
+internal fun RoomFind5Mark(found: Boolean, words: String? = null, content: @Composable () -> Unit) {
+    // Find's words marked in the line, strongly in the one Find is on (FindMarks5.kt).
+    CompositionLocalProvider(LocalFindMarks provides words?.let { FindMarks(it, strong = found) }) { RoomFind5Ring(found, content) }
+}
+
+/** [words] with Find's marks on a bubble whose text is [ink]. */
+@Composable
+internal fun roomFind5Marked(words: String, ink: Color): AnnotatedString =
+    AnnotatedString(words).withFindMarks(LocalFindMarks.current, ink.fade(0.28f), ink.fade(0.5f))
+
+@Composable
+private fun RoomFind5Ring(found: Boolean, content: @Composable () -> Unit) {
     if (!found) return content()
     // Drawn around the line, not around a padded box: the line keeps its place, as the others do.
     val ground = Theme[colors][accent].fade(0.12f)
