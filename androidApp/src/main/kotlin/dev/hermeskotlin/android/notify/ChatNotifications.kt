@@ -1167,6 +1167,8 @@ class ChatNotifications(
         .setColor(ContextCompat.getColor(context, R.color.notification_accent))
         .setContentIntent(openApp(storedSessionId, title, profile))
         .setAutoCancel(true)
+        // sync5: its chat and profile, for clearing it once read on another device (sync5/Sync5Android.kt).
+        .addExtras(dev.hermeskotlin.android.sync5.Sync5Notices.extras(storedSessionId, profile))
 
     @SuppressLint("MissingPermission") // canPost checks it.
     private fun post(tag: String?, id: Int, notification: Notification): Boolean {

@@ -39,6 +39,8 @@ data class PushPluginReply(
     val watching: Boolean = false,
     /** The plugin posts to the registration's UnifiedPush endpoint (a plugin with UnifiedPush says so). */
     @SerialName("push_endpoint") val pushEndpoint: Boolean = false,
+    /** What the plugin does beyond its tools (`info`), e.g. `notification_clear` (sync5). */
+    val features: List<String> = emptyList(),
 ) {
     /** True when the plugin is at least [minimum] ("0.1.1"); an unparseable version counts as too old. */
     fun versionAtLeast(minimum: String): Boolean {
@@ -451,6 +453,9 @@ class PushApi(private val connection: GatewayConnection) {
         }
         return command("profiles $body")?.ok
     }
+
+    /** sync5: `/herald-push clear <json>` (Sync5Reads.kt); null when the plugin is missing or doesn't know it. */
+    suspend fun sync5Clear(body: String): Boolean? = command("clear $body")?.ok
 
     /** What `/herald-push cron <arg>` printed (the Inbox's calls), or null when the plugin isn't loaded. */
     suspend fun cron(arg: String): String? = output("cron $arg")

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Auf anderem Gerät gelesene Mitteilungen entfernen</string>
+    <string name="port5_sync5_clear_detail">Die Mitteilung verschwindet auch hier, sobald du einen Chat auf einem anderen Gerät liest oder eine Freigabe beantwortest. Geteilt werden nur IDs, nie Text.</string>
+    <string name="port5_sync5_drafts_title">Entwürfe auf allen Geräten</string>
+    <string name="port5_sync5_drafts_detail">Eine ungesendete Nachricht folgt dir in denselben Chat auf deinen anderen Geräten. Der Text liegt in einer Datei auf dem Rechner des Gateways.</string>
+    <string name="port5_sync5_draft_offer_title">Entwurf von einem anderen Gerät</string>
+    <string name="port5_sync5_draft_offer_empty">Dort wurde er geleert.</string>
+    <string name="port5_sync5_draft_files">Dort angehängte Dateien (%1$d) bleiben auf jenem Gerät.</string>
+    <string name="port5_sync5_draft_use">Übernehmen</string>
+    <string name="port5_sync5_draft_keep">Meinen behalten</string>
+    <string name="port5_sync5_draft_ok">OK</string>
+    <string name="port5_sync5_done_chip">Heute fertig</string>
+    <string name="port5_sync5_done_title">Heute fertig</string>
+    <string name="port5_sync5_done_subtitle">%1$d heute fertig, noch nicht geöffnet. Leert sich um Mitternacht.</string>
+    <string name="port5_sync5_done_none">Nichts von heute wartet noch.</string>
+    <string name="port5_sync5_stash_draft">Entwurf beiseitelegen</string>
+    <string name="port5_sync5_stashed_drafts">Beiseitegelegte Entwürfe (%1$d)</string>
+    <string name="port5_sync5_stash_title">Beiseitegelegte Entwürfe</string>
+    <string name="port5_sync5_stash_subtitle">Wähle einen, um ihn zurückzuholen; was im Feld steht, kommt an seine Stelle. Nur auf diesem Gerät.</string>
+    <string name="port5_sync5_stash_none">Keine beiseitegelegten Entwürfe.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">Neuer Chat</string>
+    <string name="port5_sync5_stash_remove">Entfernen</string>
+</resources>

@@ -1004,6 +1004,8 @@ private fun NotificationsPage(d: LunaSettingsDeps) {
             Ops4HostAlertsRows(settings, onUpdate)
             // The connector's push, which profiles notify, the push log, outside approvals: Push4Settings.kt.
             Push4SettingsEntry(settings)
+            // Clearing what was read or answered on another device, off by default (sync5/Sync5SettingsRows.kt).
+            dev.hermeskotlin.ui.sync5.Sync5NotificationRows(settings.sync5.clearReadElsewhere) { on -> onUpdate { it.copy(sync5 = it.sync5.copy(clearReadElsewhere = on)) } }
         }
     }
 }
@@ -1149,6 +1151,8 @@ private fun BackupPage(d: LunaSettingsDeps) {
         LunaGroup(stringResource(Res.string.luna_settings_group_sync)) {
             // Settings sync through the gateway (AppDesktopSettings.kt).
             SettingsSyncRows(d.settings, d.onUpdate)
+            // Drafts shared through the gateway, off by default (sync5/Sync5SettingsRows.kt).
+            dev.hermeskotlin.ui.sync5.Sync5DraftRows(d.settings.sync5.syncDrafts) { on -> d.onUpdate { it.copy(sync5 = it.sync5.copy(syncDrafts = on)) } }
         }
     }
 }

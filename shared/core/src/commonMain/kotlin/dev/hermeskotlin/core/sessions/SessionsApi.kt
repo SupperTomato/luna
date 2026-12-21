@@ -183,6 +183,8 @@ class SessionsApi(private val client: HttpClient) {
     suspend fun setUnread(url: GatewayUrl, sessionId: String, unread: Boolean, profile: String? = null,
         stillCurrent: () -> Boolean = { true },
     ): ApiResult<Unit> = patch(url, sessionId, SessionPatch(unread = unread, profile = profile), stillCurrent)
+        // sync5: a read here tells the other devices, while that's on (core/sync5/Sync5Reads.kt).
+        .also { if (!unread && it is ApiResult.Success) dev.hermeskotlin.core.sync5.Sync5Reads.read(url, sessionId, profile) }
 
     /**
      * Changes several of a chat's fields in one call; null leaves a field as it is. The gateway sets the title

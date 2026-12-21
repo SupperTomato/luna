@@ -1907,6 +1907,8 @@ internal fun ChatView(
                     BrowserHandoffCard(state)
                     // The jobs this chat scheduled and the running reply's step count (Ops4ChatStatus.kt).
                     Ops4ChatStatus(state)
+                    // A draft from another device for this chat, offered beside what's typed; the stash (sync5/Sync5ChatHints.kt).
+                    dev.hermeskotlin.ui.sync5.Sync5ChatHints(actions.composer, state.storedSessionId, profile, attachments.size, state.title)
                     if (isDesktop) reconnectBanner()
                     // A chat read from the device's copy says so, and how old it is, once the gateway is known to be away;
                     // while it's only being asked, the copy is replaced without a word.

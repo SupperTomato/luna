@@ -102,6 +102,8 @@ class HermesApplication : Application() {
         dev.hermeskotlin.android.push4.startPush4(koin)
         // Round 3 approvals and calls: emergency stop, reminders, call extras (approvals3/Approvals3Android.kt).
         dev.hermeskotlin.android.approvals3.startApprovals3(koin)
+        // sync5: notifications read or answered on another device go here too (sync5/Sync5Android.kt; off by default).
+        dev.hermeskotlin.android.sync5.startSync5(this, koin)
         koin.get<PushSetup>().start()
         koin.get<PushListener>().start()
         koin.get<PhoneToolsBridge>().start()

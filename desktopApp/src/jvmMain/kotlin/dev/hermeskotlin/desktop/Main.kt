@@ -265,6 +265,8 @@ fun main(args: Array<String>) {
         LaunchedEffect(Unit) { koin.get<PushApi>().registrations.collectLatest { linuxNotices?.reconcile() } }
 
         val connection = remember { koin.get<GatewayConnection>() }
+        // sync5: notices read or answered on another device go here too (Sync5Desktop.kt; off by default).
+        val sync5 = remember { Sync5Desktop({ linuxNotices }, settingsStore, connection, koin.get(), koin.get(), scope).also { it.start() } }
         val pushInbox = remember { linuxPushInbox(koin.get<PushKeys>()) }
         LaunchedEffect(pushInbox) {
             val inbox = pushInbox ?: return@LaunchedEffect
@@ -289,6 +291,7 @@ fun main(args: Array<String>) {
             DesktopPush(watches, inbox, { sub, connected ->
                 ntfy.subscribe(sub.server, sub.topic, sub.sinceSeconds, connected)
             }, { watch, sub, message, title ->
+                if (sync5.onPush(message, watch.gatewayUrl)) return@DesktopPush
                 fun owned() = watches.value == watch && settingsStore.settings.value?.pushAnywhere == true &&
                     gateways.list.value.current?.gatewayUrl?.value == watch.gatewayUrl &&
                     host.ownerVersion.value == watch.ownerVersion && api.registrations.value == watch.registration

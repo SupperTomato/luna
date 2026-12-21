@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Quitar avisos leídos en otro dispositivo</string>
+    <string name="port5_sync5_clear_detail">Su aviso también se quita aquí cuando lees un chat o respondes una aprobación en otro dispositivo. Solo se comparten ids, nunca texto.</string>
+    <string name="port5_sync5_drafts_title">Borradores en todos tus dispositivos</string>
+    <string name="port5_sync5_drafts_detail">Un mensaje sin enviar te sigue al mismo chat en tus otros dispositivos. El texto se guarda en un archivo en el equipo del gateway.</string>
+    <string name="port5_sync5_draft_offer_title">Borrador de otro dispositivo</string>
+    <string name="port5_sync5_draft_offer_empty">Allí se borró.</string>
+    <string name="port5_sync5_draft_files">Los archivos adjuntos allí (%1$d) se quedan en ese dispositivo.</string>
+    <string name="port5_sync5_draft_use">Usar</string>
+    <string name="port5_sync5_draft_keep">Dejar el mío</string>
+    <string name="port5_sync5_draft_ok">Vale</string>
+    <string name="port5_sync5_done_chip">Hecho hoy</string>
+    <string name="port5_sync5_done_title">Hecho hoy</string>
+    <string name="port5_sync5_done_subtitle">%1$d terminados hoy, sin abrir. Se vacía a medianoche.</string>
+    <string name="port5_sync5_done_none">No queda nada terminado hoy por abrir.</string>
+    <string name="port5_sync5_stash_draft">Guardar borrador aparte</string>
+    <string name="port5_sync5_stashed_drafts">Borradores guardados (%1$d)</string>
+    <string name="port5_sync5_stash_title">Borradores guardados</string>
+    <string name="port5_sync5_stash_subtitle">Elige uno para recuperarlo; lo que hay en el cuadro ocupa su lugar. Solo en este dispositivo.</string>
+    <string name="port5_sync5_stash_none">No hay borradores guardados.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">Chat nuevo</string>
+    <string name="port5_sync5_stash_remove">Quitar</string>
+</resources>

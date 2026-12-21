@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Limpar notificações lidas em outro dispositivo</string>
+    <string name="port5_sync5_clear_detail">A notificação também some aqui quando você lê uma conversa ou responde a uma aprovação em outro dispositivo. Só ids são compartilhados, nunca texto.</string>
+    <string name="port5_sync5_drafts_title">Rascunhos em todos os dispositivos</string>
+    <string name="port5_sync5_drafts_detail">Uma mensagem não enviada segue você para a mesma conversa nos outros dispositivos. O texto fica em um arquivo no computador do gateway.</string>
+    <string name="port5_sync5_draft_offer_title">Rascunho de outro dispositivo</string>
+    <string name="port5_sync5_draft_offer_empty">Ele foi apagado lá.</string>
+    <string name="port5_sync5_draft_files">Os arquivos anexados lá (%1$d) ficam naquele dispositivo.</string>
+    <string name="port5_sync5_draft_use">Usar</string>
+    <string name="port5_sync5_draft_keep">Manter o meu</string>
+    <string name="port5_sync5_draft_ok">OK</string>
+    <string name="port5_sync5_done_chip">Feito hoje</string>
+    <string name="port5_sync5_done_title">Feito hoje</string>
+    <string name="port5_sync5_done_subtitle">%1$d terminadas hoje, ainda não abertas. Esvazia à meia-noite.</string>
+    <string name="port5_sync5_done_none">Nada terminado hoje está esperando.</string>
+    <string name="port5_sync5_stash_draft">Guardar rascunho de lado</string>
+    <string name="port5_sync5_stashed_drafts">Rascunhos guardados (%1$d)</string>
+    <string name="port5_sync5_stash_title">Rascunhos guardados</string>
+    <string name="port5_sync5_stash_subtitle">Escolha um para trazê-lo de volta; o que está na caixa fica no lugar dele. Só neste dispositivo.</string>
+    <string name="port5_sync5_stash_none">Nenhum rascunho guardado.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">Nova conversa</string>
+    <string name="port5_sync5_stash_remove">Remover</string>
+</resources>

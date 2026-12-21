@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">清除在其他设备上已读的通知</string>
+    <string name="port5_sync5_clear_detail">在其他设备上读过聊天或回答审批后，这里的通知也会消失。只共享 ID，从不共享文字。</string>
+    <string name="port5_sync5_drafts_title">草稿跟随你的设备</string>
+    <string name="port5_sync5_drafts_detail">未发送的消息会跟随你出现在其他设备的同一聊天中。文字保存在网关电脑上的一个文件中。</string>
+    <string name="port5_sync5_draft_offer_title">来自其他设备的草稿</string>
+    <string name="port5_sync5_draft_offer_empty">那里已清空。</string>
+    <string name="port5_sync5_draft_files">在那里附加的文件（%1$d 个）留在那台设备上。</string>
+    <string name="port5_sync5_draft_use">使用</string>
+    <string name="port5_sync5_draft_keep">保留我的</string>
+    <string name="port5_sync5_draft_ok">好</string>
+    <string name="port5_sync5_done_chip">今日完成</string>
+    <string name="port5_sync5_done_title">今日完成</string>
+    <string name="port5_sync5_done_subtitle">今天完成、尚未打开：%1$d 个。午夜清空。</string>
+    <string name="port5_sync5_done_none">今天没有已完成且未读的聊天。</string>
+    <string name="port5_sync5_stash_draft">暂存草稿</string>
+    <string name="port5_sync5_stashed_drafts">暂存的草稿（%1$d）</string>
+    <string name="port5_sync5_stash_title">暂存的草稿</string>
+    <string name="port5_sync5_stash_subtitle">选一个放回输入框；框里现有的内容会替换它暂存。仅保存在本设备。</string>
+    <string name="port5_sync5_stash_none">没有暂存的草稿。</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">新聊天</string>
+    <string name="port5_sync5_stash_remove">移除</string>
+</resources>

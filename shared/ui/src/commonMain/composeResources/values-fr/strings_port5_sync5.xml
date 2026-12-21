@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Effacer les notifications lues sur un autre appareil</string>
+    <string name="port5_sync5_clear_detail">Sa notification disparaît aussi ici quand vous lisez une discussion ou répondez à une approbation sur un autre appareil. Seuls des identifiants sont partagés, jamais de texte.</string>
+    <string name="port5_sync5_drafts_title">Brouillons sur tous vos appareils</string>
+    <string name="port5_sync5_drafts_detail">Un message non envoyé vous suit dans la même discussion sur vos autres appareils. Le texte est gardé dans un fichier sur l’ordinateur de la passerelle.</string>
+    <string name="port5_sync5_draft_offer_title">Brouillon d’un autre appareil</string>
+    <string name="port5_sync5_draft_offer_empty">Il y a été effacé.</string>
+    <string name="port5_sync5_draft_files">Les fichiers joints là-bas (%1$d) restent sur cet appareil.</string>
+    <string name="port5_sync5_draft_use">Utiliser</string>
+    <string name="port5_sync5_draft_keep">Garder le mien</string>
+    <string name="port5_sync5_draft_ok">OK</string>
+    <string name="port5_sync5_done_chip">Fini aujourd’hui</string>
+    <string name="port5_sync5_done_title">Fini aujourd’hui</string>
+    <string name="port5_sync5_done_subtitle">%1$d finies aujourd’hui, pas encore ouvertes. Vidé à minuit.</string>
+    <string name="port5_sync5_done_none">Rien de fini aujourd’hui n’attend.</string>
+    <string name="port5_sync5_stash_draft">Mettre le brouillon de côté</string>
+    <string name="port5_sync5_stashed_drafts">Brouillons mis de côté (%1$d)</string>
+    <string name="port5_sync5_stash_title">Brouillons mis de côté</string>
+    <string name="port5_sync5_stash_subtitle">Choisissez-en un pour le remettre ; ce qui est dans la zone prend sa place. Gardés sur cet appareil seulement.</string>
+    <string name="port5_sync5_stash_none">Aucun brouillon mis de côté.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">Nouvelle discussion</string>
+    <string name="port5_sync5_stash_remove">Retirer</string>
+</resources>

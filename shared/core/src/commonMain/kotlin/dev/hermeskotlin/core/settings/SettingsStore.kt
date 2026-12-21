@@ -853,6 +853,10 @@ data class AppSettings(
     /** Round 5's hands-free switches, all off (core/handsfree5/Handsfree5Settings.kt). This device's only. */
     @DeviceLocal
     val handsfree5: dev.hermeskotlin.core.handsfree5.Handsfree5Settings = dev.hermeskotlin.core.handsfree5.Handsfree5Settings(),
+    // --- sync5 (round 5) ---
+    /** Clearing notifications read on another device (all off; core/sync5/Sync5Settings.kt). This device's only. */
+    @DeviceLocal
+    val sync5: dev.hermeskotlin.core.sync5.Sync5Settings = dev.hermeskotlin.core.sync5.Sync5Settings(),
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

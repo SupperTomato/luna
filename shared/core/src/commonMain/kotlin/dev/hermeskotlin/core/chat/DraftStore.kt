@@ -46,8 +46,12 @@ class DraftStore(private val store: KeyValueStore) {
             if (next == current) return
             if (next.isEmpty()) store.remove(key) else store.put(key, HermesJson.encodeToString(SERIALIZER, next))
             loaded.update { it + (key to next) }
+            sync5Listener?.invoke(gateway, profile, chat, next[id].orEmpty())
         }
     }
+
+    /** sync5: told of each change to a chat's draft, for the drafts shared across devices (core/sync5/Sync5Drafts.kt). */
+    var sync5Listener: ((gateway: GatewayUrl, profile: String?, chat: String?, text: String) -> Unit)? = null
 
     /** The chats on [gateway] and [profile] that have a draft, updated as drafts change. */
     fun chatsWithDrafts(gateway: GatewayUrl, profile: String? = null): Flow<Set<String>> {

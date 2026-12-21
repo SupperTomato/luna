@@ -241,5 +241,6 @@ internal fun AttachSheet(
         dev.hermeskotlin.ui.chatextras4.ChatExtras4AttachVideo(picker, ::pick) // Record video (chatextras4)
         SheetAction(stringResource(Res.string.chat_attach_files), Lucide.Paperclip, onClick = { pick(picker::pickFiles) })
         more.forEach { tool -> SheetAction(tool.label, tool.icon, onClick = { pick(tool.onClick) }) }
+        dev.hermeskotlin.ui.sync5.Sync5StashRows(::pick) // Stash draft, Stashed drafts (sync5)
     }
 }
