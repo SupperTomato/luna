@@ -82,4 +82,20 @@
     <string name="yr5_share">Bild teilen</string>
     <string name="yr5_heatmap_spoken">An %1$d von %2$d Tagen aktiv</string>
     <string name="yr5_card_title">Ein Jahr mit Hermes</string>
+    <string name="pa5_title">Kontingente des Tarifs</string>
+    <string name="pa5_day">Heute</string>
+    <string name="pa5_week">Diese Woche</string>
+    <string name="pa5_month">Dieser Monat</string>
+    <string name="pa5_top_tier">Große Modelle</string>
+    <string name="pa5_used">%1$d% genutzt</string>
+    <string name="pa5_resets_minutes">Wird in %1$d Min. zurückgesetzt</string>
+    <string name="pa5_resets_hours">Wird in %1$d Std. zurückgesetzt</string>
+    <string name="pa5_resets_days">Wird in %1$d Tagen zurückgesetzt</string>
+    <string name="pa5_paused">Inklusive Nutzung pausiert: %1$s</string>
+    <string name="pa5_keep_going">Mit Guthaben weitermachen</string>
+    <string name="pa5_keep_going_detail">Ist ein Kontingent aufgebraucht, zahlt dein Guthaben, damit Chats nicht anhalten.</string>
+    <string name="pa5_keep_going_on_ask">Das kann dein Guthaben verbrauchen: Ist ein Kontingent aufgebraucht, wird jeder weitere Schritt aus deinem Guthaben bezahlt, bis es zurückgesetzt wird.</string>
+    <string name="pa5_keep_going_off_ask">Ist ein Kontingent aufgebraucht, halten Chats bis zur Rücksetzung an, statt dein Guthaben zu nutzen.</string>
+    <string name="pa5_turn_on">Einschalten</string>
+    <string name="pa5_turn_off">Ausschalten</string>
 </resources>

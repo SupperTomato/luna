@@ -82,4 +82,20 @@
     <string name="yr5_share">Partager une image</string>
     <string name="yr5_heatmap_spoken">Actif %1$d jours sur %2$d</string>
     <string name="yr5_card_title">Une année avec Hermes</string>
+    <string name="pa5_title">Quotas du forfait</string>
+    <string name="pa5_day">Aujourd’hui</string>
+    <string name="pa5_week">Cette semaine</string>
+    <string name="pa5_month">Ce mois-ci</string>
+    <string name="pa5_top_tier">Grands modèles</string>
+    <string name="pa5_used">%1$d% utilisé</string>
+    <string name="pa5_resets_minutes">Se réinitialise dans %1$d min</string>
+    <string name="pa5_resets_hours">Se réinitialise dans %1$d h</string>
+    <string name="pa5_resets_days">Se réinitialise dans %1$d jours</string>
+    <string name="pa5_paused">Utilisation incluse en pause : %1$s</string>
+    <string name="pa5_keep_going">Continuer avec les crédits</string>
+    <string name="pa5_keep_going_detail">Quand un quota est épuisé, vos crédits paient pour que les chats ne s’arrêtent pas.</string>
+    <string name="pa5_keep_going_on_ask">Cela peut dépenser vos crédits : une fois un quota épuisé, chaque tour suivant est payé sur votre solde jusqu’à sa réinitialisation.</string>
+    <string name="pa5_keep_going_off_ask">Une fois un quota épuisé, les chats s’arrêtent jusqu’à sa réinitialisation au lieu d’utiliser vos crédits.</string>
+    <string name="pa5_turn_on">Activer</string>
+    <string name="pa5_turn_off">Désactiver</string>
 </resources>

@@ -82,4 +82,20 @@
     <string name="yr5_share">Share a picture</string>
     <string name="yr5_heatmap_spoken">Active on %1$d of %2$d days</string>
     <string name="yr5_card_title">A year with Hermes</string>
+    <string name="pa5_title">Plan allowances</string>
+    <string name="pa5_day">Today</string>
+    <string name="pa5_week">This week</string>
+    <string name="pa5_month">This month</string>
+    <string name="pa5_top_tier">Large models</string>
+    <string name="pa5_used">%1$d% used</string>
+    <string name="pa5_resets_minutes">Resets in %1$d min</string>
+    <string name="pa5_resets_hours">Resets in %1$d h</string>
+    <string name="pa5_resets_days">Resets in %1$d days</string>
+    <string name="pa5_paused">Included use is paused: %1$s</string>
+    <string name="pa5_keep_going">Keep going on credits</string>
+    <string name="pa5_keep_going_detail">When an allowance is used up, your top-up credits pay so chats don’t stop.</string>
+    <string name="pa5_keep_going_on_ask">This can spend your credits: once an allowance is used up, every further turn is paid from your top-up balance until the allowance resets.</string>
+    <string name="pa5_keep_going_off_ask">Once an allowance is used up, chats stop until it resets instead of using your credits.</string>
+    <string name="pa5_turn_on">Turn on</string>
+    <string name="pa5_turn_off">Turn off</string>
 </resources>

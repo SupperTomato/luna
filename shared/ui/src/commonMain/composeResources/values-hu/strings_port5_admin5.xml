@@ -82,4 +82,20 @@
     <string name="yr5_share">Kép megosztása</string>
     <string name="yr5_heatmap_spoken">%2$d napból %1$d napon aktív</string>
     <string name="yr5_card_title">Egy év a Hermesszel</string>
+    <string name="pa5_title">A csomag kerete</string>
+    <string name="pa5_day">Ma</string>
+    <string name="pa5_week">Ezen a héten</string>
+    <string name="pa5_month">Ebben a hónapban</string>
+    <string name="pa5_top_tier">Nagy modellek</string>
+    <string name="pa5_used">%1$d% felhasználva</string>
+    <string name="pa5_resets_minutes">%1$d perc múlva újraindul</string>
+    <string name="pa5_resets_hours">%1$d óra múlva újraindul</string>
+    <string name="pa5_resets_days">%1$d nap múlva újraindul</string>
+    <string name="pa5_paused">A belefoglalt használat szünetel: %1$s</string>
+    <string name="pa5_keep_going">Folytatás kreditből</string>
+    <string name="pa5_keep_going_detail">Ha egy keret elfogy, a feltöltött kredited fizet, hogy a csevegések ne álljanak le.</string>
+    <string name="pa5_keep_going_on_ask">Ez elköltheti a kreditedet: ha egy keret elfogy, minden további lépést az egyenlegedből fizetsz, amíg a keret újra nem indul.</string>
+    <string name="pa5_keep_going_off_ask">Ha egy keret elfogy, a csevegések leállnak az újraindulásig, ahelyett hogy a kreditedet használnák.</string>
+    <string name="pa5_turn_on">Bekapcsolás</string>
+    <string name="pa5_turn_off">Kikapcsolás</string>
 </resources>

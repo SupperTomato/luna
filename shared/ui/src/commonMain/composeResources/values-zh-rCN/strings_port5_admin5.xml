@@ -82,4 +82,20 @@
     <string name="yr5_share">分享图片</string>
     <string name="yr5_heatmap_spoken">%2$d 天中有 %1$d 天活跃</string>
     <string name="yr5_card_title">与 Hermes 的一年</string>
+    <string name="pa5_title">套餐额度</string>
+    <string name="pa5_day">今天</string>
+    <string name="pa5_week">本周</string>
+    <string name="pa5_month">本月</string>
+    <string name="pa5_top_tier">大型模型</string>
+    <string name="pa5_used">已用 %1$d%</string>
+    <string name="pa5_resets_minutes">%1$d 分钟后重置</string>
+    <string name="pa5_resets_hours">%1$d 小时后重置</string>
+    <string name="pa5_resets_days">%1$d 天后重置</string>
+    <string name="pa5_paused">包含的用量已暂停：%1$s</string>
+    <string name="pa5_keep_going">用积分继续</string>
+    <string name="pa5_keep_going_detail">额度用尽后由充值积分支付，聊天不会中断。</string>
+    <string name="pa5_keep_going_on_ask">这可能会花费你的积分：额度用尽后，每次后续对话都会从你的充值余额中支付，直到额度重置。</string>
+    <string name="pa5_keep_going_off_ask">额度用尽后，聊天会暂停到额度重置，而不使用你的积分。</string>
+    <string name="pa5_turn_on">开启</string>
+    <string name="pa5_turn_off">关闭</string>
 </resources>

@@ -82,4 +82,20 @@
     <string name="yr5_share">Compartir una imagen</string>
     <string name="yr5_heatmap_spoken">Activo %1$d de %2$d días</string>
     <string name="yr5_card_title">Un año con Hermes</string>
+    <string name="pa5_title">Límites del plan</string>
+    <string name="pa5_day">Hoy</string>
+    <string name="pa5_week">Esta semana</string>
+    <string name="pa5_month">Este mes</string>
+    <string name="pa5_top_tier">Modelos grandes</string>
+    <string name="pa5_used">%1$d% usado</string>
+    <string name="pa5_resets_minutes">Se renueva en %1$d min</string>
+    <string name="pa5_resets_hours">Se renueva en %1$d h</string>
+    <string name="pa5_resets_days">Se renueva en %1$d días</string>
+    <string name="pa5_paused">Uso incluido en pausa: %1$s</string>
+    <string name="pa5_keep_going">Seguir con créditos</string>
+    <string name="pa5_keep_going_detail">Cuando se agota un límite, tus créditos pagan para que los chats no se detengan.</string>
+    <string name="pa5_keep_going_on_ask">Esto puede gastar tus créditos: cuando se agota un límite, cada turno siguiente se paga con tu saldo hasta que el límite se renueve.</string>
+    <string name="pa5_keep_going_off_ask">Cuando se agote un límite, los chats se detendrán hasta que se renueve en lugar de usar tus créditos.</string>
+    <string name="pa5_turn_on">Activar</string>
+    <string name="pa5_turn_off">Desactivar</string>
 </resources>

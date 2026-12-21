@@ -65,6 +65,10 @@ data class BillingState(
     @SerialName("auto_reload") val autoReload: BillingAutoReload? = null,
     @SerialName("portal_url") val portalUrl: String? = null,
     val error: String? = null,
+    /** A window plan's "Keep going on credits"; null on other plans and older gateways (PortalAllowances5.kt). */
+    @SerialName("keep_going_on_credits") val keepGoingOnCredits: Boolean? = null,
+    /** A window plan's allowances (today, week, month, large models); null on other plans (PortalAllowances5.kt). */
+    @SerialName("plan_usage") val planUsage: PlanUsage5? = null,
 )
 
 @Serializable
@@ -200,6 +204,9 @@ class PortalGatewayApi(private val connection: GatewayConnection) {
         thresholdUsd?.let { put("threshold", it) }
         topUpUsd?.let { put("top_up_amount", it) }
     }
+
+    /** A window plan's "Keep going on credits" (`billing.keep_going_on_credits`): on, credits pay past a full allowance. */
+    suspend fun keepGoingOnCredits(enabled: Boolean) = call("billing.keep_going_on_credits", BillingResult.serializer()) { put("enabled", enabled) }
 
     /** The billing device check (`billing:manage`): the URL and code come as a `billing.step_up.verification` event. */
     suspend fun stepUp() = call("billing.step_up", BillingResult.serializer(), timeoutMs = 600_000)
