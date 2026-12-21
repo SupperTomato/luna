@@ -3,4 +3,20 @@
     <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
     <string name="stopkey5_label">Luna-Stopptaste</string>
     <string name="stopkey5_service_description">Stoppt Hermes, wenn du zweimal schnell Leiser drückst, während es das Telefon steuert. Sie achtet nur während einer Bildschirmsteuerung auf Leiser, nimmt die Taste nie weg (die Lautstärke ändert sich weiterhin) und kann den Bildschirm nicht lesen.</string>
+    <string name="carmedia5_talk">Mit Hermes sprechen</string>
+    <string name="carmedia5_talk_detail">Tippen, dann sprechen: Die Antwort wird vorgelesen</string>
+    <string name="carmedia5_new">Neuer Chat</string>
+    <string name="carmedia5_new_detail">Deine nächste Anfrage beginnt einen Chat</string>
+    <string name="carmedia5_untitled">Ohne Titel</string>
+    <string name="carmedia5_you">Du</string>
+    <string name="carmedia5_hermes">Hermes</string>
+    <string name="carmedia5_listening">Hört zu…</string>
+    <string name="carmedia5_listening_hint">Sag, was du fragen möchtest</string>
+    <string name="carmedia5_working">Hermes arbeitet…</string>
+    <string name="carmedia5_idle_hint">Drücke Play oder die Lenkradtaste, um zu sprechen</string>
+    <string name="carmedia5_play_again">Drücke noch einmal Play, um zu sprechen</string>
+    <string name="carmedia5_not_heard">Das war nicht zu verstehen. Drücke Play, um es noch einmal zu versuchen.</string>
+    <string name="carmedia5_mic_missing">Erlaube Luna zuerst auf dem Telefon das Mikrofon.</string>
+    <string name="carmedia5_mic_busy">Das Mikrofon ist belegt. Versuche es gleich noch einmal.</string>
+    <string name="carmedia5_start_on_phone">Öffne zuerst Luna auf dem Telefon und melde dich an.</string>
 </resources>

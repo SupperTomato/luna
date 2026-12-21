@@ -3,4 +3,20 @@
     <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
     <string name="stopkey5_label">Luna leállító gomb</string>
     <string name="stopkey5_service_description">Leállítja a Hermest, ha kétszer gyorsan megnyomod a halkítást, miközben a telefont vezérli. Csak képernyővezérlés közben figyeli a halkítást, a gombot sosem veszi el (a hangerő továbbra is változik), és a képernyőt nem tudja olvasni.</string>
+    <string name="carmedia5_talk">Beszélj a Hermesszel</string>
+    <string name="carmedia5_talk_detail">Koppints, majd beszélj: a választ felolvassa</string>
+    <string name="carmedia5_new">Új csevegés</string>
+    <string name="carmedia5_new_detail">A következő kérésed új csevegést indít</string>
+    <string name="carmedia5_untitled">Névtelen</string>
+    <string name="carmedia5_you">Te</string>
+    <string name="carmedia5_hermes">Hermes</string>
+    <string name="carmedia5_listening">Figyelek…</string>
+    <string name="carmedia5_listening_hint">Mondd, mit szeretnél kérdezni</string>
+    <string name="carmedia5_working">A Hermes dolgozik…</string>
+    <string name="carmedia5_idle_hint">Nyomd meg a lejátszást vagy a kormánygombot a beszédhez</string>
+    <string name="carmedia5_play_again">Nyomd meg újra a lejátszást a beszédhez</string>
+    <string name="carmedia5_not_heard">Nem hallottam. Nyomd meg a lejátszást az újrapróbáláshoz.</string>
+    <string name="carmedia5_mic_missing">Előbb engedélyezd a mikrofont a Lunának a telefonon.</string>
+    <string name="carmedia5_mic_busy">A mikrofon foglalt. Próbáld újra egy pillanat múlva.</string>
+    <string name="carmedia5_start_on_phone">Előbb nyisd meg a Lunát a telefonon, és jelentkezz be.</string>
 </resources>

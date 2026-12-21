@@ -47,6 +47,19 @@
                 <category android:name="androidx.car.app.category.MESSAGING" />
             </intent-filter>
         </service>
+        <!--
+            Luna as a media app in Android Auto (handsfree5/CarMedia5Service.kt): Talk, New chat and the latest chats in the
+            car's media section. Android Auto's Unknown sources setting lets a sideloaded media app into a real car, which
+            it never does for Car App Library apps. Only Android Auto may browse it; nothing listens until play is pressed.
+        -->
+        <service
+            android:name=".handsfree5.CarMedia5Service"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
         <!-- The car's Mark as read on a reply notification (car4/Car4Notices.kt). -->
         <receiver
             android:name=".car4.Car4ReadReceiver"

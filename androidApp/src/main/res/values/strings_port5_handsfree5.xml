@@ -3,4 +3,20 @@
     <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
     <string name="stopkey5_label">Luna stop key</string>
     <string name="stopkey5_service_description">Stops Hermes when you press volume down twice quickly while it controls the phone. It looks at volume down only during a screen-control session, never takes the key (the volume still changes) and can’t read the screen.</string>
+    <string name="carmedia5_talk">Talk to Hermes</string>
+    <string name="carmedia5_talk_detail">Tap, then speak: the reply is read aloud</string>
+    <string name="carmedia5_new">New chat</string>
+    <string name="carmedia5_new_detail">Your next request starts a chat</string>
+    <string name="carmedia5_untitled">Untitled</string>
+    <string name="carmedia5_you">You</string>
+    <string name="carmedia5_hermes">Hermes</string>
+    <string name="carmedia5_listening">Listening…</string>
+    <string name="carmedia5_listening_hint">Say what you’d like to ask</string>
+    <string name="carmedia5_working">Hermes is working…</string>
+    <string name="carmedia5_idle_hint">Press play or the wheel’s button to talk</string>
+    <string name="carmedia5_play_again">Press play again to talk</string>
+    <string name="carmedia5_not_heard">Couldn’t hear that. Press play to try again.</string>
+    <string name="carmedia5_mic_missing">Allow the microphone for Luna on your phone first.</string>
+    <string name="carmedia5_mic_busy">The microphone is busy. Try again in a moment.</string>
+    <string name="carmedia5_start_on_phone">Open Luna on your phone and sign in first.</string>
 </resources>

@@ -3,4 +3,20 @@
     <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
     <string name="stopkey5_label">Tecla de parada de Luna</string>
     <string name="stopkey5_service_description">Detiene a Hermes cuando pulsas bajar volumen dos veces rápido mientras controla el teléfono. Solo mira bajar volumen durante una sesión de control de pantalla, nunca se queda con la tecla (el volumen sigue cambiando) y no puede leer la pantalla.</string>
+    <string name="carmedia5_talk">Hablar con Hermes</string>
+    <string name="carmedia5_talk_detail">Toca y habla: la respuesta se lee en voz alta</string>
+    <string name="carmedia5_new">Chat nuevo</string>
+    <string name="carmedia5_new_detail">Tu próxima petición empieza un chat</string>
+    <string name="carmedia5_untitled">Sin título</string>
+    <string name="carmedia5_you">Tú</string>
+    <string name="carmedia5_hermes">Hermes</string>
+    <string name="carmedia5_listening">Escuchando…</string>
+    <string name="carmedia5_listening_hint">Di lo que quieras preguntar</string>
+    <string name="carmedia5_working">Hermes está trabajando…</string>
+    <string name="carmedia5_idle_hint">Pulsa reproducir o el botón del volante para hablar</string>
+    <string name="carmedia5_play_again">Pulsa reproducir otra vez para hablar</string>
+    <string name="carmedia5_not_heard">No se entendió. Pulsa reproducir para intentarlo de nuevo.</string>
+    <string name="carmedia5_mic_missing">Primero permite el micrófono a Luna en el teléfono.</string>
+    <string name="carmedia5_mic_busy">El micrófono está ocupado. Inténtalo en un momento.</string>
+    <string name="carmedia5_start_on_phone">Primero abre Luna en el teléfono e inicia sesión.</string>
 </resources>
