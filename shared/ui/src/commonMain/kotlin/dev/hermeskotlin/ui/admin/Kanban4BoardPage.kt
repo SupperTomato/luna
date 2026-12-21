@@ -105,8 +105,18 @@ internal fun Kanban4BoardEntry(gateway: GatewayUrl, profile: String?, onSessionE
 
 /** The native board, over the screen (from Gateway admin › Kanban): it reads the board only while it's open. */
 @Composable
-internal fun Kanban4BoardPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, onSessionExpired: () -> Unit, model: Kanban4BoardViewModel = koinViewModel()) {
+internal fun Kanban4BoardPage(
+    gateway: GatewayUrl,
+    profile: String?,
+    onBack: () -> Unit,
+    onSessionExpired: () -> Unit,
+    /** A task to open once the board is read, on [focusBoard] (null: the board shown): a receipt card's tap (chatfinish5). */
+    focusTask: String? = null,
+    focusBoard: String? = null,
+    model: Kanban4BoardViewModel = koinViewModel(),
+) {
     LaunchedEffect(gateway, profile) { model.bind(gateway, profile) }
+    LaunchedEffect(gateway, profile, focusBoard, focusTask) { focusTask?.let { model.focusTask(focusBoard, it) } }
     AdminSessionExpiry(model, onSessionExpired)
     val state by model.state.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()

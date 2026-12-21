@@ -83,5 +83,6 @@ fun ChatExtras4SettingsGroup(settings: dev.hermeskotlin.core.settings.AppSetting
             onCheckedChange = { on -> onUpdate { it.copy(forMeFromHermes = on) } },
             icon = Lucide.ListChecks,
         )
+        dev.hermeskotlin.ui.chatfinish5.ChatFinish5ForMeRows(settings, onUpdate) // For me on the app icon (chatfinish5)
     }
 }

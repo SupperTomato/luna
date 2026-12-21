@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_kanban_open_task">Feladat megnyitása a táblán</string>
+    <string name="cf5_kanban_task_gone">A(z) %1$s feladat már nincs ezen a táblán.</string>
+    <string name="cf5_kanban_title">A feladat nem nyitható meg</string>
+    <string name="cf5_kanban_no_gateway">A Luna nem tudja megnyitni ezt a táblát: nem tudja, melyik gatewayen van ez a csevegés.</string>
+    <string name="cf5_kanban_sign_in">A gatewayhez való bejelentkezésed lejárt, ezért a tábla bezárult. Jelentkezz be újra, majd koppints még egyszer a kártyára.</string>
+    <string name="cf5_forme_badge">Nekem számlálása az alkalmazás ikonján</string>
+    <string name="cf5_forme_badge_detail">A nyitott Nekem lépések hozzáadódnak a Luna ikonján látható számhoz. Telefonon ehhez egy néma értesítés marad a számmal, amíg a Luna nincs elöl, mert az Android csak értesítésekből mutat számot az ikonon. Kikapcsolva csak a Hermes által hozzáadott lépések értesítése viseli a számot.</string>
+    <string name="cf5_cam_close">Kamera bezárása</string>
+    <string name="cf5_cam_flip">Kamera váltása</string>
+    <string name="cf5_cam_photo">Fotó</string>
+    <string name="cf5_cam_video">Videó</string>
+    <string name="cf5_cam_take">Fotó készítése</string>
+    <string name="cf5_cam_record">Felvétel indítása</string>
+    <string name="cf5_cam_stop">Felvétel leállítása</string>
+    <string name="cf5_cam_use">Használat</string>
+    <string name="cf5_cam_retake">Újra</string>
+    <string name="cf5_cam_cap">%1$s / %2$s MB</string>
+    <string name="cf5_cam_review_video">%1$s · %2$s MB</string>
+    <string name="cf5_cam_no_mic">Hang nélkül: a Luna nem használhatja a mikrofont</string>
+    <string name="cf5_cam_no_sound">Hang nélkül rögzítve</string>
+    <string name="cf5_cam_too_large">Túl nagy a küldéshez</string>
+    <string name="cf5_cam_no_permission">A Lunának kameraengedély kell fotók és videók készítéséhez.</string>
+    <string name="cf5_cam_failed">A Luna kamerája nem indult el, ezért a telefon kameraalkalmazása nyílik meg.</string>
+    <string name="cf5_cam_photo_failed">Nem sikerült elkészíteni a fotót. Próbáld újra.</string>
+    <string name="cf5_cam_video_failed">Nem sikerült rögzíteni a videót. Próbáld újra.</string>
+    <string name="cf5_cam_setting">A Luna saját kamerája</string>
+    <string name="cf5_cam_setting_detail">A + menü Kamera és Videó rögzítése pontja a Luna kameráját nyitja meg: fotó és videó egy képernyőn, első vagy hátsó kamera, és minden felvételnél Használat vagy Újra. A Luna első megnyitáskor kéri a kamerát, az első videó előtt pedig a mikrofont. Kikapcsolva a telefon kameraalkalmazása nyílik meg, mint eddig.</string>
+    <string name="cf5_ok">OK</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_forme_channel">Lépések neked (Nekem)</string>
+    <string name="cf5_forme_channel_count">Nekem szám az ikonon</string>
+    <string name="cf5_forme_more">+%1$d további</string>
+    <string name="cf5_forme_count_text">A csevegéseid Nekem listáiból</string>
+    <plurals name="cf5_forme_added">
+        <item quantity="one">Hermes %1$d lépést adott hozzá neked</item>
+        <item quantity="other">Hermes %1$d lépést adott hozzá neked</item>
+    </plurals>
+    <plurals name="cf5_forme_count">
+        <item quantity="one">%1$d nyitott lépés neked</item>
+        <item quantity="other">%1$d nyitott lépés neked</item>
+    </plurals>
+</resources>

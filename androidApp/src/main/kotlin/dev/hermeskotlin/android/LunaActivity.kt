@@ -292,6 +292,8 @@ open class LunaActivity : FragmentActivity() {
         val link = intent.data?.let { AppLink.parse(it.toString()) }
         val inbox = intent.getStringExtra(ChatNotifications.EXTRA_OPEN_INBOX)
         val freshVoice = intent.getBooleanExtra(EXTRA_ASSISTANT_FRESH_VOICE, false)
+        // A For me notification's tap: the chat opens with its For me list (chatfinish5/ChatFinish5Android.kt).
+        dev.hermeskotlin.android.chatfinish5.ChatFinish5Android.takeForMeOpen(intent)
         when {
             freshVoice -> {
                 app.pendingAssistantFreshVoice = false

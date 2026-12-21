@@ -53,6 +53,9 @@ class ChatExtras4Chat internal constructor(
 
     /** The reply whose lines are offered for Add to For me, while that sheet is open. */
     var addingFrom by mutableStateOf<ChatMessage.Assistant?>(null)
+
+    /** The board task a receipt card opened, while its board is over the chat (chatfinish5/ReceiptOpen5.kt). */
+    var kanbanFocus by mutableStateOf<dev.hermeskotlin.ui.chatfinish5.ChatFinish5KanbanFocus?>(null)
 }
 
 val LocalChatExtras4Chat = staticCompositionLocalOf<ChatExtras4Chat?> { null }

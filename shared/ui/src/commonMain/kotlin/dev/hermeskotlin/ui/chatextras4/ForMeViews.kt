@@ -167,6 +167,8 @@ fun ChatExtras4Sheets(chat: ChatExtras4Chat) {
     ChatExtras4CommandEffects(chat)
     CommandAskDialog(chat)
     ForMeSheet(chat.forMeOpen, chat.forMe, chat.forMeKey, onDismiss = { chat.forMeOpen = false })
+    // A task card's board, and what a For me notification asked for (chatfinish5).
+    dev.hermeskotlin.ui.chatfinish5.ChatFinish5ChatHost(chat)
     val from = chat.addingFrom
     BottomSheet(visible = from != null, onDismiss = { chat.addingFrom = null }) {
         val reply = from ?: return@BottomSheet
