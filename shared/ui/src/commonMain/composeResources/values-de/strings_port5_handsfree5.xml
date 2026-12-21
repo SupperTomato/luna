@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="hf5_stop_section">Stopptaste</string>
+    <string name="hf5_stop_title">Zweimal Leiser stoppt Hermes</string>
+    <string name="hf5_stop_detail">Während Hermes das Telefon steuert, drücke zweimal schnell Leiser, um es sofort zu stoppen, aus jeder App, sogar in der Tasche. Die Sitzung endet, das Telefon vibriert zweimal, und Telefonaktionen bleiben gestoppt, bis du sie unter Freigaben und Anrufe › Notstopp fortsetzt. Die Lautstärke ändert sich weiterhin. Schalte dies aus, um den Dienst zu entfernen.</string>
+    <string name="hf5_stop_off">Schalte die Luna-Stopptaste in den Bedienungshilfen von Android ein.</string>
+    <string name="hf5_stop_open">Bedienungshilfen öffnen</string>
+    <string name="hf5_stop_ready">Die Stopptaste ist an. Sie achtet nur während einer Sitzung auf Leiser.</string>
+    <string name="hf5_stop_eink">E-Ink-Blättern: Während einer Sitzung ändert Leiser die Lautstärke und zählt für den Stopp, statt zu blättern; Lauter blättert weiter zurück.</string>
+    <string name="hf5_goodbye_title">Hermes kann den Sprachchat beenden</string>
+    <string name="hf5_goodbye_detail">Hermes verabschiedet sich kurz, wenn du eindeutig fertig bist, und der Sprachchat endet danach. Sprich oder tippe auf Überspringen, um weiterzumachen. Nicht für Live-Anrufe; nötig ist ein Gateway mit Sitzungshoheit.</string>
+    <string name="hf5_goodbye_missing">Dieses Gateway nimmt die Abschiedsanweisung für Hermes nicht an; sag „Stopp“ oder „Tschüss“, um den Sprachchat zu beenden.</string>
+    <string name="hf5_vehicle_title">Autodaten</string>
+    <string name="hf5_vehicle_detail">Während Luna in Android Auto geöffnet ist: Marke, Modell, Geschwindigkeit, Tank oder Akku, Reichweite und Kilometerstand des Autos, nur lesend. Außerhalb des Autos heißt es, dass kein Auto verbunden ist.</string>
+    <string name="hf5_vehicle_need">Erlaube Luna Autodaten: Geschwindigkeit, Tank und Kilometerstand, die Android Auto nur mit erlaubten Apps teilt.</string>
+</resources>

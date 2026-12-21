@@ -44,6 +44,8 @@ internal class Tools3Runner(
         // Round 4, phonetools4: the agent's board and the anti-theft tools (phonetools4/PhoneTools4Tools.kt).
         PhoneTool.Board, PhoneTool.TheftPhotos, PhoneTool.TheftLocation, PhoneTool.TheftAudio, PhoneTool.TheftLock, PhoneTool.TheftResponse ->
             dev.hermeskotlin.android.phonetools4.PhoneTools4Tools(context, confirmations).run(tool, args)
+        // Round 5, handsfree5: the car's data in Android Auto (handsfree5/Vehicle5Tool.kt).
+        PhoneTool.Vehicle -> dev.hermeskotlin.android.handsfree5.Vehicle5Tool.run()
         else -> throw PhoneToolException(PhoneToolsBridge.UNKNOWN_TOOL)
     }
 }

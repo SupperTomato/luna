@@ -813,6 +813,8 @@ private fun VoiceChatPage(d: LunaSettingsDeps) {
             Voice4ChatRows(settings, onUpdate)
             TalkWatch4SettingsRows(settings, onUpdate)
             Spoken4ChatSettings(settings, onUpdate)
+            // Hermes ends the voice chat after your goodbye (handsfree5, Hangup5SettingsRow.kt).
+            Hangup5SettingsRow(settings, onUpdate)
         }
         LunaGroup(stringResource(Res.string.luna_settings_group_listening)) {
             // From Short to Very patient, as a menu (Listening2Settings.kt).

@@ -849,6 +849,10 @@ data class AppSettings(
     // --- replyviews5 (round 5) ---
     /** Tool results drawn by kind, tool pictures on their rows, and the places card’s tap-to-load map (ReplyViews5Settings.kt). */
     val replyViews5: ReplyViews5Settings = ReplyViews5Settings(),
+    // --- handsfree5 (round 5) ---
+    /** Round 5's hands-free switches, all off (core/handsfree5/Handsfree5Settings.kt). This device's only. */
+    @DeviceLocal
+    val handsfree5: dev.hermeskotlin.core.handsfree5.Handsfree5Settings = dev.hermeskotlin.core.handsfree5.Handsfree5Settings(),
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

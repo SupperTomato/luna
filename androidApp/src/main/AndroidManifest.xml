@@ -1233,6 +1233,20 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/sc_talk_key" />
         </service>
+        <!-- The stop key (handsfree5/StopKey5Service.kt): disabled until its switch is on; filters keys, never takes one. -->
+        <service
+            android:name=".handsfree5.StopKey5Service"
+            android:enabled="false"
+            android:exported="false"
+            android:label="@string/stopkey5_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/stopkey5_service" />
+        </service>
         <service
             android:name=".entry3.Entry3ScreenReaderService"
             android:enabled="false"

@@ -44,6 +44,8 @@ object ReplyMarkdown {
 
     fun prepare(markdown: String, options: ReplyMarkdownOptions = ReplyMarkdownOptions()): String {
         var text = stripCitations(markdown)
+        // Hermes's goodbye marker on a voice chat's last reply is never shown (ReplyHangup5.kt).
+        text = replyWithoutHangup5(text)
         text = repairNestedFences(text)
         text = foldDetails(text)
         if (options.openUiDirectives) text = openUiDirectiveFences(text)

@@ -1,5 +1,9 @@
-<!-- Car App Library screens, and MessagingStyle reply notifications the car reads and answers (car4). -->
+<!--
+    Car App Library screens, and MessagingStyle reply notifications the car reads and answers (car4); a media app too
+    (handsfree5/CarMedia5Service.kt), the one kind a real car shows when Luna is sideloaded.
+-->
 <automotiveApp>
+    <uses name="media" />
     <uses name="notification" />
     <uses name="template" />
 </automotiveApp>

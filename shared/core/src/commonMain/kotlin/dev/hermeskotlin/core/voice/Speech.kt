@@ -345,6 +345,8 @@ private val WHITESPACE = Regex("""\s+""")
  * tables and emoji are silence rather than read out symbol by symbol.
  */
 fun speakableText(markdown: String): String = markdown
+    // Hermes's goodbye marker ends the voice chat; it is never said (handsfree5/Hangup5.kt).
+    .let { dev.hermeskotlin.core.handsfree5.withoutHangup5(it) }
     // OpenAI's private-use citation markers are junk to a voice (CitationMarkers.kt).
     .let { dev.hermeskotlin.core.chat.withoutCitationMarkers(it) }
     // A GenUI board tag shows as its board, and an id read out says nothing (GenUiBoardRefs.kt).

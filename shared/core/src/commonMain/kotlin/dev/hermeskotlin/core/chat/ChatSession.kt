@@ -661,6 +661,15 @@ class ChatSession(
     @kotlin.concurrent.Volatile var voiceTurnNote: VoiceTurnNote? = null
 
     /**
+     * Goes with the next spoken turn as model-only text (`api_text`), then is cleared: Hermes's goodbye instruction
+     * (handsfree5/Hangup5.kt). Only a gateway with session authority keeps it out of the chat's row ([spokenInstructionsCarried]).
+     */
+    @kotlin.concurrent.Volatile var spokenTurnInstruction: String? = null
+
+    /** Whether this chat's gateway takes model-only text with a turn (`api_text`), so [spokenTurnInstruction] can go. */
+    val spokenInstructionsCarried: Boolean get() = connectedClient()?.sessionAuthority == true
+
+    /**
      * [submit] of a spoken Talk request with its [receipt] ([TalkReceipt]): its own final can then be read back with
      * [takeTalkFinal], whatever else the chat does meanwhile.
      */
@@ -962,7 +971,9 @@ class ChatSession(
                     // Hermes only offers Edit and Steer for plain queued text, excluding api_text.
                     val separate = client.sessionAuthority && (!queued || replyThreadRoot != null)
                     put("text", if (separate || context == null) body else context + body)
-                    if (separate && context != null) put("api_text", context + body)
+                    // A spoken turn's instruction (handsfree5) is model-only too, and only where it stays out of the row.
+                    val spokenNote = if (voiceTurn) spokenTurnInstruction.also { spokenTurnInstruction = null } else null
+                    if (separate) dev.hermeskotlin.core.handsfree5.hangup5ApiText(context, body, spokenNote)?.let { put("api_text", it) }
                     if (hidden) put("display_kind", "hidden")
                     if (client.sessionInstructions) {
                         dev.hermeskotlin.core.chats3.projectBriefInstruction(projectBrief(_state.value.workingFolder ?: cwd))

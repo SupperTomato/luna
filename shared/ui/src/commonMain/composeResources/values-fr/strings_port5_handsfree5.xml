@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="hf5_stop_section">Touche d’arrêt</string>
+    <string name="hf5_stop_title">Deux appuis sur volume bas arrêtent Hermes</string>
+    <string name="hf5_stop_detail">Pendant que Hermes contrôle le téléphone, appuie deux fois vite sur volume bas pour l’arrêter aussitôt, depuis n’importe quelle app, même dans une poche. La session se termine, le téléphone vibre deux fois et les actions sur le téléphone restent arrêtées jusqu’à ce que tu les reprennes dans Approbations et appels › Arrêt d’urgence. Le volume change toujours. Désactive ceci pour retirer le service.</string>
+    <string name="hf5_stop_off">Active la touche d’arrêt Luna dans les réglages d’accessibilité d’Android.</string>
+    <string name="hf5_stop_open">Ouvrir l’accessibilité</string>
+    <string name="hf5_stop_ready">La touche d’arrêt est active. Elle ne regarde volume bas que pendant une session.</string>
+    <string name="hf5_stop_eink">Pages E Ink : pendant une session, volume bas change le volume et compte pour l’arrêt au lieu de tourner la page ; volume haut revient toujours en arrière.</string>
+    <string name="hf5_goodbye_title">Hermes peut terminer le chat vocal</string>
+    <string name="hf5_goodbye_detail">Hermes dit un bref au revoir quand tu as clairement fini, et le chat vocal se termine ensuite. Parle ou touche Passer pour continuer. Pas pour les appels en direct ; il faut une passerelle avec autorité de session.</string>
+    <string name="hf5_goodbye_missing">Cette passerelle n’accepte pas la consigne d’au revoir de Hermes ; dis « stop » ou « au revoir » pour terminer le chat vocal.</string>
+    <string name="hf5_vehicle_title">Données de la voiture</string>
+    <string name="hf5_vehicle_detail">Pendant que Luna est ouverte dans Android Auto : marque, modèle, vitesse, carburant ou batterie, autonomie et compteur de la voiture, en lecture seule. Hors de la voiture, il indique qu’aucune voiture n’est connectée.</string>
+    <string name="hf5_vehicle_need">Autorise les données de la voiture pour Luna : vitesse, carburant et kilométrage, qu’Android Auto ne partage qu’avec les apps autorisées.</string>
+</resources>

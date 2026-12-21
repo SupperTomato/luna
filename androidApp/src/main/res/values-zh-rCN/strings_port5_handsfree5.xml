@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="stopkey5_label">Luna 停止键</string>
+    <string name="stopkey5_service_description">Hermes 控制手机时，快速连按两下音量减即可停止它。它只在屏幕控制会话期间留意音量减，从不拦截按键（音量仍会变化），也无法读取屏幕。</string>
+    <string name="carmedia5_talk">与 Hermes 对话</string>
+    <string name="carmedia5_talk_detail">点按后说话：回复会被朗读出来</string>
+    <string name="carmedia5_new">新对话</string>
+    <string name="carmedia5_new_detail">你的下一个请求会开始新对话</string>
+    <string name="carmedia5_untitled">未命名</string>
+    <string name="carmedia5_you">你</string>
+    <string name="carmedia5_hermes">Hermes</string>
+    <string name="carmedia5_listening">正在聆听…</string>
+    <string name="carmedia5_listening_hint">说出你想问的内容</string>
+    <string name="carmedia5_working">Hermes 正在处理…</string>
+    <string name="carmedia5_idle_hint">按播放键或方向盘按钮即可说话</string>
+    <string name="carmedia5_play_again">再按一次播放键即可说话</string>
+    <string name="carmedia5_not_heard">没有听清。按播放键再试一次。</string>
+    <string name="carmedia5_mic_missing">请先在手机上允许 Luna 使用麦克风。</string>
+    <string name="carmedia5_mic_busy">麦克风正忙，请稍后再试。</string>
+    <string name="carmedia5_start_on_phone">请先在手机上打开 Luna 并登录。</string>
+    <string name="vehicle5_title">车辆数据</string>
+    <string name="vehicle5_detail">车速、油量、续航和里程</string>
+    <string name="vehicle5_not_reading">未读取车辆数据</string>
+    <string name="vehicle5_not_reading_detail">请在手机上的 Luna 手机工具中开启车辆数据。</string>
+    <string name="vehicle5_allow">在手机上允许</string>
+    <string name="vehicle5_model">车辆</string>
+    <string name="vehicle5_speed">车速</string>
+    <string name="vehicle5_energy">能量与续航</string>
+    <string name="vehicle5_odometer">里程</string>
+    <string name="vehicle5_fuel">油量 %1$d%%</string>
+    <string name="vehicle5_battery">电量 %1$d%%</string>
+    <string name="vehicle5_range">剩余 %1$s</string>
+    <string name="vehicle5_low">偏低</string>
+    <string name="vehicle5_status_unavailable">暂不可用</string>
+    <string name="vehicle5_status_unimplemented">此车辆不提供该数据</string>
+    <string name="vehicle5_status_unknown">未知</string>
+    <string name="vehicle5_status_waiting">正在等待车辆…</string>
+</resources>

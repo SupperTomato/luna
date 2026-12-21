@@ -21,6 +21,8 @@ object EInk4Paging {
 
     fun onKey(activity: Activity, event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN && event.keyCode != KeyEvent.KEYCODE_VOLUME_UP) return false
+        // During screen control with the stop key on, volume-down is the stop key's (handsfree5/StopKey5Android.kt).
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && dev.hermeskotlin.android.handsfree5.stopKey5KeepsVolumeDown()) return false
         val e = GlobalContext.getOrNull()?.getOrNull<SettingsStore>()?.settings?.value?.eInk4 ?: return false
         if (!e.enabled || !e.volumePaging) return false
         // Down and its repeats turn pages; the key's release is swallowed too, so the volume never changes.

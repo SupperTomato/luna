@@ -22,6 +22,8 @@ object PhoneTools3 {
         // Round 4, phonetools4 (core/phonetools4): the agent's board widget and the anti-theft tools.
         PhoneTool.Board,
         PhoneTool.TheftPhotos, PhoneTool.TheftLocation, PhoneTool.TheftAudio, PhoneTool.TheftLock, PhoneTool.TheftResponse,
+        // Round 5, handsfree5 (core/handsfree5/Vehicle5.kt): the car's data in Android Auto, read only.
+        PhoneTool.Vehicle,
     )
 
     /** Whether [tool] asks before it acts (its approval switch shows under it). */

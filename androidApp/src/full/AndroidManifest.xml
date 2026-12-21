@@ -4,6 +4,13 @@
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
     </queries>
+    <!--
+        Android Auto's car data for the Car data tool (handsfree5/Vehicle5Car.kt): asked only when the user turns the
+        tool on, read only while Luna's car screens are open.
+    -->
+    <uses-permission android:name="com.google.android.gms.permission.CAR_SPEED" />
+    <uses-permission android:name="com.google.android.gms.permission.CAR_FUEL" />
+    <uses-permission android:name="com.google.android.gms.permission.CAR_MILEAGE" />
     <application>
         <!--
             Shizuku hands its binder to Luna through this provider when Luna's process starts (Shizuku-API's README).
@@ -45,6 +52,19 @@
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.CALLING" />
                 <category android:name="androidx.car.app.category.MESSAGING" />
+            </intent-filter>
+        </service>
+        <!--
+            Luna as a media app in Android Auto (handsfree5/CarMedia5Service.kt): Talk, New chat and the latest chats in the
+            car's media section. Android Auto's Unknown sources setting lets a sideloaded media app into a real car, which
+            it never does for Car App Library apps. Only Android Auto may browse it; nothing listens until play is pressed.
+        -->
+        <service
+            android:name=".handsfree5.CarMedia5Service"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
         <!-- The car's Mark as read on a reply notification (car4/Car4Notices.kt). -->

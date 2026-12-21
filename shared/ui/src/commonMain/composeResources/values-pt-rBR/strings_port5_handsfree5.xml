@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Round 5, handsfree5: the stop key, Hermes ending a voice chat after a goodbye, the car's data. -->
+    <string name="hf5_stop_section">Tecla de parada</string>
+    <string name="hf5_stop_title">Abaixar o volume duas vezes para o Hermes</string>
+    <string name="hf5_stop_detail">Enquanto o Hermes controla o telefone, aperte abaixar volume duas vezes rápido para pará-lo na hora, de qualquer app, até no bolso. A sessão termina, o telefone vibra duas vezes e as ações no telefone ficam paradas até você retomá-las em Aprovações e chamadas › Parada de emergência. O volume continua mudando. Desligue para remover o serviço.</string>
+    <string name="hf5_stop_off">Ative a tecla de parada do Luna nas configurações de acessibilidade do Android.</string>
+    <string name="hf5_stop_open">Abrir acessibilidade</string>
+    <string name="hf5_stop_ready">A tecla de parada está ativa. Ela só observa abaixar volume durante uma sessão.</string>
+    <string name="hf5_stop_eink">Virar páginas no E Ink: durante uma sessão, abaixar volume muda o volume e conta para a parada em vez de virar a página; aumentar volume ainda volta.</string>
+    <string name="hf5_goodbye_title">O Hermes pode encerrar o chat de voz</string>
+    <string name="hf5_goodbye_detail">O Hermes se despede rapidamente quando você claramente terminou, e o chat de voz termina em seguida. Fale ou toque em Pular para continuar. Não vale para chamadas ao vivo; precisa de um gateway com autoridade de sessão.</string>
+    <string name="hf5_goodbye_missing">Este gateway não aceita a instrução de despedida do Hermes; diga “pare” ou “tchau” para encerrar o chat de voz.</string>
+    <string name="hf5_vehicle_title">Dados do carro</string>
+    <string name="hf5_vehicle_detail">Enquanto o Luna está aberto no Android Auto: marca, modelo, velocidade, combustível ou bateria, autonomia e hodômetro do carro, só leitura. Fora do carro, diz que o carro não está conectado.</string>
+    <string name="hf5_vehicle_need">Permita os dados do carro para o Luna: velocidade, combustível e quilometragem, que o Android Auto só compartilha com apps permitidos.</string>
+</resources>
