@@ -14,4 +14,12 @@
     <string name="port5_sync5_done_title">Feito hoje</string>
     <string name="port5_sync5_done_subtitle">%1$d terminadas hoje, ainda não abertas. Esvazia à meia-noite.</string>
     <string name="port5_sync5_done_none">Nada terminado hoje está esperando.</string>
+    <string name="port5_sync5_stash_draft">Guardar rascunho de lado</string>
+    <string name="port5_sync5_stashed_drafts">Rascunhos guardados (%1$d)</string>
+    <string name="port5_sync5_stash_title">Rascunhos guardados</string>
+    <string name="port5_sync5_stash_subtitle">Escolha um para trazê-lo de volta; o que está na caixa fica no lugar dele. Só neste dispositivo.</string>
+    <string name="port5_sync5_stash_none">Nenhum rascunho guardado.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">Nova conversa</string>
+    <string name="port5_sync5_stash_remove">Remover</string>
 </resources>

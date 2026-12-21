@@ -14,4 +14,12 @@
     <string name="port5_sync5_done_title">Ma kész</string>
     <string name="port5_sync5_done_subtitle">%1$d ma befejezett, még nem megnyitott. Éjfélkor kiürül.</string>
     <string name="port5_sync5_done_none">Nincs ma befejezett, váró csevegés.</string>
+    <string name="port5_sync5_stash_draft">Piszkozat félretétele</string>
+    <string name="port5_sync5_stashed_drafts">Félretett piszkozatok (%1$d)</string>
+    <string name="port5_sync5_stash_title">Félretett piszkozatok</string>
+    <string name="port5_sync5_stash_subtitle">Válassz egyet, hogy visszategyed; a mezőben lévő kerül a helyére. Csak ezen az eszközön.</string>
+    <string name="port5_sync5_stash_none">Nincs félretett piszkozat.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">Új csevegés</string>
+    <string name="port5_sync5_stash_remove">Eltávolítás</string>
 </resources>

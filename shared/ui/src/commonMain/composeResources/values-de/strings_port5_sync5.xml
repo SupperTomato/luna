@@ -14,4 +14,12 @@
     <string name="port5_sync5_done_title">Heute fertig</string>
     <string name="port5_sync5_done_subtitle">%1$d heute fertig, noch nicht geöffnet. Leert sich um Mitternacht.</string>
     <string name="port5_sync5_done_none">Nichts von heute wartet noch.</string>
+    <string name="port5_sync5_stash_draft">Entwurf beiseitelegen</string>
+    <string name="port5_sync5_stashed_drafts">Beiseitegelegte Entwürfe (%1$d)</string>
+    <string name="port5_sync5_stash_title">Beiseitegelegte Entwürfe</string>
+    <string name="port5_sync5_stash_subtitle">Wähle einen, um ihn zurückzuholen; was im Feld steht, kommt an seine Stelle. Nur auf diesem Gerät.</string>
+    <string name="port5_sync5_stash_none">Keine beiseitegelegten Entwürfe.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">Neuer Chat</string>
+    <string name="port5_sync5_stash_remove">Entfernen</string>
 </resources>

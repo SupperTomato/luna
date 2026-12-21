@@ -14,4 +14,12 @@
     <string name="port5_sync5_done_title">Hecho hoy</string>
     <string name="port5_sync5_done_subtitle">%1$d terminados hoy, sin abrir. Se vacía a medianoche.</string>
     <string name="port5_sync5_done_none">No queda nada terminado hoy por abrir.</string>
+    <string name="port5_sync5_stash_draft">Guardar borrador aparte</string>
+    <string name="port5_sync5_stashed_drafts">Borradores guardados (%1$d)</string>
+    <string name="port5_sync5_stash_title">Borradores guardados</string>
+    <string name="port5_sync5_stash_subtitle">Elige uno para recuperarlo; lo que hay en el cuadro ocupa su lugar. Solo en este dispositivo.</string>
+    <string name="port5_sync5_stash_none">No hay borradores guardados.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">Chat nuevo</string>
+    <string name="port5_sync5_stash_remove">Quitar</string>
 </resources>

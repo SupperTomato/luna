@@ -14,4 +14,12 @@
     <string name="port5_sync5_done_title">Fini aujourd’hui</string>
     <string name="port5_sync5_done_subtitle">%1$d finies aujourd’hui, pas encore ouvertes. Vidé à minuit.</string>
     <string name="port5_sync5_done_none">Rien de fini aujourd’hui n’attend.</string>
+    <string name="port5_sync5_stash_draft">Mettre le brouillon de côté</string>
+    <string name="port5_sync5_stashed_drafts">Brouillons mis de côté (%1$d)</string>
+    <string name="port5_sync5_stash_title">Brouillons mis de côté</string>
+    <string name="port5_sync5_stash_subtitle">Choisissez-en un pour le remettre ; ce qui est dans la zone prend sa place. Gardés sur cet appareil seulement.</string>
+    <string name="port5_sync5_stash_none">Aucun brouillon mis de côté.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">Nouvelle discussion</string>
+    <string name="port5_sync5_stash_remove">Retirer</string>
 </resources>

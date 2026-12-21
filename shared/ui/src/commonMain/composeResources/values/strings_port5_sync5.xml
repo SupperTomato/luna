@@ -14,4 +14,12 @@
     <string name="port5_sync5_done_title">Done today</string>
     <string name="port5_sync5_done_subtitle">%1$d finished today, not opened yet. Clears at midnight.</string>
     <string name="port5_sync5_done_none">Nothing finished today is waiting.</string>
+    <string name="port5_sync5_stash_draft">Stash draft</string>
+    <string name="port5_sync5_stashed_drafts">Stashed drafts (%1$d)</string>
+    <string name="port5_sync5_stash_title">Stashed drafts</string>
+    <string name="port5_sync5_stash_subtitle">Tap one to put it back in the message box; what’s there now is stashed in its place. Kept on this device only.</string>
+    <string name="port5_sync5_stash_none">No stashed drafts.</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">New chat</string>
+    <string name="port5_sync5_stash_remove">Remove</string>
 </resources>

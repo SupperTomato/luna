@@ -48,11 +48,19 @@ import org.koin.mp.KoinPlatform
  * Draws nothing without the app's objects (previews, host tests).
  */
 @Composable
-internal fun Sync5ChatHints(composer: TextFieldState, storedSessionId: String?, profile: String?, files: Int) {
+internal fun Sync5ChatHints(composer: TextFieldState, storedSessionId: String?, profile: String?, files: Int, title: String? = null) {
     val koin = remember { KoinPlatform.getKoinOrNull() }
     val connection = remember(koin) { koin?.getOrNull<GatewayConnection>() } ?: return
     val link by connection.state.collectAsState()
     val gateway = (link as? ConnectionState.Connected)?.gateway
+    // The stash (B1-9) acts on this composer, wherever its chat is.
+    DisposableEffect(composer, gateway, profile, storedSessionId, title) {
+        val target = Sync5StashTarget.Target(composer, gateway?.value, profile, storedSessionId, title)
+        Sync5StashTarget.current = target
+        onDispose { if (Sync5StashTarget.current === target) Sync5StashTarget.current = null }
+    }
+    // Composed only once opened: an idle sheet still counts as a modal.
+    if (Sync5StashTarget.listOpen) Sync5StashSheet()
     val drafts = remember(koin) { koin?.getOrNull<Sync5DraftSync>() } ?: return
     val filesNow by rememberUpdatedState(files)
     val scope = rememberCoroutineScope()

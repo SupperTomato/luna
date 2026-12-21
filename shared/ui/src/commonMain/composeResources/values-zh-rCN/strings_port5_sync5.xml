@@ -14,4 +14,12 @@
     <string name="port5_sync5_done_title">今日完成</string>
     <string name="port5_sync5_done_subtitle">今天完成、尚未打开：%1$d 个。午夜清空。</string>
     <string name="port5_sync5_done_none">今天没有已完成且未读的聊天。</string>
+    <string name="port5_sync5_stash_draft">暂存草稿</string>
+    <string name="port5_sync5_stashed_drafts">暂存的草稿（%1$d）</string>
+    <string name="port5_sync5_stash_title">暂存的草稿</string>
+    <string name="port5_sync5_stash_subtitle">选一个放回输入框；框里现有的内容会替换它暂存。仅保存在本设备。</string>
+    <string name="port5_sync5_stash_none">没有暂存的草稿。</string>
+    <string name="port5_sync5_stash_from">%1$s · %2$s</string>
+    <string name="port5_sync5_stash_new_chat">新聊天</string>
+    <string name="port5_sync5_stash_remove">移除</string>
 </resources>

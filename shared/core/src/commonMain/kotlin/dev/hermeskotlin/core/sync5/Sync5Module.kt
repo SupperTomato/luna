@@ -9,8 +9,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.map
 import org.koin.dsl.module
 
-/** sync5's shared objects (in UiModule's sharedModules): the drafts shared across devices. */
+/** sync5's shared objects (in UiModule's sharedModules): the drafts shared across devices, the stash on this one. */
 val sync5Module = module {
+    single { Sync5Stash(get()) }
     single {
         val settings = get<SettingsStore>()
         val connection = get<GatewayConnection>()
