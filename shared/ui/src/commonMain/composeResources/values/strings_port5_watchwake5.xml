@@ -10,4 +10,6 @@
     <string name="watchwake5_delete_message">This phone’s wake phrase goes back to the speech recognizer, “send now” and “hold on” stop, and the watch deletes its copy and listens with its recognizer.</string>
     <string name="watchwake5_deleted">Keyword model deleted. The watch deletes its copy and listens with its recognizer.</string>
     <string name="watchwake5_model_about">k2-fsa’s GigaSpeech keyword spotter (Apache-2.0). Nothing it hears is kept or sent.</string>
+    <string name="watchwake5_hold_title">Hold requests through short gaps</string>
+    <string name="watchwake5_hold_detail">If the phone drops out briefly, the watch keeps what you said for up to a minute and sends it when the phone is back. Off until tried on your watch.</string>
 </resources>

@@ -10,4 +10,6 @@
     <string name="watchwake5_delete_message">A telefon ébresztő kifejezését újra a beszédfelismerő figyeli, a „send now” és a „hold on” leáll, az óra pedig törli a saját másolatát, és a beszédfelismerőjével figyel.</string>
     <string name="watchwake5_deleted">A kulcsszómodell törölve. Az óra törli a másolatát, és a beszédfelismerőjével figyel.</string>
     <string name="watchwake5_model_about">A k2-fsa GigaSpeech kulcsszófelismerője (Apache-2.0). Semmit, amit hall, nem tárol és nem küld el.</string>
+    <string name="watchwake5_hold_title">Kérések megőrzése rövid kiesésnél</string>
+    <string name="watchwake5_hold_detail">Ha a telefon rövid időre kiesik, az óra legfeljebb egy percig megőrzi, amit mondtál, és elküldi, amint visszatér. Kikapcsolva, amíg ki nem próbálod az órádon.</string>
 </resources>

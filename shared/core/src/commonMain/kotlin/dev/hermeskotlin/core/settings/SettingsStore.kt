@@ -835,6 +835,12 @@ data class AppSettings(
      */
     @PhoneOnly
     val watchWakeListenWith: Listen4WakeEngineChoice = Listen4WakeEngineChoice.Recognizer,
+    /**
+     * A turn said on the watch while the phone is briefly out of reach is held there up to a minute and sent once the
+     * phone answers (B3-1, wearApp WatchTurnHold.kt). Off until it has run on a watch.
+     */
+    @PhoneOnly
+    val watchHoldTurns: Boolean = false,
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

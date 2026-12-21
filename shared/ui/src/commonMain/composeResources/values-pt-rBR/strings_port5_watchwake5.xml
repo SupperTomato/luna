@@ -10,4 +10,6 @@
     <string name="watchwake5_delete_message">A frase de ativação deste celular volta ao reconhecedor de voz, “send now” e “hold on” param, e o relógio apaga a cópia dele e ouve com o reconhecedor.</string>
     <string name="watchwake5_deleted">Modelo de palavra-chave excluído. O relógio apaga a cópia dele e ouve com o reconhecedor.</string>
     <string name="watchwake5_model_about">Detector de palavras-chave GigaSpeech da k2-fsa (Apache-2.0). Nada do que ele ouve é guardado ou enviado.</string>
+    <string name="watchwake5_hold_title">Guardar pedidos em quedas curtas</string>
+    <string name="watchwake5_hold_detail">Se o celular cair por um instante, o relógio guarda o que você disse por até um minuto e envia quando ele voltar. Desligado até ser testado no seu relógio.</string>
 </resources>

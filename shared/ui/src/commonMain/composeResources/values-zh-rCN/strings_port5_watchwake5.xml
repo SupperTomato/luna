@@ -10,4 +10,6 @@
     <string name="watchwake5_delete_message">本手机的唤醒词改回语音识别，“send now”和“hold on”停止工作，手表会删除它的副本并改用语音识别监听。</string>
     <string name="watchwake5_deleted">关键词模型已删除。手表会删除它的副本并改用语音识别监听。</string>
     <string name="watchwake5_model_about">k2-fsa 的 GigaSpeech 关键词检测器（Apache-2.0）。它听到的内容不会保存或发送。</string>
+    <string name="watchwake5_hold_title">短暂断连时保留请求</string>
+    <string name="watchwake5_hold_detail">手机短暂断开时，手表最多保留你说的话一分钟，手机恢复后再发送。在你的手表上试过之前保持关闭。</string>
 </resources>

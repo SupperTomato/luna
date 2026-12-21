@@ -137,6 +137,14 @@ class WatchRelay(
     @kotlin.concurrent.Volatile
     var wakeSettings: (() -> WatchWakeSettings?)? = null
 
+    /** The watch's talk settings as the phone's say, sent with each status (round 5, WatchTalk5.kt). */
+    @kotlin.concurrent.Volatile
+    var talk5Settings: (() -> dev.hermeskotlin.wearlink.WatchTalk5Settings?)? = null
+
+    /** Each ask id answered once, and each turn's last update kept for a watch that asks after it (B3-1, WatchTalk5Phone.kt). */
+    private val seenAsks = WatchSeenAsks()
+    private val lastReplies = WatchLastReplies()
+
     /**
      * Reads [text], a reply in [gateway]'s chat, on the watch in the gateway's voice, when the watch said it can play
      * ([earphonesOnly]: through earphones). True when it went there; false to read it on the phone (nothing was sent).
@@ -248,6 +256,14 @@ class WatchRelay(
                     }
                     return@withLock
                 }
+                // Already taken (a turn the watch held through a gap and sent again): answered once (B3-1).
+                if (!seenAsks.first(ask.id)) {
+                    if (turn?.isActive != true) {
+                        asking = false
+                        releaseHeldChatLater()
+                    }
+                    return@withLock
+                }
                 // Joined, so the old turn's last update can't land after the new one's first.
                 turn?.cancelAndJoin()
                 releaseLater?.cancel()
@@ -300,6 +316,12 @@ class WatchRelay(
             refreshBusy()
             withContext(NonCancellable) { turnLock.withLock { releaseHeldChatLater() } }
         }
+    }
+
+    /** The watch asks after turn [askId] it heard nothing of across a gap (B3-1): its last update goes again, if known. */
+    fun recheck(node: String, askId: String) {
+        val last = lastReplies.of(askId) ?: return
+        scope.launch { outbox.sendSafely(node, WearPaths.REPLY, WearJson.encode(last)) }
     }
 
     /**
@@ -402,7 +424,7 @@ class WatchRelay(
         return PhoneStatus(signedIn, signedIn && reachable, failed = signedIn && state is ConnectionState.Failed,
             liveVoice = live, botChats = true, history = true, botProfile = botProfile, defaultCalls = true, profileSync = true,
             activeScope = gateway?.let { WatchScope(it.value, profiles.get(it)) },
-            scope = gateway?.let { WatchScope(it.value, profile) }, gateways = all, wake = wakeSettings?.invoke()) to gateway
+            scope = gateway?.let { WatchScope(it.value, profile) }, gateways = all, wake = wakeSettings?.invoke(), talk5 = talk5Settings?.invoke()) to gateway
     }
 
     /** Whether [gateway]'s live voice was asked lately: the watch asks how the phone stands often, the gateway every few minutes. */
@@ -722,6 +744,7 @@ class WatchRelay(
         var last = ReplyUpdate(ask.id, ReplyPhase.Sending, chatId = ask.chatId)
         suspend fun tell(update: ReplyUpdate) {
             last = update.copy(seq = ++seq)
+            lastReplies.note(last)
             outbox.sendSafely(node, WearPaths.REPLY, WearJson.encode(last))
         }
         suspend fun fail(message: String) = tell(last.copy(phase = ReplyPhase.Failed, error = message, activity = null))

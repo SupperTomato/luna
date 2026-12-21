@@ -273,6 +273,9 @@ private fun TalkScreen(
     val call = callState
     val inCall = call?.active == true
     val running = current?.running == true
+    // Held through a gap in the link (B3-1): its Stop is Cancel.
+    val heldTurns by link.heldTurns.collectAsState()
+    val held = current != null && current.askId in heldTurns
     val mood = when {
         call != null -> callMood(call)
         mic.recording -> OrbMood.Listening
@@ -305,6 +308,7 @@ private fun TalkScreen(
     val orbLabel = stringResource(
         when {
             mic.recording -> R.string.wear_done_talking
+            held -> R.string.port5_t5_cancel
             running || speaking -> R.string.wear_stop
             else -> R.string.wear_talk_to_hermes
         },
@@ -315,7 +319,7 @@ private fun TalkScreen(
     val pill = when {
         call != null || mic.waiting -> null
         mic.recording -> LunaPill(R.string.wear_done_talking, R.drawable.ic_mic, gold = true, onOrb)
-        running || speaking -> LunaPill(R.string.wear_stop, null, gold = false, onOrb)
+        running || speaking -> LunaPill(if (held) R.string.port5_t5_cancel else R.string.wear_stop, null, gold = false, onOrb)
         else -> LunaPill(R.string.wear_tap_to_talk, R.drawable.ic_mic, gold = true, onOrb)
     }
     val captionLine = (if (call != null) callCaption(call) else caption(mood, current, mic, phone))

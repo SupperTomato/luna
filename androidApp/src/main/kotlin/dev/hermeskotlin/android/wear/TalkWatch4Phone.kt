@@ -38,6 +38,8 @@ fun startTalkWatch4(koin: Koin, voice: VoiceController, laterOn: StateFlow<Boole
     relay.wakeSettings = {
         settings.settings.value?.let { dev.hermeskotlin.core.wear.watchWake5Settings(it) { s -> WakeListening3Phrases.all(s) } }
     }
+    // The watch's talk settings, sent with each status too (round 5, WatchTalk5.kt).
+    relay.talk5Settings = { settings.settings.value?.let { WatchTalk5Settings(holdTurns = it.watchHoldTurns) } }
     // The watch's own chat, followed while a request spoken there armed it.
     LaterRepliesAloud(koin.get(), voice, laterOn, main, open = relay.session).start()
 }
@@ -50,6 +52,8 @@ class TalkWatch4Bridge(private val relay: WatchRelay, private val outbox: WatchO
     fun onMessage(node: String, path: String, data: ByteArray) {
         when (path) {
             WatchKeywordModelPaths.WANT -> watchWake5?.onWant(node, data)
+            // The watch asks after a turn it heard nothing of across a gap (B3-1).
+            WatchTalk5Paths.TURN_CHECK -> WearJson.decode<TurnCheck>(data)?.let { relay.recheck(node, it.askId) }
             // The watch heard its wake phrase: one start per utterance across the two (WakeClaims), and none over a
             // voice chat on the phone.
             WatchWakePaths.CLAIM -> WearJson.decode<WakeClaim>(data)?.let { claim ->

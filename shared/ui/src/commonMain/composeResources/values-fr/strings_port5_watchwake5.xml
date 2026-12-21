@@ -10,4 +10,6 @@
     <string name="watchwake5_delete_message">La phrase d’activation de ce téléphone revient à la reconnaissance vocale, « send now » et « hold on » s’arrêtent, et la montre supprime sa copie et écoute avec sa reconnaissance vocale.</string>
     <string name="watchwake5_deleted">Modèle de mot-clé supprimé. La montre supprime sa copie et écoute avec sa reconnaissance vocale.</string>
     <string name="watchwake5_model_about">Détecteur de mots-clés GigaSpeech de k2-fsa (Apache-2.0). Rien de ce qu’il entend n’est gardé ni envoyé.</string>
+    <string name="watchwake5_hold_title">Garder les demandes pendant les coupures</string>
+    <string name="watchwake5_hold_detail">Si le téléphone décroche un instant, la montre garde ce que vous avez dit jusqu’à une minute et l’envoie à son retour. Désactivé tant que ce n’est pas essayé sur votre montre.</string>
 </resources>

@@ -10,4 +10,6 @@
     <string name="watchwake5_delete_message">Die Weckphrase dieses Telefons nutzt wieder die Spracherkennung, „send now“ und „hold on“ hören auf, und die Uhr löscht ihre Kopie und hört mit ihrer Spracherkennung.</string>
     <string name="watchwake5_deleted">Schlüsselwortmodell gelöscht. Die Uhr löscht ihre Kopie und hört mit ihrer Spracherkennung.</string>
     <string name="watchwake5_model_about">GigaSpeech-Schlüsselworterkennung von k2-fsa (Apache-2.0). Nichts, was sie hört, wird gespeichert oder gesendet.</string>
+    <string name="watchwake5_hold_title">Anfragen bei kurzen Aussetzern halten</string>
+    <string name="watchwake5_hold_detail">Fällt das Telefon kurz weg, behält die Uhr das Gesagte bis zu einer Minute und sendet es, sobald das Telefon zurück ist. Aus, bis es auf deiner Uhr ausprobiert ist.</string>
 </resources>

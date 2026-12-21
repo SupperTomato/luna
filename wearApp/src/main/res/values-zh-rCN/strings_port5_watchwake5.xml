@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Talk on the watch, round 5 (watchwake5 follow-ups): a turn held through a short gap (B3-1). -->
+<resources>
+    <string name="port5_t5_held">正在重连，稍后发送</string>
+    <string name="port5_t5_cancel">取消</string>
+    <string name="port5_t5_dropped">未发送：手机在一分钟内没有恢复连接。</string>
+</resources>

@@ -46,6 +46,8 @@ import dev.hermeskotlin.wearlink.PhoneReplyStop
 import dev.hermeskotlin.wearlink.TalkWatch4Paths
 import dev.hermeskotlin.wearlink.WakeGrant
 import dev.hermeskotlin.wearlink.WatchWakePaths
+import dev.hermeskotlin.wearlink.TurnCheck
+import dev.hermeskotlin.wearlink.WatchTalk5Paths
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -395,6 +397,8 @@ class WatchLink(
         text: String?, audio: File? = null, audioType: String? = null,
         replyThreadRoot: Long? = null, threadChatId: String? = null,
     ) {
+        // A turn held through a gap before this one isn't sent now (B3-1).
+        _turn.value?.askId?.let(turnHold::cancel)
         handoff.stop()
         speech.stop()
         dismissCall()
@@ -412,6 +416,10 @@ class WatchLink(
         }
         val generation = _profileReset.value
         askJob?.cancel()
+        if (WatchTalk5Prefs.of(context).settings.value.holdTurns) {
+            holdAsk(id, chat, ask, audio, generation)
+            return
+        }
         askJob = scope.launch(main) {
             if (!synchronizeProfile()) return@launch fail(id, notConnected)
             if (generation != _profileReset.value || _turn.value?.askId != id) return@launch
@@ -421,6 +429,11 @@ class WatchLink(
                 else send(if (bot) WearPaths.BOT_ASK else WearPaths.ASK, WearJson.encode(ask)) { generation == _profileReset.value && profileChecked && _turn.value?.askId == id }
             if (sent != null) fail(id, sent)
         }.also { job -> if (audio != null) job.invokeOnCompletion { audio.delete() } }
+        watchAnswer(id)
+    }
+
+    /** No word from the phone within [ANSWER_WITHIN_MS] of sending [id]: Luna isn't there to answer. */
+    private fun watchAnswer(id: String) {
         watchdog?.cancel()
         watchdog = scope.launch {
             delay(ANSWER_WITHIN_MS)
@@ -430,6 +443,94 @@ class WatchLink(
                 fail(id, NO_LUNA.text(context))
             }
         }
+        if (WatchTalk5Prefs.of(context).settings.value.holdTurns) keepChecking(id)
+    }
+
+    /** Turns held through a short gap in the link (B3-1, WatchTurnHold.kt). */
+    private val turnHold = WatchTurnHold(scope, SystemClock::elapsedRealtime, main)
+
+    /** The ask ids held now, for the screen: "Reconnecting, will send" and Cancel. */
+    val heldTurns: StateFlow<Set<String>> get() = turnHold.ids
+
+    private var checkJob: Job? = null
+
+    /**
+     * B3-1: [ask] tried now and again through a short gap (no link to the phone, or Luna there reconnecting to its
+     * gateway), sent once the phone answers, dropped after a minute. Its recording is deleted once it's done with.
+     */
+    private fun holdAsk(id: String, chat: WatchChatChoice, ask: WatchAsk, audio: File?, generation: Long) {
+        val bot = chat.botProfile != null
+        var waited = false
+        val chatKey = listOf(chat.scope?.gateway, chat.scope?.profile, chat.botProfile, chat.id).joinToString("|")
+        turnHold.hold(id, chatKey, attempt = attempt@{
+            val current = { generation == _profileReset.value && _turn.value?.askId == id }
+            if (!current()) return@attempt HoldAttempt.Refused(null)
+            val reached = synchronizeProfile()
+            if (!current()) return@attempt HoldAttempt.Refused(null)
+            val result = when {
+                !reached && _phone.value == PhoneState.SignedOut -> HoldAttempt.Refused(say(R.string.wear_phone_signed_out))
+                !reached || _phone.value == PhoneState.Reconnecting -> HoldAttempt.OutOfReach
+                chat.scope != null && !profileSync -> HoldAttempt.Refused(say(R.string.wear_update_for_profiles))
+                else -> {
+                    val keep = { current() && profileChecked }
+                    val problem = if (audio != null) stream(WearPaths.recordingPath(id, bot), ask, audio, keep)
+                        else send(if (bot) WearPaths.BOT_ASK else WearPaths.ASK, WearJson.encode(ask), keep)
+                    when (problem) {
+                        null -> HoldAttempt.Sent
+                        notConnected -> HoldAttempt.OutOfReach
+                        else -> HoldAttempt.Refused(problem)
+                    }
+                }
+            }
+            if (result == HoldAttempt.OutOfReach && !waited) {
+                waited = true
+                showHeld(id, true)
+            }
+            result
+        }, end = { how, message -> heldEnded(id, how, message, waited) }, release = { audio?.delete() })
+    }
+
+    private fun heldEnded(id: String, how: HoldEnd, message: String?, waited: Boolean) {
+        when (how) {
+            HoldEnd.Sent -> {
+                if (waited) {
+                    showHeld(id, false)
+                    // It went after all: one buzz (as the watch's haptics setting allows).
+                    Wear3Haptics.of(context).signal(WatchSignal.Sent)
+                }
+                watchAnswer(id)
+            }
+            // A minute without the phone: dropped, with a message (and the failed buzz), so it never runs late.
+            HoldEnd.Expired -> {
+                fail(id, say(R.string.port5_t5_dropped))
+                scope.launch { send(WearPaths.STOP, WearJson.encode(WatchStop(id))) }
+            }
+            HoldEnd.Refused -> message?.let { fail(id, it) }
+            HoldEnd.Cancelled, HoldEnd.Replaced -> Unit
+        }
+    }
+
+    /** The turn on screen says it waits for the phone ("Reconnecting, will send"), or no longer. */
+    private fun showHeld(id: String, on: Boolean) {
+        val line = if (on) say(R.string.port5_t5_held) else null
+        _turn.update { now -> if (now != null && now.askId == id && now.running) now.copy(update = now.update.copy(activity = line)) else now }
+    }
+
+    /**
+     * B3-1: a short gap doesn't end a running turn. Heard nothing of for [WatchTurnHold.CHECK_MS], it asks the phone
+     * after itself, which tells its last update again: one lost across the gap still lands (matched by ask id).
+     */
+    private fun keepChecking(id: String) {
+        checkJob?.cancel()
+        checkJob = scope.launch(main) {
+            var seen: Int? = _turn.value?.takeIf { it.askId == id }?.update?.seq
+            while (true) {
+                delay(WatchTurnHold.CHECK_MS)
+                val now = _turn.value?.takeIf { it.askId == id && it.running } ?: break
+                if (watchTurnCheckDue(seen, now.update.seq)) send(WatchTalk5Paths.TURN_CHECK, WearJson.encode(TurnCheck(id)))
+                seen = now.update.seq
+            }
+        }
     }
 
     /** Stops the running turn, and the voice reading a reply. */
@@ -437,6 +538,11 @@ class WatchLink(
         askJob?.cancel()
         quiet()
         val now = _turn.value ?: return
+        // Cancel on a turn held through a gap (B3-1): it's dropped unsent, and the screen goes back to rest.
+        if (turnHold.cancel(now.askId)) {
+            _turn.value = null
+            return
+        }
         if (!now.running) return
         // The phone stops telling once it stops the turn: what came so far stays as the reply.
         _turn.update { it?.takeIf { t -> t.askId == now.askId }?.copy(update = now.update.copy(phase = ReplyPhase.Done, activity = null)) ?: it }
@@ -887,6 +993,7 @@ class WatchLink(
                     historySupported = status.history
                     _gateways.value = status.gateways.orEmpty()
                     // The wake phrase as the phone sets it; an older phone says nothing, and answers no claim either.
+                    status.talk5?.let { WatchTalk5Prefs.of(context).fromPhone(it) }
                     status.wake?.let {
                         WatchWakePrefs.of(context).fromPhone(it)
                         // The keyword model asked for, or deleted, as the phone's choice says (watchwake5).
