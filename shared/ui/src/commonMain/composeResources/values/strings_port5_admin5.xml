@@ -44,4 +44,18 @@
     <string name="dk5_fail_daemon">Docker is installed but not running on the gateway’s computer.</string>
     <string name="dk5_fail_not_listed">That container isn’t in the list any more. Refresh and try again.</string>
     <string name="dk5_fail_failed">Docker answered with an error.</string>
+    <string name="hr5_run_on">Run on %1$s</string>
+    <string name="hr5_title">Run on the gateway’s computer?</string>
+    <string name="hr5_note">Luna opens a shell there, types this command and presses Enter. You watch its output and can stop it.</string>
+    <string name="hr5_machine">Computer</string>
+    <string name="hr5_folder">Folder</string>
+    <string name="hr5_home">Home folder (the chat has no folder)</string>
+    <string name="hr5_run">Run</string>
+    <string name="hr5_sheet_title">Running on %1$s</string>
+    <string name="hr5_opening">Opening a shell…</string>
+    <string name="hr5_sent">Sent. Its output appears below.</string>
+    <string name="hr5_other_folder">The shell opened in %1$s, not in %2$s. Nothing was sent.</string>
+    <string name="hr5_run_anyway">Run in %1$s</string>
+    <string name="hr5_stop">Stop</string>
+    <string name="hr5_close">Close</string>
 </resources>

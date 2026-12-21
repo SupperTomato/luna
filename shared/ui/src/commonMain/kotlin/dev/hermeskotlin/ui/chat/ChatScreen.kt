@@ -1247,6 +1247,8 @@ internal fun ChatView(
     }
     val screenProviders = arrayOf(
         LocalAgentScreenChat provides agentScreenChat,
+        // The chat's folder, where a reply's Run on the gateway's computer opens its shell (terminal/HostRun5.kt).
+        dev.hermeskotlin.ui.terminal.LocalHostRun5Folder provides state.workingFolder,
         LocalScreenViews provides LocalAgentScreens.current.let { screens ->
             // Worked out again when a tool call changes, not on every token of a reply.
             val calls = ScreenViews.calls(state.messages)

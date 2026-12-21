@@ -44,4 +44,18 @@
     <string name="dk5_fail_daemon">A Docker telepítve van, de nem fut az átjáró gépén.</string>
     <string name="dk5_fail_not_listed">Ez a konténer már nincs a listában. Frissíts, és próbáld újra.</string>
     <string name="dk5_fail_failed">A Docker hibával válaszolt.</string>
+    <string name="hr5_run_on">Futtatás itt: %1$s</string>
+    <string name="hr5_title">Futtatod az átjáró gépén?</string>
+    <string name="hr5_note">A Luna ott megnyit egy parancsértelmezőt, beírja ezt a parancsot, és Entert nyom. Látod a kimenetét, és leállíthatod.</string>
+    <string name="hr5_machine">Gép</string>
+    <string name="hr5_folder">Mappa</string>
+    <string name="hr5_home">Saját mappa (a csevegésnek nincs mappája)</string>
+    <string name="hr5_run">Futtatás</string>
+    <string name="hr5_sheet_title">Fut itt: %1$s</string>
+    <string name="hr5_opening">Parancsértelmező megnyitása…</string>
+    <string name="hr5_sent">Elküldve. A kimenet lent jelenik meg.</string>
+    <string name="hr5_other_folder">A parancsértelmező itt nyílt meg: %1$s, nem itt: %2$s. Semmi sem lett elküldve.</string>
+    <string name="hr5_run_anyway">Futtatás itt: %1$s</string>
+    <string name="hr5_stop">Leállítás</string>
+    <string name="hr5_close">Bezárás</string>
 </resources>

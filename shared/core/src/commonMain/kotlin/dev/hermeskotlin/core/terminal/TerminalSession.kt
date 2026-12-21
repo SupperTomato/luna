@@ -67,6 +67,8 @@ data class TerminalSessionState(
     val title: String? = null,
     /** The emulator's [TerminalEmulator.version], for the view to redraw. */
     val version: Long = 0,
+    /** HostShell: the folder the gateway started the shell in. */
+    val cwd: String? = null,
 ) {
     enum class Phase { Idle, Connecting, Open, Reconnecting, Ended }
 }
@@ -90,6 +92,8 @@ class TerminalSession(
     cols: Int = 80,
     rows: Int = 24,
     private val retryDelays: List<Long> = listOf(1_000, 2_000, 4_000, 8_000, 8_000),
+    /** HostShell: the folder a new shell starts in. */
+    private val startCwd: String? = null,
 ) {
     val emulator = TerminalEmulator(cols, rows, respond = { send(it) })
     private val _state = MutableStateFlow(TerminalSessionState())
@@ -158,6 +162,7 @@ class TerminalSession(
                 kind, emulator.cols, emulator.rows, profile,
                 resume = resume,
                 attach = if (kind == TerminalKind.HostShell) _state.value.terminalId else null,
+                cwd = startCwd,
             )
             val open = try {
                 gateway.open(url, how)
@@ -246,7 +251,7 @@ class TerminalSession(
         val obj = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return
         fun field(name: String) = (obj[name] as? JsonPrimitive)?.contentOrNull
         if ((obj["closed"] as? JsonPrimitive)?.booleanOrNull == true) return
-        _state.update { it.copy(terminalId = field("terminalId") ?: it.terminalId, shell = field("shell") ?: it.shell) }
+        _state.update { it.copy(terminalId = field("terminalId") ?: it.terminalId, shell = field("shell") ?: it.shell, cwd = field("cwd") ?: it.cwd) }
     }
 
     private fun bump() {

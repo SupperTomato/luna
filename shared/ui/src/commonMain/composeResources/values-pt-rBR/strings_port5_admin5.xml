@@ -44,4 +44,18 @@
     <string name="dk5_fail_daemon">O Docker está instalado, mas não está rodando no computador do gateway.</string>
     <string name="dk5_fail_not_listed">Esse contêiner não está mais na lista. Atualize e tente de novo.</string>
     <string name="dk5_fail_failed">O Docker respondeu com um erro.</string>
+    <string name="hr5_run_on">Executar em %1$s</string>
+    <string name="hr5_title">Executar no computador do gateway?</string>
+    <string name="hr5_note">O Luna abre um shell lá, digita este comando e pressiona Enter. Você vê a saída e pode pará-lo.</string>
+    <string name="hr5_machine">Computador</string>
+    <string name="hr5_folder">Pasta</string>
+    <string name="hr5_home">Pasta pessoal (o chat não tem pasta)</string>
+    <string name="hr5_run">Executar</string>
+    <string name="hr5_sheet_title">Executando em %1$s</string>
+    <string name="hr5_opening">Abrindo um shell…</string>
+    <string name="hr5_sent">Enviado. A saída aparece abaixo.</string>
+    <string name="hr5_other_folder">O shell abriu em %1$s, não em %2$s. Nada foi enviado.</string>
+    <string name="hr5_run_anyway">Executar em %1$s</string>
+    <string name="hr5_stop">Parar</string>
+    <string name="hr5_close">Fechar</string>
 </resources>

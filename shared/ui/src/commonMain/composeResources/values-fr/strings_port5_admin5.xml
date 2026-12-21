@@ -44,4 +44,18 @@
     <string name="dk5_fail_daemon">Docker est installé mais ne tourne pas sur l’ordinateur de la passerelle.</string>
     <string name="dk5_fail_not_listed">Ce conteneur n’est plus dans la liste. Actualisez et réessayez.</string>
     <string name="dk5_fail_failed">Docker a répondu par une erreur.</string>
+    <string name="hr5_run_on">Exécuter sur %1$s</string>
+    <string name="hr5_title">Exécuter sur l’ordinateur de la passerelle ?</string>
+    <string name="hr5_note">Luna y ouvre un shell, tape cette commande et appuie sur Entrée. Vous voyez sa sortie et pouvez l’arrêter.</string>
+    <string name="hr5_machine">Ordinateur</string>
+    <string name="hr5_folder">Dossier</string>
+    <string name="hr5_home">Dossier personnel (le chat n’a pas de dossier)</string>
+    <string name="hr5_run">Exécuter</string>
+    <string name="hr5_sheet_title">En cours sur %1$s</string>
+    <string name="hr5_opening">Ouverture d’un shell…</string>
+    <string name="hr5_sent">Envoyé. La sortie s’affiche ci-dessous.</string>
+    <string name="hr5_other_folder">Le shell s’est ouvert dans %1$s, pas dans %2$s. Rien n’a été envoyé.</string>
+    <string name="hr5_run_anyway">Exécuter dans %1$s</string>
+    <string name="hr5_stop">Arrêter</string>
+    <string name="hr5_close">Fermer</string>
 </resources>
