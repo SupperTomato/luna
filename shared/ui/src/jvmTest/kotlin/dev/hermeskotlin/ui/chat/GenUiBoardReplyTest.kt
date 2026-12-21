@@ -60,6 +60,10 @@ class GenUiBoardReplyTest {
                     }
                 }
                 waitUntil(timeoutMillis = 5_000) { requests.get() >= 1 }
+                // The answer comes on another thread: wait until it's drawn, not only asked for.
+                waitUntil(timeoutMillis = 5_000) {
+                    onAllNodesWithText("This GenUI board is unavailable.", substring = true).fetchSemanticsNodes().isNotEmpty()
+                }
                 onNodeWithText("This GenUI board is unavailable.", substring = true).assertExists()
                 onNodeWithText("::blocks", substring = true).assertDoesNotExist()
                 onNodeWithContentDescription("More").performClick()
@@ -89,10 +93,16 @@ class GenUiBoardReplyTest {
                         }
                     }
                 }
+                // The board's answer comes on another thread, and the reply gets shorter when its spinner gives way
+                // to the problem: wait for it, or on a busy machine the click lands where More was (the whole suite
+                // failed so twice; it never did alone).
+                waitUntil(timeoutMillis = 5_000) {
+                    onAllNodesWithText("send this board", substring = true).fetchSemanticsNodes().isNotEmpty()
+                }
                 onNodeWithContentDescription("More").performClick()
-                // Failed once in the whole suite and never alone: a failure says what was on screen.
+                // A failure says what was on screen.
                 if (onAllNodesWithText("Regenerate").fetchSemanticsNodes().isEmpty()) {
-                    val screen = onAllNodes(isRoot(), useUnmergedTree = true).printToString()
+                    val screen = onAllNodes(isRoot(), useUnmergedTree = true).printToString(maxDepth = Int.MAX_VALUE)
                     throw AssertionError("No Regenerate after More. On screen:\n$screen")
                 }
                 onNodeWithText("Regenerate").assertExists()
