@@ -19,6 +19,17 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <!--
+            The separate screen, live (phonecontrol5): opened from a separate-screen session's notification or from
+            Settings › Phone › Screen control; it only shows the screen Hermes works on, with Stop.
+        -->
+        <activity
+            android:name=".phonecontrol5.PhoneControl5WatchActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.watchscreen"
+            android:theme="@style/Theme.HermesKotlin" />
+        <!--
             Messages from Luna's watch app (the Data Layer delivers only from an app with this package name and
             signing key): what's asked there goes to Hermes from here.
         -->

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen control on a separate screen (round 5, phonecontrol5): its session question and notification. -->
+<resources>
+    <string name="pc5_way_separate">Shizuku, em uma tela separada</string>
+    <string name="pc5_watch">Assistir</string>
+</resources>

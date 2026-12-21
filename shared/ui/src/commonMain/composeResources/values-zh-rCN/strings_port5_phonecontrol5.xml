@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen control on a separate screen (round 5, phonecontrol5): its settings row and live view. -->
+<resources>
+    <string name="pc5ui_separate">在单独的屏幕上操作</string>
+    <string name="pc5ui_experimental">实验性</string>
+    <string name="pc5ui_separate_detail">Hermes 通过 Shizuku 在它自己的隐藏屏幕上打开应用，你的屏幕仍归你使用。你可以实时观看。</string>
+    <string name="pc5ui_separate_rules">上面的所有保护在那里同样有效。停止、锁屏或时间限制会关闭该屏幕及其中的应用。</string>
+    <string name="pc5ui_separate_plugin">在那里打开应用需要更新网关插件；在此之前该屏幕上无法打开任何内容。</string>
+    <string name="pc5ui_separate_open">现在有一个单独的屏幕处于打开状态。</string>
+    <string name="pc5ui_watch">实时观看</string>
+    <string name="pc5ui_no_read">此手机不可用：需要 Android 14 或更高版本（Android 11 之前无法读取第二块屏幕）。</string>
+    <string name="pc5ui_no_keyboard">此手机不可用：需要 Android 14 或更高版本（在此版本上，它的键盘会在你自己的屏幕上弹出）。</string>
+    <string name="pc5ui_no_focus">此手机不可用：需要 Android 14 或更高版本（在 Android 13 上，它的点按会让你正在用的应用失去焦点和键盘）。</string>
+    <string name="pc5ui_watch_title">Hermes 的屏幕</string>
+    <string name="pc5ui_watch_picture">Hermes 正在操作的单独屏幕（实时）</string>
+    <string name="pc5ui_watch_empty">单独的屏幕上还没有打开任何内容。</string>
+    <string name="pc5ui_watch_none">Hermes 目前没有在单独的屏幕上操作。</string>
+    <string name="pc5ui_watch_ended">会话已结束。</string>
+    <string name="pc5ui_watch_only">仅供观看：触摸不会有任何作用。</string>
+    <string name="pc5ui_live">实时</string>
+    <string name="pc5ui_close">关闭</string>
+</resources>

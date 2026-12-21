@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen control on a separate screen (round 5, phonecontrol5): its settings row and live view. -->
+<resources>
+    <string name="pc5ui_separate">Work on a separate screen</string>
+    <string name="pc5ui_experimental">Experimental</string>
+    <string name="pc5ui_separate_detail">Hermes opens apps on a hidden screen of its own, through Shizuku, so yours stays yours. You can watch it live.</string>
+    <string name="pc5ui_separate_rules">Every safeguard above holds there too. Stop, a lock or the time limit closes that screen with its apps.</string>
+    <string name="pc5ui_separate_plugin">Opening apps there needs a gateway plugin update; until then nothing can open on that screen.</string>
+    <string name="pc5ui_separate_open">A separate screen is open now.</string>
+    <string name="pc5ui_watch">Watch live</string>
+    <string name="pc5ui_no_read">Not on this phone: it needs Android 14 or later (before Android 11 nothing can read a second screen).</string>
+    <string name="pc5ui_no_keyboard">Not on this phone: it needs Android 14 or later (on this version its keyboard would open on your own screen).</string>
+    <string name="pc5ui_no_focus">Not on this phone: it needs Android 14 or later (on Android 13 its taps would take the focus and keyboard from the app you’re using).</string>
+    <string name="pc5ui_watch_title">Hermes’s screen</string>
+    <string name="pc5ui_watch_picture">The separate screen Hermes works on, live</string>
+    <string name="pc5ui_watch_empty">Nothing is open on the separate screen yet.</string>
+    <string name="pc5ui_watch_none">Hermes isn’t working on a separate screen right now.</string>
+    <string name="pc5ui_watch_ended">The session has ended.</string>
+    <string name="pc5ui_watch_only">Watch only: touching it does nothing.</string>
+    <string name="pc5ui_live">Live</string>
+    <string name="pc5ui_close">Close</string>
+</resources>

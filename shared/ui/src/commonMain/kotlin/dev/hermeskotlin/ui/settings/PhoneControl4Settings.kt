@@ -312,6 +312,7 @@ internal fun PhoneControl4SettingsView(
                                 ShizukuState.NotInBuild -> Unit
                             }
                         }
+                        PhoneControl5SettingsRows(settings, onUpdate, phone?.shizuku)
                     }
                 }
                 Text(

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen control on a separate screen (round 5, phonecontrol5): its settings row and live view. -->
+<resources>
+    <string name="pc5ui_separate">Travailler sur un écran à part</string>
+    <string name="pc5ui_experimental">Expérimental</string>
+    <string name="pc5ui_separate_detail">Hermes ouvre des apps sur un écran caché à lui, via Shizuku, et le vôtre reste à vous. Vous pouvez le regarder en direct.</string>
+    <string name="pc5ui_separate_rules">Toutes les protections ci-dessus s’y appliquent aussi. Arrêter, le verrouillage ou la limite de temps ferment cet écran avec ses apps.</string>
+    <string name="pc5ui_separate_plugin">Ouvrir des apps là-bas nécessite une mise à jour du plugin de la passerelle ; d’ici là, rien ne peut s’y ouvrir.</string>
+    <string name="pc5ui_separate_open">Un écran à part est ouvert en ce moment.</string>
+    <string name="pc5ui_watch">Regarder en direct</string>
+    <string name="pc5ui_no_read">Pas sur ce téléphone : il faut Android 14 ou plus récent (avant Android 11, rien ne peut lire un second écran).</string>
+    <string name="pc5ui_no_keyboard">Pas sur ce téléphone : il faut Android 14 ou plus récent (sur cette version, son clavier s’ouvrirait sur votre propre écran).</string>
+    <string name="pc5ui_no_focus">Pas sur ce téléphone : il faut Android 14 ou plus récent (sous Android 13, ses touches retireraient le focus et le clavier à votre app).</string>
+    <string name="pc5ui_watch_title">Écran de Hermes</string>
+    <string name="pc5ui_watch_picture">L’écran à part sur lequel Hermes travaille, en direct</string>
+    <string name="pc5ui_watch_empty">Rien n’est encore ouvert sur l’écran à part.</string>
+    <string name="pc5ui_watch_none">Hermes ne travaille pas sur un écran à part en ce moment.</string>
+    <string name="pc5ui_watch_ended">La session est terminée.</string>
+    <string name="pc5ui_watch_only">Lecture seule : la toucher ne fait rien.</string>
+    <string name="pc5ui_live">En direct</string>
+    <string name="pc5ui_close">Fermer</string>
+</resources>

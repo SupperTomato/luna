@@ -35,6 +35,11 @@ interface ControlBackend {
 
     /** A screenshot put on the gateway: its path there, and the screenshot's size over the screen's. */
     suspend fun screenshot(): Pair<String, Float>
+
+    /** Starts [app] where the agent works; only the separate screen can (phonecontrol5). */
+    suspend fun openApp(app: String): Boolean = throw PhoneToolException(
+        "open_app works only on the separate screen (Settings › Phone › Screen control › Work on a separate screen). On the phone's own screen, go home and tap the app.",
+    )
 }
 
 /** What the runner needs of the phone around the backend: asking the user, the lock, Settings. */
@@ -121,7 +126,7 @@ class PhoneControl4Runner(private val host: ControlHost, private val sessions: P
         }
         val left = sessions.remainingMs()
         return buildJsonObject {
-            put("way", if (backend.way == ControlWay.Accessibility) "accessibility" else "shizuku")
+            put("way", wayName(backend.way))
             if (results.size == 1 && request.steps.size == 1) {
                 for ((k, v) in results.single()) put(k, v)
             } else {
@@ -143,6 +148,7 @@ class PhoneControl4Runner(private val host: ControlHost, private val sessions: P
             buildJsonObject { put("step", "wake"); put("note", "The screen is on. A locked phone ends control: only its owner unlocks it.") }
         }
         ControlStep.Screenshot -> screenshot(backend)
+        is ControlStep.OpenApp -> openApp(step, backend)
         is ControlStep.Key -> if (step.key == ControlKey.Enter) act(step, backend) else {
             // Home, Back, Recents and the shade move between apps: they're allowed wherever the agent is, so it can always leave.
             val ok = backend.key(step.key)
@@ -164,7 +170,13 @@ class PhoneControl4Runner(private val host: ControlHost, private val sessions: P
                 val (lines, cut) = PhoneControl4Screen.lines(screen.nodes, step.limit)
                 put("lines", JsonArray(lines.map(::JsonPrimitive)))
                 put("truncated", cut)
-                if (lines.isEmpty()) put("note", "Nothing on this screen says anything; a screenshot, if allowed, may show more.")
+                if (lines.isEmpty()) {
+                    put(
+                        "note",
+                        if (backend.way == ControlWay.SeparateScreen && screen.app == null) "Nothing is open on the separate screen yet: start an app there with open_app."
+                        else "Nothing on this screen says anything; a screenshot, if allowed, may show more.",
+                    )
+                }
             }
         }
     }
@@ -253,15 +265,44 @@ class PhoneControl4Runner(private val host: ControlHost, private val sessions: P
         }
     }
 
+    /**
+     * Starts an app on the separate screen: never one the agent may not touch (the same refusals as a tap), and an
+     * installer or the system's settings asks first.
+     */
+    private suspend fun openApp(step: ControlStep.OpenApp, backend: ControlBackend): JsonObject {
+        PhoneControl4Guard.refusal(step.app, host.lunaApp, host.settings().blockedApps, null)?.let {
+            throw PhoneToolException(PhoneControl4Guard.explain(it, step.app))
+        }
+        PhoneControl4Guard.risk(step, step.app, null)?.let { risk ->
+            host.askRisk(risk, describe(step, null, null), step.app)
+            if (host.locked()) throw PhoneToolException(LOCKED)
+        }
+        val ok = backend.openApp(step.app)
+        return buildJsonObject {
+            put("step", step.name)
+            put("app", step.app)
+            put("did", ok)
+            put("note", "It opened on the separate screen, not the user's own. Read the screen next.")
+        }
+    }
+
     /** The step in the user's words, for the question that asks again. */
     private fun describe(step: ControlStep, target: String?, field: String?): String = when (step) {
         is ControlStep.Key -> "press Enter in \"${(field ?: "").take(60)}\""
         is ControlStep.Tap -> (if (step.long) "long-press" else "tap") + (target?.let { " \"${it.take(80)}\"" } ?: " at ${step.x?.toInt()},${step.y?.toInt()}")
         is ControlStep.Swipe -> "swipe from \"${(target ?: "").take(80)}\""
+        is ControlStep.OpenApp -> "open ${step.app}"
         else -> step.name
     }
 
     companion object {
+        /** How the result names [way]. */
+        fun wayName(way: ControlWay): String = when (way) {
+            ControlWay.Accessibility -> "accessibility"
+            ControlWay.Shizuku -> "shizuku"
+            ControlWay.SeparateScreen -> "separate_screen"
+        }
+
         const val LOCKED = "The phone is locked, so screen control ended. Only its owner can unlock it; the next step asks them again."
     }
 }

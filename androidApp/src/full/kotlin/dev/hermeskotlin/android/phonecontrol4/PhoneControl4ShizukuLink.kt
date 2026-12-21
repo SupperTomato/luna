@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.os.IBinder
 import android.os.Parcel
 import dev.hermeskotlin.android.BuildConfig
+import dev.hermeskotlin.android.phonecontrol5.PhoneControl5ShizukuDisplay
+import dev.hermeskotlin.core.phonecontrol5.PhoneControl5Opened
 import dev.hermeskotlin.core.phone.PhoneToolException
 import dev.hermeskotlin.core.phonecontrol4.ShizukuState
 import kotlinx.coroutines.CompletableDeferred
@@ -28,7 +30,7 @@ internal fun phoneControl4Shizuku(context: Context): PhoneControl4Shizuku? = Pho
  * Luna in, and its service ([PhoneControl4ShellService]) bound in Shizuku's process only while screen control uses it.
  * Shizuku runs with the shell's rights; the service takes only PhoneControl4Shell's commands.
  */
-internal class PhoneControl4ShizukuLink(private val context: Context) : PhoneControl4Shizuku {
+internal class PhoneControl4ShizukuLink(private val context: Context) : PhoneControl4Shizuku, PhoneControl5ShizukuDisplay {
     private val bindLock = Mutex()
 
     @Volatile
@@ -145,6 +147,63 @@ internal class PhoneControl4ShizukuLink(private val context: Context) : PhoneCon
     })
 
     override suspend fun screencap(): ByteArray = call(PhoneControl4ShellService.SCREENCAP, {}, { it.createByteArray() }) ?: ByteArray(0)
+
+    // ---- The separate screen (phonecontrol5) ----
+
+    override suspend fun openDisplay(width: Int, height: Int, dpi: Int): PhoneControl5Opened = call(
+        PhoneControl4ShellService.DISPLAY_OPEN,
+        { it.writeInt(width); it.writeInt(height); it.writeInt(dpi) },
+        { reply ->
+            val id = reply.readInt()
+            val trusted = reply.readInt() == 1
+            val hidden = reply.readInt() == 1
+            val error = reply.readString()
+            if (id <= 0) throw PhoneToolException("Shizuku couldn't make the separate screen: ${error ?: "no display"}.")
+            PhoneControl5Opened(id, trusted, hidden)
+        },
+    )
+
+    override suspend fun closeDisplay() {
+        // Only through a service that's still there: closing never starts one (a dead service took its display along).
+        if (service?.isBinderAlive != true) return
+        runCatching { call(PhoneControl4ShellService.DISPLAY_CLOSE, {}, { }) }
+    }
+
+    override suspend fun dumpDisplay(display: Int): String? {
+        val bytes = call(PhoneControl4ShellService.DISPLAY_DUMP, { it.writeInt(display) }, { it.createByteArray() }) ?: ByteArray(0)
+        if (bytes.contentEquals("EMPTY".toByteArray())) return null
+        if (bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) return gunzip(bytes)
+        throw PhoneToolException("Shizuku couldn't read the separate screen: ${bytes.decodeToString().removePrefix("ERR:").take(200).ifBlank { "no answer" }}")
+    }
+
+    override suspend fun windowOn(display: Int): Pair<String?, Boolean?> = call(PhoneControl4ShellService.DISPLAY_WINDOW, { it.writeInt(display) }, { reply ->
+        val app = reply.readString()
+        val secure = when (reply.readInt()) {
+            1 -> true
+            0 -> false
+            else -> null
+        }
+        app to secure
+    })
+
+    override suspend fun frame(maxEdge: Int, quality: Int): ByteArray =
+        call(PhoneControl4ShellService.DISPLAY_FRAME, { it.writeInt(maxEdge); it.writeInt(quality) }, { it.createByteArray() }) ?: ByteArray(0)
+
+    override val alive: Boolean get() = service?.isBinderAlive == true
+
+    private suspend fun gunzip(bytes: ByteArray): String = withContext(Dispatchers.Default) {
+        val out = ByteArrayOutputStream()
+        GZIPInputStream(ByteArrayInputStream(bytes)).use { gz ->
+            val chunk = ByteArray(16 * 1024)
+            while (true) {
+                val n = gz.read(chunk)
+                if (n < 0) break
+                out.write(chunk, 0, n)
+                if (out.size() > MAX_XML) throw PhoneToolException("The screen's dump is too large to read.")
+            }
+        }
+        out.toString(Charsets.UTF_8.name())
+    }
 
     override fun release() {
         val conn = connection ?: return

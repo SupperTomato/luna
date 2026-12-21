@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen control on a separate screen (round 5, phonecontrol5): its settings row and live view. -->
+<resources>
+    <string name="pc5ui_separate">Trabalhar em uma tela separada</string>
+    <string name="pc5ui_experimental">Experimental</string>
+    <string name="pc5ui_separate_detail">O Hermes abre apps em uma tela oculta só dele, pelo Shizuku, e a sua continua sendo sua. Você pode assistir ao vivo.</string>
+    <string name="pc5ui_separate_rules">Todas as proteções acima valem lá também. Parar, o bloqueio ou o limite de tempo fecham essa tela com seus apps.</string>
+    <string name="pc5ui_separate_plugin">Abrir apps lá requer uma atualização do plugin do gateway; até lá nada pode abrir nessa tela.</string>
+    <string name="pc5ui_separate_open">Há uma tela separada aberta agora.</string>
+    <string name="pc5ui_watch">Assistir ao vivo</string>
+    <string name="pc5ui_no_read">Não neste telefone: requer Android 14 ou posterior (antes do Android 11 nada consegue ler uma segunda tela).</string>
+    <string name="pc5ui_no_keyboard">Não neste telefone: requer Android 14 ou posterior (nesta versão o teclado dela abriria na sua própria tela).</string>
+    <string name="pc5ui_no_focus">Não neste telefone: requer Android 14 ou posterior (no Android 13 os toques dele tirariam o foco e o teclado do app que você usa).</string>
+    <string name="pc5ui_watch_title">Tela do Hermes</string>
+    <string name="pc5ui_watch_picture">A tela separada em que o Hermes trabalha, ao vivo</string>
+    <string name="pc5ui_watch_empty">Ainda não há nada aberto na tela separada.</string>
+    <string name="pc5ui_watch_none">O Hermes não está trabalhando em uma tela separada agora.</string>
+    <string name="pc5ui_watch_ended">A sessão terminou.</string>
+    <string name="pc5ui_watch_only">Só para assistir: tocar não faz nada.</string>
+    <string name="pc5ui_live">Ao vivo</string>
+    <string name="pc5ui_close">Fechar</string>
+</resources>
