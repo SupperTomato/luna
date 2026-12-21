@@ -95,9 +95,10 @@ class GenUiBoardReplyTest {
                 }
                 // The board's answer comes on another thread, and the reply gets shorter when its spinner gives way
                 // to the problem: wait for it, or on a busy machine the click lands where More was (the whole suite
-                // failed so twice; it never did alone).
-                waitUntil(timeoutMillis = 5_000) {
-                    onAllNodesWithText("send this board", substring = true).fetchSemanticsNodes().isNotEmpty()
+                // failed so twice; it never did alone). An empty 404 ends as PluginMissing after two round trips:
+                // GenUiApi.board falls back from the page route to the board's text route, which 404s too.
+                waitUntil(timeoutMillis = 10_000) {
+                    onAllNodesWithText("switched off, so this board", substring = true).fetchSemanticsNodes().isNotEmpty()
                 }
                 onNodeWithContentDescription("More").performClick()
                 // A failure says what was on screen.
