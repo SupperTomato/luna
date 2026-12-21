@@ -19,4 +19,21 @@
     <string name="carmedia5_mic_missing">Primero permite el micrófono a Luna en el teléfono.</string>
     <string name="carmedia5_mic_busy">El micrófono está ocupado. Inténtalo en un momento.</string>
     <string name="carmedia5_start_on_phone">Primero abre Luna en el teléfono e inicia sesión.</string>
+    <string name="vehicle5_title">Datos del coche</string>
+    <string name="vehicle5_detail">Velocidad, combustible, autonomía y kilómetros</string>
+    <string name="vehicle5_not_reading">No se leen los datos del coche</string>
+    <string name="vehicle5_not_reading_detail">Activa Datos del coche en Herramientas del teléfono de Luna en tu teléfono.</string>
+    <string name="vehicle5_allow">Permitir en el teléfono</string>
+    <string name="vehicle5_model">Coche</string>
+    <string name="vehicle5_speed">Velocidad</string>
+    <string name="vehicle5_energy">Combustible y autonomía</string>
+    <string name="vehicle5_odometer">Cuentakilómetros</string>
+    <string name="vehicle5_fuel">Combustible %1$d%%</string>
+    <string name="vehicle5_battery">Batería %1$d%%</string>
+    <string name="vehicle5_range">quedan %1$s</string>
+    <string name="vehicle5_low">Bajo</string>
+    <string name="vehicle5_status_unavailable">No disponible ahora</string>
+    <string name="vehicle5_status_unimplemented">Este coche no lo comparte</string>
+    <string name="vehicle5_status_unknown">Desconocido</string>
+    <string name="vehicle5_status_waiting">Esperando al coche…</string>
 </resources>

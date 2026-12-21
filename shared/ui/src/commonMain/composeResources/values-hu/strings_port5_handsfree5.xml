@@ -11,4 +11,7 @@
     <string name="hf5_goodbye_title">A Hermes befejezheti a hangos csevegést</string>
     <string name="hf5_goodbye_detail">A Hermes röviden elköszön, ha egyértelműen végeztél, és utána véget ér a hangos csevegés. Beszélj, vagy koppints a Kihagyásra, ha folytatnád. Élő hívásoknál nem; munkamenet-felügyeletes átjáró kell hozzá.</string>
     <string name="hf5_goodbye_missing">Ez az átjáró nem fogadja a Hermes búcsúutasítását, ezért mondd, hogy „állj” vagy „viszlát”, ha befejeznéd a hangos csevegést.</string>
+    <string name="hf5_vehicle_title">Autóadatok</string>
+    <string name="hf5_vehicle_detail">Amíg a Luna nyitva van az Android Autóban: az autó gyártója, típusa, sebessége, üzemanyaga vagy akkuja, hatótávja és kilométer-számlálója, csak olvasva. Az autón kívül azt mondja, hogy nincs autó csatlakoztatva.</string>
+    <string name="hf5_vehicle_need">Engedélyezd a Lunának az autóadatokat: sebesség, üzemanyag és futásteljesítmény, amelyeket az Android Auto csak engedélyezett alkalmazásokkal oszt meg.</string>
 </resources>

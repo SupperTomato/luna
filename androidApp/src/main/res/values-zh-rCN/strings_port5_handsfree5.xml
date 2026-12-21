@@ -19,4 +19,21 @@
     <string name="carmedia5_mic_missing">请先在手机上允许 Luna 使用麦克风。</string>
     <string name="carmedia5_mic_busy">麦克风正忙，请稍后再试。</string>
     <string name="carmedia5_start_on_phone">请先在手机上打开 Luna 并登录。</string>
+    <string name="vehicle5_title">车辆数据</string>
+    <string name="vehicle5_detail">车速、油量、续航和里程</string>
+    <string name="vehicle5_not_reading">未读取车辆数据</string>
+    <string name="vehicle5_not_reading_detail">请在手机上的 Luna 手机工具中开启车辆数据。</string>
+    <string name="vehicle5_allow">在手机上允许</string>
+    <string name="vehicle5_model">车辆</string>
+    <string name="vehicle5_speed">车速</string>
+    <string name="vehicle5_energy">能量与续航</string>
+    <string name="vehicle5_odometer">里程</string>
+    <string name="vehicle5_fuel">油量 %1$d%%</string>
+    <string name="vehicle5_battery">电量 %1$d%%</string>
+    <string name="vehicle5_range">剩余 %1$s</string>
+    <string name="vehicle5_low">偏低</string>
+    <string name="vehicle5_status_unavailable">暂不可用</string>
+    <string name="vehicle5_status_unimplemented">此车辆不提供该数据</string>
+    <string name="vehicle5_status_unknown">未知</string>
+    <string name="vehicle5_status_waiting">正在等待车辆…</string>
 </resources>

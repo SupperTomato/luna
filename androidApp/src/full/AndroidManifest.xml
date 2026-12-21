@@ -4,6 +4,13 @@
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
     </queries>
+    <!--
+        Android Auto's car data for the Car data tool (handsfree5/Vehicle5Car.kt): asked only when the user turns the
+        tool on, read only while Luna's car screens are open.
+    -->
+    <uses-permission android:name="com.google.android.gms.permission.CAR_SPEED" />
+    <uses-permission android:name="com.google.android.gms.permission.CAR_FUEL" />
+    <uses-permission android:name="com.google.android.gms.permission.CAR_MILEAGE" />
     <application>
         <!--
             Shizuku hands its binder to Luna through this provider when Luna's process starts (Shizuku-API's README).

@@ -11,4 +11,7 @@
     <string name="hf5_goodbye_title">Hermes kann den Sprachchat beenden</string>
     <string name="hf5_goodbye_detail">Hermes verabschiedet sich kurz, wenn du eindeutig fertig bist, und der Sprachchat endet danach. Sprich oder tippe auf Überspringen, um weiterzumachen. Nicht für Live-Anrufe; nötig ist ein Gateway mit Sitzungshoheit.</string>
     <string name="hf5_goodbye_missing">Dieses Gateway nimmt die Abschiedsanweisung für Hermes nicht an; sag „Stopp“ oder „Tschüss“, um den Sprachchat zu beenden.</string>
+    <string name="hf5_vehicle_title">Autodaten</string>
+    <string name="hf5_vehicle_detail">Während Luna in Android Auto geöffnet ist: Marke, Modell, Geschwindigkeit, Tank oder Akku, Reichweite und Kilometerstand des Autos, nur lesend. Außerhalb des Autos heißt es, dass kein Auto verbunden ist.</string>
+    <string name="hf5_vehicle_need">Erlaube Luna Autodaten: Geschwindigkeit, Tank und Kilometerstand, die Android Auto nur mit erlaubten Apps teilt.</string>
 </resources>

@@ -11,4 +11,7 @@
     <string name="hf5_goodbye_title">Hermes 可以结束语音对话</string>
     <string name="hf5_goodbye_detail">当你明确说完时，Hermes 会简短道别，随后语音对话结束。说话或点按“跳过”即可继续。不适用于实时通话；需要具备会话权限的网关。</string>
     <string name="hf5_goodbye_missing">此网关不支持 Hermes 的道别指令，请说“停止”或“再见”来结束语音对话。</string>
+    <string name="hf5_vehicle_title">车辆数据</string>
+    <string name="hf5_vehicle_detail">当 Luna 在 Android Auto 中打开时：车辆的品牌、型号、车速、油量或电量、续航和里程，只读。在车外时会说明车辆未连接。</string>
+    <string name="hf5_vehicle_need">请允许 Luna 读取车辆数据：车速、油量和里程，Android Auto 只与你允许的应用共享这些数据。</string>
 </resources>

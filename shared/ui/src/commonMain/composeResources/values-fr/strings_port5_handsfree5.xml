@@ -11,4 +11,7 @@
     <string name="hf5_goodbye_title">Hermes peut terminer le chat vocal</string>
     <string name="hf5_goodbye_detail">Hermes dit un bref au revoir quand tu as clairement fini, et le chat vocal se termine ensuite. Parle ou touche Passer pour continuer. Pas pour les appels en direct ; il faut une passerelle avec autorité de session.</string>
     <string name="hf5_goodbye_missing">Cette passerelle n’accepte pas la consigne d’au revoir de Hermes ; dis « stop » ou « au revoir » pour terminer le chat vocal.</string>
+    <string name="hf5_vehicle_title">Données de la voiture</string>
+    <string name="hf5_vehicle_detail">Pendant que Luna est ouverte dans Android Auto : marque, modèle, vitesse, carburant ou batterie, autonomie et compteur de la voiture, en lecture seule. Hors de la voiture, il indique qu’aucune voiture n’est connectée.</string>
+    <string name="hf5_vehicle_need">Autorise les données de la voiture pour Luna : vitesse, carburant et kilométrage, qu’Android Auto ne partage qu’avec les apps autorisées.</string>
 </resources>

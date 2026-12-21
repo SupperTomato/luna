@@ -19,4 +19,21 @@
     <string name="carmedia5_mic_missing">Erlaube Luna zuerst auf dem Telefon das Mikrofon.</string>
     <string name="carmedia5_mic_busy">Das Mikrofon ist belegt. Versuche es gleich noch einmal.</string>
     <string name="carmedia5_start_on_phone">Öffne zuerst Luna auf dem Telefon und melde dich an.</string>
+    <string name="vehicle5_title">Autodaten</string>
+    <string name="vehicle5_detail">Geschwindigkeit, Tank, Reichweite, Kilometerstand</string>
+    <string name="vehicle5_not_reading">Autodaten werden nicht gelesen</string>
+    <string name="vehicle5_not_reading_detail">Schalte in Luna auf dem Telefon unter Telefon-Werkzeuge Autodaten ein.</string>
+    <string name="vehicle5_allow">Am Telefon erlauben</string>
+    <string name="vehicle5_model">Auto</string>
+    <string name="vehicle5_speed">Geschwindigkeit</string>
+    <string name="vehicle5_energy">Tank und Reichweite</string>
+    <string name="vehicle5_odometer">Kilometerstand</string>
+    <string name="vehicle5_fuel">Tank %1$d%%</string>
+    <string name="vehicle5_battery">Akku %1$d%%</string>
+    <string name="vehicle5_range">noch %1$s</string>
+    <string name="vehicle5_low">Niedrig</string>
+    <string name="vehicle5_status_unavailable">Gerade nicht verfügbar</string>
+    <string name="vehicle5_status_unimplemented">Dieses Auto teilt das nicht</string>
+    <string name="vehicle5_status_unknown">Unbekannt</string>
+    <string name="vehicle5_status_waiting">Wartet auf das Auto…</string>
 </resources>

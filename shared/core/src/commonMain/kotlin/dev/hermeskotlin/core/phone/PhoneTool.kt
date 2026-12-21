@@ -59,6 +59,8 @@ enum class PhoneTool(val id: String, val title: String, val detail: String) {
     TheftAudio("phone_theft_audio", "Ambient audio", "Once armed: a short recording of the sound around the phone, kept on the phone; shows a notification."),
     TheftLock("phone_theft_lock", "Lock the phone", "Once armed, and allowed as a device admin: locks the screen at once."),
     TheftResponse("phone_theft_response", "Theft response", "Once armed: photos, location, Wi-Fi and battery in one go, then the lock, for each part whose tool is on."),
+    // Round 5, handsfree5 (core/handsfree5/Vehicle5.kt): the car's data while Luna is open in Android Auto; read only.
+    Vehicle("phone_vehicle", "Car data", "While Luna is open in Android Auto: the car's make, model, speed, fuel or battery, range and odometer, read only."),
 
     /** Shown under Calls, not with the tools: it rings, as an approval does with [AppSettings.phoneRings]. */
     CallMe(

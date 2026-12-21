@@ -89,6 +89,12 @@ class Car4HomeScreen(carContext: CarContext, private val hermes: Car4Hermes) : S
             .addItem(car4Row(c.getString(R.string.car4_jobs), c.getString(R.string.car4_jobs_detail)) {
                 screenManager.push(Car4JobsScreen(c, hermes))
             })
+            // The car's data, with the Car data tool on (handsfree5/Vehicle5Screen.kt).
+            .apply {
+                if (dev.hermeskotlin.android.handsfree5.vehicle5ToolOn()) addItem(car4Row(c.getString(R.string.vehicle5_title), c.getString(R.string.vehicle5_detail)) {
+                    screenManager.push(dev.hermeskotlin.android.handsfree5.Vehicle5Screen(c))
+                })
+            }
             .build()
         return car4List(c.getString(R.string.app_name), list, back = false)
     }

@@ -11,4 +11,7 @@
     <string name="hf5_goodbye_title">Hermes can end the voice chat</string>
     <string name="hf5_goodbye_detail">Hermes says a short goodbye when you’re clearly done, and the voice chat ends after it. Talk or tap Skip to keep going. Not for live calls; needs a gateway with session authority.</string>
     <string name="hf5_goodbye_missing">This gateway can’t take Hermes’s goodbye instruction, so say “stop” or “goodbye” to end the voice chat.</string>
+    <string name="hf5_vehicle_title">Car data</string>
+    <string name="hf5_vehicle_detail">While Luna is open in Android Auto: the car’s make, model, speed, fuel or battery, range and odometer, read only. Outside the car it says the car isn’t connected.</string>
+    <string name="hf5_vehicle_need">Allow car data for Luna: speed, fuel and mileage, which Android Auto shares only with apps you allow.</string>
 </resources>

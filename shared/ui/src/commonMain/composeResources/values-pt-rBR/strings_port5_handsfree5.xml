@@ -11,4 +11,7 @@
     <string name="hf5_goodbye_title">O Hermes pode encerrar o chat de voz</string>
     <string name="hf5_goodbye_detail">O Hermes se despede rapidamente quando você claramente terminou, e o chat de voz termina em seguida. Fale ou toque em Pular para continuar. Não vale para chamadas ao vivo; precisa de um gateway com autoridade de sessão.</string>
     <string name="hf5_goodbye_missing">Este gateway não aceita a instrução de despedida do Hermes; diga “pare” ou “tchau” para encerrar o chat de voz.</string>
+    <string name="hf5_vehicle_title">Dados do carro</string>
+    <string name="hf5_vehicle_detail">Enquanto o Luna está aberto no Android Auto: marca, modelo, velocidade, combustível ou bateria, autonomia e hodômetro do carro, só leitura. Fora do carro, diz que o carro não está conectado.</string>
+    <string name="hf5_vehicle_need">Permita os dados do carro para o Luna: velocidade, combustível e quilometragem, que o Android Auto só compartilha com apps permitidos.</string>
 </resources>

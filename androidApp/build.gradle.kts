@@ -206,6 +206,8 @@ dependencies {
     "fullImplementation"(libs.play.services.mlkit.document.scanner)
     // Android Auto lists the app as a calling app, so its live calls show in the car (AutoCallService).
     "fullImplementation"(libs.androidx.car.app)
+    // The car's data (CarInfo) on Android Auto goes through the projected host (handsfree5/Vehicle5Car.kt).
+    "fullImplementation"(libs.androidx.car.app.projected)
     // On-phone speech-to-text with downloaded models (SherpaSpeechDecoder): a prebuilt native library, so `full` only.
     "fullImplementation"("com.k2fsa.sherpa.onnx:sherpa-onnx:${libs.versions.sherpaOnnx.get()}@aar")
     // The hands-free end of speech (Silero VAD and Smart Turn, downloaded when switched on): LiteRT, `full` only.

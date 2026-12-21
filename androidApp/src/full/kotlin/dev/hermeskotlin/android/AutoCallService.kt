@@ -34,6 +34,8 @@ internal class AutoCallService : CarAppService() {
                 override fun onCreate(owner: LifecycleOwner) = Car4Presence.screenOpened()
                 override fun onDestroy(owner: LifecycleOwner) = Car4Presence.screenClosed()
             })
+            // The car's data while the Car data tool is on (handsfree5/Vehicle5Screen.kt).
+            dev.hermeskotlin.android.handsfree5.Vehicle5Session.attach(this)
         }
 
         override fun onCreateScreen(intent: Intent): Screen {
