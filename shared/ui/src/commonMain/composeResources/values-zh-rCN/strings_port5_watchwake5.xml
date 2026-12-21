@@ -3,7 +3,11 @@
 <resources>
     <string name="watchwake5_listen_title">手表上的监听方式</string>
     <string name="watchwake5_recognizer_detail">由手表自带的设备端语音识别监听唤醒词。</string>
-    <string name="watchwake5_keyword_detail">由手表上的小型关键词模型（%1$s）监听：本手机下载并发送它，两端都会校验。在它到达之前、遇到它拼写不了的短语或电量低时，由手表的语音识别监听。</string>
+    <string name="watchwake5_keyword_detail">由手表上的小型关键词模型监听；本手机下载并发送它。在它到达之前、遇到它拼写不了的短语或电量低时，由手表的语音识别监听。</string>
     <string name="watchwake5_needs_model">本手机上没有关键词模型：没有自己副本的手表会继续用语音识别监听。</string>
     <string name="watchwake5_model_title">手表用关键词模型</string>
+    <string name="watchwake5_delete_title">删除关键词模型？</string>
+    <string name="watchwake5_delete_message">本手机的唤醒词改回语音识别，“send now”和“hold on”停止工作，手表会删除它的副本并改用语音识别监听。</string>
+    <string name="watchwake5_deleted">关键词模型已删除。手表会删除它的副本并改用语音识别监听。</string>
+    <string name="watchwake5_model_about">k2-fsa 的 GigaSpeech 关键词检测器（Apache-2.0）。它听到的内容不会保存或发送。</string>
 </resources>

@@ -3,7 +3,11 @@
 <resources>
     <string name="watchwake5_listen_title">Écoute sur la montre avec</string>
     <string name="watchwake5_recognizer_detail">La reconnaissance vocale de la montre, sur l’appareil, écoute la phrase d’activation.</string>
-    <string name="watchwake5_keyword_detail">Un petit modèle de mot-clé (%1$s) écoute sur la montre : ce téléphone le télécharge et l’envoie, et les deux le vérifient. En attendant, pour une phrase qu’il ne sait pas épeler et quand la batterie est faible, la reconnaissance vocale de la montre écoute.</string>
+    <string name="watchwake5_keyword_detail">Un petit modèle de mot-clé écoute sur la montre ; ce téléphone le télécharge et l’envoie. En attendant, pour une phrase qu’il ne sait pas épeler et quand la batterie est faible, la reconnaissance vocale de la montre écoute.</string>
     <string name="watchwake5_needs_model">Le modèle de mot-clé n’est pas sur ce téléphone : une montre sans sa propre copie continue d’écouter avec sa reconnaissance vocale.</string>
     <string name="watchwake5_model_title">Modèle de mot-clé pour la montre</string>
+    <string name="watchwake5_delete_title">Supprimer le modèle de mot-clé ?</string>
+    <string name="watchwake5_delete_message">La phrase d’activation de ce téléphone revient à la reconnaissance vocale, « send now » et « hold on » s’arrêtent, et la montre supprime sa copie et écoute avec sa reconnaissance vocale.</string>
+    <string name="watchwake5_deleted">Modèle de mot-clé supprimé. La montre supprime sa copie et écoute avec sa reconnaissance vocale.</string>
+    <string name="watchwake5_model_about">Détecteur de mots-clés GigaSpeech de k2-fsa (Apache-2.0). Rien de ce qu’il entend n’est gardé ni envoyé.</string>
 </resources>

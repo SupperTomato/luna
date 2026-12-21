@@ -174,11 +174,33 @@ internal fun WakeListening3DownloadDialog(pack: HandsFreeModelPack, what: String
     )
 }
 
-/** A model pack: what it is, where its download stands, and Download, Stop or Delete. */
+/**
+ * A model pack: what it is, where its download stands, and Download, Stop or Delete. With [deleteTitle] and
+ * [deleteMessage] (what stops using the pack), Delete asks first (watchwake5).
+ */
 @Composable
-internal fun WakeListening3PackRow(pack: HandsFreeModelPack, title: String, about: String, onDeleted: () -> Unit = {}) {
+internal fun WakeListening3PackRow(
+    pack: HandsFreeModelPack,
+    title: String,
+    about: String,
+    onDeleted: () -> Unit = {},
+    deleteTitle: String? = null,
+    deleteMessage: String? = null,
+) {
     val state by pack.state.collectAsState()
     val scope = rememberCoroutineScope()
+    var askingDelete by remember { mutableStateOf(false) }
+    val delete: () -> Unit = {
+        scope.launch { pack.delete() }
+        onDeleted()
+    }
+    val deleteOrAsk: () -> Unit = {
+        if (deleteTitle != null) {
+            askingDelete = true
+        } else {
+            delete()
+        }
+    }
     val size = formatBytes(pack.spec.totalBytes)
     val status = when (val now = state) {
         HandsFreePackState.NotInstalled -> null
@@ -204,10 +226,8 @@ internal fun WakeListening3PackRow(pack: HandsFreeModelPack, title: String, abou
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             when (state) {
-                HandsFreePackState.Installed -> Button(stringResource(Res.string.speng_model_delete), onClick = {
-                    scope.launch { pack.delete() }
-                    onDeleted()
-                }, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
+                // A secondary pill, as Download and Stop are: its edge sits on the text column (a ghost's label sat indented).
+                HandsFreePackState.Installed -> Button(stringResource(Res.string.speng_model_delete), onClick = deleteOrAsk, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
                 is HandsFreePackState.Downloading -> {
                     Spinner(Modifier.size(18.dp))
                     Button(stringResource(Res.string.speng_model_stop), onClick = pack::cancel, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
@@ -215,13 +235,26 @@ internal fun WakeListening3PackRow(pack: HandsFreeModelPack, title: String, abou
                 HandsFreePackState.NotInstalled, is HandsFreePackState.Failed -> {
                     Button(stringResource(Res.string.speng_model_download), onClick = pack::download, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
                     if (state is HandsFreePackState.Failed) {
-                        Button(stringResource(Res.string.speng_model_delete), onClick = {
-                            scope.launch { pack.delete() }
-                            onDeleted()
-                        }, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
+                        Button(stringResource(Res.string.speng_model_delete), onClick = deleteOrAsk, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
                     }
                 }
             }
         }
+    }
+    // Composed only once asked: every pack row on a page would otherwise hold an idle dialog.
+    if (askingDelete && deleteTitle != null) {
+        Dialog(
+            visible = true,
+            onDismissRequest = { askingDelete = false },
+            title = deleteTitle,
+            message = deleteMessage,
+            actions = {
+                Button(stringResource(Res.string.common_cancel), onClick = { askingDelete = false }, variant = ButtonVariant.Ghost)
+                Button(stringResource(Res.string.speng_model_delete), onClick = {
+                    askingDelete = false
+                    delete()
+                }, variant = ButtonVariant.Danger)
+            },
+        )
     }
 }

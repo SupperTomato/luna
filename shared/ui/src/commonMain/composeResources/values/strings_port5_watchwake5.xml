@@ -3,7 +3,11 @@
 <resources>
     <string name="watchwake5_listen_title">Watch listens with</string>
     <string name="watchwake5_recognizer_detail">The watch’s own on-device speech recognizer listens for the wake phrase.</string>
-    <string name="watchwake5_keyword_detail">A small keyword model (%1$s) listens on the watch: this phone downloads it and sends it, and both check it. Until it’s there, for a phrase it can’t spell and on a low battery, the watch’s recognizer listens.</string>
+    <string name="watchwake5_keyword_detail">A small keyword model listens on the watch; this phone downloads and sends it. Until it’s there, for a phrase it can’t spell and on a low battery, the watch’s recognizer listens.</string>
     <string name="watchwake5_needs_model">The keyword model isn’t on this phone: a watch without its own copy keeps listening with its recognizer.</string>
     <string name="watchwake5_model_title">Keyword model for the watch</string>
+    <string name="watchwake5_delete_title">Delete the keyword model?</string>
+    <string name="watchwake5_delete_message">This phone’s wake phrase goes back to the speech recognizer, “send now” and “hold on” stop, and the watch deletes its copy and listens with its recognizer.</string>
+    <string name="watchwake5_deleted">Keyword model deleted. The watch deletes its copy and listens with its recognizer.</string>
+    <string name="watchwake5_model_about">k2-fsa’s GigaSpeech keyword spotter (Apache-2.0). Nothing it hears is kept or sent.</string>
 </resources>

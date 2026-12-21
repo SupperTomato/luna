@@ -16,7 +16,6 @@ import dev.hermeskotlin.core.settings.Listen4WakeEngineChoice
 import dev.hermeskotlin.core.voice.handsfree.*
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.ui.chat.formatBytes
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -35,7 +34,10 @@ internal fun WatchWake5ListenWithRow(
     if (!settings.watchWakePhrase || pack == null) return
     val state by pack.state.collectAsState()
     var asking by remember { mutableStateOf(false) }
+    // Deleted from this row a moment ago: it says so, until the model is picked again.
+    var deleted by remember { mutableStateOf(false) }
     val keyword = settings.watchWakeListenWith == Listen4WakeEngineChoice.KeywordModel
+    if (keyword) deleted = false
     val labels = mapOf(
         Listen4WakeEngineChoice.Recognizer to stringResource(Res.string.listen4_engine_recognizer),
         Listen4WakeEngineChoice.KeywordModel to stringResource(Res.string.listen4_engine_keyword),
@@ -44,7 +46,7 @@ internal fun WatchWake5ListenWithRow(
     Divider()
     Field(
         stringResource(Res.string.watchwake5_listen_title),
-        detail = if (keyword) stringResource(Res.string.watchwake5_keyword_detail, formatBytes(pack.spec.totalBytes))
+        detail = if (keyword) stringResource(Res.string.watchwake5_keyword_detail)
         else stringResource(Res.string.watchwake5_recognizer_detail),
     ) {
         SegmentedControl(
@@ -57,6 +59,14 @@ internal fun WatchWake5ListenWithRow(
                 else onUpdate { it.copy(watchWakeListenWith = picked) }
             },
             optionLabel = { labels.getValue(it) },
+        )
+    }
+    if (deleted && !keyword) {
+        Text(
+            stringResource(Res.string.watchwake5_deleted),
+            modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textSecondary],
         )
     }
     if (keyword) {
@@ -72,16 +82,15 @@ internal fun WatchWake5ListenWithRow(
             WakeListening3PackRow(
                 pack = pack,
                 title = modelName,
-                about = stringResource(Res.string.listen4_model_detail, formatBytes(pack.spec.totalBytes)),
-                // The phone's own keyword listening needs it too: without it both go back to the recognizer.
+                // Its size shows once, in the row's status line (and in the download's question).
+                about = stringResource(Res.string.watchwake5_model_about),
+                // The phone's own keyword listening needs it too: without it everything goes back to the recognizer.
                 onDeleted = {
-                    onUpdate {
-                        it.copy(
-                            watchWakeListenWith = Listen4WakeEngineChoice.Recognizer,
-                            listen4 = it.listen4.copy(wakeEngine = Listen4WakeEngineChoice.Recognizer, callCommands = false),
-                        )
-                    }
+                    deleted = true
+                    onUpdate(::watchWake5KeywordPackDeleted)
                 },
+                deleteTitle = stringResource(Res.string.watchwake5_delete_title),
+                deleteMessage = stringResource(Res.string.watchwake5_delete_message),
             )
         }
     }
@@ -91,3 +100,13 @@ internal fun WatchWake5ListenWithRow(
         asking = false
     }
 }
+
+/**
+ * listen4's keyword pack was deleted: everything that used it goes back to the recognizer. This phone's wake phrase
+ * (Listen with), the in-call "send now" and "hold on", and the watch, whose choice goes with its next status, so it
+ * deletes its own copy (wearApp WatchKeywordModelRequests).
+ */
+internal fun watchWake5KeywordPackDeleted(settings: AppSettings): AppSettings = settings.copy(
+    watchWakeListenWith = Listen4WakeEngineChoice.Recognizer,
+    listen4 = settings.listen4.copy(wakeEngine = Listen4WakeEngineChoice.Recognizer, callCommands = false),
+)

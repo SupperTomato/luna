@@ -3,7 +3,11 @@
 <resources>
     <string name="watchwake5_listen_title">Escuchar en el reloj con</string>
     <string name="watchwake5_recognizer_detail">El reconocedor de voz del propio reloj, en el dispositivo, escucha la frase de activación.</string>
-    <string name="watchwake5_keyword_detail">Un pequeño modelo de palabra clave (%1$s) escucha en el reloj: este teléfono lo descarga y lo envía, y ambos lo comprueban. Hasta que llega, con una frase que no sabe deletrear y con poca batería, escucha el reconocedor del reloj.</string>
+    <string name="watchwake5_keyword_detail">Un pequeño modelo de palabra clave escucha en el reloj; este teléfono lo descarga y lo envía. Hasta que llega, con una frase que no sabe deletrear y con poca batería, escucha el reconocedor del reloj.</string>
     <string name="watchwake5_needs_model">El modelo de palabra clave no está en este teléfono: un reloj sin copia propia sigue escuchando con su reconocedor.</string>
     <string name="watchwake5_model_title">Modelo de palabra clave para el reloj</string>
+    <string name="watchwake5_delete_title">¿Eliminar el modelo de palabra clave?</string>
+    <string name="watchwake5_delete_message">La frase de activación de este teléfono vuelve al reconocedor de voz, “send now” y “hold on” dejan de funcionar, y el reloj borra su copia y escucha con su reconocedor.</string>
+    <string name="watchwake5_deleted">Modelo de palabra clave eliminado. El reloj borra su copia y escucha con su reconocedor.</string>
+    <string name="watchwake5_model_about">Detector de palabras clave GigaSpeech de k2-fsa (Apache-2.0). Nada de lo que oye se guarda ni se envía.</string>
 </resources>
