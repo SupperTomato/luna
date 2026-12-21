@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen control on a separate screen (round 5, phonecontrol5): its settings row and live view. -->
+<resources>
+    <string name="pc5ui_separate">Munka egy külön képernyőn</string>
+    <string name="pc5ui_experimental">Kísérleti</string>
+    <string name="pc5ui_separate_detail">A Hermes a Shizukun keresztül egy saját, rejtett képernyőn nyit meg alkalmazásokat, így a tiéd a tiéd marad. Élőben nézheted.</string>
+    <string name="pc5ui_separate_rules">Minden fenti védelem ott is érvényes. A Leállítás, a zárolás vagy az időkorlát bezárja azt a képernyőt az alkalmazásaival.</string>
+    <string name="pc5ui_separate_plugin">Ahhoz, hogy ott alkalmazások nyíljanak meg, frissíteni kell az átjáró bővítményét; addig semmi sem nyílhat meg ott.</string>
+    <string name="pc5ui_separate_open">Most nyitva van egy külön képernyő.</string>
+    <string name="pc5ui_watch">Élő nézet</string>
+    <string name="pc5ui_no_read">Ezen a telefonon nem: Android 14 vagy újabb kell hozzá (Android 11 előtt semmi sem tud kiolvasni egy második képernyőt).</string>
+    <string name="pc5ui_no_keyboard">Ezen a telefonon nem: Android 14 vagy újabb kell hozzá (ezen a verzión a billentyűzete a saját képernyődön nyílna meg).</string>
+    <string name="pc5ui_no_focus">Ezen a telefonon nem: Android 14 vagy újabb kell hozzá (Android 13-on a koppintásai elvennék a fókuszt és a billentyűzetet a használt alkalmazástól).</string>
+    <string name="pc5ui_watch_title">A Hermes képernyője</string>
+    <string name="pc5ui_watch_picture">A külön képernyő, amelyen a Hermes dolgozik, élőben</string>
+    <string name="pc5ui_watch_empty">A külön képernyőn még semmi sincs megnyitva.</string>
+    <string name="pc5ui_watch_none">A Hermes most nem dolgozik külön képernyőn.</string>
+    <string name="pc5ui_watch_ended">A munkamenet véget ért.</string>
+    <string name="pc5ui_watch_only">Csak nézésre: az érintése nem csinál semmit.</string>
+    <string name="pc5ui_live">Élő</string>
+    <string name="pc5ui_close">Bezárás</string>
+</resources>

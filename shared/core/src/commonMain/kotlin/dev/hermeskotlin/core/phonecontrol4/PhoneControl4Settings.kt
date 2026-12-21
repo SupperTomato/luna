@@ -22,6 +22,12 @@ data class PhoneControl4Settings(
     val screenshots: Boolean = false,
     /** Apps the agent may never touch, on top of the built-in ones (banking, passwords, Luna, the system's own). */
     val blockedApps: List<String> = emptyList(),
+    /**
+     * Experimental (phonecontrol5): through Shizuku, the agent works on a separate screen Luna creates (a virtual
+     * display), so it doesn't take over the user's own; they can watch it live. Only while [shizuku] is on, in the full
+     * build, on Android 12 or later.
+     */
+    val separateScreen: Boolean = false,
 ) {
     /** The session length actually used: one of [SESSION_CHOICES]. */
     val minutes: Int get() = sessionMinutes.coerceIn(SESSION_CHOICES.first(), SESSION_CHOICES.last())

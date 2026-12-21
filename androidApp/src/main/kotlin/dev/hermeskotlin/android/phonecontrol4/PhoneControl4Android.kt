@@ -82,6 +82,7 @@ internal class PhoneControl4Ways(context: Context) {
  */
 fun startPhoneControl4(app: Application, koin: Koin) {
     koin.loadModules(listOf(phoneControl4Module))
+    dev.hermeskotlin.android.phonecontrol5.startPhoneControl5(app, koin)
     val settings = koin.get<SettingsStore>()
     val scope = koin.get<CoroutineScope>()
     val sessions = koin.get<PhoneControl4Sessions>()
@@ -96,7 +97,7 @@ fun startPhoneControl4(app: Application, koin: Koin) {
             if (!tool || !own.anyWay) sessions.end(ControlEnd.SwitchedOff)
             if (!own.accessibility) sessions.active.value?.takeIf { it.way == ControlWay.Accessibility }?.let { sessions.end(ControlEnd.SwitchedOff, it.id) }
             if (!own.shizuku) {
-                sessions.active.value?.takeIf { it.way == ControlWay.Shizuku }?.let { sessions.end(ControlEnd.SwitchedOff, it.id) }
+                sessions.active.value?.takeIf { it.way == ControlWay.Shizuku || it.way == ControlWay.SeparateScreen }?.let { sessions.end(ControlEnd.SwitchedOff, it.id) }
                 ways.release()
             }
         }
@@ -181,7 +182,9 @@ internal class PhoneControl4Notice(private val context: Context) {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val way = context.getString(if (session.way == ControlWay.Accessibility) R.string.pc4_way_accessibility else R.string.pc4_way_shizuku)
+        val way = context.getString(phoneControl4WayRes(session.way))
+        // A session on the separate screen opens its live view, and says so (phonecontrol5).
+        val watch = dev.hermeskotlin.android.phonecontrol5.phoneControl5WatchPending(context, session)
         val text = context.getString(R.string.pc4_running_text, way)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -197,10 +200,11 @@ internal class PhoneControl4Notice(private val context: Context) {
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
-            .setContentIntent(open)
+            .setContentIntent(watch ?: open)
             // Swiped away (Android 14 lets ongoing ones go): that's Stop too.
             .setDeleteIntent(stop)
             .addAction(0, context.getString(R.string.pc4_stop), stop)
+            .apply { if (watch != null) addAction(0, context.getString(R.string.pc5_watch), watch) }
             .build()
         runCatching { manager.notify(TAG, ID, notification) }
     }
@@ -212,6 +216,13 @@ internal class PhoneControl4Notice(private val context: Context) {
         const val TAG = "phone_control"
         const val ID = 4_204
     }
+}
+
+/** How the session's question and notification name [way]. */
+internal fun phoneControl4WayRes(way: ControlWay): Int = when (way) {
+    ControlWay.Accessibility -> R.string.pc4_way_accessibility
+    ControlWay.Shizuku -> R.string.pc4_way_shizuku
+    ControlWay.SeparateScreen -> R.string.pc5_way_separate
 }
 
 /** Stop in the session's notification, or the notification swiped away. */
@@ -256,6 +267,8 @@ internal class PhoneControl4Tool(
 
     override fun backend(): ControlBackend {
         val own = settings()
+        // The separate screen (phonecontrol5), when it's on: never the user's own screen instead.
+        dev.hermeskotlin.android.phonecontrol5.phoneControl5Backend(context, own, uploads)?.let { return it }
         val shizuku = koin.get<PhoneControl4Ways>().shizuku
         val shizukuState = if (own.shizuku) shizuku?.state() ?: ShizukuState.NotInBuild else null
         return when {
@@ -291,7 +304,7 @@ internal class PhoneControl4Tool(
         if (!withContext(Dispatchers.Main) { PhoneControl4Notice(context).channelOn() }) {
             throw PhoneToolException("Luna's notifications are off, so it couldn't show Stop while it controls the screen; the user turns them on first.")
         }
-        val name = confirmations.text(if (way == ControlWay.Accessibility) R.string.pc4_way_accessibility else R.string.pc4_way_shizuku)
+        val name = confirmations.text(phoneControl4WayRes(way))
         confirmations.confirm(
             PhoneTool.Control,
             confirmations.text(R.string.pc4_q_session, minutes, name),

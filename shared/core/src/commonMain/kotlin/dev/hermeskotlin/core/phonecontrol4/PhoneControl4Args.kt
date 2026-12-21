@@ -52,6 +52,9 @@ sealed interface ControlStep {
     /** A pause for the screen to settle, at most [MAX_WAIT_MS]. */
     data class Wait(val ms: Int) : ControlStep
 
+    /** [app] (a package name) started on the separate screen (phonecontrol5); the phone's own screen has no such step. */
+    data class OpenApp(val app: String) : ControlStep
+
     val name: String
         get() = when (this) {
             is Read -> "read"
@@ -63,6 +66,7 @@ sealed interface ControlStep {
             Wake -> "wake"
             Screenshot -> "screenshot"
             is Wait -> "wait"
+            is OpenApp -> "open_app"
         }
 
     /** Whether the step changes something on the phone (everything but reading, waiting and screenshots). */
@@ -92,7 +96,7 @@ fun parsePhoneControlArgs(args: JsonObject): ControlRequest {
 }
 
 private const val ACTIONS =
-    "action is read, tap, long_press, swipe, scroll, type, back, home, recents, notifications, enter, wake, screenshot, wait or end."
+    "action is read, tap, long_press, swipe, scroll, type, back, home, recents, notifications, enter, wake, screenshot, wait, open_app or end."
 
 private fun parseStep(step: JsonObject): ControlStep {
     val action = step.pc4String("action")?.lowercase()?.trim() ?: "read"
@@ -128,6 +132,11 @@ private fun parseStep(step: JsonObject): ControlStep {
         "wake" -> ControlStep.Wake
         "screenshot" -> ControlStep.Screenshot
         "wait" -> ControlStep.Wait((step.pc4Int("ms") ?: 1_000).coerceIn(0, MAX_WAIT_MS))
+        "open_app" -> {
+            val app = step.pc4String("app")?.trim() ?: throw PhoneToolException("open_app needs app: the app's package name, like org.example.notes.")
+            if (!dev.hermeskotlin.core.phonecontrol5.PhoneControl5Shell.isPackage(app)) throw PhoneToolException("app must be a package name, like org.example.notes.")
+            ControlStep.OpenApp(app)
+        }
         "end" -> throw PhoneToolException("end can't be a step: send it alone.")
         else -> throw PhoneToolException(ACTIONS)
     }

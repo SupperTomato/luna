@@ -8,7 +8,10 @@ import android.os.IBinder
 import android.os.Parcel
 import android.os.Process
 import androidx.annotation.Keep
+import dev.hermeskotlin.android.phonecontrol5.PhoneControl5DisplayHost
 import dev.hermeskotlin.core.phonecontrol4.PhoneControl4Shell
+import dev.hermeskotlin.core.phonecontrol5.PhoneControl5Shell
+import dev.hermeskotlin.core.phonecontrol5.PhoneControl5Xml
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
@@ -22,16 +25,23 @@ import kotlin.system.exitProcess
  * it runs with the shell's rights, so it does as little as possible. Four calls: an `input` command or the shade
  * ([PhoneControl4Shell.allowed], checked here again), the screen's UI dump, the window in front, a screenshot. It never
  * starts a shell (`sh -c`), every command has a time limit and a cap on what it reads, and Shizuku's destroy ends it.
- * A plain Binder, no AIDL: the four codes below are the whole interface.
+ * A plain Binder, no AIDL: the codes below are the whole interface. The separate screen (phonecontrol5) adds one
+ * virtual display this service owns, its dump, window and frames, and the display forms of the same commands
+ * ([PhoneControl5Shell.allowed], only for that display).
  */
 @Keep
 class PhoneControl4ShellService : Binder {
     @Keep
-    constructor() : super()
+    constructor() : super() {
+        separate = PhoneControl5DisplayHost(null)
+    }
 
     @Keep
-    @Suppress("UNUSED_PARAMETER")
-    constructor(context: Context) : super()
+    constructor(context: Context) : super() {
+        separate = PhoneControl5DisplayHost(context)
+    }
+
+    private val separate: PhoneControl5DisplayHost
 
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         if (code == DESTROY) exitProcess(0)
@@ -62,6 +72,45 @@ class PhoneControl4ShellService : Binder {
                 out.writeNoException()
                 out.writeByteArray(bytes)
             }
+            DISPLAY_OPEN -> {
+                val opened = separate.open(data.readInt(), data.readInt(), data.readInt())
+                out.writeNoException()
+                out.writeInt(opened.id)
+                out.writeInt(if (opened.trusted) 1 else 0)
+                out.writeInt(if (opened.keyboardHidden) 1 else 0)
+                out.writeString(opened.error)
+            }
+            DISPLAY_CLOSE -> {
+                separate.close()
+                out.writeNoException()
+            }
+            DISPLAY_DUMP -> {
+                val id = data.readInt()
+                val bytes = if (id > 0 && id == separate.id) dumpUi(id) else "ERR:not Luna's separate screen".toByteArray()
+                out.writeNoException()
+                out.writeByteArray(bytes)
+            }
+            DISPLAY_WINDOW -> {
+                val id = data.readInt()
+                // The separate screen's, or the user's own (0), so the agent never pulls their app off it.
+                val (app, secure) = if (id == 0 || id == separate.id) {
+                    runCatching {
+                        PhoneControl5Shell.focusedWindowOn(
+                            run(listOf(bin("dumpsys"), "window", "displays"), 8_000, MAX_DUMPSYS).text(),
+                            run(listOf(bin("dumpsys"), "window", "windows"), 8_000, MAX_DUMPSYS).text(),
+                            id,
+                        )
+                    }.getOrDefault(null to null)
+                } else null to null
+                out.writeNoException()
+                out.writeString(app)
+                out.writeInt(if (secure == null) -1 else if (secure) 1 else 0)
+            }
+            DISPLAY_FRAME -> {
+                val bytes = separate.frameJpeg(data.readInt(), data.readInt())
+                out.writeNoException()
+                out.writeByteArray(bytes)
+            }
             else -> return super.onTransact(code, data, reply, flags)
         }
         return true
@@ -69,25 +118,31 @@ class PhoneControl4ShellService : Binder {
 
     /** Null when [argv] ran and worked; else why not. */
     private fun exec(argv: List<String>): String? {
-        if (!PhoneControl4Shell.allowed(argv)) return "not allowed: ${argv.firstOrNull().orEmpty()}"
+        if (!PhoneControl4Shell.allowed(argv) && !PhoneControl5Shell.allowed(argv, separate.id)) return "not allowed: ${argv.firstOrNull().orEmpty()}"
         return runCatching {
-            val result = run(listOf(bin(argv[0])) + argv.drop(1), 10_000, 64 * 1024)
+            val result = run(listOf(bin(argv[0])) + argv.drop(1), 12_000, 64 * 1024)
             when {
                 result.timedOut -> "timed out"
                 result.code != 0 -> result.text().ifBlank { "exit ${result.code}" }.take(500)
+                // `am start` ends well even when it didn't start the app; what it printed says so.
+                argv[0] == "am" -> PhoneControl5Shell.launchError(result.text())
                 else -> null
             }
         }.getOrElse { it.message ?: it::class.simpleName }
     }
 
-    /** `uiautomator dump`, gzipped; `ERR:why` when it failed. */
-    private fun dumpUi(): ByteArray {
+    /**
+     * `uiautomator dump`, gzipped; `ERR:why` when it failed. For the separate screen ([display]), Android 11+'s
+     * `--windows` dump of every display, cut down to that one; `EMPTY` when nothing is open on it.
+     */
+    private fun dumpUi(display: Int? = null): ByteArray {
         val file = File("/data/local/tmp/luna_ui_${Process.myPid()}.xml")
         return try {
             var last = "no dump"
             for (attempt in 0..1) {
                 file.delete()
-                val result = run(listOf(bin("uiautomator"), "dump", file.absolutePath), 12_000, 64 * 1024)
+                val args = if (display == null) listOf("dump", file.absolutePath) else listOf("dump", "--windows", file.absolutePath)
+                val result = run(listOf(bin("uiautomator")) + args, 12_000, 64 * 1024)
                 val said = result.text()
                 // The screen was still moving: once more, a moment later.
                 if (attempt == 0 && "idle state" in said) {
@@ -98,8 +153,11 @@ class PhoneControl4ShellService : Binder {
                     last = said.ifBlank { "exit ${result.code}" }.take(200)
                     break
                 }
-                if (file.length() > MAX_XML) return "ERR:the screen's dump is too large".toByteArray()
-                val zipped = ByteArrayOutputStream().also { bos -> GZIPOutputStream(bos).use { it.write(file.readBytes()) } }.toByteArray()
+                if (file.length() > MAX_XML * (if (display == null) 1 else 2)) return "ERR:the screen's dump is too large".toByteArray()
+                val xml = if (display == null) file.readBytes() else {
+                    PhoneControl5Xml.displayPart(file.readText(), display)?.toByteArray() ?: return "EMPTY".toByteArray()
+                }
+                val zipped = ByteArrayOutputStream().also { bos -> GZIPOutputStream(bos).use { it.write(xml) } }.toByteArray()
                 return if (zipped.size > MAX_REPLY) "ERR:the screen's dump is too large".toByteArray() else zipped
             }
             "ERR:$last".toByteArray()
@@ -183,6 +241,13 @@ class PhoneControl4ShellService : Binder {
         const val DUMP_UI = IBinder.FIRST_CALL_TRANSACTION + 1
         const val WINDOW = IBinder.FIRST_CALL_TRANSACTION + 2
         const val SCREENCAP = IBinder.FIRST_CALL_TRANSACTION + 3
+
+        // The separate screen (phonecontrol5).
+        const val DISPLAY_OPEN = IBinder.FIRST_CALL_TRANSACTION + 4
+        const val DISPLAY_CLOSE = IBinder.FIRST_CALL_TRANSACTION + 5
+        const val DISPLAY_DUMP = IBinder.FIRST_CALL_TRANSACTION + 6
+        const val DISPLAY_WINDOW = IBinder.FIRST_CALL_TRANSACTION + 7
+        const val DISPLAY_FRAME = IBinder.FIRST_CALL_TRANSACTION + 8
 
         /** Shizuku's own code for a user service's destroy (ShizukuApiConstants.USER_SERVICE_TRANSACTION_destroy). */
         const val DESTROY = 16_777_115

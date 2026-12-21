@@ -80,6 +80,12 @@ object PhoneControl4Guard {
                 step is ControlStep.Tap && id != null && id in SETTINGS_APPS -> ControlRisk.SystemSettings
                 else -> null
             }
+            // Opening an installer or the system's settings on the separate screen asks, as a tap there would.
+            is ControlStep.OpenApp -> when {
+                id != null && id in INSTALLERS -> ControlRisk.Install
+                id != null && id in SETTINGS_APPS -> ControlRisk.SystemSettings
+                else -> null
+            }
             is ControlStep.Key -> when {
                 step.key != ControlKey.Enter -> null
                 fieldLabel != null && looksLikeSearch(fieldLabel) -> null

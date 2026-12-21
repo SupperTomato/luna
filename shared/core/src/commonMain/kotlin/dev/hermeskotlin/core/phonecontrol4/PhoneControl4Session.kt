@@ -4,8 +4,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Which way to the screen a session uses. */
-enum class ControlWay { Accessibility, Shizuku }
+/**
+ * Which way to the screen a session uses: Luna's accessibility service, Shizuku on the phone's own screen, or Shizuku
+ * on a separate screen of its own (phonecontrol5).
+ */
+enum class ControlWay { Accessibility, Shizuku, SeparateScreen }
 
 /** Why a control session ended. */
 enum class ControlEnd { Stopped, Locked, TimeUp, Agent, SwitchedOff, OtherChat }
