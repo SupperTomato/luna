@@ -6,9 +6,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.ColorScheme
@@ -87,6 +90,11 @@ class GenUiBoardReplyTest {
                     }
                 }
                 onNodeWithContentDescription("More").performClick()
+                // Failed once in the whole suite and never alone: a failure says what was on screen.
+                if (onAllNodesWithText("Regenerate").fetchSemanticsNodes().isEmpty()) {
+                    val screen = onAllNodes(isRoot(), useUnmergedTree = true).printToString()
+                    throw AssertionError("No Regenerate after More. On screen:\n$screen")
+                }
                 onNodeWithText("Regenerate").assertExists()
                 onNodeWithText("Read aloud").assertDoesNotExist()
             }
