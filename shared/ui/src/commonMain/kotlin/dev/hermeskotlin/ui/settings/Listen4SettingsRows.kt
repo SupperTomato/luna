@@ -85,8 +85,11 @@ internal fun Listen4WakeRows(
             pack = pack,
             title = modelName,
             about = stringResource(Res.string.listen4_model_detail, formatBytes(pack.spec.totalBytes)),
-            // Without the model, the recognizer listens again and the commands have nothing to hear them.
-            onDeleted = { listen4Update(onUpdate) { it.copy(wakeEngine = Listen4WakeEngineChoice.Recognizer, callCommands = false) } },
+            // Without the model, the recognizer listens again (the watch's too) and the commands have nothing to hear
+            // them; Delete says so first (watchwake5, WatchWake5Rows.kt).
+            onDeleted = { onUpdate(::watchWake5KeywordPackDeleted) },
+            deleteTitle = stringResource(Res.string.watchwake5_delete_title),
+            deleteMessage = stringResource(Res.string.watchwake5_delete_message),
         )
         Divider()
     }

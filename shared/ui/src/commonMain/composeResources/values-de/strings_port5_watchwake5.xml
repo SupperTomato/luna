@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keyword model on the watch, round 5 (watchwake5): Listen with on the watch. -->
+<resources>
+    <string name="watchwake5_listen_title">Auf der Uhr hören mit</string>
+    <string name="watchwake5_recognizer_detail">Die eigene Spracherkennung der Uhr hört auf dem Gerät auf die Weckphrase.</string>
+    <string name="watchwake5_keyword_detail">Ein kleines Schlüsselwortmodell hört auf der Uhr; dieses Telefon lädt es herunter und schickt es. Bis es da ist, bei einer Phrase, die es nicht buchstabieren kann, und bei niedrigem Akku hört die Spracherkennung der Uhr.</string>
+    <string name="watchwake5_needs_model">Das Schlüsselwortmodell ist nicht auf diesem Telefon: Eine Uhr ohne eigene Kopie hört weiter mit ihrer Spracherkennung.</string>
+    <string name="watchwake5_model_title">Schlüsselwortmodell für die Uhr</string>
+    <string name="watchwake5_delete_title">Schlüsselwortmodell löschen?</string>
+    <string name="watchwake5_delete_message">Die Weckphrase dieses Telefons nutzt wieder die Spracherkennung, „send now“ und „hold on“ hören auf, und die Uhr löscht ihre Kopie und hört mit ihrer Spracherkennung.</string>
+    <string name="watchwake5_deleted">Schlüsselwortmodell gelöscht. Die Uhr löscht ihre Kopie und hört mit ihrer Spracherkennung.</string>
+    <string name="watchwake5_model_about">GigaSpeech-Schlüsselworterkennung von k2-fsa (Apache-2.0). Nichts, was sie hört, wird gespeichert oder gesendet.</string>
+    <string name="watchwake5_hold_title">Anfragen bei kurzen Aussetzern halten</string>
+    <string name="watchwake5_hold_detail">Fällt das Telefon kurz weg, behält die Uhr das Gesagte bis zu einer Minute und sendet es, sobald das Telefon zurück ist. Aus, bis es auf deiner Uhr ausprobiert ist.</string>
+    <string name="watchwake5_prompts_title">Schnellaufträge auf der Uhr</string>
+    <string name="watchwake5_prompts_detail">Bis zu %1$d gespeicherte Aufträge auf der Uhr, die ersten %2$d auch auf ihrer Kachel. Ein Tippen sendet einen in den Chat der Uhr.</string>
+    <string name="watchwake5_prompts_none">Noch keine gespeicherten Aufträge: Speichere zuerst welche im Eingabefeld und wähle sie dann hier.</string>
+    <string name="watchwake5_prompts_count">%1$d gewählt</string>
+</resources>

@@ -58,7 +58,18 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     // As androidApp: WebRTC's native libraries stay compressed, so the watch app downloads smaller.
-    packaging { jniLibs.useLegacyPackaging = true }
+    packaging {
+        jniLibs.useLegacyPackaging = true
+        // sherpa-onnx (the keyword model for the wake phrase, watchwake5) only for ARM watches: arm64-v8a, and
+        // armeabi-v7a, since many watches run a 32-bit userland on 64-bit chips and Wear OS apps must carry both. Its
+        // x86 libraries (emulators only) would add about 64 MB uncompressed: without them an emulator listens with
+        // the recognizer.
+        jniLibs.excludes += listOf(
+            "lib/x86/libsherpa-onnx-jni.so",
+            "lib/x86/libonnxruntime.so",
+            "lib/x86_64/libsherpa-onnx-jni.so",
+        )
+    }
 
     lint {
         abortOnError = true
@@ -109,6 +120,11 @@ dependencies {
     implementation(libs.webrtc.android)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)
+    // The keyword model for the wake phrase (watchwake5): sherpa-onnx's prebuilt library, as the phone's `full` has it
+    // (Apache-2.0; ARM only, see packaging above).
+    // An @aar from sherpa-onnx's own release (settings.gradle.kts), written as androidApp writes it.
+    //noinspection UseTomlInstead
+    implementation("com.k2fsa.sherpa.onnx:sherpa-onnx:${libs.versions.sherpaOnnx.get()}@aar")
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

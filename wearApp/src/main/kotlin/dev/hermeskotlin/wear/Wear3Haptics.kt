@@ -82,14 +82,14 @@ internal fun wear3PttSignal(phase: Wear3PttPhase): WatchSignal? = when (phase) {
 }
 
 /** Plays [WatchSignal]s on the watch's motor, subtle unless strong haptics are on, nothing with haptics off. */
-class Wear3Haptics private constructor(private val context: Context) {
+class Wear3Haptics private constructor(context: Context) {
     private val prefs = Wear3WatchPrefs.of(context)
 
+    // Looked up once here, so no Context is kept in the app-wide instance (lint's StaticFieldLeak).
     @Suppress("DEPRECATION")
-    private val vibrator: Vibrator? by lazy {
+    private val vibrator: Vibrator? =
         if (Build.VERSION.SDK_INT >= 31) context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         else context.getSystemService(Vibrator::class.java)
-    }
 
     fun signal(signal: WatchSignal) {
         if (!prefs.haptics.value) return

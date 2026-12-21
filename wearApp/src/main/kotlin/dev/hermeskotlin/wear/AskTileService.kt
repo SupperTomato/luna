@@ -20,14 +20,18 @@ class AskTileService : TileService() {
         val store = app.store
         val last = store.lastReply?.let(::spokenText)?.takeIf { it.isNotBlank() }
         val accent = store.accent.value
+        val talk5 = WatchTalk5Prefs.of(this)
         val (approvals, questions) = ringCounts(app.rings.ringing.value.values)
         val model = LunaTileModel(
             counts = LunaTileCounts(LunaTileNotes(this).chatsToday(), approvals, questions),
             lastReply = last,
             fill = accent?.fill ?: TILE_GOLD,
             onFill = accent?.onFill ?: TILE_ON_GOLD,
+            // The quick prompts the phone picked (B1-8, WatchQuickPrompts.kt); none by default.
+            prompts = talk5.settings.value.prompts,
         )
-        val layout = lunaTileLayout(this, model, call = lunaTileLaunch(this, "ask", call = true), open = lunaTileLaunch(this, "open", call = false), wave = WAVE, sphere = MOON)
+        val layout = lunaTileLayout(this, model, call = lunaTileLaunch(this, "ask", call = true), open = lunaTileLaunch(this, "open", call = false), wave = WAVE, sphere = MOON,
+            promptLaunch = { lunaTilePromptLaunch(this, it, talk5.promptToken) })
         val tile = TileBuilders.Tile.Builder()
             .setResourcesVersion(RESOURCES_VERSION)
             .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout))

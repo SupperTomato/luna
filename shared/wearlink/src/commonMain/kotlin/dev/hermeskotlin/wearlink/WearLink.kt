@@ -342,6 +342,8 @@ data class PhoneStatus(
      * answers no wake claim: the watch then doesn't start on a wake phrase.
      */
     val wake: WatchWakeSettings? = null,
+    /** The watch's talk settings as the phone sets them (round 5, WatchTalk5.kt); null from an older phone. */
+    val talk5: WatchTalk5Settings? = null,
 )
 
 /**

@@ -36,8 +36,8 @@ import kotlinx.coroutines.launch
  * screen off. It ends by itself [LIMIT_MS] after Luna leaves the screen (open Luna to start it again), when Stop is
  * tapped (which turns the switch off), or when the switch or the phone's wake phrase is turned off.
  *
- * Battery: the service itself is idle; the cost is a few seconds of on-device recognition at each screen-on while it
- * lasts. Not measured on a watch.
+ * Battery: the service itself is idle; the cost is a few seconds of on-device recognition (or of the keyword model,
+ * watchwake5, WatchWake5.kt) at each screen-on while it lasts. Not measured on a watch.
  */
 class WatchWakeService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -101,7 +101,7 @@ class WatchWakeService : Service() {
         window = scope.launch {
             app.link.micInUse = true
             try {
-                WatchWakeWindow(AndroidWatchWakeEngine(this@WatchWakeService), app.link::claimWake).run(
+                WatchWakeWindow(watchWakeEngine(this@WatchWakeService), app.link::claimWake).run(
                     phrases, background = true,
                     ready = { app.link.call.value?.active != true && app.link.turn.value?.running != true && !app.speech.speaking.value },
                     start = ::heard,

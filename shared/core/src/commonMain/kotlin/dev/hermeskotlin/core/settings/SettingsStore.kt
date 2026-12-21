@@ -857,6 +857,25 @@ data class AppSettings(
     /** Clearing notifications read on another device (all off; core/sync5/Sync5Settings.kt). This device's only. */
     @DeviceLocal
     val sync5: dev.hermeskotlin.core.sync5.Sync5Settings = dev.hermeskotlin.core.sync5.Sync5Settings(),
+    // --- watchwake5 (round 5) ---
+    /**
+     * What hears the wake phrase on the watch (watchWakePhrase): its recognizer, or listen4's keyword model, which this
+     * phone downloads when picked and sends to the watch (core wear/WatchWake5Phone.kt). The recognizer until picked.
+     */
+    @PhoneOnly
+    val watchWakeListenWith: Listen4WakeEngineChoice = Listen4WakeEngineChoice.Recognizer,
+    /**
+     * A turn said on the watch while the phone is briefly out of reach is held there up to a minute and sent once the
+     * phone answers (B3-1, wearApp WatchTurnHold.kt). Off until it has run on a watch.
+     */
+    @PhoneOnly
+    val watchHoldTurns: Boolean = false,
+    /**
+     * The composer's saved prompts (composer3.savedPrompts, by id, in order) the watch offers as quick-prompt chips on
+     * its tile and its own screen (B1-8, core wear/WatchQuickPrompts.kt). None until picked.
+     */
+    @PhoneOnly
+    val watchQuickPrompts: List<String> = emptyList(),
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

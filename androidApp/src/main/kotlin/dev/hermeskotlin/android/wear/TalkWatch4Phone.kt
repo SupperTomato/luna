@@ -34,17 +34,26 @@ fun startTalkWatch4(koin: Koin, voice: VoiceController, laterOn: StateFlow<Boole
     main.launch { settings.settings.collect { SpokenReplyDevices.byEarphones = it?.readRepliesByEarphones == true } }
     relay.onSpokenAsk = { chat -> main.launch { LaterRepliesInput.spoken(chat, SpokenDevice.Watch) } }
     // The watch's wake phrase (upstream PR #661): the phone's switch and its phrases, sent with each status.
+    // What listens on the watch rides along (watchwake5, core wear/WatchWake5Phone.kt).
     relay.wakeSettings = {
-        settings.settings.value?.let { WatchWakeSettings(on = it.watchWakePhrase, phrases = if (it.watchWakePhrase) WakeListening3Phrases.all(it) else emptyList()) }
+        settings.settings.value?.let { dev.hermeskotlin.core.wear.watchWake5Settings(it) { s -> WakeListening3Phrases.all(s) } }
     }
+    // The watch's talk settings, sent with each status too (round 5, WatchTalk5.kt).
+    relay.talk5Settings = { settings.settings.value?.let { WatchTalk5Settings(holdTurns = it.watchHoldTurns, prompts = dev.hermeskotlin.core.wear.watchQuickPrompts(it)) } }
     // The watch's own chat, followed while a request spoken there armed it.
     LaterRepliesAloud(koin.get(), voice, laterOn, main, open = relay.session).start()
 }
 
 /** The watch's new messages ([TalkWatch4Paths]) for WearBridgeService; any other path is ignored. */
 class TalkWatch4Bridge(private val relay: WatchRelay, private val outbox: WatchOutbox, private val scope: CoroutineScope) {
+    // The keyword model for the watch's wake phrase, sent when the watch asks (watchwake5, WatchWake5Phone.kt).
+    private val watchWake5 by lazy { watchWake5ModelSender(outbox, scope) }
+
     fun onMessage(node: String, path: String, data: ByteArray) {
         when (path) {
+            WatchKeywordModelPaths.WANT -> watchWake5?.onWant(node, data)
+            // The watch asks after a turn it heard nothing of across a gap (B3-1).
+            WatchTalk5Paths.TURN_CHECK -> WearJson.decode<TurnCheck>(data)?.let { relay.recheck(node, it.askId) }
             // The watch heard its wake phrase: one start per utterance across the two (WakeClaims), and none over a
             // voice chat on the phone.
             WatchWakePaths.CLAIM -> WearJson.decode<WakeClaim>(data)?.let { claim ->

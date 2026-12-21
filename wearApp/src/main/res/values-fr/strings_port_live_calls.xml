@@ -3,6 +3,8 @@
     <!-- Live calls (port/live-calls): a call ended on silence; %1$d: the setting, in seconds. -->
     <plurals name="live_calls_wear_ended_silence">
         <item quantity="one">Appel terminé après %1$d seconde de silence.</item>
+        <!-- Large round numbers (a million) take “de”. -->
+        <item quantity="many">Appel terminé après %1$d de secondes de silence.</item>
         <item quantity="other">Appel terminé après %1$d secondes de silence.</item>
     </plurals>
 </resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keyword model on the watch, round 5 (watchwake5): Listen with on the watch. -->
+<resources>
+    <string name="watchwake5_listen_title">Écoute sur la montre avec</string>
+    <string name="watchwake5_recognizer_detail">La reconnaissance vocale de la montre, sur l’appareil, écoute la phrase d’activation.</string>
+    <string name="watchwake5_keyword_detail">Un petit modèle de mot-clé écoute sur la montre ; ce téléphone le télécharge et l’envoie. En attendant, pour une phrase qu’il ne sait pas épeler et quand la batterie est faible, la reconnaissance vocale de la montre écoute.</string>
+    <string name="watchwake5_needs_model">Le modèle de mot-clé n’est pas sur ce téléphone : une montre sans sa propre copie continue d’écouter avec sa reconnaissance vocale.</string>
+    <string name="watchwake5_model_title">Modèle de mot-clé pour la montre</string>
+    <string name="watchwake5_delete_title">Supprimer le modèle de mot-clé ?</string>
+    <string name="watchwake5_delete_message">La phrase d’activation de ce téléphone revient à la reconnaissance vocale, « send now » et « hold on » s’arrêtent, et la montre supprime sa copie et écoute avec sa reconnaissance vocale.</string>
+    <string name="watchwake5_deleted">Modèle de mot-clé supprimé. La montre supprime sa copie et écoute avec sa reconnaissance vocale.</string>
+    <string name="watchwake5_model_about">Détecteur de mots-clés GigaSpeech de k2-fsa (Apache-2.0). Rien de ce qu’il entend n’est gardé ni envoyé.</string>
+    <string name="watchwake5_hold_title">Garder les demandes pendant les coupures</string>
+    <string name="watchwake5_hold_detail">Si le téléphone décroche un instant, la montre garde ce que vous avez dit jusqu’à une minute et l’envoie à son retour. Désactivé tant que ce n’est pas essayé sur votre montre.</string>
+    <string name="watchwake5_prompts_title">Demandes rapides sur la montre</string>
+    <string name="watchwake5_prompts_detail">Jusqu’à %1$d demandes enregistrées sur la montre, les %2$d premières aussi sur sa tuile. Un appui en envoie une dans la conversation de la montre.</string>
+    <string name="watchwake5_prompts_none">Aucune demande enregistrée : enregistrez-en d’abord dans la zone de saisie, puis choisissez-les ici.</string>
+    <string name="watchwake5_prompts_count">%1$d choisies</string>
+</resources>

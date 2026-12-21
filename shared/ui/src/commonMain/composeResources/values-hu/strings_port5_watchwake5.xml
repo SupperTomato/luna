@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keyword model on the watch, round 5 (watchwake5): Listen with on the watch. -->
+<resources>
+    <string name="watchwake5_listen_title">Az órán ezzel figyel</string>
+    <string name="watchwake5_recognizer_detail">Az óra saját, eszközön futó beszédfelismerője figyeli az ébresztő kifejezést.</string>
+    <string name="watchwake5_keyword_detail">Egy kis kulcsszómodell figyel az órán; ez a telefon tölti le és küldi el. Amíg nincs ott, olyan kifejezésnél, amelyet nem tud betűzni, és alacsony akkumulátornál az óra beszédfelismerője figyel.</string>
+    <string name="watchwake5_needs_model">A kulcsszómodell nincs ezen a telefonon: a saját másolat nélküli óra továbbra is a beszédfelismerőjével figyel.</string>
+    <string name="watchwake5_model_title">Kulcsszómodell az órához</string>
+    <string name="watchwake5_delete_title">Törlöd a kulcsszómodellt?</string>
+    <string name="watchwake5_delete_message">A telefon ébresztő kifejezését újra a beszédfelismerő figyeli, a „send now” és a „hold on” leáll, az óra pedig törli a saját másolatát, és a beszédfelismerőjével figyel.</string>
+    <string name="watchwake5_deleted">A kulcsszómodell törölve. Az óra törli a másolatát, és a beszédfelismerőjével figyel.</string>
+    <string name="watchwake5_model_about">A k2-fsa GigaSpeech kulcsszófelismerője (Apache-2.0). Semmit, amit hall, nem tárol és nem küld el.</string>
+    <string name="watchwake5_hold_title">Kérések megőrzése rövid kiesésnél</string>
+    <string name="watchwake5_hold_detail">Ha a telefon rövid időre kiesik, az óra legfeljebb egy percig megőrzi, amit mondtál, és elküldi, amint visszatér. Kikapcsolva, amíg ki nem próbálod az órádon.</string>
+    <string name="watchwake5_prompts_title">Gyors kérések az órán</string>
+    <string name="watchwake5_prompts_detail">Legfeljebb %1$d mentett kérés az órán, az első %2$d a csempéjén is. Egy koppintás elküldi az óra csevegésébe.</string>
+    <string name="watchwake5_prompts_none">Még nincs mentett kérés: előbb ments néhányat a szerkesztőben, aztán válaszd ki őket itt.</string>
+    <string name="watchwake5_prompts_count">%1$d kiválasztva</string>
+</resources>

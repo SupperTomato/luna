@@ -17,3 +17,8 @@
 # Its JNI glue too: JNI_OnLoad finds these by name, and renamed they abort the app as a call starts.
 -keep class org.jni_zero.** { *; }
 -dontwarn org.jni_zero.**
+
+# sherpa-onnx (the keyword model for the wake phrase, watchwake5): its native code reads the config classes' fields
+# and builds its results by name, so they keep their names.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-dontwarn com.k2fsa.sherpa.onnx.**

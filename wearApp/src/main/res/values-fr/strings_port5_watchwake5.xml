@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Talk on the watch, round 5 (watchwake5 follow-ups): a turn held through a short gap (B3-1). -->
+<resources>
+    <string name="port5_t5_held">Reconnexion, envoi ensuite</string>
+    <string name="port5_t5_cancel">Annuler</string>
+    <string name="port5_t5_dropped">Non envoyé : le téléphone n’est pas revenu dans la minute.</string>
+    <string name="port5_qp_title">Demandes rapides</string>
+    <string name="port5_qp_open">Demandes rapides</string>
+    <string name="port5_qp_ask">Demander : %1$s</string>
+</resources>
