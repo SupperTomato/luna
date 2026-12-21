@@ -33,6 +33,16 @@ class LunaSkill(private val skills: SkillsExtrasApi, private val store: KeyValue
         ApiResult.RateLimited -> ApiResult.RateLimited
     }
 
+    /** Replaces an older copy of the skill with this version's text, on the user's tap (`PUT /api/skills/content`). */
+    suspend fun update(url: GatewayUrl): ApiResult<Unit> = when (val made = skills.updateContent(url, null, NAME, TEXT)) {
+        is ApiResult.Success -> ApiResult.Success(Unit)
+        is ApiResult.Failed -> made
+        is ApiResult.Unavailable -> made
+        ApiResult.InvalidCredentials -> ApiResult.InvalidCredentials
+        ApiResult.SessionExpired -> ApiResult.SessionExpired
+        ApiResult.RateLimited -> ApiResult.RateLimited
+    }
+
     /** Whether the one-time offer was answered for [url] (yes or not now). */
     suspend fun offered(url: GatewayUrl): Boolean = store.get(offerKey(url)) != null
 
@@ -43,7 +53,7 @@ class LunaSkill(private val skills: SkillsExtrasApi, private val store: KeyValue
     companion object {
         const val NAME = "luna-app"
         const val CATEGORY = "apps"
-        const val VERSION_MARK = "luna-skill-version: 1"
+        const val VERSION_MARK = "luna-skill-version: 2"
 
         /**
          * The SKILL.md Luna installs. Keep it free of anything about the user: it is the same for everyone. Its
@@ -54,7 +64,7 @@ class LunaSkill(private val skills: SkillsExtrasApi, private val store: KeyValue
         val TEXT: String = """
 ---
 name: luna-app
-description: "Use when the user asks how Luna works or where things are."
+description: "Use when chatting in Luna: app help and places replies."
 metadata:
   hermes:
     tags: [luna, app, help]
@@ -114,6 +124,20 @@ routines, tools) is what Luna shows.
   feature. Point the user to their gateway's update or the named plugin; it is not something to fix in the app.
 - The emergency stop (Notifications): phone actions are refused and, at its top level, every running turn is
   interrupted and every routine paused until the user resumes it.
+
+## Places in a reply
+When the user asks where to go (places to eat, see or stay), Luna draws a fenced block whose language is `places` as a
+list of places with a map the user can open. Write one JSON object: `title` and `places`, each place with `name` and,
+when you know them, `area`, `category`, `why`, `do`, `cost`, `directions`, `website`, `address`, and `lat`/`lon` as
+numbers. Give coordinates only when you are sure of them: a place without them is listed but gets no pin. Up to 20
+places. Other apps show the block as code, so use it only when the user chats from Luna.
+
+```places
+{"title": "Coffee near the station", "places": [
+  {"name": "Example Roasters", "area": "Old Town", "category": "Cafe", "why": "Quiet, good pour-over",
+   "cost": "$", "lat": 48.2082, "lon": 16.3738}
+]}
+```
 """.trimIndent() + "\n"
     }
 }

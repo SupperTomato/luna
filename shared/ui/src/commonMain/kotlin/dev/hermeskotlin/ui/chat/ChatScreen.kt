@@ -1742,6 +1742,8 @@ internal fun ChatView(
                         val longSectionsInDetails = LocalAppSettings.current.longSectionsInDetails
                         CompositionLocalProvider(
                             LocalGalleryViewport provides viewport,
+                            // Running calls' progress, beside the messages (replyviews5/ToolProgressLine5.kt).
+                            dev.hermeskotlin.ui.replyviews5.LocalToolProgress5 provides state.toolProgress5,
                             LocalMediaLoader provides actions::loadMedia,
                             LocalCachedMedia provides actions::cachedMedia,
                             LocalMediaSources provides actions.mediaSource,
@@ -4454,8 +4456,10 @@ internal fun AssistantReply(
             CommentableSelection(source.takeUnless { message.streaming }, selection) {
                 // Streamed text flows in at the user's pace, when they chose one (Markdown3Reveal.kt).
                 Markdown3Revealed(text, message.streaming, message.key) { shown, revealing ->
+                    // A bare file name the turn read or changed links to it (replyviews5/FileMentions5.kt).
+                    val mentions = dev.hermeskotlin.ui.replyviews5.rememberFileMentionPaths5(message)
                     MarkdownText(
-                        remember(shown) { linkFileUris(shown) },
+                        remember(shown, mentions) { dev.hermeskotlin.ui.replyviews5.linkFileMentions5(linkFileUris(shown), mentions) },
                         modifier = if (isDesktop) growth.paragraph.pointerHoverIcon(PointerIcon.Text) else growth.paragraph,
                         streaming = message.streaming || revealing,
                     )
@@ -4465,6 +4469,8 @@ internal fun AssistantReply(
         if (!message.streaming) PhoneActionTilesRow(message.text, tilesOn)
         // How sure it sounds, its sources, memory and tools, when the user asked for them (Markdown3ReplyChips.kt).
         Markdown3ReplyChips(message, text)
+        // The pages its web searches found, as chips (replyviews5/ReplySourcesRow5.kt).
+        dev.hermeskotlin.ui.replyviews5.ReplySourcesRow5(message)
         // Reply choices, files changed, video cards (replycards/ReplyCardsUnderReply.kt).
         dev.hermeskotlin.ui.replycards.ReplyCardsUnderReply(message, text, last)
         // Screens the agent drew, under what it said and whatever the tool-activity setting: they're for the user to answer.

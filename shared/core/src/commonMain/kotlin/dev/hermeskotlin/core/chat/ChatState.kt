@@ -422,6 +422,8 @@ data class ChatState(
     val gev: GevState = GevState(),
     /** The next prompt Hermes suggests after a finished turn (`prompt.suggestion`, PromptSuggestions.kt). */
     val promptSuggestion: PromptSuggestionTrack = PromptSuggestionTrack(),
+    /** The latest `tool.progress` per running call, beside the messages so a frame never rebuilds a reply (replyviews5/ToolProgress5.kt). */
+    val toolProgress5: Map<String, dev.hermeskotlin.core.replyviews5.ToolProgress5> = emptyMap(),
 ) {
     val runtimeSessionId: String? get() = (attachment as? Attachment.Attached)?.runtimeSessionId
 

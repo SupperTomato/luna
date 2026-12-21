@@ -250,6 +250,8 @@ val coreModule = module {
     }
     // Previews fetch without a tap, so their client also refuses addresses on the user's own networks.
     single { LinkPreviews(createHttpClient(publicWebEngine())) }
+    // A places card's map tiles, fetched only after Show map, credential-free (replyviews5/Places5Tiles.kt).
+    single { dev.hermeskotlin.core.replyviews5.Places5Tiles(createHttpClient(publicWebEngine())) }
     single { UpdateChecker(get(named(OUTSIDE_CLIENT)), get()) }
     // port3/app-desktop: crash reports only to the user's own collector; release notes; settings sync through the gateway.
     single { dev.hermeskotlin.core.crash.CrashSender(get(named(OUTSIDE_CLIENT))) }

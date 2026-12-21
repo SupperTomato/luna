@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">Eszközeredmények típus szerint</string>
+    <string name="rv5_settings_tool_views_detail">Keresések forrásként, megnyitott oldalak kártyaként, fájlok számozott kódként, listák táblázatként; a nyers kimenet egy koppintásra marad. A válaszban szereplő fájlnevek a beolvasott vagy módosított fájlra mutatnak.</string>
+    <string name="rv5_search_results">Találatok · %1$d</string>
+    <string name="rv5_pages_opened">Megnyitott oldalak</string>
+    <string name="rv5_code_read">Beolvasva: %1$s</string>
+    <string name="rv5_code_wrote">Írva: %1$s</string>
+    <string name="rv5_code_more">még %1$d sor</string>
+    <string name="rv5_rows_title">Táblázat</string>
+    <string name="rv5_rows_clipped">Az első sorok és oszlopok láthatók</string>
+    <string name="rv5_raw_output">Nyers kimenet</string>
+    <string name="rv5_sources">Források</string>
+    <string name="rv5_sources_all">Mind a(z) %1$d</string>
+    <string name="rv5_open_link">%1$s megnyitása</string>
+    <string name="rv5_settings_tool_pictures">Képek az eszközsorokban</string>
+    <string name="rv5_settings_tool_pictures_detail">Az eszköz által nézett vagy készített képek bélyegképei, legfeljebb négy. A fájlok az átjáróról jönnek; webes kép csak bekapcsolt linkelőnézettel vagy koppintásra töltődik be.</string>
+    <string name="rv5_picture_web">Kép betöltése innen: %1$s</string>
+    <string name="rv5_picture_open">%1$s kép megnyitása</string>
+    <string name="rv5_progress">%1$d százalék kész</string>
+    <string name="rv5_settings_places_map">Térkép a helykártyákon</string>
+    <string name="rv5_settings_places_map_detail">A Hermes által javasolt helyek listáján megjelenik a Térkép gomb. Csak ez a koppintás tölt be térképképeket az OpenStreetMapről, amely így látja az eszköz címét és a mutatott területet.</string>
+    <string name="rv5_places_title">Helyek</string>
+    <string name="rv5_places_show_map">Térkép</string>
+    <string name="rv5_places_hide_map">Térkép elrejtése</string>
+    <string name="rv5_places_map_note">A térkép az OpenStreetMapről töltődik be, amely látja az eszköz címét és a mutatott területet.</string>
+    <string name="rv5_places_show_all">Összes</string>
+    <string name="rv5_places_zoom_pin">Ráközelítés</string>
+    <string name="rv5_places_open_maps">Megnyitás térképen</string>
+    <string name="rv5_places_website">Weboldal</string>
+    <string name="rv5_places_unplaced">A helyadat nélküli helyek nincsenek a térképen.</string>
+    <string name="rv5_places_why">Miért</string>
+    <string name="rv5_places_do">Mit csinálj</string>
+    <string name="rv5_places_cost">Költség</string>
+    <string name="rv5_places_directions">Odajutás</string>
+    <string name="rv5_places_pin">%1$d. hely: %2$s</string>
+    <string name="rv5_skill_update">Készség frissítése</string>
+    <string name="rv5_skill_update_body">A Hermesed a Luna készség egy régebbi példányát tartalmazza. A frissítés erre a változatra cseréli, amely azt is megtanítja a Hermesnek, hogyan küldjön helylistát térképpel. Továbbra sem tartalmaz semmit rólad.</string>
+    <string name="rv5_map_zoom_in">Nagyítás</string>
+    <string name="rv5_map_zoom_out">Kicsinyítés</string>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">按类型显示工具结果</string>
+    <string name="rv5_settings_tool_views_detail">搜索显示为来源，打开的网页显示为卡片，文件显示为带行号的代码，列表显示为表格；原始输出点一下即可查看。回复中的文件名会链接到本轮读取或修改的文件。</string>
+    <string name="rv5_search_results">搜索结果 · %1$d</string>
+    <string name="rv5_pages_opened">打开的网页</string>
+    <string name="rv5_code_read">已读取 %1$s</string>
+    <string name="rv5_code_wrote">已写入 %1$s</string>
+    <string name="rv5_code_more">还有 %1$d 行</string>
+    <string name="rv5_rows_title">表格</string>
+    <string name="rv5_rows_clipped">只显示前面的行和列</string>
+    <string name="rv5_raw_output">原始输出</string>
+    <string name="rv5_sources">来源</string>
+    <string name="rv5_sources_all">全部 %1$d 个</string>
+    <string name="rv5_open_link">打开 %1$s</string>
+    <string name="rv5_settings_tool_pictures">工具行中的图片</string>
+    <string name="rv5_settings_tool_pictures_detail">显示工具正在查看或生成的图片缩略图，最多四张。文件来自你的网关；网络图片只在开启链接预览或点按后加载。</string>
+    <string name="rv5_picture_web">从 %1$s 加载图片</string>
+    <string name="rv5_picture_open">打开图片 %1$s</string>
+    <string name="rv5_progress">已完成百分之 %1$d</string>
+    <string name="rv5_settings_places_map">地点卡片上的地图</string>
+    <string name="rv5_settings_places_map_detail">Hermes 推荐的地点列表提供“显示地图”。只有点按后才会从 OpenStreetMap 加载地图图片，OpenStreetMap 会因此看到本设备的地址和所显示的区域。</string>
+    <string name="rv5_places_title">地点</string>
+    <string name="rv5_places_show_map">显示地图</string>
+    <string name="rv5_places_hide_map">隐藏地图</string>
+    <string name="rv5_places_map_note">地图从 OpenStreetMap 加载，OpenStreetMap 会看到本设备的地址和所显示的区域。</string>
+    <string name="rv5_places_show_all">显示全部</string>
+    <string name="rv5_places_zoom_pin">缩放到图钉</string>
+    <string name="rv5_places_open_maps">在地图中打开</string>
+    <string name="rv5_places_website">网站</string>
+    <string name="rv5_places_unplaced">没有位置的地点不会显示在地图上。</string>
+    <string name="rv5_places_why">推荐理由</string>
+    <string name="rv5_places_do">可以做什么</string>
+    <string name="rv5_places_cost">费用</string>
+    <string name="rv5_places_directions">交通</string>
+    <string name="rv5_places_pin">地点 %1$d：%2$s</string>
+    <string name="rv5_skill_update">更新技能</string>
+    <string name="rv5_skill_update_body">你的 Hermes 装的是旧版 Luna 技能。更新会用此版本替换它，新版还会教 Hermes 如何发送带地图的地点列表。它仍不包含任何关于你的信息。</string>
+    <string name="rv5_map_zoom_in">放大</string>
+    <string name="rv5_map_zoom_out">缩小</string>
+</resources>

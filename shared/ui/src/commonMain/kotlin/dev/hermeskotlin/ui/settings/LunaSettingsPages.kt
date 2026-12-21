@@ -588,6 +588,8 @@ private fun ChatsRepliesPage(d: LunaSettingsDeps) {
             ReplyCardsSettingsRows(settings, onUpdate)
             // Sortable tables, the pinned column, JSON as a tree, reply formats (Replies4SettingsRows.kt).
             Replies4SettingsRows(settings, onUpdate)
+            // Tool results by kind, tool pictures, the places map (ReplyViews5SettingsRows.kt).
+            ReplyViews5SettingsRows(settings, onUpdate)
             UiCards4SettingsRows(settings, onUpdate, d.gateway)
             OpenUiSettingsRow(settings, onUpdate)
         }

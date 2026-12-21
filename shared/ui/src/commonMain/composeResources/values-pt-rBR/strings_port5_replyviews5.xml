@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">Resultados de ferramentas por tipo</string>
+    <string name="rv5_settings_tool_views_detail">Buscas como fontes, páginas abertas como cartões, arquivos como código numerado, listas como tabelas; a saída bruta fica a um toque. Nomes de arquivo na resposta levam ao arquivo lido ou alterado.</string>
+    <string name="rv5_search_results">Resultados da busca · %1$d</string>
+    <string name="rv5_pages_opened">Páginas abertas</string>
+    <string name="rv5_code_read">Lido: %1$s</string>
+    <string name="rv5_code_wrote">Escrito: %1$s</string>
+    <string name="rv5_code_more">mais %1$d linhas</string>
+    <string name="rv5_rows_title">Tabela</string>
+    <string name="rv5_rows_clipped">Mostrando as primeiras linhas e colunas</string>
+    <string name="rv5_raw_output">Saída bruta</string>
+    <string name="rv5_sources">Fontes</string>
+    <string name="rv5_sources_all">Todas as %1$d</string>
+    <string name="rv5_open_link">Abrir %1$s</string>
+    <string name="rv5_settings_tool_pictures">Imagens nas linhas de ferramentas</string>
+    <string name="rv5_settings_tool_pictures_detail">Miniaturas das imagens que uma ferramenta está vendo ou criou, até quatro. Os arquivos vêm do seu gateway; uma imagem da web só carrega com as prévias de links ligadas, ou ao tocar.</string>
+    <string name="rv5_picture_web">Carregar imagem de %1$s</string>
+    <string name="rv5_picture_open">Abrir imagem %1$s</string>
+    <string name="rv5_progress">%1$d por cento concluído</string>
+    <string name="rv5_settings_places_map">Mapas nos cartões de lugares</string>
+    <string name="rv5_settings_places_map_detail">Uma lista de lugares sugerida pelo Hermes oferece Mostrar mapa. Só esse toque carrega imagens do mapa do OpenStreetMap, que então vê o endereço deste aparelho e a área mostrada.</string>
+    <string name="rv5_places_title">Lugares</string>
+    <string name="rv5_places_show_map">Mostrar mapa</string>
+    <string name="rv5_places_hide_map">Ocultar mapa</string>
+    <string name="rv5_places_map_note">O mapa carrega do OpenStreetMap, que vê o endereço deste aparelho e a área mostrada.</string>
+    <string name="rv5_places_show_all">Mostrar todos</string>
+    <string name="rv5_places_zoom_pin">Aproximar do pino</string>
+    <string name="rv5_places_open_maps">Abrir no mapa</string>
+    <string name="rv5_places_website">Site</string>
+    <string name="rv5_places_unplaced">Lugares sem localização não aparecem no mapa.</string>
+    <string name="rv5_places_why">Por quê</string>
+    <string name="rv5_places_do">O que fazer</string>
+    <string name="rv5_places_cost">Custo</string>
+    <string name="rv5_places_directions">Como chegar</string>
+    <string name="rv5_places_pin">Lugar %1$d: %2$s</string>
+    <string name="rv5_skill_update">Atualizar a habilidade</string>
+    <string name="rv5_skill_update_body">Seu Hermes tem uma cópia antiga da habilidade do Luna. Atualizar a substitui por esta versão, que também ensina o Hermes a enviar uma lista de lugares com mapa. Ela continua sem nada sobre você.</string>
+    <string name="rv5_map_zoom_in">Aproximar</string>
+    <string name="rv5_map_zoom_out">Afastar</string>
+</resources>

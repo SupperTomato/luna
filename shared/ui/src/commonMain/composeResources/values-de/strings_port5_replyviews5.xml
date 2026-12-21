@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rv5_settings_tool_views">Werkzeugergebnisse nach Art</string>
+    <string name="rv5_settings_tool_views_detail">Suchen als Quellen, geöffnete Seiten als Karten, Dateien als nummerierter Code, Listen als Tabellen; die Rohausgabe bleibt einen Tipp entfernt. Dateinamen in einer Antwort verlinken auf die gelesene oder geänderte Datei.</string>
+    <string name="rv5_search_results">Suchergebnisse · %1$d</string>
+    <string name="rv5_pages_opened">Geöffnete Seiten</string>
+    <string name="rv5_code_read">Gelesen: %1$s</string>
+    <string name="rv5_code_wrote">Geschrieben: %1$s</string>
+    <string name="rv5_code_more">%1$d weitere Zeilen</string>
+    <string name="rv5_rows_title">Tabelle</string>
+    <string name="rv5_rows_clipped">Die ersten Zeilen und Spalten</string>
+    <string name="rv5_raw_output">Rohausgabe</string>
+    <string name="rv5_sources">Quellen</string>
+    <string name="rv5_sources_all">Alle %1$d</string>
+    <string name="rv5_open_link">%1$s öffnen</string>
+    <string name="rv5_settings_tool_pictures">Bilder in Werkzeugzeilen</string>
+    <string name="rv5_settings_tool_pictures_detail">Vorschaubilder der Bilder, die ein Werkzeug ansieht oder erstellt, bis zu vier. Dateien kommen vom Gateway; ein Webbild lädt nur mit Linkvorschauen oder auf Tippen.</string>
+    <string name="rv5_picture_web">Bild von %1$s laden</string>
+    <string name="rv5_picture_open">Bild %1$s öffnen</string>
+    <string name="rv5_progress">%1$d Prozent erledigt</string>
+    <string name="rv5_settings_places_map">Karten auf Ortskarten</string>
+    <string name="rv5_settings_places_map_detail">Eine Liste von Orten, die Hermes vorschlägt, bietet „Karte zeigen“. Erst dieser Tipp lädt Kartenbilder von OpenStreetMap, das dann die Adresse dieses Geräts und den gezeigten Bereich sieht.</string>
+    <string name="rv5_places_title">Orte</string>
+    <string name="rv5_places_show_map">Karte zeigen</string>
+    <string name="rv5_places_hide_map">Karte ausblenden</string>
+    <string name="rv5_places_map_note">Die Karte lädt von OpenStreetMap, das die Adresse dieses Geräts und den gezeigten Bereich sieht.</string>
+    <string name="rv5_places_show_all">Alle zeigen</string>
+    <string name="rv5_places_zoom_pin">Zur Markierung</string>
+    <string name="rv5_places_open_maps">In Karten öffnen</string>
+    <string name="rv5_places_website">Website</string>
+    <string name="rv5_places_unplaced">Orte ohne Standort sind nicht auf der Karte.</string>
+    <string name="rv5_places_why">Warum</string>
+    <string name="rv5_places_do">Was tun</string>
+    <string name="rv5_places_cost">Kosten</string>
+    <string name="rv5_places_directions">Anfahrt</string>
+    <string name="rv5_places_pin">Ort %1$d: %2$s</string>
+    <string name="rv5_skill_update">Skill aktualisieren</string>
+    <string name="rv5_skill_update_body">Dein Hermes hat eine ältere Fassung des Luna-Skills. Die Aktualisierung ersetzt sie durch diese Version, die Hermes auch zeigt, wie es eine Liste von Orten mit Karte sendet. Sie enthält weiterhin nichts über dich.</string>
+    <string name="rv5_map_zoom_in">Vergrößern</string>
+    <string name="rv5_map_zoom_out">Verkleinern</string>
+</resources>
