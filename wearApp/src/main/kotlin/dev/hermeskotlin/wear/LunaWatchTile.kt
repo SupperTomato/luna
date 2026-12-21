@@ -1,7 +1,10 @@
 package dev.hermeskotlin.wear
 
 import android.content.Context
+import androidx.annotation.OptIn
 import androidx.annotation.PluralsRes
+import androidx.core.content.edit
+import androidx.wear.protolayout.expression.ProtoLayoutExperimental
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
 import androidx.wear.protolayout.DimensionBuilders.dp
@@ -67,7 +70,10 @@ internal class LunaTileNotes(context: Context) {
     /** Notes [count] for [today]; true when that changes what the tile shows. */
     fun noteChats(count: Int, today: LocalDate = LocalDate.now()): Boolean {
         if (chatsToday(today) == count && prefs.getString(DAY, null) == today.toString()) return false
-        prefs.edit().putString(DAY, today.toString()).putInt(CHATS, count).apply()
+        prefs.edit {
+            putString(DAY, today.toString())
+            putInt(CHATS, count)
+        }
         return true
     }
 
@@ -175,6 +181,8 @@ internal fun lunaTileLayout(
 }
 
 /** A count as a glass chip, its number in gold and its words in the text colour (the mockup's `.wchip`). */
+// FONT_WEIGHT_MEDIUM is marked experimental in protolayout; renderers without it draw the normal weight.
+@OptIn(markerClass = [ProtoLayoutExperimental::class])
 private fun chipOf(context: Context, chip: LunaTileChip, open: ModifiersBuilders.Clickable): LayoutElementBuilders.LayoutElement {
     val words = context.resources.getQuantityString(chip.label, chip.count, chip.count)
     val number = chip.count.toString()
@@ -231,6 +239,7 @@ private fun round(color: Int, size: Float) = ModifiersBuilders.Background.Builde
     .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(size / 2)).build())
     .build()
 
+@OptIn(markerClass = [ProtoLayoutExperimental::class])
 private fun text(value: String, size: Float, color: Int, maxLines: Int, bold: Boolean = false) = LayoutElementBuilders.Text.Builder()
     .setText(value)
     .setMaxLines(maxLines)
