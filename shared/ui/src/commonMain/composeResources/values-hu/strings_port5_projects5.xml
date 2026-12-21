@@ -44,6 +44,8 @@
     <string name="projects5_share_none">Válassz legalább egy profilt.</string>
     <string name="projects5_share_no_profiles">Az átjáró nem sorolt fel profilt.</string>
     <string name="projects5_share_unsupported">Egy projekt több profillal való megosztásához Hermes 1.0.8 vagy újabb kell. Ezen az átjárón régebbi verzió fut: frissítsd a Hermest a használatához.</string>
+    <string name="projects5_list_by_project">Csevegések csoportosítása projekt szerint</string>
+    <string name="projects5_list_no_project">Nincs projekt</string>
     <plurals name="projects5_share_menu_count">
         <item quantity="one">%1$d profillal megosztva…</item>
         <item quantity="other">%1$d profillal megosztva…</item>

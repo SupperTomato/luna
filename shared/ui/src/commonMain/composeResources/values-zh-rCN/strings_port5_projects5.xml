@@ -44,6 +44,8 @@
     <string name="projects5_share_none">请至少选择一个配置文件。</string>
     <string name="projects5_share_no_profiles">网关未列出任何配置文件。</string>
     <string name="projects5_share_unsupported">与多个配置文件共享项目需要 Hermes 1.0.8 或更高版本。此网关运行的是旧版本：请更新 Hermes 后使用。</string>
+    <string name="projects5_list_by_project">按项目分组聊天</string>
+    <string name="projects5_list_no_project">无项目</string>
     <plurals name="projects5_share_menu_count">
         <item quantity="other">已与 %1$d 个配置文件共享…</item>
     </plurals>

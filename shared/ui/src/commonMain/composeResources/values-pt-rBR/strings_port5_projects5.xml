@@ -44,6 +44,8 @@
     <string name="projects5_share_none">Escolha pelo menos um perfil.</string>
     <string name="projects5_share_no_profiles">O gateway não listou perfis.</string>
     <string name="projects5_share_unsupported">Compartilhar um projeto com vários perfis requer o Hermes 1.0.8 ou mais recente. Este gateway tem uma versão anterior: atualize o Hermes para usar.</string>
+    <string name="projects5_list_by_project">Agrupar chats por projeto</string>
+    <string name="projects5_list_no_project">Sem projeto</string>
     <plurals name="projects5_share_menu_count">
         <item quantity="one">Compartilhado com %1$d perfil…</item>
         <item quantity="other">Compartilhado com %1$d perfis…</item>

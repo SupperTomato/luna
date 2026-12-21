@@ -3253,6 +3253,8 @@ private fun SessionList(
     }
     // Folders the user made of chats whose titles start alike (chatnav4/ChatNav4SmartFolders.kt); none, no change.
     val smartFolders = dev.hermeskotlin.ui.chatnav4.rememberSmartFolders()
+    // The list under project headings, when that option is on and the list shows every project (projects5).
+    val byProject5 = chatList5Prefs().byProject && shownProject == null
     val lunaRows: LazyListScope.() -> Unit = lunaRows@{
         header()
         val compact = listMode == dev.hermeskotlin.ui.shell.LunaListMode.Nav
@@ -3376,7 +3378,14 @@ private fun SessionList(
         }
         status()
         val rest = dev.hermeskotlin.ui.chatnav4.smartFolderItems(this, smartFolders, unnested, statuses) { s, first, last -> lunaRow(s, first, last, false) }
-        if (mobileGrouped && rest.isNotEmpty()) {
+        if (byProject5 && rest.isNotEmpty()) {
+            chatProjectSections5(rest, projectIndex).forEach { section ->
+                item(key = "project5-${section.project?.id ?: "none"}", contentType = SectionLabelType) {
+                    dev.hermeskotlin.ui.home.LunaSectionLabel(section.project?.label ?: stringResource(Res.string.projects5_list_no_project))
+                }
+                lunaGroup(section.chats)
+            }
+        } else if (mobileGrouped && rest.isNotEmpty()) {
             groupByDateBucket(rest, nowMillis).forEach { (bucket, chats) ->
                 item(key = "bucket-${bucket.name}", contentType = SectionLabelType) {
                     dev.hermeskotlin.ui.home.LunaSectionLabel(stringResource(bucket.lunaLabel))

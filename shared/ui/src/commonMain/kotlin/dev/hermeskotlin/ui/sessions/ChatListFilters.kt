@@ -210,6 +210,7 @@ internal fun ChatFiltersSheet(
                 SectionLabel(stringResource(Res.string.port4_chatnav4_filter_options), Modifier.padding(bottom = 2.dp), color = Theme[colors][textSecondary])
                 ChatFilterSwitch(stringResource(Res.string.port4_chatlist4_filter_pins_first), pinsFirst, onPinsFirst)
                 ChatFilterSwitch(stringResource(Res.string.port4_chatlist4_filter_hide_scheduled), hideScheduled, onHideScheduled)
+                ChatListProjects5Switches() // Group by project, readable titles (projects5)
             }
             val changed = sort != ChatSort.Recent || show != AttentionFilter.All || model != null || hideScheduled || !pinsFirst
             // Reset (once something is changed) and Done end the sheet; the choices apply as they are tapped.
