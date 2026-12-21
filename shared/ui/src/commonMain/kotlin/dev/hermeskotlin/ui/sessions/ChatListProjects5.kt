@@ -65,7 +65,7 @@ internal fun chatProjectSections5(chats: List<SessionSummary>, index: ProjectInd
     return named + listOfNotNull(groups[null]?.let { ChatProjectSection5(null, it) })
 }
 
-/** The switch in the chat list's Filter and sort sheet: group by project. */
+/** The switches in the chat list's Filter and sort sheet: group by project, readable titles. */
 @Composable
 internal fun ChatListProjects5Switches() {
     val store = remember { chatList5Store() } ?: return
@@ -73,6 +73,9 @@ internal fun ChatListProjects5Switches() {
     val scope = rememberCoroutineScope()
     ChatList5Switch(stringResource(Res.string.projects5_list_by_project), prefs.byProject) { on ->
         scope.launch { store.update { it.copy(byProject = on) } }
+    }
+    ChatList5Switch(stringResource(Res.string.projects5_list_readable_titles), prefs.readableTitles) { on ->
+        scope.launch { store.update { it.copy(readableTitles = on) } }
     }
 }
 

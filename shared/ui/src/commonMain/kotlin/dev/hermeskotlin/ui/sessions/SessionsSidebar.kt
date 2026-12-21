@@ -4156,7 +4156,7 @@ private fun SessionRowContent(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 TitleAndProject(projectLabel, Modifier.weight(1f, fill = false)) {
                     Text(
-                        session.displayTitle,
+                        chatListTitle5(session),
                         style = Theme[typography][body].copy(
                             fontSize = if (isDesktop) 14.sp else 14.5.sp,
                             lineHeight = 19.sp,

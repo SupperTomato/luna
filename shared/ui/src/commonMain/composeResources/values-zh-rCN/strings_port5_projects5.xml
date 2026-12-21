@@ -46,6 +46,18 @@
     <string name="projects5_share_unsupported">与多个配置文件共享项目需要 Hermes 1.0.8 或更高版本。此网关运行的是旧版本：请更新 Hermes 后使用。</string>
     <string name="projects5_list_by_project">按项目分组聊天</string>
     <string name="projects5_list_no_project">无项目</string>
+    <string name="projects5_list_readable_titles">为以链接或文件命名的聊天显示易读名称</string>
+    <string name="projects5_title_photo">照片</string>
+    <string name="projects5_title_video">视频</string>
+    <string name="projects5_title_voice">录音</string>
+    <string name="projects5_title_screenshot">截图</string>
+    <string name="projects5_title_pdf">PDF</string>
+    <string name="projects5_title_archive">压缩包</string>
+    <string name="projects5_title_document">文档</string>
+    <string name="projects5_title_file">共享的文件</string>
+    <string name="projects5_title_web">网页</string>
+    <string name="projects5_title_pr">PR</string>
+    <string name="projects5_title_post">帖子：</string>
     <plurals name="projects5_share_menu_count">
         <item quantity="other">已与 %1$d 个配置文件共享…</item>
     </plurals>
