@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- push5 (round 5): chat replies from notifications off-network. Generated from one table. -->
+<resources>
+    <string name="push5_title">Reply sent from the notification</string>
+    <string name="push5_sending">Sending your reply through push…</string>
+    <string name="push5_sent">Luna can’t reach the gateway, so your reply went through push. Hermes answers here once the gateway takes it.</string>
+    <string name="push5_failed_title">Reply not delivered</string>
+    <string name="push5_failed">Your reply didn’t reach the chat: %1$s</string>
+    <string name="push5_reason_post">The push service couldn’t be reached.</string>
+    <string name="push5_reason_no_answer">The gateway never confirmed it. Its herald-push may not read replies yet.</string>
+    <string name="push5_reason_not_open">The chat isn’t open on the gateway, so nothing could take it. Open it in Luna once you’re back.</string>
+    <string name="push5_reason_not_allowed">The gateway doesn’t let herald-push add messages to chats (allow_gateway_injection).</string>
+    <string name="push5_reason_stale">It reached the gateway too late.</string>
+    <string name="push5_reason_rate">Too many replies in a short time. Wait a minute and try again.</string>
+    <string name="push5_reason_session">That chat was replaced on the gateway.</string>
+    <string name="push5_reason_too_long">Too long for a reply from a notification (1,000 characters at most).</string>
+    <string name="push5_reason_profile">That bot is switched off for this phone.</string>
+    <string name="push5_reason_not_enabled">This phone isn’t signed up for replies on the gateway. Open Settings › Notifications › Push and approvals while connected.</string>
+    <string name="push5_reason_other">The gateway refused it.</string>
+</resources>

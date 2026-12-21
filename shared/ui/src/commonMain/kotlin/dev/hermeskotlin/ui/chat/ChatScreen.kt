@@ -2166,6 +2166,8 @@ private fun ColumnScope.Dock(
     }
     // Pull a chat open on another device to this one (chatextras4/PullHereViews.kt).
     dev.hermeskotlin.ui.chatextras4.ChatExtras4PullOffer(state, actions)
+    // Replies sent to this chat from a notification while the gateway was out of reach (push5/Push5ReplyNotes.kt).
+    dev.hermeskotlin.ui.push5.Push5ReplyNotes(state.storedSessionId)
     attachmentError?.let { Banner(it, actionLabel = null, onAction = actions::dismissAttachmentError) }
     voiceChat.error?.let { Banner(briefError(it), actionLabel = null, onAction = actions::dismissVoiceChatError) }
     // After a live call: its length, about what it cost and why it ended (LiveCallViews.kt).

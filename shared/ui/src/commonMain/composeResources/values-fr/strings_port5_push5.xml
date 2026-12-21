@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- push5 (round 5): chat replies from notifications off-network. Generated from one table. -->
+<resources>
+    <string name="port5_push5_switch">Répondre aux conversations à distance</string>
+    <string name="port5_push5_switch_detail">Quand Luna ne joint pas la passerelle, Répondre sur la notification d’un bot fonctionne quand même après déverrouillage : tes mots passent scellés par le service push, lisibles seulement par ta passerelle, qui les ajoute à cette conversation. Jusqu’à 1 000 caractères. Quand la passerelle est joignable, les réponses passent par le chemin habituel. Désactivé : Répondre attend la passerelle.</string>
+    <string name="port5_push5_gap_unknown">Connecte-toi une fois à la passerelle avec cette page ouverte, pour qu’elle lise les réponses de ce téléphone.</string>
+    <string name="port5_push5_gap_plugin">Le herald-push de la passerelle ne lit pas encore les réponses : il lui faut la mise à jour herald-push de Luna pour les réponses depuis les notifications.</string>
+    <string name="port5_push5_gap_reader">herald-push sait le faire, mais le responsable de la passerelle n’a pas encore activé la lecture des réponses.</string>
+    <string name="port5_push5_gap_injection">Aucun bot ne laisse encore herald-push ajouter des messages à ses conversations (allow_gateway_injection: true sous plugins.entries.herald-push dans sa configuration).</string>
+    <string name="port5_push5_gap_none">Prêt : la passerelle lit les réponses de ce téléphone.</string>
+    <string name="port5_push5_sent_title">Envoyée depuis une notification</string>
+    <string name="port5_push5_failed_title">Réponse non arrivée</string>
+    <string name="port5_push5_no_words">Les mots ne sont pas gardés sur ce téléphone.</string>
+    <string name="port5_push5_waiting">En attente de la passerelle. Hermes répond dans cette conversation.</string>
+    <string name="port5_push5_reason_post">Le service push était injoignable.</string>
+    <string name="port5_push5_reason_no_answer">La passerelle ne l’a jamais confirmée. Son herald-push ne lit peut-être pas encore les réponses.</string>
+    <string name="port5_push5_reason_not_open">La conversation n’est pas ouverte sur la passerelle : rien n’a pu la recevoir. Ouvre-la dans Luna à ton retour.</string>
+    <string name="port5_push5_reason_not_allowed">La passerelle n’autorise pas herald-push à ajouter des messages aux conversations (allow_gateway_injection).</string>
+    <string name="port5_push5_reason_stale">Elle est arrivée trop tard à la passerelle.</string>
+    <string name="port5_push5_reason_rate">Trop de réponses en peu de temps. Attends une minute et réessaie.</string>
+    <string name="port5_push5_reason_session">Cette conversation a été remplacée sur la passerelle.</string>
+    <string name="port5_push5_reason_too_long">Trop longue pour une réponse depuis une notification (1 000 caractères au plus).</string>
+    <string name="port5_push5_reason_profile">Ce bot est désactivé pour ce téléphone.</string>
+    <string name="port5_push5_reason_not_enabled">Ce téléphone n’est pas inscrit aux réponses sur la passerelle. Ouvre Réglages › Notifications › Push et approbations une fois connecté.</string>
+    <string name="port5_push5_reason_other">La passerelle l’a refusée.</string>
+</resources>

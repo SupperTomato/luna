@@ -127,7 +127,7 @@ add it without changing the phone's keys.
 
 | `type` | Fields |
 |---|---|
-| `reply` | `bot`, `session`, `text`: post `text` into the bot's Bot Chat as the user |
+| `reply` | `bot`, `session`, `text` (1 to 1,000 characters): queued into the bot's Bot Chat as the user. Read by herald-push 0.10 (Luna's server-patches/port5-push5) only with `HERALD_PUSH_OFFLINE_REPLIES=1`, for a phone that signed up (`/herald-push replies`), once per id, at most 5 a minute. The gateway answers with a g2p `reply_status` (`request_id` = the reply's id, `status` `queued` or `failed`, `reason`) |
 | `approval_answer` | `request_id`, `choice` (`once`, `session` or `deny`). Accepted only for a request the gateway pushed to **this** device that is still pending and not expired. Each request id is answered at most once. |
 
 A phone's `reply_topic` is only ever read by the gateway, so a `p2g` envelope is attributed to the device

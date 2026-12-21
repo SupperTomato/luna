@@ -207,6 +207,8 @@ object Push4OfflineAnswers {
 
 /** push4's Android parts. In HermesApplication's module list. */
 val push4AndroidModule = module {
+    // push5: chat replies from notifications off-network keep their list here (Push5Android.kt).
+    includes(dev.hermeskotlin.android.push5.push5AndroidModule)
     single { Push4ConnectorReceiver(androidContext(), get(), get(), get(), get(), get(), get()) }
     single { Push4Push(androidContext(), get(), get(), get(), get(), get()) }
     // Where the relay hands the connector's pushes: the UnifiedPush endpoint, else the ntfy topic Luna listens on.

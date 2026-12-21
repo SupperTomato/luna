@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- push5 (round 5): chat replies from notifications off-network. Generated from one table. -->
+<resources>
+    <string name="push5_title">Válasz elküldve az értesítésből</string>
+    <string name="push5_sending">A válaszod push útján megy…</string>
+    <string name="push5_sent">A Luna nem éri el az átjárót, ezért a válaszod push útján ment. Hermes itt válaszol, amint az átjáró fogadja.</string>
+    <string name="push5_failed_title">A válasz nem érkezett meg</string>
+    <string name="push5_failed">A válaszod nem jutott el a csevegésbe: %1$s</string>
+    <string name="push5_reason_post">A push-szolgáltatás nem volt elérhető.</string>
+    <string name="push5_reason_no_answer">Az átjáró nem igazolta vissza. Lehet, hogy a herald-push még nem olvas válaszokat.</string>
+    <string name="push5_reason_not_open">A csevegés nincs megnyitva az átjárón, így semmi sem fogadhatta. Nyisd meg Lunában, ha újra elérhető.</string>
+    <string name="push5_reason_not_allowed">Az átjáró nem engedi, hogy a herald-push üzeneteket tegyen a csevegésekbe (allow_gateway_injection).</string>
+    <string name="push5_reason_stale">Túl későn ért az átjáróhoz.</string>
+    <string name="push5_reason_rate">Túl sok válasz rövid idő alatt. Várj egy percet, és próbáld újra.</string>
+    <string name="push5_reason_session">Ezt a csevegést lecserélték az átjárón.</string>
+    <string name="push5_reason_too_long">Túl hosszú egy értesítésből küldött válaszhoz (legfeljebb 1000 karakter).</string>
+    <string name="push5_reason_profile">Ez a bot ki van kapcsolva ezen a telefonon.</string>
+    <string name="push5_reason_not_enabled">Ez a telefon nincs feliratkozva a válaszokra az átjárón. Kapcsolódva nyisd meg: Beállítások › Értesítések › Push és jóváhagyások.</string>
+    <string name="push5_reason_other">Az átjáró elutasította.</string>
+</resources>

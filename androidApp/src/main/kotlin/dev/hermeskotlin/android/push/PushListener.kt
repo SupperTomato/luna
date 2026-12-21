@@ -157,6 +157,8 @@ class PushListener(
         if (event.time > 0) store.sinceSeconds = event.time
         if (message == null || !guard.accept(message)) return
         store.seen = guard.snapshot()
+        // push5: the gateway's word on a reply sent from a notification; a bot's answer after one (Push5Android.kt).
+        if (dev.hermeskotlin.android.push5.Push5Status.heard(message, gatewayUrl)) return
         // push4: a profile the user keeps off this phone says nothing; what's told goes into the push log.
         // sync5: a clear (ids only) takes down what was read or answered elsewhere; any push starts a reconcile.
         if (dev.hermeskotlin.android.sync5.Sync5Android.onPush(message)) return

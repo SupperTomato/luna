@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- push5 (round 5): chat replies from notifications off-network. Generated from one table. -->
+<resources>
+    <string name="push5_title">Réponse envoyée depuis la notification</string>
+    <string name="push5_sending">Envoi de ta réponse par push…</string>
+    <string name="push5_sent">Luna ne joint pas la passerelle : ta réponse est passée par push. Hermes répond ici dès que la passerelle l’a reçue.</string>
+    <string name="push5_failed_title">Réponse non remise</string>
+    <string name="push5_failed">Ta réponse n’est pas arrivée dans la conversation : %1$s</string>
+    <string name="push5_reason_post">Le service push était injoignable.</string>
+    <string name="push5_reason_no_answer">La passerelle ne l’a jamais confirmée. Son herald-push ne lit peut-être pas encore les réponses.</string>
+    <string name="push5_reason_not_open">La conversation n’est pas ouverte sur la passerelle : rien n’a pu la recevoir. Ouvre-la dans Luna à ton retour.</string>
+    <string name="push5_reason_not_allowed">La passerelle n’autorise pas herald-push à ajouter des messages aux conversations (allow_gateway_injection).</string>
+    <string name="push5_reason_stale">Elle est arrivée trop tard à la passerelle.</string>
+    <string name="push5_reason_rate">Trop de réponses en peu de temps. Attends une minute et réessaie.</string>
+    <string name="push5_reason_session">Cette conversation a été remplacée sur la passerelle.</string>
+    <string name="push5_reason_too_long">Trop longue pour une réponse depuis une notification (1 000 caractères au plus).</string>
+    <string name="push5_reason_profile">Ce bot est désactivé pour ce téléphone.</string>
+    <string name="push5_reason_not_enabled">Ce téléphone n’est pas inscrit aux réponses sur la passerelle. Ouvre Réglages › Notifications › Push et approbations une fois connecté.</string>
+    <string name="push5_reason_other">La passerelle l’a refusée.</string>
+</resources>
