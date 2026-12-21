@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Clear notifications read on another device</string>
+    <string name="port5_sync5_clear_detail">Its notification goes here too once you read a chat or answer an approval on another device. Only ids are shared, never words.</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Auf anderem Gerät gelesene Mitteilungen entfernen</string>
+    <string name="port5_sync5_clear_detail">Die Mitteilung verschwindet auch hier, sobald du einen Chat auf einem anderen Gerät liest oder eine Freigabe beantwortest. Geteilt werden nur IDs, nie Text.</string>
+</resources>

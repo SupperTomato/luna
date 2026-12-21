@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Quitar avisos leídos en otro dispositivo</string>
+    <string name="port5_sync5_clear_detail">Su aviso también se quita aquí cuando lees un chat o respondes una aprobación en otro dispositivo. Solo se comparten ids, nunca texto.</string>
+</resources>

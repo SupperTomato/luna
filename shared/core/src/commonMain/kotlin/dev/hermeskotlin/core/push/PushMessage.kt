@@ -34,6 +34,10 @@ data class PushMessage(
     val notify: Boolean = false,
     /** When a [CRON_RUN] finished, unix seconds. */
     val at: Long? = null,
+    /** sync5: a [CLEAR]'s kind (`completion` or `waiting`), its chats (at most 16) and room; ids only (core/sync5). */
+    val kind: String? = null,
+    @SerialName("session_ids") val sessionIds: List<String> = emptyList(),
+    val room: String? = null,
 ) {
     companion object {
         // The types the phone acts on. The others in docs/push-protocol.md (approval, and the
@@ -61,6 +65,12 @@ data class PushMessage(
 
         /** Phone → gateway (`p2g`): the answer to an [APPROVAL] ([requestId], [choice]), when the socket can't reach it. */
         const val APPROVAL_ANSWER = "approval_answer"
+
+        /**
+         * sync5 (herald-push with `notification_clear`): a chat was read, or an approval or question answered, on another
+         * device; its notifications go here too (Sync5Clear.kt). Ids only, never words.
+         */
+        const val CLEAR = "clear"
 
         /** Gateway → phone messages are news; older than a day they're dropped. */
         const val MAX_AGE_G2P_SECONDS = 24 * 3600L

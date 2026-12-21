@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">清除在其他设备上已读的通知</string>
+    <string name="port5_sync5_clear_detail">在其他设备上读过聊天或回答审批后，这里的通知也会消失。只共享 ID，从不共享文字。</string>
+</resources>

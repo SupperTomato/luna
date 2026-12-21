@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Limpar notificações lidas em outro dispositivo</string>
+    <string name="port5_sync5_clear_detail">A notificação também some aqui quando você lê uma conversa ou responde a uma aprovação em outro dispositivo. Só ids são compartilhados, nunca texto.</string>
+</resources>

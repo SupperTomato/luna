@@ -97,6 +97,17 @@ internal class LinuxNotifications(
 
     fun unavailable() = entries.keys.toList().forEach(::fallback)
 
+    /** sync5: the notices shown now, by id: their gateway, and the chat or request each is about (Sync5Desktop.kt). */
+    fun sync5Shown(): Map<String, Pair<String, dev.hermeskotlin.core.sync5.Sync5Notice>> = entries.mapNotNull { (id, entry) ->
+        val notice = entry.notice
+        val about = notice.request?.let { dev.hermeskotlin.core.sync5.Sync5Notice.Request(it.id, notice.sessionId, entry.owner.profile) }
+            ?: notice.sessionId?.let { dev.hermeskotlin.core.sync5.Sync5Notice.Reply(it, entry.owner.profile, 0L) }
+        about?.let { id to (entry.owner.gateway to it) }
+    }.toMap()
+
+    /** sync5: takes down the notices [ids], read or answered on another device. */
+    fun sync5Withdraw(ids: Collection<String>) = ids.toList().forEach(::withdraw)
+
     // The push payload and live events do not share a reply ID. Pair only matching previews
     // from opposite sources in a short window. Repeated replies from one source still notify.
     private fun matchesOtherReplySource(notice: DesktopNotice, owner: LinuxNoticeOwner, fromPush: Boolean): Boolean {

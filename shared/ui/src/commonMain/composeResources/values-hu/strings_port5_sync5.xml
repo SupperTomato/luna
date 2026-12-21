@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Más eszközön olvasott értesítések törlése</string>
+    <string name="port5_sync5_clear_detail">Az értesítés itt is eltűnik, ha egy csevegést másik eszközön olvasol el, vagy ott válaszolsz egy jóváhagyásra. Csak azonosítók mennek, szöveg soha.</string>
+</resources>

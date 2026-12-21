@@ -828,6 +828,10 @@ data class AppSettings(
      */
     @DeviceLocal
     val desktop4: dev.hermeskotlin.core.desktop4.Desktop4Settings = dev.hermeskotlin.core.desktop4.Desktop4Settings(),
+    // --- sync5 (round 5) ---
+    /** Clearing notifications read on another device (all off; core/sync5/Sync5Settings.kt). This device's only. */
+    @DeviceLocal
+    val sync5: dev.hermeskotlin.core.sync5.Sync5Settings = dev.hermeskotlin.core.sync5.Sync5Settings(),
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

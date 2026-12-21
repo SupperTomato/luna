@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="port5_sync5_clear_title">Effacer les notifications lues sur un autre appareil</string>
+    <string name="port5_sync5_clear_detail">Sa notification disparaît aussi ici quand vous lisez une discussion ou répondez à une approbation sur un autre appareil. Seuls des identifiants sont partagés, jamais de texte.</string>
+</resources>
