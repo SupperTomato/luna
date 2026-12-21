@@ -5,5 +5,7 @@
     <string name="cf5_kanban_title">无法打开任务</string>
     <string name="cf5_kanban_no_gateway">Luna 无法打开此看板：不知道此对话在哪个网关上。</string>
     <string name="cf5_kanban_sign_in">你在网关的登录已过期，因此看板已关闭。请重新登录，然后再轻点一次卡片。</string>
+    <string name="cf5_forme_badge">在应用图标上显示“我的待办”数量</string>
+    <string name="cf5_forme_badge_detail">未完成的“我的待办”步骤会计入 Luna 图标上的数字。在手机上，由于 Android 只从通知显示图标数字，Luna 不在前台时会保留一条带数字的静音通知。关闭时，只有 Hermes 添加步骤的通知会带有数字。</string>
     <string name="cf5_ok">好</string>
 </resources>

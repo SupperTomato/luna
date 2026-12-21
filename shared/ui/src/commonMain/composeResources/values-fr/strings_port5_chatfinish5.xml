@@ -5,5 +5,7 @@
     <string name="cf5_kanban_title">Impossible d’ouvrir la tâche</string>
     <string name="cf5_kanban_no_gateway">Luna ne peut pas ouvrir ce tableau : elle ne sait pas sur quelle passerelle se trouve ce chat.</string>
     <string name="cf5_kanban_sign_in">Ta connexion à la passerelle a expiré : le tableau s’est fermé. Reconnecte-toi, puis touche de nouveau la carte.</string>
+    <string name="cf5_forme_badge">Compter Pour moi sur l’icône de l’app</string>
+    <string name="cf5_forme_badge_detail">Les étapes ouvertes de Pour moi s’ajoutent au nombre sur l’icône de Luna. Sur un téléphone, une notification silencieuse garde ce nombre tant que Luna n’est pas affichée, car Android n’affiche de nombres sur l’icône qu’à partir des notifications. Désactivé, seule l’alerte des étapes ajoutées par Hermes porte le nombre.</string>
     <string name="cf5_ok">OK</string>
 </resources>

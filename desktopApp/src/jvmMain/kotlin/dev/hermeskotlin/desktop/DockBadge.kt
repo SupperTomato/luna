@@ -139,5 +139,9 @@ private class LinuxLauncherEntry(private val appUri: String) : DockBadgeSink {
 /** Runs [DockBadge.follow] off the UI thread: D-Bus calls block. */
 internal suspend fun followDockBadge(settings: SettingsStore, attention: AttentionTracker, window: () -> Window?) {
     val sink = DockBadge.sinkFor(System.getProperty("os.name"), window) ?: return
-    withContext(Dispatchers.IO) { DockBadge.follow(settings, attention.waiting.map { it.size }, sink) }
+    // Open For me tasks count too while Settings › Chats › Replies › "Count For me on the app icon" is on (chatfinish5).
+    val forMe = runCatching { org.koin.mp.KoinPlatform.getKoinOrNull()?.getOrNull<dev.hermeskotlin.core.chatextras4.ForMeTasks>() }.getOrNull()
+    forMe?.load()
+    val waiting = kotlinx.coroutines.flow.combine(attention.waiting.map { it.size }, dev.hermeskotlin.core.chatfinish5.forMeBadgeCount(settings, forMe)) { chats, tasks -> chats + tasks }
+    withContext(Dispatchers.IO) { DockBadge.follow(settings, waiting, sink) }
 }

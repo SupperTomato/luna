@@ -828,6 +828,14 @@ data class AppSettings(
      */
     @DeviceLocal
     val desktop4: dev.hermeskotlin.core.desktop4.Desktop4Settings = dev.hermeskotlin.core.desktop4.Desktop4Settings(),
+    // --- chatfinish5 (round 5) ---
+    /**
+     * Open For me tasks count on the app's icon: on a phone through a silent notification that carries the count
+     * (Android draws badges only from notifications), on a computer added to the dock or taskbar count. Off: only the
+     * notification of steps Hermes filed carries the count, while it's there. This device's only (core/chatfinish5).
+     */
+    @DeviceLocal
+    val forMeBadge: Boolean = false,
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

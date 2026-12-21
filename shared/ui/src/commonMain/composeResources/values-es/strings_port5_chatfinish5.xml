@@ -5,5 +5,7 @@
     <string name="cf5_kanban_title">No se pudo abrir la tarea</string>
     <string name="cf5_kanban_no_gateway">Luna no puede abrir este tablero: no sabe en qué gateway está este chat.</string>
     <string name="cf5_kanban_sign_in">Tu sesión en el gateway caducó, así que el tablero se cerró. Vuelve a iniciar sesión y toca la tarjeta otra vez.</string>
+    <string name="cf5_forme_badge">Contar Para mí en el icono de la app</string>
+    <string name="cf5_forme_badge_detail">Los pasos abiertos de Para mí se suman al número del icono de Luna. En un móvil se mantiene una notificación silenciosa con el número mientras Luna no está a la vista, porque Android solo muestra números en el icono a partir de notificaciones. Desactivado, solo el aviso de pasos que añadió Hermes lleva el número.</string>
     <string name="cf5_ok">Aceptar</string>
 </resources>

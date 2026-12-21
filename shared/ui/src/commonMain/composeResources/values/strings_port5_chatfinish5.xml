@@ -5,5 +5,7 @@
     <string name="cf5_kanban_title">Couldn’t open the task</string>
     <string name="cf5_kanban_no_gateway">Luna can’t open this board: it doesn’t know which gateway this chat is on.</string>
     <string name="cf5_kanban_sign_in">Your sign-in to the gateway ran out, so the board closed. Sign in again, then tap the card once more.</string>
+    <string name="cf5_forme_badge">Count For me on the app icon</string>
+    <string name="cf5_forme_badge_detail">Open For me steps add to the number on Luna’s icon. On a phone this keeps a silent notification with the count while Luna is out of sight, as Android shows icon numbers only from notifications. Off, only the notice of steps Hermes added carries the count.</string>
     <string name="cf5_ok">OK</string>
 </resources>

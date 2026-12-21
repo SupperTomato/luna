@@ -5,5 +5,7 @@
     <string name="cf5_kanban_title">Aufgabe konnte nicht geöffnet werden</string>
     <string name="cf5_kanban_no_gateway">Luna kann dieses Board nicht öffnen: Unbekannt, auf welchem Gateway dieser Chat liegt.</string>
     <string name="cf5_kanban_sign_in">Deine Anmeldung beim Gateway ist abgelaufen, daher wurde das Board geschlossen. Melde dich neu an und tippe dann noch einmal auf die Karte.</string>
+    <string name="cf5_forme_badge">Für mich auf dem App-Symbol zählen</string>
+    <string name="cf5_forme_badge_detail">Offene Für-mich-Schritte erhöhen die Zahl auf Lunas Symbol. Auf dem Handy bleibt dafür eine stille Benachrichtigung mit der Zahl, solange Luna nicht im Vordergrund ist, da Android Zahlen am Symbol nur aus Benachrichtigungen zeigt. Aus: Nur die Meldung zu Schritten, die Hermes hinzugefügt hat, trägt die Zahl.</string>
     <string name="cf5_ok">OK</string>
 </resources>

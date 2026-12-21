@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_forme_channel">Étapes pour toi (Pour moi)</string>
+    <string name="cf5_forme_channel_count">Nombre Pour moi sur l’icône</string>
+    <string name="cf5_forme_more">+%1$d de plus</string>
+    <string name="cf5_forme_count_text">Des listes Pour moi de tes chats</string>
+    <plurals name="cf5_forme_added">
+        <item quantity="one">Hermes a ajouté %1$d étape pour toi</item>
+        <item quantity="other">Hermes a ajouté %1$d étapes pour toi</item>
+    </plurals>
+    <plurals name="cf5_forme_count">
+        <item quantity="one">%1$d étape en attente pour toi</item>
+        <item quantity="other">%1$d étapes en attente pour toi</item>
+    </plurals>
+</resources>

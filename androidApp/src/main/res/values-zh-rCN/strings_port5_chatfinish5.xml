@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cf5_forme_channel">给你的步骤（我的待办）</string>
+    <string name="cf5_forme_channel_count">图标上的“我的待办”数量</string>
+    <string name="cf5_forme_more">另有 %1$d 项</string>
+    <string name="cf5_forme_count_text">来自各对话的“我的待办”列表</string>
+    <plurals name="cf5_forme_added">
+        <item quantity="other">Hermes 为你添加了 %1$d 个步骤</item>
+    </plurals>
+    <plurals name="cf5_forme_count">
+        <item quantity="other">你有 %1$d 个未完成的步骤</item>
+    </plurals>
+</resources>

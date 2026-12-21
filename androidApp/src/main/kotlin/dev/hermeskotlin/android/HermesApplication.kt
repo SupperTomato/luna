@@ -96,6 +96,8 @@ class HermesApplication : Application() {
         koin.get<WatchNotifier>().start()
         // Round 3: categories, quiet hours, bubbles, Stop/Steer, Kanban and hook alerts (Notify3Module.kt).
         startNotifications3(koin)
+        // chatfinish5: Hermes's For me steps filed out of sight, one notification per batch, the icon's count (off).
+        dev.hermeskotlin.android.chatfinish5.ChatFinish5Android.start(this, koin)
         // push4: the connector's push, the profile list, the push log, proposal buttons (push4/Push4Android.kt).
         dev.hermeskotlin.android.push4.startPush4(koin)
         // Round 3 approvals and calls: emergency stop, reminders, call extras (approvals3/Approvals3Android.kt).
