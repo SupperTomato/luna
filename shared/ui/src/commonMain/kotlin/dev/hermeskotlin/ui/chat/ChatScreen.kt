@@ -1723,6 +1723,8 @@ internal fun ChatView(
                         val longSectionsInDetails = LocalAppSettings.current.longSectionsInDetails
                         CompositionLocalProvider(
                             LocalGalleryViewport provides viewport,
+                            // Running calls' progress, beside the messages (replyviews5/ToolProgressLine5.kt).
+                            dev.hermeskotlin.ui.replyviews5.LocalToolProgress5 provides state.toolProgress5,
                             LocalMediaLoader provides actions::loadMedia,
                             LocalCachedMedia provides actions::cachedMedia,
                             LocalMediaSources provides actions.mediaSource,

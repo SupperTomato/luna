@@ -1,5 +1,6 @@
 package dev.hermeskotlin.core.chat
 
+import dev.hermeskotlin.core.replyviews5.withToolProgress5
 import dev.hermeskotlin.core.rpc.GatewayEvent
 import dev.hermeskotlin.core.sessions.SessionMessage
 import dev.hermeskotlin.core.sessions.distinctCommentary
@@ -17,6 +18,8 @@ import kotlinx.serialization.json.contentOrNull
 fun ChatState.reduce(event: GatewayEvent, now: Double? = null, toolStartedAt: Double? = now): ChatState {
     val payload = event.payload as? JsonObject
     return retireCompactionDone(event.type, payload).fold(event, payload, now, toolStartedAt).withPromptCacheEvent(event.type, payload)
+        // A running call's progress bar and status line (replyviews5/ToolProgress5.kt).
+        .withToolProgress5(event.type, payload)
         .withReviewSummary(event.type, payload)
         .withReasoningTime(event.type, payload, now)
         .withGevEvent(event, now, before = this)

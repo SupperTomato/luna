@@ -13,4 +13,5 @@
     <string name="rv5_sources">Fontes</string>
     <string name="rv5_sources_all">Todas as %1$d</string>
     <string name="rv5_open_link">Abrir %1$s</string>
+    <string name="rv5_progress">%1$d por cento concluído</string>
 </resources>

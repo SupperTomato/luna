@@ -401,6 +401,8 @@ private fun ToolTimelineRow(
                 style = Theme[typography][bodySmall], color = Theme[colors][textSecondary],
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
+            // A running call's progress and the pictures it looks at (replyviews5/ToolRowExtras5.kt).
+            dev.hermeskotlin.ui.replyviews5.ToolRowExtras5(tool)
         }
     }
 }

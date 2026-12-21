@@ -13,4 +13,5 @@
     <string name="rv5_sources">Források</string>
     <string name="rv5_sources_all">Mind a(z) %1$d</string>
     <string name="rv5_open_link">%1$s megnyitása</string>
+    <string name="rv5_progress">%1$d százalék kész</string>
 </resources>
