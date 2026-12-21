@@ -4418,8 +4418,10 @@ internal fun AssistantReply(
             CommentableSelection(source.takeUnless { message.streaming }, selection) {
                 // Streamed text flows in at the user's pace, when they chose one (Markdown3Reveal.kt).
                 Markdown3Revealed(text, message.streaming, message.key) { shown, revealing ->
+                    // A bare file name the turn read or changed links to it (replyviews5/FileMentions5.kt).
+                    val mentions = dev.hermeskotlin.ui.replyviews5.rememberFileMentionPaths5(message)
                     MarkdownText(
-                        remember(shown) { linkFileUris(shown) },
+                        remember(shown, mentions) { dev.hermeskotlin.ui.replyviews5.linkFileMentions5(linkFileUris(shown), mentions) },
                         modifier = if (isDesktop) growth.paragraph.pointerHoverIcon(PointerIcon.Text) else growth.paragraph,
                         streaming = message.streaming || revealing,
                     )
