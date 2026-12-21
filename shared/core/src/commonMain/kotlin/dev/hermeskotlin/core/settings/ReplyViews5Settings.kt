@@ -19,4 +19,9 @@ data class ReplyViews5Settings(
      * gateway's file API; a web picture only with link previews on, or on a tap.
      */
     val toolPictures: Boolean = true,
+    /**
+     * A ```places card (drawn with reply-cards' drawn blocks) offers Show map, which loads OpenStreetMap tiles for the
+     * area only when tapped. Off, the card is a list only.
+     */
+    val placesMap: Boolean = true,
 )

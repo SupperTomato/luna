@@ -18,4 +18,24 @@
     <string name="rv5_picture_web">Load picture from %1$s</string>
     <string name="rv5_picture_open">Open picture %1$s</string>
     <string name="rv5_progress">%1$d percent done</string>
+    <string name="rv5_settings_places_map">Maps on places cards</string>
+    <string name="rv5_settings_places_map_detail">A list of places Hermes suggests offers Show map. Only that tap loads map pictures from OpenStreetMap, which then sees this device’s address and the area shown.</string>
+    <string name="rv5_places_title">Places</string>
+    <string name="rv5_places_show_map">Show map</string>
+    <string name="rv5_places_hide_map">Hide map</string>
+    <string name="rv5_places_map_note">The map loads from OpenStreetMap, which sees this device’s address and the area shown.</string>
+    <string name="rv5_places_show_all">Show all</string>
+    <string name="rv5_places_zoom_pin">Zoom to pin</string>
+    <string name="rv5_places_open_maps">Open in maps</string>
+    <string name="rv5_places_website">Website</string>
+    <string name="rv5_places_unplaced">Places without a location aren’t on the map.</string>
+    <string name="rv5_places_why">Why</string>
+    <string name="rv5_places_do">What to do</string>
+    <string name="rv5_places_cost">Cost</string>
+    <string name="rv5_places_directions">Getting there</string>
+    <string name="rv5_places_pin">Place %1$d: %2$s</string>
+    <string name="rv5_skill_update">Update the skill</string>
+    <string name="rv5_skill_update_body">Your Hermes has an older copy of the Luna skill. Updating replaces it with this version, which also teaches Hermes how to send a list of places with a map. It still holds nothing about you.</string>
+    <string name="rv5_map_zoom_in">Zoom in</string>
+    <string name="rv5_map_zoom_out">Zoom out</string>
 </resources>

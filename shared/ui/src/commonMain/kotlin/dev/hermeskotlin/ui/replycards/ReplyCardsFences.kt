@@ -70,6 +70,8 @@ internal fun rememberReplyCardsFenceRenderers(on: Boolean, uiFences: Boolean = f
             if (on) {
                 addAll(ReplyCardsFenceRenderers)
                 addAll(Replies4FenceRenderers)
+                // A ```places block as a list with a tap-to-load map (replyviews5/PlacesCard5.kt).
+                add(dev.hermeskotlin.ui.replyviews5.Places5FenceRenderer)
             }
             if (uiFences) add(UiFenceCardRenderer)
             if (openUiCards) add(OpenUiFenceRenderer)

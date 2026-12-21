@@ -38,6 +38,14 @@ class SkillsExtrasApi(client: HttpClient) : AdminRest(client) {
             profile?.let { put("profile", it) }
         })
 
+    /** Replaces an existing skill's SKILL.md (`PUT /api/skills/content`, the dashboard editor's save). */
+    suspend fun updateContent(url: GatewayUrl, profile: String?, name: String, content: String): ApiResult<AdminAck> =
+        sendJson<JsonObject, AdminAck>(url, Verb.Put, "api/skills/content", profile, buildJsonObject {
+            put("name", name)
+            put("content", content)
+            profile?.let { put("profile", it) }
+        })
+
     suspend fun content(url: GatewayUrl, profile: String?, name: String): ApiResult<SkillContent> =
         getJson(url, "api/skills/content", profile) { parameter("name", name) }
 

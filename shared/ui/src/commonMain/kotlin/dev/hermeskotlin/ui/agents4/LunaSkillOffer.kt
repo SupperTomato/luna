@@ -219,5 +219,21 @@ internal fun LunaSkillSettingsRows() {
             Button(stringResource(Res.string.ag4_skill_add), onClick = { confirm.ask(ask) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.GraduationCap)
         }
     }
+    // An older copy (before the places format, replyviews5) is replaced with this version's text on a tap, asked first.
+    if (known == LunaSkillState.Outdated) {
+        val update = AdminAsk(title, stringResource(Res.string.rv5_skill_update_body), stringResource(Res.string.rv5_skill_update)) {
+            scope.launch {
+                when (val done = skill.update(gateway)) {
+                    is ApiResult.Success -> known = LunaSkillState.Installed
+                    is ApiResult.Failed -> note = done.message
+                    is ApiResult.Unavailable -> note = done.message
+                    else -> Unit
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.End) {
+            Button(stringResource(Res.string.rv5_skill_update), onClick = { confirm.ask(update) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.GraduationCap)
+        }
+    }
     AdminConfirmDialog(confirm)
 }

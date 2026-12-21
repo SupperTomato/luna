@@ -18,4 +18,24 @@
     <string name="rv5_picture_web">从 %1$s 加载图片</string>
     <string name="rv5_picture_open">打开图片 %1$s</string>
     <string name="rv5_progress">已完成百分之 %1$d</string>
+    <string name="rv5_settings_places_map">地点卡片上的地图</string>
+    <string name="rv5_settings_places_map_detail">Hermes 推荐的地点列表提供“显示地图”。只有点按后才会从 OpenStreetMap 加载地图图片，OpenStreetMap 会因此看到本设备的地址和所显示的区域。</string>
+    <string name="rv5_places_title">地点</string>
+    <string name="rv5_places_show_map">显示地图</string>
+    <string name="rv5_places_hide_map">隐藏地图</string>
+    <string name="rv5_places_map_note">地图从 OpenStreetMap 加载，OpenStreetMap 会看到本设备的地址和所显示的区域。</string>
+    <string name="rv5_places_show_all">显示全部</string>
+    <string name="rv5_places_zoom_pin">缩放到图钉</string>
+    <string name="rv5_places_open_maps">在地图中打开</string>
+    <string name="rv5_places_website">网站</string>
+    <string name="rv5_places_unplaced">没有位置的地点不会显示在地图上。</string>
+    <string name="rv5_places_why">推荐理由</string>
+    <string name="rv5_places_do">可以做什么</string>
+    <string name="rv5_places_cost">费用</string>
+    <string name="rv5_places_directions">交通</string>
+    <string name="rv5_places_pin">地点 %1$d：%2$s</string>
+    <string name="rv5_skill_update">更新技能</string>
+    <string name="rv5_skill_update_body">你的 Hermes 装的是旧版 Luna 技能。更新会用此版本替换它，新版还会教 Hermes 如何发送带地图的地点列表。它仍不包含任何关于你的信息。</string>
+    <string name="rv5_map_zoom_in">放大</string>
+    <string name="rv5_map_zoom_out">缩小</string>
 </resources>

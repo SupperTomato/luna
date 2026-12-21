@@ -18,4 +18,24 @@
     <string name="rv5_picture_web">Bild von %1$s laden</string>
     <string name="rv5_picture_open">Bild %1$s öffnen</string>
     <string name="rv5_progress">%1$d Prozent erledigt</string>
+    <string name="rv5_settings_places_map">Karten auf Ortskarten</string>
+    <string name="rv5_settings_places_map_detail">Eine Liste von Orten, die Hermes vorschlägt, bietet „Karte zeigen“. Erst dieser Tipp lädt Kartenbilder von OpenStreetMap, das dann die Adresse dieses Geräts und den gezeigten Bereich sieht.</string>
+    <string name="rv5_places_title">Orte</string>
+    <string name="rv5_places_show_map">Karte zeigen</string>
+    <string name="rv5_places_hide_map">Karte ausblenden</string>
+    <string name="rv5_places_map_note">Die Karte lädt von OpenStreetMap, das die Adresse dieses Geräts und den gezeigten Bereich sieht.</string>
+    <string name="rv5_places_show_all">Alle zeigen</string>
+    <string name="rv5_places_zoom_pin">Zur Markierung</string>
+    <string name="rv5_places_open_maps">In Karten öffnen</string>
+    <string name="rv5_places_website">Website</string>
+    <string name="rv5_places_unplaced">Orte ohne Standort sind nicht auf der Karte.</string>
+    <string name="rv5_places_why">Warum</string>
+    <string name="rv5_places_do">Was tun</string>
+    <string name="rv5_places_cost">Kosten</string>
+    <string name="rv5_places_directions">Anfahrt</string>
+    <string name="rv5_places_pin">Ort %1$d: %2$s</string>
+    <string name="rv5_skill_update">Skill aktualisieren</string>
+    <string name="rv5_skill_update_body">Dein Hermes hat eine ältere Fassung des Luna-Skills. Die Aktualisierung ersetzt sie durch diese Version, die Hermes auch zeigt, wie es eine Liste von Orten mit Karte sendet. Sie enthält weiterhin nichts über dich.</string>
+    <string name="rv5_map_zoom_in">Vergrößern</string>
+    <string name="rv5_map_zoom_out">Verkleinern</string>
 </resources>
