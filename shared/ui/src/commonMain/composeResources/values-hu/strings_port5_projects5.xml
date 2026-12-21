@@ -58,6 +58,11 @@
     <string name="projects5_title_web">Web</string>
     <string name="projects5_title_pr">PR</string>
     <string name="projects5_title_post">bejegyzés:</string>
+    <string name="projects5_peer_add">Bot hozzáadása másik átjáróról…</string>
+    <string name="projects5_peer_title">Bot hozzáadása másik átjáróról</string>
+    <string name="projects5_peer_detail">Válassz egy botot ehhez a szobához. A saját átjáróján fut tovább; ha ez az átjáró nem éri el, nem kerül be.</string>
+    <string name="projects5_peer_none">Egyik másik bejelentkezett átjáród sem ad kölcsön botot szobáknak.</string>
+    <string name="projects5_peer_not_offered">Az az átjáró nem tudja kölcsönadni ezt a botot szobáknak</string>
     <plurals name="projects5_share_menu_count">
         <item quantity="one">%1$d profillal megosztva…</item>
         <item quantity="other">%1$d profillal megosztva…</item>

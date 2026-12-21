@@ -58,6 +58,11 @@
     <string name="projects5_title_web">Web</string>
     <string name="projects5_title_pr">PR</string>
     <string name="projects5_title_post">Beitrag von</string>
+    <string name="projects5_peer_add">Bot von einem anderen Gateway hinzufügen …</string>
+    <string name="projects5_peer_title">Bot von einem anderen Gateway hinzufügen</string>
+    <string name="projects5_peer_detail">Wähle einen Bot für diesen Raum. Er läuft weiter auf seinem eigenen Gateway; kann dieses Gateway ihn nicht erreichen, wird er nicht hinzugefügt.</string>
+    <string name="projects5_peer_none">Keines deiner anderen angemeldeten Gateways verleiht Bots an Räume.</string>
+    <string name="projects5_peer_not_offered">Dieses Gateway kann diesen Bot nicht an Räume verleihen</string>
     <plurals name="projects5_share_menu_count">
         <item quantity="one">Mit %1$d Profil geteilt …</item>
         <item quantity="other">Mit %1$d Profilen geteilt …</item>

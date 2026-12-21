@@ -301,6 +301,8 @@ private fun RoomMembersDialog(room: OpenRoom, bots: List<Bot>, onDismiss: () -> 
                     Switch(on)
                 }
             }
+            // A bot of another signed-in gateway, where both gateways can (projects5, RoomPeers5Ui.kt).
+            RoomPeers5AddRow(room.room.roomId, onDismiss)
         }
     }
 }

@@ -276,6 +276,8 @@ internal fun RoomView(
     RoomAskDialogs(ask, onDismiss = { ask = null }, onRename = viewModel::renameRoom, onDelete = viewModel::deleteRoom)
     var roomsBotsAsk by remember(room.room.roomId) { mutableStateOf<RoomsBotsAsk?>(null) }
     viewModel.roomsBots?.let { RoomsBotsDialogs(roomsBotsAsk, room, faces.bots, it, onDismiss = { roomsBotsAsk = null }) }
+    // A bot from another gateway, seated from the member editor (projects5); the room's read loop shows the new seat.
+    RoomPeers5Host(onSeated = {})
     // A bot's picture open in the viewer, with the bot it is read through; another room's never carries over.
     var viewing by remember(room.room.roomId) { mutableStateOf<Pair<String?, ViewerImage>?>(null) }
     // How a Save or Share of a bot's file went, said as the room's own notices are.

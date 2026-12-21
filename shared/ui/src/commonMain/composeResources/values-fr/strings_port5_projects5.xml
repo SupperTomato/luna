@@ -58,6 +58,11 @@
     <string name="projects5_title_web">Web</string>
     <string name="projects5_title_pr">PR</string>
     <string name="projects5_title_post">publication de</string>
+    <string name="projects5_peer_add">Ajouter un bot d’une autre passerelle…</string>
+    <string name="projects5_peer_title">Ajouter un bot d’une autre passerelle</string>
+    <string name="projects5_peer_detail">Choisissez un bot pour ce salon. Il continue de tourner sur sa propre passerelle ; si cette passerelle ne peut pas le joindre, il n’est pas ajouté.</string>
+    <string name="projects5_peer_none">Aucune de vos autres passerelles connectées ne prête de bots aux salons.</string>
+    <string name="projects5_peer_not_offered">Cette passerelle ne peut pas prêter ce bot aux salons</string>
     <plurals name="projects5_share_menu_count">
         <item quantity="one">Partagé avec %1$d profil…</item>
         <item quantity="other">Partagé avec %1$d profils…</item>

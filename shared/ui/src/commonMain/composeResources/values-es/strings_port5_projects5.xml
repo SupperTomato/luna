@@ -58,6 +58,11 @@
     <string name="projects5_title_web">Web</string>
     <string name="projects5_title_pr">PR</string>
     <string name="projects5_title_post">publicación de</string>
+    <string name="projects5_peer_add">Añadir un bot de otro gateway…</string>
+    <string name="projects5_peer_title">Añadir un bot de otro gateway</string>
+    <string name="projects5_peer_detail">Elige un bot para esta sala. Sigue funcionando en su propio gateway; si este gateway no puede conectar con él, no se añade.</string>
+    <string name="projects5_peer_none">Ninguno de tus otros gateways con sesión presta bots a salas.</string>
+    <string name="projects5_peer_not_offered">Ese gateway no puede prestar este bot a salas</string>
     <plurals name="projects5_share_menu_count">
         <item quantity="one">Compartido con %1$d perfil…</item>
         <item quantity="other">Compartido con %1$d perfiles…</item>

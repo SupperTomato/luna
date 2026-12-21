@@ -58,6 +58,11 @@
     <string name="projects5_title_web">网页</string>
     <string name="projects5_title_pr">PR</string>
     <string name="projects5_title_post">帖子：</string>
+    <string name="projects5_peer_add">从其他网关添加机器人…</string>
+    <string name="projects5_peer_title">从其他网关添加机器人</string>
+    <string name="projects5_peer_detail">选择一个机器人加入此房间。它仍在自己的网关上运行；如果此网关无法连接到它，就不会被添加。</string>
+    <string name="projects5_peer_none">你已登录的其他网关都不向房间出借机器人。</string>
+    <string name="projects5_peer_not_offered">该网关无法将此机器人借给房间</string>
     <plurals name="projects5_share_menu_count">
         <item quantity="other">已与 %1$d 个配置文件共享…</item>
     </plurals>
