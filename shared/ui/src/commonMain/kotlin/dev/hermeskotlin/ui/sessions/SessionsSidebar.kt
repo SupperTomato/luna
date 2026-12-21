@@ -1602,6 +1602,8 @@ fun SessionsSidebar(
                                         state.sort, changed = listFiltered || ordered || showChosen != AttentionFilter.All, onClick = { filterOpen = true },
                                         catchUp = needsHere, onCatchUp = { catchUpOpen = true },
                                     )
+                                    // The chats Hermes finished today and that wait unopened (sync5/Sync5DoneToday.kt).
+                                    dev.hermeskotlin.ui.sync5.Sync5DoneTodayEntry(state.listed, statuses) { openHere(it) }
                                     dev.hermeskotlin.ui.chats3.Chats3ListEntries(gateway, roster) { closePages(); chats3Page = it }
                                     dev.hermeskotlin.ui.roomsbots.RoomsBotsListEntries(roster) { closePages(); roomsBotsPage = it }
                                 }

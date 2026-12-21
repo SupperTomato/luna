@@ -10,4 +10,8 @@
     <string name="port5_sync5_draft_use">Use it</string>
     <string name="port5_sync5_draft_keep">Keep mine</string>
     <string name="port5_sync5_draft_ok">OK</string>
+    <string name="port5_sync5_done_chip">Done today</string>
+    <string name="port5_sync5_done_title">Done today</string>
+    <string name="port5_sync5_done_subtitle">%1$d finished today, not opened yet. Clears at midnight.</string>
+    <string name="port5_sync5_done_none">Nothing finished today is waiting.</string>
 </resources>

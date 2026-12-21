@@ -10,4 +10,8 @@
     <string name="port5_sync5_draft_use">Használom</string>
     <string name="port5_sync5_draft_keep">Az enyém marad</string>
     <string name="port5_sync5_draft_ok">OK</string>
+    <string name="port5_sync5_done_chip">Ma kész</string>
+    <string name="port5_sync5_done_title">Ma kész</string>
+    <string name="port5_sync5_done_subtitle">%1$d ma befejezett, még nem megnyitott. Éjfélkor kiürül.</string>
+    <string name="port5_sync5_done_none">Nincs ma befejezett, váró csevegés.</string>
 </resources>
