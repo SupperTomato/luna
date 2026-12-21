@@ -233,6 +233,7 @@ fun Chats3ChatFrame(
         }
     }
     Chats3BriefHost()
+    dev.hermeskotlin.ui.projects5.Projects5PinsHost()
 }
 
 private const val PAUSE_WAIT_MS = 8_000L

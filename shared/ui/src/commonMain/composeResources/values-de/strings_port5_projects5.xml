@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects5_cancel">Abbrechen</string>
+    <string name="projects5_save">Speichern</string>
+    <string name="projects5_done">Fertig</string>
+    <string name="projects5_try_again">Erneut versuchen</string>
+    <string name="projects5_pins_menu">Angeheftet</string>
+    <string name="projects5_pins_menu_count">Angeheftet (%1$d)</string>
+    <string name="projects5_pins_title">Angeheftet in %1$s</string>
+    <string name="projects5_pins_detail">Neue Chats in diesem Projekt beginnen mit diesen Notizen (bis zu %1$d Zeichen) und einer Zeile pro Datei und Link. Sie liegen im Projektordner, daher sieht jedes Gerät dieselbe Pinnwand.</string>
+    <string name="projects5_pins_empty">Noch nichts angeheftet. In den Ordner wird erst etwas geschrieben, wenn du etwas anheftest.</string>
+    <string name="projects5_pins_unsupported">Dieses Gateway kann keine Dateien für Luna lesen (kein /api/fs/read-text), daher gibt es hier keine Pinnwand. Aktualisiere Hermes, um sie zu nutzen.</string>
+    <string name="projects5_pins_failed">Die Pinnwand konnte nicht gelesen werden: %1$s</string>
+    <string name="projects5_pin_note">Notiz</string>
+    <string name="projects5_pin_link">Link</string>
+    <string name="projects5_pin_file">Datei</string>
+    <string name="projects5_pin_title_field">Titel (optional)</string>
+    <string name="projects5_pin_note_field">Notiz</string>
+    <string name="projects5_pin_note_hint">Neue Chats erhalten bis zu %1$d Zeichen aller Notizen, darüber hinaus nur, wo der Rest steht.</string>
+    <string name="projects5_pin_link_field">Webadresse</string>
+    <string name="projects5_pin_line_field">Eine Zeile dazu (optional)</string>
+    <string name="projects5_pin_edit">Bearbeiten</string>
+    <string name="projects5_pin_edit_named">%1$s bearbeiten</string>
+    <string name="projects5_pin_remove_named">%1$s lösen</string>
+</resources>

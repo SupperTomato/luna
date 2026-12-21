@@ -39,6 +39,8 @@ class ChatHost(
     /** Each project's standing instructions, model and skills (ProjectBriefs.kt), for chats run in its folder. */
     private val projectBriefs: dev.hermeskotlin.core.chats3.ProjectBriefs? = null,
     internal val replyThreadJournal: BotReplyThreadJournal? = null,
+    /** Each project's pinboard on the gateway's computer (projects5), told to chats run in its folder beside the brief. */
+    private val projectPins: dev.hermeskotlin.core.projects5.ProjectPinboards5? = null,
 ) {
     /** What a new chat started on this device tells the agent first: the setting, read when the chat is created. */
     val startInstruction: () -> String? = { settings?.startInstruction() }
@@ -113,13 +115,18 @@ class ChatHost(
         sessionScope = childScope
         active?.watchProfiles(this, watchedProfilesFor(gateway, profile))
         val key = storedSessionId?.let { Triple(gateway, profile, it) }
+        // A new chat in a project: its pinboard is read now, while the first message is typed.
+        cwd?.let { projectPins?.prefetch(gateway, profile, it) }
         return ChatSession(
             gateway, storedSessionId, title, connection, sessions, childScope, profile, risks, cwd = cwd, cache = cache,
             sideTasks = key?.let(sideTasks::remove).orEmpty(), startInstruction = startInstruction, ownerVersion = _ownerVersion.value,
             dismissedSideTaskIds = key?.let(dismissedSideTasks::remove).orEmpty(), active = active,
             initialTurnStartedAtMillis = key?.let(runningTurnStarts::get),
             turnStatsLookup = turnStatsLookup,
-            projectBrief = { folder -> projectBriefs?.briefFor(gateway.value, folder) },
+            projectBrief = { folder ->
+                val brief = projectBriefs?.briefFor(gateway.value, folder)
+                projectPins?.let { pins -> dev.hermeskotlin.core.chats3.withProjectPinboard(brief, pins.instructionFor(gateway, profile, folder)) } ?: brief
+            },
             replyThreadJournal = replyThreadJournal,
         )
             .also { it.approvalLog = approvals }

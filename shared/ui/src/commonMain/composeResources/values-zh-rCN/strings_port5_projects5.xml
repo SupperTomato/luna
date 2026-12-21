@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects5_cancel">取消</string>
+    <string name="projects5_save">保存</string>
+    <string name="projects5_done">完成</string>
+    <string name="projects5_try_again">重试</string>
+    <string name="projects5_pins_menu">已固定</string>
+    <string name="projects5_pins_menu_count">已固定（%1$d）</string>
+    <string name="projects5_pins_title">%1$s 的固定内容</string>
+    <string name="projects5_pins_detail">此项目的新聊天会先收到这些笔记（最多 %1$d 个字符），以及每个文件和链接各一行。它们保存在项目文件夹中，所有设备看到的是同一块看板。</string>
+    <string name="projects5_pins_empty">尚未固定任何内容。在你固定内容之前，不会向文件夹写入任何东西。</string>
+    <string name="projects5_pins_unsupported">此网关无法为 Luna 读取文件（没有 /api/fs/read-text），因此这里的项目没有看板。请更新 Hermes 后使用。</string>
+    <string name="projects5_pins_failed">无法读取看板：%1$s</string>
+    <string name="projects5_pin_note">笔记</string>
+    <string name="projects5_pin_link">链接</string>
+    <string name="projects5_pin_file">文件</string>
+    <string name="projects5_pin_title_field">标题（可选）</string>
+    <string name="projects5_pin_note_field">笔记</string>
+    <string name="projects5_pin_note_hint">新聊天最多收到所有笔记中的 %1$d 个字符；超出部分只告知在哪里阅读。</string>
+    <string name="projects5_pin_link_field">网址</string>
+    <string name="projects5_pin_line_field">一句说明（可选）</string>
+    <string name="projects5_pin_edit">编辑</string>
+    <string name="projects5_pin_edit_named">编辑 %1$s</string>
+    <string name="projects5_pin_remove_named">取消固定 %1$s</string>
+</resources>

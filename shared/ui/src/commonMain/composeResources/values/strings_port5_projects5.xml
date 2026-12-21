@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects5_cancel">Cancel</string>
+    <string name="projects5_save">Save</string>
+    <string name="projects5_done">Done</string>
+    <string name="projects5_try_again">Try again</string>
+    <string name="projects5_pins_menu">Pinned</string>
+    <string name="projects5_pins_menu_count">Pinned (%1$d)</string>
+    <string name="projects5_pins_title">Pinned in %1$s</string>
+    <string name="projects5_pins_detail">New chats in this project start with these notes (up to %1$d characters) and a line per file and link. They’re kept in the project’s folder, so every device sees the same board.</string>
+    <string name="projects5_pins_empty">Nothing pinned yet. Nothing is written to the folder until you pin something.</string>
+    <string name="projects5_pins_unsupported">This gateway can’t read files for Luna (it has no /api/fs/read-text), so projects have no pinboard here. Update Hermes to use it.</string>
+    <string name="projects5_pins_failed">The pinboard couldn’t be read: %1$s</string>
+    <string name="projects5_pin_note">Note</string>
+    <string name="projects5_pin_link">Link</string>
+    <string name="projects5_pin_file">File</string>
+    <string name="projects5_pin_title_field">Title (optional)</string>
+    <string name="projects5_pin_note_field">Note</string>
+    <string name="projects5_pin_note_hint">New chats get up to %1$d characters of all notes; past that, where to read the rest.</string>
+    <string name="projects5_pin_link_field">Web address</string>
+    <string name="projects5_pin_line_field">One line about it (optional)</string>
+    <string name="projects5_pin_edit">Edit</string>
+    <string name="projects5_pin_edit_named">Edit %1$s</string>
+    <string name="projects5_pin_remove_named">Unpin %1$s</string>
+</resources>

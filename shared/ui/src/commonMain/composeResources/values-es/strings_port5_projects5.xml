@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects5_cancel">Cancelar</string>
+    <string name="projects5_save">Guardar</string>
+    <string name="projects5_done">Listo</string>
+    <string name="projects5_try_again">Reintentar</string>
+    <string name="projects5_pins_menu">Fijado</string>
+    <string name="projects5_pins_menu_count">Fijado (%1$d)</string>
+    <string name="projects5_pins_title">Fijado en %1$s</string>
+    <string name="projects5_pins_detail">Los chats nuevos de este proyecto empiezan con estas notas (hasta %1$d caracteres) y una línea por archivo y enlace. Se guardan en la carpeta del proyecto, así que todos los dispositivos ven el mismo tablero.</string>
+    <string name="projects5_pins_empty">Aún no hay nada fijado. No se escribe nada en la carpeta hasta que fijes algo.</string>
+    <string name="projects5_pins_unsupported">Este gateway no puede leer archivos para Luna (no tiene /api/fs/read-text), así que aquí los proyectos no tienen tablero. Actualiza Hermes para usarlo.</string>
+    <string name="projects5_pins_failed">No se pudo leer el tablero: %1$s</string>
+    <string name="projects5_pin_note">Nota</string>
+    <string name="projects5_pin_link">Enlace</string>
+    <string name="projects5_pin_file">Archivo</string>
+    <string name="projects5_pin_title_field">Título (opcional)</string>
+    <string name="projects5_pin_note_field">Nota</string>
+    <string name="projects5_pin_note_hint">Los chats nuevos reciben hasta %1$d caracteres de todas las notas; más allá, dónde leer el resto.</string>
+    <string name="projects5_pin_link_field">Dirección web</string>
+    <string name="projects5_pin_line_field">Una línea sobre ello (opcional)</string>
+    <string name="projects5_pin_edit">Editar</string>
+    <string name="projects5_pin_edit_named">Editar %1$s</string>
+    <string name="projects5_pin_remove_named">Quitar %1$s</string>
+</resources>

@@ -1812,6 +1812,7 @@ fun SessionsSidebar(
         onOpenFiles = { filesProject = it },
         canSave = state.canMakeProjects,
         gateway = gateway.gatewayUrl,
+        profile = profile,
     )
     RenameProjectDialog(renameProject, onDismiss = { renameProject = null }, onRename = viewModel::renameProject)
     DeleteProjectDialog(deleteProject, onDismiss = { deleteProject = null }, onDelete = viewModel::deleteProject)

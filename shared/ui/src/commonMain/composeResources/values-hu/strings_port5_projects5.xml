@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects5_cancel">Mégse</string>
+    <string name="projects5_save">Mentés</string>
+    <string name="projects5_done">Kész</string>
+    <string name="projects5_try_again">Újra</string>
+    <string name="projects5_pins_menu">Kitűzve</string>
+    <string name="projects5_pins_menu_count">Kitűzve (%1$d)</string>
+    <string name="projects5_pins_title">Kitűzve: %1$s</string>
+    <string name="projects5_pins_detail">A projekt új csevegései ezekkel a jegyzetekkel (legfeljebb %1$d karakter) és fájlonként, linkenként egy sorral indulnak. A projekt mappájában vannak, így minden eszköz ugyanazt a táblát látja.</string>
+    <string name="projects5_pins_empty">Még nincs semmi kitűzve. Amíg nem tűzöl ki valamit, semmi sem kerül a mappába.</string>
+    <string name="projects5_pins_unsupported">Ez az átjáró nem tud fájlokat olvasni a Lunának (nincs /api/fs/read-text), ezért itt nincs tábla. Frissítsd a Hermest a használatához.</string>
+    <string name="projects5_pins_failed">A táblát nem sikerült beolvasni: %1$s</string>
+    <string name="projects5_pin_note">Jegyzet</string>
+    <string name="projects5_pin_link">Link</string>
+    <string name="projects5_pin_file">Fájl</string>
+    <string name="projects5_pin_title_field">Cím (nem kötelező)</string>
+    <string name="projects5_pin_note_field">Jegyzet</string>
+    <string name="projects5_pin_note_hint">Az új csevegések az összes jegyzetből legfeljebb %1$d karaktert kapnak, azon túl azt, hol olvasható a többi.</string>
+    <string name="projects5_pin_link_field">Webcím</string>
+    <string name="projects5_pin_line_field">Egy sor róla (nem kötelező)</string>
+    <string name="projects5_pin_edit">Szerkesztés</string>
+    <string name="projects5_pin_edit_named">%1$s szerkesztése</string>
+    <string name="projects5_pin_remove_named">%1$s levétele</string>
+</resources>
