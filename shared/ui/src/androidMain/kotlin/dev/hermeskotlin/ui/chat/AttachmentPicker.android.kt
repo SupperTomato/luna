@@ -91,6 +91,28 @@ actual fun rememberAttachmentPicker(
     // Record video, with a review before it's attached (chatextras4/VideoCapture.android.kt).
     val video = dev.hermeskotlin.ui.chatextras4.rememberChatExtras4VideoCapture(context, { picked(listOf(it)) }, { failed(it) })
 
+    // The phone's camera app takes a photo.
+    fun systemPhoto() {
+        val dir = File(context.cacheDir, CAMERA_DIR).apply { mkdirs() }
+        val file = File(dir, "photo-${System.currentTimeMillis()}.jpg")
+        cameraFile = file.absolutePath
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file)
+        try {
+            camera.launch(uri)
+        } catch (e: Exception) {
+            cameraFile = null
+            scope.launch { failed(getString(Res.string.android_attach_no_camera)) }
+        }
+    }
+
+    // Luna's own camera, while Settings › Chats › Composer › Luna's own camera is on (chatfinish5/LunaCamera5.android.kt);
+    // the phone's camera app when it can't start or there's no camera.
+    val lunaCameraOn by rememberUpdatedState(dev.hermeskotlin.ui.chatfinish5.lunaCamera5Wanted(dev.hermeskotlin.ui.LocalAppSettings.current))
+    val lunaCamera = dev.hermeskotlin.ui.chatfinish5.rememberLunaCamera5(
+        context, { picked(listOf(it)) }, { failed(it) },
+        { mode -> if (mode == dev.hermeskotlin.ui.chatfinish5.LunaCamera5Mode.Photo) systemPhoto() else video.record() },
+    )
+
     // Scan document: Google's scanner in the full build, else page by page with the camera (composer4/Composer4Scan.android.kt).
     val scan = dev.hermeskotlin.ui.composer4.rememberComposer4DocumentScan(context, { picked(listOf(it)) }, { failed(it) })
 
@@ -102,23 +124,12 @@ actual fun rememberAttachmentPicker(
 
             override fun scanDocument() = scan.start()
 
-            override fun recordVideo() = video.record()
+            override fun recordVideo() = if (lunaCameraOn) lunaCamera.open(dev.hermeskotlin.ui.chatfinish5.LunaCamera5Mode.Video) else video.record()
 
             override fun pickPhotos() =
                 photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
-            override fun takePhoto() {
-                val dir = File(context.cacheDir, CAMERA_DIR).apply { mkdirs() }
-                val file = File(dir, "photo-${System.currentTimeMillis()}.jpg")
-                cameraFile = file.absolutePath
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file)
-                try {
-                    camera.launch(uri)
-                } catch (e: Exception) {
-                    cameraFile = null
-                    scope.launch { failed(getString(Res.string.android_attach_no_camera)) }
-                }
-            }
+            override fun takePhoto() = if (lunaCameraOn) lunaCamera.open(dev.hermeskotlin.ui.chatfinish5.LunaCamera5Mode.Photo) else systemPhoto()
 
             override fun pickFiles() = files.launch(arrayOf("*/*"))
 

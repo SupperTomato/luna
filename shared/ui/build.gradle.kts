@@ -50,6 +50,12 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.window)
+            // Luna's own camera in the composer (chatfinish5/LunaCamera5.android.kt); Apache-2.0.
+            implementation(libs.camerax.core)
+            implementation(libs.camerax.camera2)
+            implementation(libs.camerax.lifecycle)
+            implementation(libs.camerax.view)
+            implementation(libs.camerax.video)
             // The Health switch asks for Health Connect's permissions through its own screen.
             implementation(libs.androidx.health.connect)
             // Screens the agent draws in the chat (experiment), themed through Material's roles.

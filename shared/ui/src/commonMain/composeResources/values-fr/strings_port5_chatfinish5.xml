@@ -7,5 +7,25 @@
     <string name="cf5_kanban_sign_in">Ta connexion à la passerelle a expiré : le tableau s’est fermé. Reconnecte-toi, puis touche de nouveau la carte.</string>
     <string name="cf5_forme_badge">Compter Pour moi sur l’icône de l’app</string>
     <string name="cf5_forme_badge_detail">Les étapes ouvertes de Pour moi s’ajoutent au nombre sur l’icône de Luna. Sur un téléphone, une notification silencieuse garde ce nombre tant que Luna n’est pas affichée, car Android n’affiche de nombres sur l’icône qu’à partir des notifications. Désactivé, seule l’alerte des étapes ajoutées par Hermes porte le nombre.</string>
+    <string name="cf5_cam_close">Fermer l’appareil photo</string>
+    <string name="cf5_cam_flip">Changer de caméra</string>
+    <string name="cf5_cam_photo">Photo</string>
+    <string name="cf5_cam_video">Vidéo</string>
+    <string name="cf5_cam_take">Prendre une photo</string>
+    <string name="cf5_cam_record">Commencer l’enregistrement</string>
+    <string name="cf5_cam_stop">Arrêter l’enregistrement</string>
+    <string name="cf5_cam_use">Utiliser</string>
+    <string name="cf5_cam_retake">Reprendre</string>
+    <string name="cf5_cam_cap">%1$s sur %2$s Mo</string>
+    <string name="cf5_cam_review_video">%1$s · %2$s Mo</string>
+    <string name="cf5_cam_no_mic">Sans son : Luna n’a pas accès au micro</string>
+    <string name="cf5_cam_no_sound">Enregistré sans son</string>
+    <string name="cf5_cam_too_large">Trop volumineux pour l’envoi</string>
+    <string name="cf5_cam_no_permission">Luna a besoin de l’autorisation Appareil photo pour prendre des photos et des vidéos.</string>
+    <string name="cf5_cam_failed">L’appareil photo de Luna n’a pas pu démarrer : l’app photo du téléphone s’ouvre à la place.</string>
+    <string name="cf5_cam_photo_failed">La photo n’a pas pu être prise. Réessaie.</string>
+    <string name="cf5_cam_video_failed">La vidéo n’a pas pu être enregistrée. Réessaie.</string>
+    <string name="cf5_cam_setting">Appareil photo de Luna</string>
+    <string name="cf5_cam_setting_detail">Appareil photo et Enregistrer une vidéo dans le menu + ouvrent l’appareil photo de Luna : photo et vidéo sur un même écran, caméra avant ou arrière, et Utiliser ou Reprendre pour chaque prise. Luna demande l’appareil photo à la première ouverture, et le micro avant la première vidéo. Désactivé, l’app photo du téléphone s’ouvre, comme avant.</string>
     <string name="cf5_ok">OK</string>
 </resources>

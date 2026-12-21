@@ -7,5 +7,25 @@
     <string name="cf5_kanban_sign_in">Your sign-in to the gateway ran out, so the board closed. Sign in again, then tap the card once more.</string>
     <string name="cf5_forme_badge">Count For me on the app icon</string>
     <string name="cf5_forme_badge_detail">Open For me steps add to the number on Luna’s icon. On a phone this keeps a silent notification with the count while Luna is out of sight, as Android shows icon numbers only from notifications. Off, only the notice of steps Hermes added carries the count.</string>
+    <string name="cf5_cam_close">Close the camera</string>
+    <string name="cf5_cam_flip">Switch camera</string>
+    <string name="cf5_cam_photo">Photo</string>
+    <string name="cf5_cam_video">Video</string>
+    <string name="cf5_cam_take">Take photo</string>
+    <string name="cf5_cam_record">Start recording</string>
+    <string name="cf5_cam_stop">Stop recording</string>
+    <string name="cf5_cam_use">Use</string>
+    <string name="cf5_cam_retake">Retake</string>
+    <string name="cf5_cam_cap">%1$s of %2$s MB</string>
+    <string name="cf5_cam_review_video">%1$s · %2$s MB</string>
+    <string name="cf5_cam_no_mic">No sound: Luna may not use the microphone</string>
+    <string name="cf5_cam_no_sound">Recorded without sound</string>
+    <string name="cf5_cam_too_large">Too large to send</string>
+    <string name="cf5_cam_no_permission">Luna needs the camera permission to take photos and videos.</string>
+    <string name="cf5_cam_failed">Luna’s camera couldn’t start, so the phone’s camera app opens instead.</string>
+    <string name="cf5_cam_photo_failed">The photo couldn’t be taken. Try again.</string>
+    <string name="cf5_cam_video_failed">The video couldn’t be recorded. Try again.</string>
+    <string name="cf5_cam_setting">Luna’s own camera</string>
+    <string name="cf5_cam_setting_detail">Camera and Record video in the composer’s + menu open Luna’s camera: photo and video on one screen, front or back camera, and Use or Retake for each shot. Luna asks for the camera when it first opens, and for the microphone before the first video. Off, the phone’s camera app opens, as before.</string>
     <string name="cf5_ok">OK</string>
 </resources>

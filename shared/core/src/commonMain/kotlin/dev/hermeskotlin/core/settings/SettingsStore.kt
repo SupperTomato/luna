@@ -836,6 +836,13 @@ data class AppSettings(
      */
     @DeviceLocal
     val forMeBadge: Boolean = false,
+    /**
+     * The composer's Camera and Record video open Luna's own camera (CameraX: photo and video, front or back, Use or
+     * Retake) in place of the phone's camera app. Off until it has run on phones. This device's only (ui/chatfinish5).
+     */
+    @DeviceLocal
+    @PhoneOnly
+    val lunaCamera5: Boolean = false,
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

@@ -7,5 +7,25 @@
     <string name="cf5_kanban_sign_in">Tu sesión en el gateway caducó, así que el tablero se cerró. Vuelve a iniciar sesión y toca la tarjeta otra vez.</string>
     <string name="cf5_forme_badge">Contar Para mí en el icono de la app</string>
     <string name="cf5_forme_badge_detail">Los pasos abiertos de Para mí se suman al número del icono de Luna. En un móvil se mantiene una notificación silenciosa con el número mientras Luna no está a la vista, porque Android solo muestra números en el icono a partir de notificaciones. Desactivado, solo el aviso de pasos que añadió Hermes lleva el número.</string>
+    <string name="cf5_cam_close">Cerrar la cámara</string>
+    <string name="cf5_cam_flip">Cambiar de cámara</string>
+    <string name="cf5_cam_photo">Foto</string>
+    <string name="cf5_cam_video">Vídeo</string>
+    <string name="cf5_cam_take">Hacer foto</string>
+    <string name="cf5_cam_record">Empezar a grabar</string>
+    <string name="cf5_cam_stop">Dejar de grabar</string>
+    <string name="cf5_cam_use">Usar</string>
+    <string name="cf5_cam_retake">Repetir</string>
+    <string name="cf5_cam_cap">%1$s de %2$s MB</string>
+    <string name="cf5_cam_review_video">%1$s · %2$s MB</string>
+    <string name="cf5_cam_no_mic">Sin sonido: Luna no puede usar el micrófono</string>
+    <string name="cf5_cam_no_sound">Grabado sin sonido</string>
+    <string name="cf5_cam_too_large">Demasiado grande para enviar</string>
+    <string name="cf5_cam_no_permission">Luna necesita el permiso de cámara para hacer fotos y vídeos.</string>
+    <string name="cf5_cam_failed">La cámara de Luna no pudo iniciarse, así que se abre la app de cámara del móvil.</string>
+    <string name="cf5_cam_photo_failed">No se pudo hacer la foto. Inténtalo de nuevo.</string>
+    <string name="cf5_cam_video_failed">No se pudo grabar el vídeo. Inténtalo de nuevo.</string>
+    <string name="cf5_cam_setting">Cámara propia de Luna</string>
+    <string name="cf5_cam_setting_detail">Cámara y Grabar vídeo en el menú + abren la cámara de Luna: foto y vídeo en una pantalla, cámara frontal o trasera, y Usar o Repetir en cada toma. Luna pide la cámara al abrirla por primera vez y el micrófono antes del primer vídeo. Desactivado, se abre la app de cámara del móvil, como antes.</string>
     <string name="cf5_ok">Aceptar</string>
 </resources>

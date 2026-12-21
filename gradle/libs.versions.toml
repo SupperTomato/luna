@@ -1,4 +1,6 @@
 [versions]
+# Luna's own camera in the composer (chatfinish5).
+camerax = "1.7.0"
 junixsocket = "2.11.1"
 kotlin = "2.5.0"
 agp = "9.5.3"
@@ -66,6 +68,11 @@ android-targetSdk = "36"
 android-minSdk = "26"
 
 [libraries]
+camerax-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+camerax-video = { module = "androidx.camera:camera-video", version.ref = "camerax" }
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version = "3.0.8" }

@@ -654,6 +654,7 @@ private fun ChatsComposerPage(d: LunaSettingsDeps) {
             )
             // The outbox and background work: ConnectNotifySettings.kt.
             ConnectNotifyChatRows(settings, onUpdate)
+            dev.hermeskotlin.ui.chatfinish5.ChatFinish5ComposerRows(settings, onUpdate) // Luna's own camera (chatfinish5)
         }
         LunaGroup(stringResource(Res.string.luna_settings_group_prompts)) {
             NavRow(

@@ -7,5 +7,25 @@
     <string name="cf5_kanban_sign_in">Deine Anmeldung beim Gateway ist abgelaufen, daher wurde das Board geschlossen. Melde dich neu an und tippe dann noch einmal auf die Karte.</string>
     <string name="cf5_forme_badge">Für mich auf dem App-Symbol zählen</string>
     <string name="cf5_forme_badge_detail">Offene Für-mich-Schritte erhöhen die Zahl auf Lunas Symbol. Auf dem Handy bleibt dafür eine stille Benachrichtigung mit der Zahl, solange Luna nicht im Vordergrund ist, da Android Zahlen am Symbol nur aus Benachrichtigungen zeigt. Aus: Nur die Meldung zu Schritten, die Hermes hinzugefügt hat, trägt die Zahl.</string>
+    <string name="cf5_cam_close">Kamera schließen</string>
+    <string name="cf5_cam_flip">Kamera wechseln</string>
+    <string name="cf5_cam_photo">Foto</string>
+    <string name="cf5_cam_video">Video</string>
+    <string name="cf5_cam_take">Foto aufnehmen</string>
+    <string name="cf5_cam_record">Aufnahme starten</string>
+    <string name="cf5_cam_stop">Aufnahme beenden</string>
+    <string name="cf5_cam_use">Verwenden</string>
+    <string name="cf5_cam_retake">Neu aufnehmen</string>
+    <string name="cf5_cam_cap">%1$s von %2$s MB</string>
+    <string name="cf5_cam_review_video">%1$s · %2$s MB</string>
+    <string name="cf5_cam_no_mic">Ohne Ton: Luna darf das Mikrofon nicht nutzen</string>
+    <string name="cf5_cam_no_sound">Ohne Ton aufgenommen</string>
+    <string name="cf5_cam_too_large">Zu groß zum Senden</string>
+    <string name="cf5_cam_no_permission">Luna braucht die Kamera-Berechtigung, um Fotos und Videos aufzunehmen.</string>
+    <string name="cf5_cam_failed">Lunas Kamera konnte nicht starten, daher öffnet sich die Kamera-App des Handys.</string>
+    <string name="cf5_cam_photo_failed">Das Foto konnte nicht aufgenommen werden. Versuch es noch einmal.</string>
+    <string name="cf5_cam_video_failed">Das Video konnte nicht aufgenommen werden. Versuch es noch einmal.</string>
+    <string name="cf5_cam_setting">Lunas eigene Kamera</string>
+    <string name="cf5_cam_setting_detail">Kamera und Video aufnehmen im +-Menü öffnen Lunas Kamera: Foto und Video auf einem Bildschirm, Front- oder Rückkamera und für jede Aufnahme Verwenden oder Neu aufnehmen. Luna fragt beim ersten Öffnen nach der Kamera und vor dem ersten Video nach dem Mikrofon. Aus: Die Kamera-App des Handys öffnet sich wie bisher.</string>
     <string name="cf5_ok">OK</string>
 </resources>
