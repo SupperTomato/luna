@@ -11,4 +11,10 @@
     <string name="rw5_cancelled">Restart cancelled. Nothing was sent.</string>
     <string name="rw5_gave_up">Not restarted: %1$d chats or jobs were still running after 30 minutes. Nothing was stopped.</string>
     <string name="rw5_failed">The restart didn’t go through: %1$s</string>
+    <string name="cs5_title">Hermes was updated but still runs the old code</string>
+    <string name="cs5_body">The gateway needs a restart to load the new version; until then it won’t list or switch models. Luna checks again every 20 seconds.</string>
+    <string name="cs5_restart">Restart when chats finish</string>
+    <string name="cs5_check_now">Check now</string>
+    <string name="cs5_waiting">The restart waits for %1$d live chats or jobs.</string>
+    <string name="cs5_restarting">The gateway is restarting.</string>
 </resources>

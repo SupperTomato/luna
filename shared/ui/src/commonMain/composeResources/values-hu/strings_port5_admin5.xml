@@ -11,4 +11,10 @@
     <string name="rw5_cancelled">Újraindítás megszakítva. Semmi sem lett elküldve.</string>
     <string name="rw5_gave_up">Nem indult újra: 30 perc után még %1$d csevegés vagy feladat futott. Semmi sem lett leállítva.</string>
     <string name="rw5_failed">Az újraindítás nem sikerült: %1$s</string>
+    <string name="cs5_title">A Hermes frissült, de még a régi kódot futtatja</string>
+    <string name="cs5_body">Az átjárót újra kell indítani az új verzió betöltéséhez; addig nem listáz és nem vált modellt. A Luna 20 másodpercenként újra ellenőrzi.</string>
+    <string name="cs5_restart">Újraindítás, ha a csevegések véget érnek</string>
+    <string name="cs5_check_now">Ellenőrzés most</string>
+    <string name="cs5_waiting">Az újraindítás %1$d futó csevegésre vagy feladatra vár.</string>
+    <string name="cs5_restarting">Az átjáró újraindul.</string>
 </resources>

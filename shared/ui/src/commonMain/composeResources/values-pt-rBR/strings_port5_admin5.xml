@@ -11,4 +11,10 @@
     <string name="rw5_cancelled">Reinício cancelado. Nada foi enviado.</string>
     <string name="rw5_gave_up">Não reiniciado: %1$d chats ou tarefas ainda estavam em andamento após 30 minutos. Nada foi parado.</string>
     <string name="rw5_failed">O reinício não foi concluído: %1$s</string>
+    <string name="cs5_title">O Hermes foi atualizado, mas ainda roda o código antigo</string>
+    <string name="cs5_body">O gateway precisa reiniciar para carregar a nova versão; até lá, não lista nem troca modelos. O Luna verifica de novo a cada 20 segundos.</string>
+    <string name="cs5_restart">Reiniciar quando os chats terminarem</string>
+    <string name="cs5_check_now">Verificar agora</string>
+    <string name="cs5_waiting">O reinício espera %1$d chats ou tarefas ativos.</string>
+    <string name="cs5_restarting">O gateway está reiniciando.</string>
 </resources>

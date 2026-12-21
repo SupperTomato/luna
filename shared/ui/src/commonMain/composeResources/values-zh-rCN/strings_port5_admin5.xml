@@ -11,4 +11,10 @@
     <string name="rw5_cancelled">已取消重启，未发送任何内容。</string>
     <string name="rw5_gave_up">未重启：30 分钟后仍有 %1$d 个聊天或任务在运行。没有停止任何内容。</string>
     <string name="rw5_failed">重启未完成：%1$s</string>
+    <string name="cs5_title">Hermes 已更新，但仍在运行旧代码</string>
+    <string name="cs5_body">网关需要重启才能加载新版本；在此之前无法列出或切换模型。Luna 每 20 秒重新检查一次。</string>
+    <string name="cs5_restart">聊天结束后重启</string>
+    <string name="cs5_check_now">立即检查</string>
+    <string name="cs5_waiting">重启正在等待 %1$d 个进行中的聊天或任务。</string>
+    <string name="cs5_restarting">网关正在重启。</string>
 </resources>

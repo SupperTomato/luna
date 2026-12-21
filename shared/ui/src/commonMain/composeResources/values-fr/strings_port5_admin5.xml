@@ -11,4 +11,10 @@
     <string name="rw5_cancelled">Redémarrage annulé. Rien n’a été envoyé.</string>
     <string name="rw5_gave_up">Pas redémarré : %1$d chats ou tâches tournaient encore après 30 minutes. Rien n’a été arrêté.</string>
     <string name="rw5_failed">Le redémarrage n’a pas abouti : %1$s</string>
+    <string name="cs5_title">Hermes a été mis à jour mais exécute encore l’ancien code</string>
+    <string name="cs5_body">La passerelle doit redémarrer pour charger la nouvelle version ; d’ici là, elle ne liste ni ne change de modèle. Luna vérifie à nouveau toutes les 20 secondes.</string>
+    <string name="cs5_restart">Redémarrer à la fin des chats</string>
+    <string name="cs5_check_now">Vérifier maintenant</string>
+    <string name="cs5_waiting">Le redémarrage attend %1$d chats ou tâches en cours.</string>
+    <string name="cs5_restarting">La passerelle redémarre.</string>
 </resources>

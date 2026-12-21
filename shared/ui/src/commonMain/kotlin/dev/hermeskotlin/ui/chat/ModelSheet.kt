@@ -305,6 +305,8 @@ internal fun ModelSheet(
 
         val catalog = picker.catalog
         when {
+            // Updated but not restarted: said in words, checked again every 20 s (admin/CodeSkew5Notice.kt).
+            catalog == null && dev.hermeskotlin.core.admin.CodeSkew5.isRpc(picker.errorCode) -> dev.hermeskotlin.ui.admin.CodeSkew5Notice(onRecheck = onRefresh)
             catalog == null && picker.loading -> LunaSheetSkeleton(rows = 4, modifier = Modifier.padding(top = 8.dp))
             catalog == null -> LunaSheetEmpty(
                 Lucide.CloudOff,

@@ -11,4 +11,10 @@
     <string name="rw5_cancelled">Neustart abgebrochen. Es wurde nichts gesendet.</string>
     <string name="rw5_gave_up">Nicht neu gestartet: Nach 30 Minuten liefen noch %1$d Chats oder Jobs. Es wurde nichts angehalten.</string>
     <string name="rw5_failed">Der Neustart hat nicht geklappt: %1$s</string>
+    <string name="cs5_title">Hermes wurde aktualisiert, läuft aber noch mit dem alten Code</string>
+    <string name="cs5_body">Das Gateway muss neu starten, um die neue Version zu laden; bis dahin listet und wechselt es keine Modelle. Luna prüft alle 20 Sekunden erneut.</string>
+    <string name="cs5_restart">Neu starten, wenn Chats fertig sind</string>
+    <string name="cs5_check_now">Jetzt prüfen</string>
+    <string name="cs5_waiting">Der Neustart wartet auf %1$d laufende Chats oder Jobs.</string>
+    <string name="cs5_restarting">Das Gateway startet neu.</string>
 </resources>
