@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keyword model on the watch, round 5 (watchwake5): Listen with on the watch. -->
+<resources>
+    <string name="watchwake5_listen_title">Auf der Uhr hören mit</string>
+    <string name="watchwake5_recognizer_detail">Die eigene Spracherkennung der Uhr hört auf dem Gerät auf die Weckphrase.</string>
+    <string name="watchwake5_keyword_detail">Ein kleines Schlüsselwortmodell (%1$s) hört auf der Uhr: Dieses Telefon lädt es herunter und schickt es, beide prüfen es. Bis es da ist, bei einer Phrase, die es nicht buchstabieren kann, und bei niedrigem Akku hört die Spracherkennung der Uhr.</string>
+    <string name="watchwake5_needs_model">Das Schlüsselwortmodell ist nicht auf diesem Telefon: Eine Uhr ohne eigene Kopie hört weiter mit ihrer Spracherkennung.</string>
+    <string name="watchwake5_model_title">Schlüsselwortmodell für die Uhr</string>
+</resources>

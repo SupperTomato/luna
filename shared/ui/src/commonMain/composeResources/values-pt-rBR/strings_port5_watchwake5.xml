@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keyword model on the watch, round 5 (watchwake5): Listen with on the watch. -->
+<resources>
+    <string name="watchwake5_listen_title">Ouvir no relógio com</string>
+    <string name="watchwake5_recognizer_detail">O reconhecedor de voz do próprio relógio, no aparelho, ouve a frase de ativação.</string>
+    <string name="watchwake5_keyword_detail">Um pequeno modelo de palavra-chave (%1$s) ouve no relógio: este celular o baixa e envia, e os dois o conferem. Até ele chegar, para uma frase que ele não sabe soletrar e com bateria fraca, o reconhecedor do relógio ouve.</string>
+    <string name="watchwake5_needs_model">O modelo de palavra-chave não está neste celular: um relógio sem cópia própria continua ouvindo com seu reconhecedor.</string>
+    <string name="watchwake5_model_title">Modelo de palavra-chave para o relógio</string>
+</resources>

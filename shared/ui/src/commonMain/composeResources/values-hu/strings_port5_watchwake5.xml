@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keyword model on the watch, round 5 (watchwake5): Listen with on the watch. -->
+<resources>
+    <string name="watchwake5_listen_title">Az órán ezzel figyel</string>
+    <string name="watchwake5_recognizer_detail">Az óra saját, eszközön futó beszédfelismerője figyeli az ébresztő kifejezést.</string>
+    <string name="watchwake5_keyword_detail">Egy kis kulcsszómodell (%1$s) figyel az órán: ez a telefon tölti le és küldi el, és mindkettő ellenőrzi. Amíg nincs ott, olyan kifejezésnél, amelyet nem tud betűzni, és alacsony akkumulátornál az óra beszédfelismerője figyel.</string>
+    <string name="watchwake5_needs_model">A kulcsszómodell nincs ezen a telefonon: a saját másolat nélküli óra továbbra is a beszédfelismerőjével figyel.</string>
+    <string name="watchwake5_model_title">Kulcsszómodell az órához</string>
+</resources>

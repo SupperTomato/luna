@@ -346,6 +346,9 @@ class WatchLink(
     /** The watch's wake phrase claims to the phone, one start per utterance (talkwatch4, WatchWake.kt). */
     private val wakeClaims = WatchWakeClaims { path, data -> send(path, data) }
 
+    /** The keyword model for the wake phrase, asked of the phone while it's picked (watchwake5, WatchKeywordModel.kt). */
+    private val keywordModel by lazy { WatchKeywordModelRequests(WatchKeywordModels.of(context).store, { path, data -> send(path, data) }) }
+
     /** Heard the wake phrase: whether the phone grants this watch the start ([background]: Luna out of view). */
     suspend fun claimWake(background: Boolean): Boolean = withContext(main) { wakeClaims.claim(background) }
 
@@ -884,7 +887,11 @@ class WatchLink(
                     historySupported = status.history
                     _gateways.value = status.gateways.orEmpty()
                     // The wake phrase as the phone sets it; an older phone says nothing, and answers no claim either.
-                    status.wake?.let { WatchWakePrefs.of(context).fromPhone(it) }
+                    status.wake?.let {
+                        WatchWakePrefs.of(context).fromPhone(it)
+                        // The keyword model asked for, or deleted, as the phone's choice says (watchwake5).
+                        scope.launch { runCatching { keywordModel.follow(it) } }
+                    }
                     if (status.botProfile == store.chat.value.botProfile && (store.chat.value.scope == null || status.scope == store.chat.value.scope)) status.liveVoice?.let { _liveVoice.value = it }
                     _phone.value = when {
                         !status.signedIn -> PhoneState.SignedOut

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keyword model on the watch, round 5 (watchwake5): Listen with on the watch. -->
+<resources>
+    <string name="watchwake5_listen_title">Watch listens with</string>
+    <string name="watchwake5_recognizer_detail">The watch’s own on-device speech recognizer listens for the wake phrase.</string>
+    <string name="watchwake5_keyword_detail">A small keyword model (%1$s) listens on the watch: this phone downloads it and sends it, and both check it. Until it’s there, for a phrase it can’t spell and on a low battery, the watch’s recognizer listens.</string>
+    <string name="watchwake5_needs_model">The keyword model isn’t on this phone: a watch without its own copy keeps listening with its recognizer.</string>
+    <string name="watchwake5_model_title">Keyword model for the watch</string>
+</resources>

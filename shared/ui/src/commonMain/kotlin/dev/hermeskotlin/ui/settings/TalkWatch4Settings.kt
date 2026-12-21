@@ -38,4 +38,6 @@ internal fun ColumnScope.TalkWatch4SettingsRowsBody(settings: AppSettings, onUpd
         checked = settings.watchWakePhrase,
         onCheckedChange = { on -> onUpdate { it.copy(watchWakePhrase = on) } },
     )
+    // What listens on the watch: its recognizer or the keyword model (watchwake5, WatchWake5Rows.kt).
+    WatchWake5ListenWithRow(settings, onUpdate)
 }

@@ -36,7 +36,13 @@ class WatchWakePrefs private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("talkwatch4_wake", Context.MODE_PRIVATE)
 
     private val _phone = MutableStateFlow(
-        WatchWakeSettings(prefs.getBoolean(ON, false), prefs.getString(PHRASES, null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()),
+        WatchWakeSettings(
+            prefs.getBoolean(ON, false),
+            prefs.getString(PHRASES, null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty(),
+            // What listens (watchwake5): the recognizer unless the phone picked the keyword model.
+            WatchWakeListenWith.entries.firstOrNull { it.name == prefs.getString(LISTEN_WITH, null) } ?: WatchWakeListenWith.Recognizer,
+            Listen4KeywordSensitivity.entries.firstOrNull { it.name == prefs.getString(SENSITIVITY, null) } ?: Listen4KeywordSensitivity.Normal,
+        ),
     )
 
     /** What the phone last said (off until it says otherwise); kept between launches. */
@@ -54,6 +60,8 @@ class WatchWakePrefs private constructor(context: Context) {
         prefs.edit {
             putBoolean(ON, settings.on)
             putString(PHRASES, settings.phrases.joinToString("\n"))
+            putString(LISTEN_WITH, settings.listenWith.name)
+            putString(SENSITIVITY, settings.sensitivity.name)
         }
     }
 
@@ -69,6 +77,8 @@ class WatchWakePrefs private constructor(context: Context) {
         private const val ON = "on"
         private const val PHRASES = "phrases"
         private const val BACKGROUND = "background"
+        private const val LISTEN_WITH = "listen_with"
+        private const val SENSITIVITY = "sensitivity"
 
         @Volatile private var instance: WatchWakePrefs? = null
 
@@ -162,7 +172,8 @@ class WatchWakeForeground(
     private val link: WatchLink,
     private val busy: () -> Boolean,
     private val talk: () -> Unit,
-    private val engine: WatchWakeEngine = AndroidWatchWakeEngine(context),
+    // The recognizer, or the keyword model while the phone picked it (watchwake5, WatchWake5.kt).
+    private val engine: WatchWakeEngine = watchWakeEngine(context),
 ) : DefaultLifecycleObserver {
     private var window: Job? = null
 
@@ -205,7 +216,9 @@ internal fun WatchWakeBackgroundRow() {
     val phone by prefs.phone.collectAsState()
     val background by prefs.background.collectAsState()
     if (!phone.on) return
-    val available = androidx.compose.runtime.remember(context) { AndroidWatchWakeEngine(context).available() }
+    // The keyword model counts too once it's here (watchwake5).
+    val modelReady by WatchKeywordModels.of(context).store.ready.collectAsState()
+    val available = androidx.compose.runtime.remember(context, modelReady, phone.listenWith) { watchWakeEngine(context).available() }
     WatchWakeBackgroundSwitch(background && available, available) { on ->
         if (!available) return@WatchWakeBackgroundSwitch
         prefs.setBackground(on)

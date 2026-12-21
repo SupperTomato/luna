@@ -828,6 +828,13 @@ data class AppSettings(
      */
     @DeviceLocal
     val desktop4: dev.hermeskotlin.core.desktop4.Desktop4Settings = dev.hermeskotlin.core.desktop4.Desktop4Settings(),
+    // --- watchwake5 (round 5) ---
+    /**
+     * What hears the wake phrase on the watch (watchWakePhrase): its recognizer, or listen4's keyword model, which this
+     * phone downloads when picked and sends to the watch (core wear/WatchWake5Phone.kt). The recognizer until picked.
+     */
+    @PhoneOnly
+    val watchWakeListenWith: Listen4WakeEngineChoice = Listen4WakeEngineChoice.Recognizer,
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

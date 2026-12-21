@@ -20,9 +20,18 @@ object WatchWakePaths {
     const val GRANT = "/luna/tw4/wake/grant"
 }
 
-/** The watch's wake phrase as the phone sets it: [on] or off, and the [phrases] listened for (the phone's own). */
+/**
+ * The watch's wake phrase as the phone sets it: [on] or off, and the [phrases] listened for (the phone's own).
+ * [listenWith] and [sensitivity] (watchwake5, WatchWake5Model.kt): what hears the phrase on the watch, the recognizer
+ * unless the keyword model was picked; an older phone sends neither, which is the recognizer.
+ */
 @Serializable
-data class WatchWakeSettings(val on: Boolean = false, val phrases: List<String> = emptyList())
+data class WatchWakeSettings(
+    val on: Boolean = false,
+    val phrases: List<String> = emptyList(),
+    val listenWith: WatchWakeListenWith = WatchWakeListenWith.Recognizer,
+    val sensitivity: Listen4KeywordSensitivity = Listen4KeywordSensitivity.Normal,
+)
 
 /** The watch heard its wake phrase ([id] names this hearing); [background]: with Luna out of view on the watch. */
 @Serializable
