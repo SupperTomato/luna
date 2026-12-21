@@ -26,4 +26,15 @@
     <string name="projects5_room_find_everyone">Todos</string>
     <string name="projects5_room_find_you">Você</string>
     <string name="projects5_room_find_older">Lendo mensagens anteriores…</string>
+    <string name="projects5_bots_sort">Ordenar bots</string>
+    <string name="projects5_bots_by_activity">Por atividade</string>
+    <string name="projects5_bots_manual">Manual</string>
+    <string name="projects5_bots_reorder">Reordenar…</string>
+    <string name="projects5_bots_reorder_hint">Arraste um bot, ou use as setas, dentro do grupo dele.</string>
+    <string name="projects5_bots_group_pinned">Fixados</string>
+    <string name="projects5_bots_group_bots">Bots</string>
+    <string name="projects5_bots_group_hidden">Ocultos</string>
+    <string name="projects5_bots_move_up">Mover %1$s para cima</string>
+    <string name="projects5_bots_move_down">Mover %1$s para baixo</string>
+    <string name="projects5_bots_drag">Arraste %1$s para reordenar</string>
 </resources>

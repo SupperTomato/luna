@@ -224,6 +224,8 @@ fun BotsRoster(
     sideChats: LazyListScope.() -> Unit = {},
     /** Under the rooms: the other signed-in gateways' bots and the rooms across gateways (ui/chatlist4). */
     acrossGateways: LazyListScope.() -> Unit = {},
+    /** The gateway the roster is of, which keeps its own sort (By activity or Manual, projects5); null: by activity. */
+    orderKey: String? = null,
 ) {
     val heldUp = remember(needsYou) { needsYou.filterIsInstance<NeedsYou.Answer>().associate { it.bot.name to it.waiting } }
     var roomAsk by remember { mutableStateOf<RoomAsk?>(null) }
@@ -236,6 +238,10 @@ fun BotsRoster(
     // A room's members are drawn with the same faces as their bots' cards.
     val roomFaces = remember(state.all, avatars) { BotFaces(state.all, avatars) }
     val desktopRooms = state.desktopRooms
+    // By activity, or the manual order with Reorder (BotsOrder5Roster.kt).
+    val order5 = rememberBotsOrder5(orderKey)
+    val (shownBots, hiddenBots) = botsOrder5Arranged(order5, state.bots, state.hidden)
+    var reordering by remember { mutableStateOf(false) }
     val card: @Composable (Bot, Boolean, Modifier) -> Unit = { bot, hidden, modifier ->
         val chat = bot.canonicalSession
         val selected = selectedId != null && chat != null && (selectedId == chat.id || selectedId == chat.openId)
@@ -295,6 +301,7 @@ fun BotsRoster(
             }
             item(key = "label") {
                 SectionHeader(stringResource(Res.string.bots_section), top = if (needsYou.isEmpty()) 0.dp else 10.dp) {
+                    if (orderKey != null && state.all.size > 1 && !reordering) BotsOrder5Menu(order5, shownBots, hiddenBots, onReorder = { reordering = true })
                     IconButton(Lucide.Plus, contentDescription = stringResource(Res.string.bots_new_bot), onClick = actions::create, tint = Theme[colors][textTertiary])
                 }
             }
@@ -315,9 +322,17 @@ fun BotsRoster(
                     ListNotice(stringResource(Res.string.bots_all_hidden), action = stringResource(Res.string.bots_show_hidden)) { hiddenOpen = true }
                 }
             }
-            botRows(state.bots, "bots", hidden = false)
+            if (reordering) {
+                // One item, so a dragged row moves among the others without the list recycling it.
+                item(key = "bots5-reorder") {
+                    BotsOrder5Reorder(shownBots, hiddenBots, onDone = { names ->
+                        order5.set(dev.hermeskotlin.core.bots.BotsOrder5(manual = true, order = names))
+                        reordering = false
+                    }, onCancel = { reordering = false })
+                }
+            } else botRows(shownBots, "bots", hidden = false)
             sideChats()
-            if (state.hidden.isNotEmpty()) {
+            if (state.hidden.isNotEmpty() && !reordering) {
                 item(key = "hidden-label") {
                     Row(
                         Modifier
@@ -341,7 +356,7 @@ fun BotsRoster(
                         Text(stringResource(Res.string.bots_hidden_count, state.hidden.size), style = Theme[typography][caption], color = Theme[colors][textTertiary])
                     }
                 }
-                if (hiddenOpen) botRows(state.hidden, "hidden", hidden = true)
+                if (hiddenOpen) botRows(hiddenBots, "hidden", hidden = true)
             }
             // Hosted rooms when the gateway runs them, and Desktop's own read-only copies beside them.
             if (roomsAvailable || desktopRooms.isNotEmpty()) {

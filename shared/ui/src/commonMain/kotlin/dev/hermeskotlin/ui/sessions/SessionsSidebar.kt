@@ -1324,6 +1324,7 @@ fun SessionsSidebar(
                     }
                     !searchOpen && state.filter == SessionListFilter.Recent && sidebarTab == MobileSidebarTab.Bots -> {
                         BotsRoster(
+                            orderKey = gateway.gatewayUrl.value,
                             state = botsState,
                             avatars = avatars,
                             selectedId = selectedId,

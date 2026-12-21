@@ -6,7 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.module
 
-/** The projects5 port's objects: project pinboards. */
+/** The projects5 port's objects: project pinboards, the bots list's order. */
 val projects5CoreModule = module {
+    single { dev.hermeskotlin.core.bots.BotsOrder5Store(get()) }
     single { ProjectPinboards5(ProjectPins5Gateway(get(), get()), CoroutineScope(SupervisorJob() + Dispatchers.Default)) { getTimeMillis() } }
 }

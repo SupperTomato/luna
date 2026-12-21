@@ -26,4 +26,15 @@
     <string name="projects5_room_find_everyone">Mindenki</string>
     <string name="projects5_room_find_you">Te</string>
     <string name="projects5_room_find_older">Régebbi üzenetek olvasása…</string>
+    <string name="projects5_bots_sort">Botok rendezése</string>
+    <string name="projects5_bots_by_activity">Aktivitás szerint</string>
+    <string name="projects5_bots_manual">Kézi</string>
+    <string name="projects5_bots_reorder">Átrendezés…</string>
+    <string name="projects5_bots_reorder_hint">Húzz egy botot, vagy használd a nyilakat, a csoportján belül.</string>
+    <string name="projects5_bots_group_pinned">Kitűzött</string>
+    <string name="projects5_bots_group_bots">Botok</string>
+    <string name="projects5_bots_group_hidden">Elrejtett</string>
+    <string name="projects5_bots_move_up">%1$s feljebb</string>
+    <string name="projects5_bots_move_down">%1$s lejjebb</string>
+    <string name="projects5_bots_drag">Húzd a(z) %1$s botot az átrendezéshez</string>
 </resources>
