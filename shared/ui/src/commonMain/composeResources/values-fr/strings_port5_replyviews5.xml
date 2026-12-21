@@ -13,5 +13,9 @@
     <string name="rv5_sources">Sources</string>
     <string name="rv5_sources_all">Les %1$d</string>
     <string name="rv5_open_link">Ouvrir %1$s</string>
+    <string name="rv5_settings_tool_pictures">Images sur les lignes d’outils</string>
+    <string name="rv5_settings_tool_pictures_detail">Vignettes des images qu’un outil regarde ou crée, jusqu’à quatre. Les fichiers viennent de votre passerelle ; une image du web ne se charge qu’avec les aperçus de liens activés, ou sur un toucher.</string>
+    <string name="rv5_picture_web">Charger l’image de %1$s</string>
+    <string name="rv5_picture_open">Ouvrir l’image %1$s</string>
     <string name="rv5_progress">%1$d pour cent effectués</string>
 </resources>

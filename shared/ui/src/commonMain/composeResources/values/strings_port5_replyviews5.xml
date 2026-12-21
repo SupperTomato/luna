@@ -13,5 +13,9 @@
     <string name="rv5_sources">Sources</string>
     <string name="rv5_sources_all">All %1$d</string>
     <string name="rv5_open_link">Open %1$s</string>
+    <string name="rv5_settings_tool_pictures">Pictures on tool rows</string>
+    <string name="rv5_settings_tool_pictures_detail">Thumbnails of the pictures a tool is looking at or made, up to four. Files come from your gateway; a web picture loads only with link previews on, or when you tap it.</string>
+    <string name="rv5_picture_web">Load picture from %1$s</string>
+    <string name="rv5_picture_open">Open picture %1$s</string>
     <string name="rv5_progress">%1$d percent done</string>
 </resources>

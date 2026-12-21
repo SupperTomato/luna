@@ -149,6 +149,8 @@ internal fun ToolsRun(
                 modifier = Modifier.size(16.dp),
             )
         }
+        // The run's pictures, seen without opening it (replyviews5/ToolImageStrip5.kt).
+        if (!expanded && !silent) dev.hermeskotlin.ui.replyviews5.ToolRunGallery5(tools)
         if (expanded) {
             Box(Modifier.height(8.dp))
             routine?.body?.takeIf { it.isNotBlank() }?.let { MarkdownText(it) }

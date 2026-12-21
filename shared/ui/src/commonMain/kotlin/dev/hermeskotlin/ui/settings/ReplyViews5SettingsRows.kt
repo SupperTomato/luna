@@ -26,4 +26,12 @@ internal fun ReplyViews5SettingsRows(settings: AppSettings, onUpdate: ((AppSetti
         onCheckedChange = { on -> set { it.copy(toolViews = on) } },
         icon = Lucide.LayoutList,
     )
+    Divider()
+    SwitchRow(
+        title = stringResource(Res.string.rv5_settings_tool_pictures),
+        detail = stringResource(Res.string.rv5_settings_tool_pictures_detail),
+        checked = r.toolPictures,
+        onCheckedChange = { on -> set { it.copy(toolPictures = on) } },
+        icon = Lucide.Images,
+    )
 }

@@ -13,5 +13,9 @@
     <string name="rv5_sources">来源</string>
     <string name="rv5_sources_all">全部 %1$d 个</string>
     <string name="rv5_open_link">打开 %1$s</string>
+    <string name="rv5_settings_tool_pictures">工具行中的图片</string>
+    <string name="rv5_settings_tool_pictures_detail">显示工具正在查看或生成的图片缩略图，最多四张。文件来自你的网关；网络图片只在开启链接预览或点按后加载。</string>
+    <string name="rv5_picture_web">从 %1$s 加载图片</string>
+    <string name="rv5_picture_open">打开图片 %1$s</string>
     <string name="rv5_progress">已完成百分之 %1$d</string>
 </resources>

@@ -13,5 +13,9 @@
     <string name="rv5_sources">Fuentes</string>
     <string name="rv5_sources_all">Las %1$d</string>
     <string name="rv5_open_link">Abrir %1$s</string>
+    <string name="rv5_settings_tool_pictures">Imágenes en las filas de herramientas</string>
+    <string name="rv5_settings_tool_pictures_detail">Miniaturas de las imágenes que una herramienta mira o crea, hasta cuatro. Los archivos vienen de tu gateway; una imagen web solo se carga con las vistas previas de enlaces activadas o al tocarla.</string>
+    <string name="rv5_picture_web">Cargar imagen de %1$s</string>
+    <string name="rv5_picture_open">Abrir imagen %1$s</string>
     <string name="rv5_progress">%1$d por ciento hecho</string>
 </resources>

@@ -13,5 +13,9 @@
     <string name="rv5_sources">Források</string>
     <string name="rv5_sources_all">Mind a(z) %1$d</string>
     <string name="rv5_open_link">%1$s megnyitása</string>
+    <string name="rv5_settings_tool_pictures">Képek az eszközsorokban</string>
+    <string name="rv5_settings_tool_pictures_detail">Az eszköz által nézett vagy készített képek bélyegképei, legfeljebb négy. A fájlok az átjáróról jönnek; webes kép csak bekapcsolt linkelőnézettel vagy koppintásra töltődik be.</string>
+    <string name="rv5_picture_web">Kép betöltése innen: %1$s</string>
+    <string name="rv5_picture_open">%1$s kép megnyitása</string>
     <string name="rv5_progress">%1$d százalék kész</string>
 </resources>

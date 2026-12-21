@@ -13,5 +13,9 @@
     <string name="rv5_sources">Quellen</string>
     <string name="rv5_sources_all">Alle %1$d</string>
     <string name="rv5_open_link">%1$s öffnen</string>
+    <string name="rv5_settings_tool_pictures">Bilder in Werkzeugzeilen</string>
+    <string name="rv5_settings_tool_pictures_detail">Vorschaubilder der Bilder, die ein Werkzeug ansieht oder erstellt, bis zu vier. Dateien kommen vom Gateway; ein Webbild lädt nur mit Linkvorschauen oder auf Tippen.</string>
+    <string name="rv5_picture_web">Bild von %1$s laden</string>
+    <string name="rv5_picture_open">Bild %1$s öffnen</string>
     <string name="rv5_progress">%1$d Prozent erledigt</string>
 </resources>

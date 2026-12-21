@@ -14,4 +14,9 @@ data class ReplyViews5Settings(
      * away. Also links a file name in a reply to the one file the turn read or changed.
      */
     val toolViews: Boolean = true,
+    /**
+     * Thumbnails of the pictures a tool is looking at or made, on its row (up to four): gateway files through the
+     * gateway's file API; a web picture only with link previews on, or on a tap.
+     */
+    val toolPictures: Boolean = true,
 )
