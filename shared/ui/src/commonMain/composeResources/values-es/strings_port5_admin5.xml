@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_restart_now">Reiniciar ahora</string>
+    <string name="rw5_restart_detail">Reinicia el gateway cuando ningún chat esté a mitad de una respuesta. Luna espera hasta 30 minutos, también si sales de esta página, y Cancelar detiene la espera.</string>
+    <string name="rw5_waiting_title">El reinicio espera a los chats activos</string>
+    <string name="rw5_waiting_value">%1$d aún en curso · se rinde en %2$d min</string>
+    <string name="rw5_waiting_hint">Mientras Luna espera no se corta nada. Reiniciar ahora interrumpe los chats activos.</string>
+    <string name="rw5_checking">Buscando chats activos…</string>
+    <string name="rw5_restarting">Reiniciando…</string>
+    <string name="rw5_cancelled">Reinicio cancelado. No se envió nada.</string>
+    <string name="rw5_gave_up">No se reinició: %1$d chats o tareas seguían en curso tras 30 minutos. No se detuvo nada.</string>
+    <string name="rw5_failed">El reinicio no se completó: %1$s</string>
+</resources>

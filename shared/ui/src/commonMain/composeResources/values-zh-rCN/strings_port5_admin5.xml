@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_restart_now">立即重启</string>
+    <string name="rw5_restart_detail">在没有聊天正在回复时重启网关。Luna 最多等待 30 分钟，离开此页面后也会继续等待；点“取消”即可停止等待。</string>
+    <string name="rw5_waiting_title">重启正在等待进行中的聊天</string>
+    <string name="rw5_waiting_value">仍有 %1$d 个在运行 · %2$d 分钟后放弃</string>
+    <string name="rw5_waiting_hint">Luna 等待期间不会中断任何内容。“立即重启”会中断进行中的聊天。</string>
+    <string name="rw5_checking">正在检查进行中的聊天…</string>
+    <string name="rw5_restarting">正在重启…</string>
+    <string name="rw5_cancelled">已取消重启，未发送任何内容。</string>
+    <string name="rw5_gave_up">未重启：30 分钟后仍有 %1$d 个聊天或任务在运行。没有停止任何内容。</string>
+    <string name="rw5_failed">重启未完成：%1$s</string>
+</resources>

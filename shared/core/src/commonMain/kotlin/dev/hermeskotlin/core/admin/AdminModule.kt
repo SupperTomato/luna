@@ -31,6 +31,13 @@ val adminCoreModule = module {
     single { OpsRunner(get(), get()) }
     // Host pressure, live host numbers and config issues for the chat and Maintenance (GatewayEvents3Host.kt).
     single { GevHostApi(get()) }
+    // The restart that waits for live chats (RestartWait5.kt): app-wide, so the wait outlives Maintenance.
+    single { RestartWait5Api(get()) }
+    single {
+        val maintenance = get<MaintenanceApi>()
+        val reads = get<RestartWait5Api>()
+        GatewayRestartWait5({ url, profile -> reads.liveCount(url, profile) }, { url, profile -> maintenance.restart(url, profile) })
+    }
     // One console per page that opens it.
     factory {
         val client = get<HttpClient>()

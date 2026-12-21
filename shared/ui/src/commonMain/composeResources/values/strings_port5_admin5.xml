@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_restart_now">Restart now</string>
+    <string name="rw5_restart_detail">Restarts the gateway once no chat is mid-reply. Luna waits up to 30 minutes, also after you leave this page, and Cancel stops the wait.</string>
+    <string name="rw5_waiting_title">Restart waits for live chats</string>
+    <string name="rw5_waiting_value">%1$d still running · gives up in %2$d min</string>
+    <string name="rw5_waiting_hint">Nothing is cut off while Luna waits. Restart now interrupts the live chats.</string>
+    <string name="rw5_checking">Checking for live chats…</string>
+    <string name="rw5_restarting">Restarting…</string>
+    <string name="rw5_cancelled">Restart cancelled. Nothing was sent.</string>
+    <string name="rw5_gave_up">Not restarted: %1$d chats or jobs were still running after 30 minutes. Nothing was stopped.</string>
+    <string name="rw5_failed">The restart didn’t go through: %1$s</string>
+</resources>

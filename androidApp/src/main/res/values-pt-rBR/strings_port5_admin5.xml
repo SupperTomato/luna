@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_notify_title">Reinício do gateway aguardando</string>
+    <string name="rw5_notify_checking">Procurando chats ativos…</string>
+    <string name="rw5_notify_text">%1$d chats ou tarefas ainda em andamento. O Luna reinicia o gateway quando terminarem.</string>
+    <string name="rw5_notify_cancel">Cancelar</string>
+    <string name="rw5_notify_gave_up_title">Gateway não reiniciado</string>
+    <string name="rw5_notify_gave_up_text">%1$d chats ou tarefas ainda estavam em andamento após 30 minutos. Nada foi parado.</string>
+    <string name="rw5_notify_failed_text">O reinício não foi concluído: %1$s</string>
+</resources>

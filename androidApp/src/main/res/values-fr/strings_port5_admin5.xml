@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_notify_title">Redémarrage de la passerelle en attente</string>
+    <string name="rw5_notify_checking">Recherche de chats en cours…</string>
+    <string name="rw5_notify_text">%1$d chats ou tâches encore en cours. Luna redémarre la passerelle quand ils sont terminés.</string>
+    <string name="rw5_notify_cancel">Annuler</string>
+    <string name="rw5_notify_gave_up_title">Passerelle non redémarrée</string>
+    <string name="rw5_notify_gave_up_text">%1$d chats ou tâches tournaient encore après 30 minutes. Rien n’a été arrêté.</string>
+    <string name="rw5_notify_failed_text">Le redémarrage n’a pas abouti : %1$s</string>
+</resources>

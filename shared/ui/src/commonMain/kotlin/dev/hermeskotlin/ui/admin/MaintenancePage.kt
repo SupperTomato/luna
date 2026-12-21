@@ -70,6 +70,8 @@ class MaintenanceViewModel(
     diagnostics: DiagnosticsLog?,
     /** Runs a doctor finding's `hermes …` fix; without it the fix is only shown. */
     private val cli: CliExecApi? = null,
+    /** The app-wide restart that waits for live chats (RestartWait5.kt); without it Restart restarts at once. */
+    private val restartWait: dev.hermeskotlin.core.admin.GatewayRestartWait5? = null,
 ) : AdminViewModel(diagnostics) {
     private val _state = MutableStateFlow(MaintenanceUiState())
     val state: StateFlow<MaintenanceUiState> = _state.asStateFlow()
@@ -123,6 +125,50 @@ class MaintenanceViewModel(
         }
 
     fun restart() = start("restart") { url, p -> api.restart(url, p) }
+
+    /** Where the restart that waits for live chats is, app-wide; null without one. */
+    val restartWaitState: StateFlow<dev.hermeskotlin.core.admin.RestartWait5State>? get() = restartWait?.state
+
+    /** Restart: once no chat is mid-reply (RestartWait5.kt), or at once without the waiter. */
+    fun restartWhenIdle() {
+        val wait = restartWait ?: return restart()
+        val url = gateway ?: return
+        if (_state.value.action?.running == true) return
+        wait.restartWhenIdle(url, profile)
+    }
+
+    /** Restart now: stops any wait and cuts the live chats off, as Restart always did (the page asked first). */
+    fun restartNow() {
+        gateway?.let { restartWait?.cancel(it) }
+        restart()
+    }
+
+    /** Stops waiting; nothing was sent. */
+    fun cancelRestartWait() {
+        val url = gateway ?: return
+        restartWait?.cancel(url)
+        notify(AdminNotice(res = Res.string.rw5_cancelled))
+    }
+
+    /** Takes over a finished wait for this gateway: follows the restart it started, or says why there was none. */
+    fun takeRestartWaitOutcome(outcome: dev.hermeskotlin.core.admin.RestartWait5State) {
+        if (outcome !is dev.hermeskotlin.core.admin.RestartWait5State.ForGateway || outcome.gateway != gateway) return
+        when (outcome) {
+            is dev.hermeskotlin.core.admin.RestartWait5State.Started -> {
+                if (_state.value.action?.running != true) {
+                    _state.update { it.copy(action = FollowedAction(outcome.start.name.ifBlank { MaintenanceApi.ACTION_RESTART }, outcome.start.actionId)) }
+                    followAction()
+                }
+            }
+            is dev.hermeskotlin.core.admin.RestartWait5State.GaveUp ->
+                notify(AdminNotice(res = Res.string.rw5_gave_up, args = listOf(outcome.live), error = true))
+            is dev.hermeskotlin.core.admin.RestartWait5State.Failed ->
+                if (outcome.sessionExpired) failure(dev.hermeskotlin.core.network.ApiResult.SessionExpired)
+                else notify(AdminNotice(res = Res.string.rw5_failed, args = listOf(outcome.message), error = true))
+            else -> return
+        }
+        restartWait?.clearOutcome()
+    }
 
     fun drain(cancel: Boolean) =
         act("drain", { url, _ -> api.drain(url, cancel) }) {
@@ -251,10 +297,12 @@ internal fun MaintenancePage(
         UpdateSection(state, busy, confirm, model)
         val running = state.action?.running == true
         Section(stringResource(Res.string.gwadmin_section_gateway)) {
+            // Restart waits for live chats; Restart now cuts them off (RestartWait5Section.kt).
+            val waitState = model.restartWaitState?.collectAsStateWithLifecycle()?.value
+            LaunchedEffect(waitState) { waitState?.let(model::takeRestartWaitOutcome) }
+            RestartWait5Status(waitState, gateway, confirm, onCancel = model::cancelRestartWait, onRestartNow = model::restartNow)
             AdminButtons {
-                val restart = stringResource(Res.string.gwadmin_restart)
-                val restartAsk = AdminAsk(restart, stringResource(Res.string.gwadmin_restart_detail), restart, destructive = true, run = model::restart)
-                Button(restart, onClick = { confirm.ask(restartAsk) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RotateCcw, enabled = !running && busy == null, loading = busy == "restart")
+                RestartWait5Buttons(waitState, gateway, running, busy, confirm, waits = model.restartWaitState != null, onRestart = model::restartWhenIdle, onRestartNow = model::restartNow)
                 val drain = stringResource(Res.string.gwadmin_drain)
                 val drainAsk = AdminAsk(drain, stringResource(Res.string.gwadmin_drain_detail), drain) { model.drain(cancel = false) }
                 Button(drain, onClick = { confirm.ask(drainAsk) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.Pause, enabled = busy == null)

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_restart_now">Újraindítás most</string>
+    <string name="rw5_restart_detail">Újraindítja az átjárót, amint egyik csevegés sem válaszol éppen. A Luna legfeljebb 30 percig vár, akkor is, ha elhagyod ezt az oldalt; a Mégse leállítja a várakozást.</string>
+    <string name="rw5_waiting_title">Az újraindítás vár a futó csevegésekre</string>
+    <string name="rw5_waiting_value">%1$d még fut · %2$d perc múlva feladja</string>
+    <string name="rw5_waiting_hint">Amíg a Luna vár, semmi sem szakad meg. Az Újraindítás most megszakítja a futó csevegéseket.</string>
+    <string name="rw5_checking">Futó csevegések keresése…</string>
+    <string name="rw5_restarting">Újraindítás…</string>
+    <string name="rw5_cancelled">Újraindítás megszakítva. Semmi sem lett elküldve.</string>
+    <string name="rw5_gave_up">Nem indult újra: 30 perc után még %1$d csevegés vagy feladat futott. Semmi sem lett leállítva.</string>
+    <string name="rw5_failed">Az újraindítás nem sikerült: %1$s</string>
+</resources>

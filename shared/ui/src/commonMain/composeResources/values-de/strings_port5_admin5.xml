@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_restart_now">Jetzt neu starten</string>
+    <string name="rw5_restart_detail">Startet das Gateway neu, sobald kein Chat mehr mitten in einer Antwort ist. Luna wartet bis zu 30 Minuten, auch wenn du diese Seite verlässt; Abbrechen beendet das Warten.</string>
+    <string name="rw5_waiting_title">Neustart wartet auf laufende Chats</string>
+    <string name="rw5_waiting_value">%1$d laufen noch · Abbruch in %2$d Min.</string>
+    <string name="rw5_waiting_hint">Während Luna wartet, wird nichts abgebrochen. „Jetzt neu starten“ unterbricht die laufenden Chats.</string>
+    <string name="rw5_checking">Suche nach laufenden Chats …</string>
+    <string name="rw5_restarting">Wird neu gestartet …</string>
+    <string name="rw5_cancelled">Neustart abgebrochen. Es wurde nichts gesendet.</string>
+    <string name="rw5_gave_up">Nicht neu gestartet: Nach 30 Minuten liefen noch %1$d Chats oder Jobs. Es wurde nichts angehalten.</string>
+    <string name="rw5_failed">Der Neustart hat nicht geklappt: %1$s</string>
+</resources>

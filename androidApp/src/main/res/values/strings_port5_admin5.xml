@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_notify_title">Gateway restart waiting</string>
+    <string name="rw5_notify_checking">Checking for live chats…</string>
+    <string name="rw5_notify_text">%1$d live chats or jobs still running. Luna restarts the gateway when they finish.</string>
+    <string name="rw5_notify_cancel">Cancel</string>
+    <string name="rw5_notify_gave_up_title">Gateway not restarted</string>
+    <string name="rw5_notify_gave_up_text">%1$d chats or jobs were still running after 30 minutes. Nothing was stopped.</string>
+    <string name="rw5_notify_failed_text">The restart didn’t go through: %1$s</string>
+</resources>

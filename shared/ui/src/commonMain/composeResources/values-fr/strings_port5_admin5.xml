@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round 5, admin5: gateway admin and insights. -->
+<resources>
+    <string name="rw5_restart_now">Redémarrer maintenant</string>
+    <string name="rw5_restart_detail">Redémarre la passerelle dès qu’aucun chat n’est en pleine réponse. Luna attend jusqu’à 30 minutes, même si vous quittez cette page, et Annuler arrête l’attente.</string>
+    <string name="rw5_waiting_title">Le redémarrage attend les chats en cours</string>
+    <string name="rw5_waiting_value">%1$d encore en cours · abandon dans %2$d min</string>
+    <string name="rw5_waiting_hint">Rien n’est coupé pendant que Luna attend. Redémarrer maintenant interrompt les chats en cours.</string>
+    <string name="rw5_checking">Recherche de chats en cours…</string>
+    <string name="rw5_restarting">Redémarrage…</string>
+    <string name="rw5_cancelled">Redémarrage annulé. Rien n’a été envoyé.</string>
+    <string name="rw5_gave_up">Pas redémarré : %1$d chats ou tâches tournaient encore après 30 minutes. Rien n’a été arrêté.</string>
+    <string name="rw5_failed">Le redémarrage n’a pas abouti : %1$s</string>
+</resources>
