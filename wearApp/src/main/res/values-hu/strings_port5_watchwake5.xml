@@ -4,4 +4,7 @@
     <string name="port5_t5_held">Újracsatlakozás, majd küldi</string>
     <string name="port5_t5_cancel">Mégse</string>
     <string name="port5_t5_dropped">Nem ment el: a telefon egy percen belül nem tért vissza.</string>
+    <string name="port5_qp_title">Gyors kérések</string>
+    <string name="port5_qp_open">Gyors kérések</string>
+    <string name="port5_qp_ask">Kérés: %1$s</string>
 </resources>

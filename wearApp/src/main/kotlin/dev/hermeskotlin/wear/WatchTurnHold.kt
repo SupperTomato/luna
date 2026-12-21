@@ -2,7 +2,9 @@ package dev.hermeskotlin.wear
 
 import android.content.Context
 import androidx.core.content.edit
+import dev.hermeskotlin.wearlink.WatchQuickPrompt
 import dev.hermeskotlin.wearlink.WatchTalk5Settings
+import dev.hermeskotlin.wearlink.WearJson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -140,19 +142,38 @@ internal fun watchTurnCheckDue(lastSeen: Int?, seq: Int): Boolean = lastSeen != 
 /** The phone's talk settings for the watch (round 5), kept between launches; all off until the phone says otherwise. */
 class WatchTalk5Prefs private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("talk5_watch", Context.MODE_PRIVATE)
-    private val _settings = MutableStateFlow(WatchTalk5Settings(holdTurns = prefs.getBoolean(HOLD, false)))
+    private val _settings = MutableStateFlow(
+        WatchTalk5Settings(
+            holdTurns = prefs.getBoolean(HOLD, false),
+            prompts = prefs.getString(PROMPTS, null)?.let { WearJson.decode<List<WatchQuickPrompt>>(it.encodeToByteArray()) }.orEmpty(),
+        ),
+    )
 
     val settings: StateFlow<WatchTalk5Settings> = _settings.asStateFlow()
 
+    /**
+     * Only Luna's own tile knows it (B1-8): a quick prompt is sent from a launch of the app only with it, so another app
+     * can't send one by starting Luna. Made once, kept between launches (a tile drawn before a restart still works).
+     */
+    val promptToken: String = prefs.getString(TOKEN, null) ?: java.util.UUID.randomUUID().toString().also { prefs.edit { putString(TOKEN, it) } }
+
+    /** What the phone said; true when the quick prompts changed (the tile is drawn again). */
     @Synchronized
-    fun fromPhone(settings: WatchTalk5Settings) {
-        if (_settings.value == settings) return
+    fun fromPhone(settings: WatchTalk5Settings): Boolean {
+        val before = _settings.value
+        if (before == settings) return false
         _settings.value = settings
-        prefs.edit { putBoolean(HOLD, settings.holdTurns) }
+        prefs.edit {
+            putBoolean(HOLD, settings.holdTurns)
+            putString(PROMPTS, WearJson.encode(settings.prompts).decodeToString())
+        }
+        return before.prompts != settings.prompts
     }
 
     companion object {
         private const val HOLD = "hold_turns"
+        private const val PROMPTS = "quick_prompts"
+        private const val TOKEN = "prompt_token"
 
         @Volatile private var instance: WatchTalk5Prefs? = null
 

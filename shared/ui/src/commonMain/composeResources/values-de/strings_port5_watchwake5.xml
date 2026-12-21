@@ -12,4 +12,8 @@
     <string name="watchwake5_model_about">GigaSpeech-Schlüsselworterkennung von k2-fsa (Apache-2.0). Nichts, was sie hört, wird gespeichert oder gesendet.</string>
     <string name="watchwake5_hold_title">Anfragen bei kurzen Aussetzern halten</string>
     <string name="watchwake5_hold_detail">Fällt das Telefon kurz weg, behält die Uhr das Gesagte bis zu einer Minute und sendet es, sobald das Telefon zurück ist. Aus, bis es auf deiner Uhr ausprobiert ist.</string>
+    <string name="watchwake5_prompts_title">Schnellaufträge auf der Uhr</string>
+    <string name="watchwake5_prompts_detail">Bis zu %1$d gespeicherte Aufträge auf der Uhr, die ersten %2$d auch auf ihrer Kachel. Ein Tippen sendet einen in den Chat der Uhr.</string>
+    <string name="watchwake5_prompts_none">Noch keine gespeicherten Aufträge: Speichere zuerst welche im Eingabefeld und wähle sie dann hier.</string>
+    <string name="watchwake5_prompts_count">%1$d gewählt</string>
 </resources>

@@ -179,7 +179,15 @@ fun LunaWatchApp(
                         onDismissListeningError = onDismissListeningError,
                         onChats = { nav.navigate(CHATS) },
                         onHistory = { nav.navigate(HISTORY) },
+                        onPrompts = { nav.navigate(PROMPTS) },
                     )
+                }
+                // Quick prompts the phone picked (B1-8): a tap sends one to the chat the watch is on.
+                composable(PROMPTS) {
+                    WatchQuickPromptsScreen { prompt ->
+                        link.ask(prompt.text)
+                        nav.popBackStack(TALK, inclusive = false)
+                    }
                 }
                 composable(CHATS) {
                     ChatsScreen(link = link, store = store, onPicked = { nav.popBackStack() }, onSettings = { nav.navigate(SETTINGS) }, onGateways = { nav.navigate(GATEWAYS) })
@@ -260,8 +268,11 @@ private fun TalkScreen(
     onDismissListeningError: () -> Unit,
     onChats: () -> Unit,
     onHistory: () -> Unit,
+    onPrompts: () -> Unit = {},
 ) {
     val turn by link.turn.collectAsState()
+    val promptsContext = LocalContext.current
+    val quickPrompts by remember(promptsContext) { WatchTalk5Prefs.of(promptsContext) }.settings.collectAsState()
     val phone by link.phone.collectAsState()
     val chat by store.chat.collectAsState()
     val speaking by speech.speaking.collectAsState()
@@ -353,6 +364,8 @@ private fun TalkScreen(
         onHistory = onHistory,
         onDismissNotice = onDismissListeningError,
         phoneMic = if (phoneMic && !mic.recording) { { Wear3PhoneMic(link) } } else null,
+        // At rest, with prompts picked on the phone: the way to them (B1-8).
+        onPrompts = onPrompts.takeIf { quickPrompts.prompts.isNotEmpty() && call == null && current == null && !mic.recording },
     )
 }
 
@@ -383,6 +396,7 @@ internal fun LunaTalkView(
     onDismissNotice: () -> Unit,
     listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
     phoneMic: (@Composable () -> Unit)? = null,
+    onPrompts: (() -> Unit)? = null,
 ) {
     ScreenScaffold(
         scrollState = listState,
@@ -423,6 +437,11 @@ internal fun LunaTalkView(
             if (glance != null) item { Glance(glance) }
             // The watch as the phone microphone's push-to-talk remote (wear3), when it's on in Settings.
             if (phoneMic != null) item { phoneMic() }
+            if (onPrompts != null) item {
+                Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
+                    LunaWatchPill(stringResource(R.string.port5_qp_open), icon = null, gold = false, onClick = onPrompts)
+                }
+            }
             if (notice != null) item { Notice(notice, onClick = onDismissNotice) }
             if (said != null) item { Said(said) }
             if (reply != null) item { Reply(reply) }
@@ -1168,6 +1187,7 @@ private const val CHATS = "chats"
 private const val HISTORY = "history"
 private const val SETTINGS = "settings"
 private const val GATEWAYS = "gateways"
+private const val PROMPTS = "prompts"
 
 /** How a watch settings row that can't be turned on is shown (talkwatch4). */
 private const val DISABLED_ROW_ALPHA = 0.45f

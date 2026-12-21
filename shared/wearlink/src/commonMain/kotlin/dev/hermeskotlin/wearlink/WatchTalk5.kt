@@ -15,7 +15,21 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class WatchTalk5Settings(
     val holdTurns: Boolean = false,
+    /** B1-8: the quick prompts the phone picked for the watch, in order; none by default. */
+    val prompts: List<WatchQuickPrompt> = emptyList(),
 )
+
+/** A quick prompt for the watch (B1-8): one of the composer's saved prompts, by [id], with its [label] and [text]. */
+@Serializable
+data class WatchQuickPrompt(val id: String, val label: String, val text: String) {
+    companion object {
+        /** The most the watch offers. */
+        const val MAX = 8
+
+        /** The most the tile shows. */
+        const val TILE = 3
+    }
+}
 
 /** Talk on the watch's Data Layer paths, under [WearPaths.PREFIX]. */
 object WatchTalk5Paths {

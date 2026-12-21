@@ -4,4 +4,7 @@
     <string name="port5_t5_held">正在重连，稍后发送</string>
     <string name="port5_t5_cancel">取消</string>
     <string name="port5_t5_dropped">未发送：手机在一分钟内没有恢复连接。</string>
+    <string name="port5_qp_title">快捷提示</string>
+    <string name="port5_qp_open">快捷提示</string>
+    <string name="port5_qp_ask">发送：%1$s</string>
 </resources>

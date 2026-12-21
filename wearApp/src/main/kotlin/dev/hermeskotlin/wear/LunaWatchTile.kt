@@ -102,7 +102,14 @@ internal fun followForLunaTile(context: Context, chats: StateFlow<ChatList?>, ri
 }
 
 /** What the tile is drawn with: its counts, the last reply (shown when there's nothing to count), and the accent. */
-internal class LunaTileModel(val counts: LunaTileCounts, val lastReply: String?, val fill: Int, val onFill: Int)
+internal class LunaTileModel(
+    val counts: LunaTileCounts,
+    val lastReply: String?,
+    val fill: Int,
+    val onFill: Int,
+    /** The quick prompts the phone picked (B1-8); none: the tile as before. */
+    val prompts: List<dev.hermeskotlin.wearlink.WatchQuickPrompt> = emptyList(),
+)
 
 /**
  * The tile's layout for [model]: "Luna" over a gold moon that starts a call ([call]), then the counts as chips, which
@@ -115,17 +122,25 @@ internal fun lunaTileLayout(
     open: ModifiersBuilders.Clickable,
     wave: String,
     sphere: String? = null,
+    /** A tap on a quick prompt ([LunaTileModel.prompts], B1-8, WatchQuickPrompts.kt); null: no prompt chips. */
+    promptLaunch: ((dev.hermeskotlin.wearlink.WatchQuickPrompt) -> ModifiersBuilders.Clickable)? = null,
 ): LayoutElementBuilders.LayoutElement {
+    // With quick prompts the moon is smaller, so up to three chips fit under it on a small round screen.
+    val prompts = if (promptLaunch == null) emptyList() else model.prompts
+    val compact = prompts.isNotEmpty()
+    val moonSize = if (compact) TILE_MOON_COMPACT else TILE_MOON
+    val glowSize = if (compact) TILE_GLOW_COMPACT else TILE_GLOW
+    val waveSize = if (compact) TILE_WAVE_COMPACT else TILE_WAVE
     // In Luna's own gold the moon is the lit sphere in its glow ([sphere], an image); another accent the phone sent is
     // a flat disc in that accent, as before.
     val lit = sphere != null && model.fill == TILE_GOLD
     val moon = LayoutElementBuilders.Box.Builder()
-        .setWidth(dp(TILE_MOON))
-        .setHeight(dp(TILE_MOON))
+        .setWidth(dp(moonSize))
+        .setHeight(dp(moonSize))
         .setModifiers(
             ModifiersBuilders.Modifiers.Builder()
                 .setClickable(call)
-                .apply { if (!lit) setBackground(round(model.fill, TILE_MOON)) }
+                .apply { if (!lit) setBackground(round(model.fill, moonSize)) }
                 .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(context.getString(R.string.wear_call_hermes)).build())
                 .build(),
         )
@@ -133,26 +148,45 @@ internal fun lunaTileLayout(
             LayoutElementBuilders.Image.Builder()
                 .setResourceId(wave)
                 .setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(model.onFill)).build())
-                .setWidth(dp(TILE_WAVE))
-                .setHeight(dp(TILE_WAVE))
+                .setWidth(dp(waveSize))
+                .setHeight(dp(waveSize))
                 .build(),
         )
         .build()
     // The moon's glow: the accent at a quarter, as a soft ring round it.
     val glow = LayoutElementBuilders.Box.Builder()
-        .setWidth(dp(TILE_GLOW))
-        .setHeight(dp(TILE_GLOW))
+        .setWidth(dp(glowSize))
+        .setHeight(dp(glowSize))
         .apply {
             if (lit) {
-                addContent(LayoutElementBuilders.Image.Builder().setResourceId(sphere!!).setWidth(dp(TILE_GLOW)).setHeight(dp(TILE_GLOW)).build())
+                addContent(LayoutElementBuilders.Image.Builder().setResourceId(sphere!!).setWidth(dp(glowSize)).setHeight(dp(glowSize)).build())
             } else {
-                setModifiers(ModifiersBuilders.Modifiers.Builder().setBackground(round(softRing(model.fill), TILE_GLOW)).build())
+                setModifiers(ModifiersBuilders.Modifiers.Builder().setBackground(round(softRing(model.fill), glowSize)).build())
             }
         }
         .addContent(moon)
         .build()
     val chips = lunaTileChips(model.counts)
-    val below: LayoutElementBuilders.LayoutElement = if (chips.isNotEmpty()) {
+    val below: LayoutElementBuilders.LayoutElement = if (compact && promptLaunch != null) {
+        // The counts (what waits on you) first, then the prompts, each row narrower down the round screen.
+        val stack = LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        var row = 0
+        if (chips.isNotEmpty()) {
+            val counts = LayoutElementBuilders.Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+            chips.forEachIndexed { i, chip ->
+                if (i > 0) counts.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(6f)).build())
+                counts.addContent(chipOf(context, chip, open))
+            }
+            stack.addContent(counts.build())
+            row++
+        }
+        prompts.take(lunaTilePromptCount(chips.isNotEmpty(), prompts.size)).forEach { prompt ->
+            if (row > 0) stack.addContent(spacer(4f))
+            stack.addContent(lunaTilePromptChip(context, prompt, promptLaunch(prompt), TILE_PROMPT_WIDTHS[row], TILE_GLASS, TILE_TEXT))
+            row++
+        }
+        stack.build()
+    } else if (chips.isNotEmpty()) {
         val row = LayoutElementBuilders.Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
         chips.forEachIndexed { i, chip ->
             if (i > 0) row.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(8f)).build())
@@ -166,9 +200,9 @@ internal fun lunaTileLayout(
     val column = LayoutElementBuilders.Column.Builder()
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         .addContent(text(context.getString(R.string.app_name), TILE_LABEL, TILE_TEXT, maxLines = 1, bold = true))
-        .addContent(spacer(4f))
+        .addContent(spacer(if (compact) 2f else 4f))
         .addContent(glow)
-        .addContent(spacer(8f))
+        .addContent(spacer(if (compact) 4f else 8f))
         .addContent(below)
         .build()
     return LayoutElementBuilders.Box.Builder()
@@ -283,3 +317,6 @@ private const val TILE_WAVE = 32f
 private const val TILE_LABEL = 13f
 private const val TILE_BODY = 14f
 private const val TILE_CHIP = 12f
+private const val TILE_MOON_COMPACT = 46f
+private const val TILE_GLOW_COMPACT = 56f
+private const val TILE_WAVE_COMPACT = 20f

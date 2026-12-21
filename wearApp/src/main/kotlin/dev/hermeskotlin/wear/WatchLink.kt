@@ -993,7 +993,8 @@ class WatchLink(
                     historySupported = status.history
                     _gateways.value = status.gateways.orEmpty()
                     // The wake phrase as the phone sets it; an older phone says nothing, and answers no claim either.
-                    status.talk5?.let { WatchTalk5Prefs.of(context).fromPhone(it) }
+                    // The talk settings; new quick prompts redraw the tile (B1-8).
+                    status.talk5?.let { if (WatchTalk5Prefs.of(context).fromPhone(it)) requestLunaTile(context) }
                     status.wake?.let {
                         WatchWakePrefs.of(context).fromPhone(it)
                         // The keyword model asked for, or deleted, as the phone's choice says (watchwake5).

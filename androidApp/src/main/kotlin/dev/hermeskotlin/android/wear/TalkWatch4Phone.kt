@@ -39,7 +39,7 @@ fun startTalkWatch4(koin: Koin, voice: VoiceController, laterOn: StateFlow<Boole
         settings.settings.value?.let { dev.hermeskotlin.core.wear.watchWake5Settings(it) { s -> WakeListening3Phrases.all(s) } }
     }
     // The watch's talk settings, sent with each status too (round 5, WatchTalk5.kt).
-    relay.talk5Settings = { settings.settings.value?.let { WatchTalk5Settings(holdTurns = it.watchHoldTurns) } }
+    relay.talk5Settings = { settings.settings.value?.let { WatchTalk5Settings(holdTurns = it.watchHoldTurns, prompts = dev.hermeskotlin.core.wear.watchQuickPrompts(it)) } }
     // The watch's own chat, followed while a request spoken there armed it.
     LaterRepliesAloud(koin.get(), voice, laterOn, main, open = relay.session).start()
 }

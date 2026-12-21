@@ -841,6 +841,12 @@ data class AppSettings(
      */
     @PhoneOnly
     val watchHoldTurns: Boolean = false,
+    /**
+     * The composer's saved prompts (composer3.savedPrompts, by id, in order) the watch offers as quick-prompt chips on
+     * its tile and its own screen (B1-8, core wear/WatchQuickPrompts.kt). None until picked.
+     */
+    @PhoneOnly
+    val watchQuickPrompts: List<String> = emptyList(),
 )
 
 /** Where [AppSettings.lastProjects] keeps [gateway]'s project for [profile] (null: the launch profile). */

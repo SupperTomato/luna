@@ -97,19 +97,24 @@ class WatchWake5SettingsTest {
     fun snapshots() {
         for (dark in listOf(true, false)) {
             val mode = if (dark) "night" else "dawn"
-            // As the page shows it: the keyword model picked and on both devices, and below, picked before this phone has it.
-            val phone = magpieLunaSnapshot("watchwake5-settings-$mode", widthDp = 360, heightDp = 1180, dark = dark) {
+            // As the page shows it: the keyword model picked and on both devices.
+            val phone = magpieLunaSnapshot("watchwake5-settings-$mode", widthDp = 360, heightDp = 1500, dark = dark) {
                 LunaStack(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     LunaGroup("Talk on the watch") {
                         TalkWatch4SettingsRowsBody(keyword) {}
                         WatchWake5ListenWithRow(keyword, {}, Pack(HandsFreePackState.Installed))
                     }
-                    LunaGroup("Before the download") {
+                }
+            }
+            assertTrue(phone.length() > 0)
+            // Picked before this phone has the model: the note under the choice.
+            magpieLunaSnapshot("watchwake5-settings-needs-model-$mode", widthDp = 360, heightDp = 360, dark = dark) {
+                LunaStack(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    LunaGroup("Talk on the watch") {
                         WatchWake5ListenWithRow(keyword, {}, Pack(HandsFreePackState.NotInstalled))
                     }
                 }
             }
-            assertTrue(phone.length() > 0)
             val cover = magpieLunaSnapshot("watchwake5-settings-cover-$mode", widthDp = 340, heightDp = 350, dark = dark) {
                 LunaStack(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     LunaGroup("Voice chat") {

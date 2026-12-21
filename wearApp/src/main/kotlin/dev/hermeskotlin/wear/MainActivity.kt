@@ -183,8 +183,16 @@ class MainActivity : ComponentActivity() {
     private fun handle(intent: Intent) {
         // Debug builds take a typed question from adb (`--es ask "…"`), for trying a turn on an emulator without a mic.
         val typed = if (BuildConfig.DEBUG) intent.getStringExtra(EXTRA_DEBUG_ASK) else null
+        // A quick prompt tapped on the tile (B1-8): sent only with the tile's own token.
+        val talk5 = WatchTalk5Prefs.of(this)
+        val prompt = watchQuickPromptFor(intent.getStringExtra(EXTRA_PROMPT), intent.getStringExtra(EXTRA_PROMPT_TOKEN), talk5.promptToken, talk5.settings.value.prompts)
         when {
             !typed.isNullOrBlank() -> app.link.ask(typed)
+            prompt != null -> {
+                // Once: a later recreation of the screen doesn't send it again.
+                intent.removeExtra(EXTRA_PROMPT)
+                app.link.ask(prompt.text)
+            }
             intent.getBooleanExtra(EXTRA_CALL, false) -> defaultCall()
             intent.getStringExtra(EXTRA_ANSWER_CALL) == app.callToken -> {
                 val ring = intent.getStringExtra(EXTRA_SCOPED_RING)?.let {
@@ -351,6 +359,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_LISTEN = "listen"
         private const val EXTRA_ANSWER_CALL = "call"
         private const val EXTRA_SCOPED_RING = "scoped_ring"
+        const val EXTRA_PROMPT = "quick_prompt"
+        const val EXTRA_PROMPT_TOKEN = "quick_prompt_token"
         private const val STATE_RING_GENERATION = "ring_generation"
         private const val EXTRA_DEBUG_ASK = "ask"
         private const val PHONE_CHECK_MS = 30_000L

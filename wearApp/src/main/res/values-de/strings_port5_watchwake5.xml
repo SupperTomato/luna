@@ -4,4 +4,7 @@
     <string name="port5_t5_held">Verbinde neu, wird gesendet</string>
     <string name="port5_t5_cancel">Abbrechen</string>
     <string name="port5_t5_dropped">Nicht gesendet: Das Telefon kam nicht innerhalb einer Minute zurück.</string>
+    <string name="port5_qp_title">Schnellaufträge</string>
+    <string name="port5_qp_open">Schnellaufträge</string>
+    <string name="port5_qp_ask">Fragen: %1$s</string>
 </resources>

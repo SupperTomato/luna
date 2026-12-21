@@ -4,4 +4,7 @@
     <string name="port5_t5_held">Reconectando, vai enviar</string>
     <string name="port5_t5_cancel">Cancelar</string>
     <string name="port5_t5_dropped">Não enviado: o celular não voltou em um minuto.</string>
+    <string name="port5_qp_title">Pedidos rápidos</string>
+    <string name="port5_qp_open">Pedidos rápidos</string>
+    <string name="port5_qp_ask">Pedir: %1$s</string>
 </resources>
