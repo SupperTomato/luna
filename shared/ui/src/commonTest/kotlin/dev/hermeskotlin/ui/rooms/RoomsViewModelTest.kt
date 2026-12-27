@@ -1510,4 +1510,21 @@ class RoomsViewModelTest {
         vm.bind(gateway.gatewayUrl)
         assertNull(vm.loadMedia("ops", "/opt/data/out/missing.png"))
     }
+
+    @Test
+    fun twoEventsFromOneBotCanReuseTheSameImagePath() = runTest(dispatcher) {
+        var reads = 0
+        val media = mediaApi {
+            respond(byteArrayOf((++reads).toByte()), HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "application/octet-stream"))
+        }
+        val vm = viewModel(RoomsGateway(CoroutineScope(dispatcher)) { m, p -> attachmentReply(m, p) ?: "{}" }, media)
+        vm.bind(gateway.gatewayUrl)
+        suspend fun read(event: String) = vm.loadMedia("ops", "/out/plot.png", eventId = event)?.single()?.toInt()
+        assertEquals(1, read("a"))
+        assertEquals(1, read("a"))
+        assertEquals(2, read("b"))
+        assertEquals(1, read("a"))
+        assertEquals(2, reads)
+    }
 }

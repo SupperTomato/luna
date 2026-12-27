@@ -59,7 +59,7 @@ class PhoneCallActivity : ComponentActivity() {
             val ended = model.state.filterNotNull().first { it.ended }
             ended.error?.let { Toast.makeText(this@PhoneCallActivity, it, Toast.LENGTH_LONG).show() }
             // Never on the line: the question waits in the shade, without a sound, as the toast just said why.
-            ended.notAsked?.let { call -> call.request?.let { notifications.postRequest(call.storedSessionId, call.caller, it, quiet = true) } }
+            ended.notAsked?.let { call -> call.request?.let { notifications.postRequest(call.storedSessionId, call.caller, it, quiet = true, profile = call.requestProfile) } }
             intent.getStringExtra(NotificationActionReceiver.EXTRA_REQUEST_ID)?.let(notifications::finishManagedCall)
             finish()
         }
@@ -79,7 +79,7 @@ class PhoneCallActivity : ComponentActivity() {
         model.pickUp(
             PickedUpCall(
                 requestId, chat, ringing.title?.takeIf { it.isNotBlank() } ?: "Hermes", ringing.request, ringing.agent, ringing.scope,
-                systemCallId = managedId,
+                systemCallId = managedId, requestProfile = ringing.requestProfile,
             ),
         )
         watchPendingSystemCall(managedId)
@@ -139,7 +139,7 @@ class PhoneCallActivity : ComponentActivity() {
         // An answer for a screen already gone (rotated): the one in its place picks up.
         if (isFinishing || isDestroyed) return
         model.pickingUp?.let { call ->
-            call.request?.let { notifications.postRequest(call.storedSessionId, call.caller, it) }
+            call.request?.let { notifications.postRequest(call.storedSessionId, call.caller, it, profile = call.requestProfile) }
             call.agent?.end(CallOutcome.Declined)
         }
         intent.getStringExtra(NotificationActionReceiver.EXTRA_REQUEST_ID)?.let(notifications::finishManagedCall)

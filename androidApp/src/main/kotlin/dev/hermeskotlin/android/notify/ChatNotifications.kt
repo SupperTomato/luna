@@ -155,6 +155,8 @@ class ChatNotifications(
         val talk: Boolean = false,
         val agent: AgentCall? = null,
         val scope: WatchScope? = null,
+        /** Preserved when a ringing question falls back to a notification. */
+        val requestProfile: String? = null,
     ) {
         /** The ring-out's token: Android matches it by identity, and request ids come back as copies from intents. */
         internal val timer = Any()
@@ -459,7 +461,7 @@ class ChatNotifications(
         profile: String? = null,
     ): Boolean {
         val rings = ring && !voiceOn() && !quietNow() && (request is InputRequest.Approval || request is InputRequest.Clarify) && synchronized(rang) { request.id !in rang }
-        if (rings) return postCall(Ringing(request.id, storedSessionId, title, request, talk))
+        if (rings) return postCall(Ringing(request.id, storedSessionId, title, request, talk, requestProfile = profile))
         val builder = base(CHANNEL_REQUESTS, storedSessionId, title, profile)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -706,7 +708,7 @@ class ChatNotifications(
             return
         }
         val call = stopRinging(requestId) ?: return
-        call.request?.let { postRequest(call.storedSessionId, call.title, it) }
+        call.request?.let { postRequest(call.storedSessionId, call.title, it, profile = call.requestProfile) }
         call.agent?.end(CallOutcome.Declined)
     }
 
@@ -748,7 +750,7 @@ class ChatNotifications(
             return
         }
         val call = stopRinging(requestId) ?: return
-        call.request?.let { postRequest(call.storedSessionId, call.title, it, quiet = true) }
+        call.request?.let { postRequest(call.storedSessionId, call.title, it, quiet = true, profile = call.requestProfile) }
         call.agent?.let { agent ->
             call.storedSessionId?.let { openers.put(it, agent.reason) }
             agent.end(CallOutcome.Answered)
@@ -762,7 +764,7 @@ class ChatNotifications(
             return
         }
         val call = stopRinging(requestId) ?: return
-        call.request?.let { postRequest(call.storedSessionId, call.title, it) }
+        call.request?.let { postRequest(call.storedSessionId, call.title, it, profile = call.requestProfile) }
         call.agent?.end(CallOutcome.Declined)
     }
 
@@ -1165,7 +1167,9 @@ class ChatNotifications(
     private fun base(channel: String, storedSessionId: String? = null, title: String? = null, profile: String? = null) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)
         .setColor(ContextCompat.getColor(context, R.color.notification_accent))
-        .setContentIntent(openApp(storedSessionId, title, profile))
+        // A reply or input request has a profile owner, even on the gateway launch profile.
+        // Keep the original nullable value for sync, mutes and the gateway; only the intent needs a marker.
+        .setContentIntent(openApp(storedSessionId, title, if (channel == CHANNEL_REPLIES || channel == CHANNEL_REQUESTS) profile.orEmpty() else profile))
         .setAutoCancel(true)
         // sync5: its chat and profile, for clearing it once read on another device (sync5/Sync5Android.kt).
         .addExtras(dev.hermeskotlin.android.sync5.Sync5Notices.extras(storedSessionId, profile))
@@ -1196,10 +1200,12 @@ class ChatNotifications(
             profile?.let { intent.putExtra(EXTRA_OPEN_PROFILE, it) }
             // Delivered to the running activity (onNewIntent) rather than just bringing its task forward.
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            // Extras are ignored when Android matches PendingIntents, and 32-bit request codes can
+            // collide. Include a stable opaque category for this exact profile + chat on all API levels.
+            val key = "${profile?.length ?: -1}:${profile.orEmpty()}$storedSessionId"
+            intent.addCategory("${context.packageName}.chat.${UUID.nameUUIDFromBytes(key.encodeToByteArray())}")
         }
-        // One per chat: a shared request code would let the latest chat's extras overwrite the others'.
-        val requestCode = storedSessionId?.hashCode() ?: 0
-        return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     private fun action(name: String, key: String, mutable: Boolean = false, data: Uri? = null, extras: Intent.() -> Unit = {}): PendingIntent {

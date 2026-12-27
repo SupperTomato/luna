@@ -806,7 +806,7 @@ class ChatViewModel(
         discardImagePastes()
         val chat = host.open(target.gateway.gatewayUrl, target.storedSessionId, target.title, target.profile, target.cwd)
         // The files behind the last session's pictures may be rewritten before they show again; a `data:` URL can't change.
-        if (session.value !== chat) mediaCache = mediaCache.filterKeys { it.third.startsWith("data:") }.toMutableMap()
+        if (session.value !== chat) mediaCache = mediaCache.filterKeys { it.source.startsWith("data:") }.toMutableMap()
         session.value = chat
         widgetSession.value = chat?.let { it to target }
     }
@@ -1104,6 +1104,11 @@ class ChatViewModel(
         viewModelScope.launch { _requests.send(ChatRequest.OpenUsage) }
     }
 
+    /** The phone palette isn't a hardware keyboard shortcut. */
+    fun openModels() {
+        viewModelScope.launch { _requests.send(ChatRequest.PickModel) }
+    }
+
     /** Shows the background processes sheet (from the chat menu). */
     fun openProcesses() {
         viewModelScope.launch { _requests.send(ChatRequest.OpenProcesses) }
@@ -1214,41 +1219,73 @@ class ChatViewModel(
     }
 
     /**
-     * What [loadMedia] keeps for the open chat. [bind] swaps in a new map rather than clearing this one, so a download
-     * still running from before lands in the old map, even when the same chat is open again by then.
+     * [bind] rotates this cache when changing chats. A late response from another chat can neither
+     * populate this map nor be handed to a caller in the current chat.
      */
-    private var mediaCache = mutableMapOf<Triple<GatewayUrl?, String?, String>, ByteArray>()
+    private data class MediaKey(
+        val gateway: GatewayUrl?,
+        val profile: String?,
+        val source: String,
+        val message: String?,
+        val revision: Int,
+    )
 
-    private fun mediaKey(source: String) = Triple(target?.gateway?.gatewayUrl, target?.profile, source)
+    private var mediaCache = mutableMapOf<MediaKey, ByteArray>()
 
-    override fun cachedMedia(source: String): ByteArray? = mediaCache[mediaKey(source)]
+    private fun mediaKey(source: String, scope: String?): MediaKey {
+        val id = effectiveMediaScope(source, scope)
+        val revision = id?.substringAfterLast('#', "")?.toIntOrNull()
+        val message = if (revision == null) id else id?.substringBeforeLast('#')
+        return MediaKey(target?.gateway?.gatewayUrl, target?.profile, source, message, revision ?: 0)
+    }
+
+    override fun cachedMedia(source: String): ByteArray? = cachedMedia(source, null)
+
+    override fun cachedMedia(source: String, scope: String?): ByteArray? {
+        val key = mediaKey(source, scope)
+        return mediaCache.remove(key)?.also { mediaCache[key] = it }
+    }
 
     override suspend fun loadLinkPreview(url: String): LinkPreview? = linkPreviews?.load(url)
 
-    /**
-     * The bytes behind a picture or file the chat shows: a gateway path (`@image:` in a stored prompt,
-     * `MEDIA:` in a reply), a web URL or a `data:` URL; null when it can't be had. Cached per source while the
-     * chat is open, except a gateway file that isn't a picture, which is fetched each time.
-     */
     @OptIn(ExperimentalEncodingApi::class)
-    override suspend fun loadMedia(source: String): ByteArray? {
-        val cache = mediaCache
-        val key = mediaKey(source)
-        cache[key]?.let { return it }
+    override suspend fun downloadMedia(source: String): ByteArray? {
+        val owner = mediaCache
         val result = when {
             source.startsWith("data:") -> runCatching { Base64.decode(source.substringAfter("base64,")) }.getOrNull()
             source.startsWith("http://") || source.startsWith("https://") -> (media.remote(source) as? ApiResult.Success)?.value
             else -> {
                 val gateway = target?.gateway?.gatewayUrl ?: return null
-                val bytes = (media.file(gateway, GatewayFile.mediaPath(source)) as? ApiResult.Success)?.value
-                // Like [downloadFile]: a document or clip the agent has since rewritten comes back as it is now.
-                if (!mimeTypeOf(source.substringBefore('?')).startsWith("image/")) return bytes
-                bytes
+                (media.file(gateway, GatewayFile.mediaPath(source)) as? ApiResult.Success)?.value
             }
-        } ?: return null
-        if (cache.size >= MAX_CACHED_MEDIA) cache.remove(cache.keys.first())
-        cache[key] = result
-        return result
+        }
+        // bind() rotates the cache on a chat switch, even if the user then returned to this chat.
+        return result.takeIf { owner === mediaCache }
+    }
+
+    override suspend fun loadMedia(source: String): ByteArray? = loadMedia(source, null)
+
+    /** Keep snapshots per message; only a later revision of the same picture supersedes one. */
+    override suspend fun loadMedia(source: String, scope: String?): ByteArray? {
+        val gatewayFile = !source.startsWith("data:") && !source.startsWith("http://") && !source.startsWith("https://")
+        if (gatewayFile && !mimeTypeOf(source.substringBefore('?')).startsWith("image/")) return downloadMedia(source)
+        cachedMedia(source, scope)?.let { return it }
+        val key = mediaKey(source, scope)
+        val bytes = downloadMedia(source) ?: return null
+        // Concurrent requests for the same row must agree and consume only one slot.
+        mediaCache[key]?.let { return it }
+        if (key.message != null) {
+            val previous = mediaCache.keys.firstOrNull {
+                it.message == key.message && it.source == source && it.profile == key.profile && it.gateway == key.gateway
+            }
+            if (previous != null) {
+                if (previous.revision > key.revision) return null
+                mediaCache.remove(previous)
+            }
+        }
+        mediaCache[key] = bytes
+        if (mediaCache.size > MAX_CACHED_MEDIA) mediaCache.remove(mediaCache.keys.first())
+        return bytes
     }
 
     /**

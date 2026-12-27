@@ -1,5 +1,6 @@
 package dev.hermeskotlin.ui.components
 
+import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.designsystem.components.handCursor
 import dev.hermeskotlin.designsystem.components.OpenModals
 
@@ -363,12 +364,21 @@ fun CommandPalette(
                                 )
                             }
                         }
-                        Keycap(
-                            text = "Esc",
-                            emphasized = false,
-                            onClick = onDismiss,
-                            contentDescription = stringResource(Res.string.app_dismiss),
-                        )
+                        if (isDesktop) {
+                            Keycap(
+                                text = "Esc",
+                                emphasized = false,
+                                onClick = onDismiss,
+                                contentDescription = stringResource(Res.string.app_dismiss),
+                            )
+                        } else {
+                            Text(
+                                stringResource(Res.string.app_dismiss),
+                                style = Theme[typography][bodySmall],
+                                color = Theme[colors][textSecondary],
+                                modifier = Modifier.clickable(role = Role.Button, onClick = onDismiss).padding(12.dp),
+                            )
+                        }
                     }
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
                     if (rows.isEmpty()) {
@@ -442,12 +452,14 @@ fun CommandPalette(
                             }
                         }
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-                    PaletteFooter(
-                        matchedCount = found.size,
-                        totalCount = kept.size,
-                        filtering = typed.isNotEmpty(),
-                    )
+                    if (isDesktop) {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
+                        PaletteFooter(
+                            matchedCount = found.size,
+                            totalCount = kept.size,
+                            filtering = typed.isNotEmpty(),
+                        )
+                    }
                 }
             }
         }

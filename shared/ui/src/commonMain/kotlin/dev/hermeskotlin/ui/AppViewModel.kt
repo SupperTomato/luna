@@ -406,7 +406,6 @@ class AppViewModel(
                         openFreshVoiceChat()
                         return@collect
                     }
-                    val open = (_route.value as? Route.Chat)?.target?.storedSessionId
                     val bot = link.bot
                     val stored = link.storedSessionId
                     // A phone on Home shows the chat the link opens; a share's chat picker or a link's Send waits there.
@@ -423,18 +422,7 @@ class AppViewModel(
                             link.profile != null || link.title != null -> newChatFromLink(link)
                             else -> newChat(link.draft)
                         }
-                        // A share into a stored chat (entry3's chat shortcuts): that chat, with the share in its composer.
-                        link.draft != null && link.profile == null ->
-                            openSession(stored, link.title ?: getString(Res.string.app_chat_fallback_title), lastLook(stored, currentProfile()), draft = link.draft)
-                        // Another profile's chat, from its notification: that chat, in its profile (not its bot chat).
-                        link.profile != null && link.profile != currentProfile() -> openProfileChat(stored, link)
-                        open != stored -> openSession(stored, link.title ?: getString(Res.string.app_chat_fallback_title), lastLook(stored, currentProfile()))
-                        // Usually the notification is for the chat left open: the reply came in while away.
-                        // It stays open, with the line placed from the last look.
-                        else -> (_route.value as? Route.Chat)?.let { route ->
-                            val readUpTo = lastLook(stored, route.target.profile)
-                            _route.value = Route.Chat(route.target.copy(readUpTo = readUpTo))
-                        }
+                        else -> openStoredLink(stored, link)
                     }
                 }
         }
@@ -471,19 +459,26 @@ class AppViewModel(
         }
     }
 
-    /** Opens stored chat [storedSessionId] in the profile [link] names, as that profile's chat list would. */
-    private suspend fun openProfileChat(storedSessionId: String, link: ChatLink) {
-        val gateway = signedInGateway() ?: return
-        val profile = link.profile
-        _route.value = Route.Chat(
-            ChatTarget(
-                gateway,
-                storedSessionId,
-                link.title ?: getString(Res.string.app_chat_fallback_title),
-                profile = profile,
-                readUpTo = lastLook(storedSessionId, profile),
-            ),
-        )
+    /** A stored chat is identified by both its id and the profile that owns it. */
+    private suspend fun openStoredLink(storedSessionId: String, link: ChatLink) {
+        val route = _route.value as? Route.Chat ?: return
+        // No profile extra means the selected list. An assistant explicitly naming the gateway's
+        // launch profile sends an empty value: that profile need not be named "default".
+        val profile = if (link.profile == null) currentProfile() else link.profile?.ifEmpty { null }
+        val readUpTo = lastLook(storedSessionId, profile)
+        if (_route.value !== route || !link.current()) return
+        val target = route.target
+        if (link.draft == null && target.storedSessionId == storedSessionId && target.profile == profile) {
+            // A reply came in while away. Keep the open chat, placing the line at its last look.
+            _route.value = Route.Chat(target.copy(readUpTo = readUpTo))
+        } else {
+            _route.value = Route.Chat(
+                ChatTarget(
+                    route.gateway, storedSessionId, link.title ?: getString(Res.string.app_chat_fallback_title),
+                    profile = profile, readUpTo = readUpTo, draft = link.draft,
+                ),
+            )
+        }
     }
 
     /**

@@ -2305,4 +2305,139 @@ class ChatViewModelTest {
         vm.onScreen(true)
         assertTrue(vm.screenShown.value)
     }
+
+    @Test
+    fun differentRepliesKeepTheirOwnSnapshotWhenAnImageIsOverwritten() = runTest(dispatcher) {
+        val path = "/out/chart.png"
+        var reads = 0
+        val vm = viewModelWithMedia(path) { byteArrayOf((++reads).toByte()) }
+        vm.open(ChatTarget(gateway, "s1", "Chat"))
+        assertContentEquals(byteArrayOf(1), vm.loadMedia(path, scope = "first#1"))
+        assertNull(vm.cachedMedia(path, scope = "second#1"))
+        assertContentEquals(byteArrayOf(2), vm.loadMedia(path, scope = "second#1"))
+        assertContentEquals(byteArrayOf(1), vm.loadMedia(path, scope = "first#1"))
+        assertContentEquals(byteArrayOf(2), vm.loadMedia(path, scope = "second#1"))
+        assertEquals(2, reads)
+    }
+
+    @Test
+    fun aChatSwitchDoesNotDeliverLateMediaToTheCaller() = runTest(dispatcher) {
+        for (path in listOf("/out/plot.png", "/out/note.pdf")) {
+            val gate = CompletableDeferred<ByteArray>()
+            val vm = viewModelWithMedia(path) { gate.await() }
+            vm.open(ChatTarget(gateway, "s1", "First"))
+            val pending = launch { assertNull(vm.loadMedia(path, scope = "row")) }
+            runCurrent()
+            vm.open(ChatTarget(gateway, "s2", "Second"))
+            gate.complete(byteArrayOf(1))
+            pending.join()
+        }
+    }
+
+    @Test
+    fun concurrentLoadMediaMissesAtCapacityDoNotEvictAnUnrelatedEntry() = runTest(dispatcher) {
+        val gate = CompletableDeferred<ByteArray>()
+        val targetPath = "/out/concurrent.png"
+        val (vm, _) = viewModel(readState = { request ->
+            if (request.url.encodedPath == "/api/files/download") {
+                val p = request.url.parameters["path"]
+                val body = if (p == targetPath) gate.await() else p!!.encodeToByteArray()
+                respond(body, HttpStatusCode.OK)
+            } else null
+        })
+        vm.open(ChatTarget(gateway, "s1", "Chat"))
+        runCurrent()
+
+        val firstPath = "/out/img-0.png"
+        // MAX_CACHED_MEDIA is 24: fill 23 entries so adding one distinct key fills the cache without eviction.
+        repeat(23) { index ->
+            vm.loadMedia("/out/img-$index.png", scope = "m-$index")
+        }
+        assertEquals(firstPath.encodeToByteArray().toList(), vm.cachedMedia(firstPath, scope = "m-0")?.toList())
+        // Either a FIFO or a recency-based cache must retain both entries.
+        val oldestPath = "/out/img-1.png"
+
+        val first = launch { vm.loadMedia(targetPath, scope = "m-concurrent") }
+        val second = launch { vm.loadMedia(targetPath, scope = "m-concurrent") }
+        runCurrent()
+        gate.complete(byteArrayOf(7, 7, 7))
+        first.join()
+        second.join()
+
+        // Total distinct entries is MAX_CACHED_MEDIA, so the oldest entry must not have been evicted.
+        assertNotNull(vm.cachedMedia(firstPath, scope = "m-0"))
+        assertEquals(oldestPath.encodeToByteArray().toList(), vm.cachedMedia(oldestPath, scope = "m-1")?.toList())
+        assertEquals(listOf<Byte>(7, 7, 7), vm.cachedMedia(targetPath, scope = "m-concurrent")?.toList())
+    }
+
+    @Test
+    fun newerRevisionPrunesSupersededSameMessageEntryAndNormalizesDataUrls() = runTest(dispatcher) {
+        val path = "/out/repro.png"
+        val dataUrl = "data:image/png;base64,AQID"
+        var current = byteArrayOf(1, 2, 3)
+        val (vm, _) = viewModel(readState = { request ->
+            if (request.url.encodedPath == "/api/files/download" && request.url.parameters["path"] == path) {
+                respond(current, HttpStatusCode.OK)
+            } else null
+        })
+        vm.open(ChatTarget(gateway, "s1", "Chat"))
+        runCurrent()
+
+        assertEquals(listOf<Byte>(1, 2, 3), vm.loadMedia(path, scope = "live-1#1")?.toList())
+        current = byteArrayOf(4, 5, 6)
+        assertEquals(listOf<Byte>(4, 5, 6), vm.loadMedia(path, scope = "live-2#1")?.toList())
+        current = byteArrayOf(7, 8, 9)
+        assertEquals(listOf<Byte>(7, 8, 9), vm.loadMedia(path, scope = "live-2#2")?.toList())
+
+        // Earlier message keeps its snapshot, while superseded live revision of live-2 is pruned.
+        assertEquals(listOf<Byte>(1, 2, 3), vm.cachedMedia(path, scope = "live-1#1")?.toList())
+        assertNull(vm.cachedMedia(path, scope = "live-2#1"))
+        assertEquals(listOf<Byte>(7, 8, 9), vm.cachedMedia(path, scope = "live-2#2")?.toList())
+
+        // Inline data: URLs are immutable and share a single scope-independent cache slot.
+        val decoded = assertNotNull(vm.loadMedia(dataUrl, scope = "live-1#1"))
+        assertSame(decoded, vm.cachedMedia(dataUrl, scope = "live-1#2"))
+        assertSame(decoded, vm.cachedMedia(dataUrl, scope = "live-2#1"))
+    }
+
+    @Test
+    fun outOfOrderOlderRevisionCompletionDoesNotEvictNewerCachedRevision() = runTest(dispatcher) {
+        val path = "/out/repro.png"
+        val olderGate = CompletableDeferred<ByteArray>()
+        var calls = 0
+        val (vm, _) = viewModel(readState = { request ->
+            if (request.url.encodedPath == "/api/files/download" && request.url.parameters["path"] == path) {
+                calls++
+                val body = if (calls == 1) olderGate.await() else byteArrayOf(9, 9, 9)
+                respond(body, HttpStatusCode.OK)
+            } else null
+        })
+        vm.open(ChatTarget(gateway, "s1", "Chat"))
+        runCurrent()
+
+        val slowOlder = launch { vm.loadMedia(path, scope = "live-1#1") }
+        runCurrent()
+        assertEquals(listOf<Byte>(9, 9, 9), vm.loadMedia(path, scope = "live-1#2")?.toList())
+
+        olderGate.complete(byteArrayOf(1, 1, 1))
+        slowOlder.join()
+
+        assertEquals(listOf<Byte>(9, 9, 9), vm.cachedMedia(path, scope = "live-1#2")?.toList())
+        assertNull(vm.cachedMedia(path, scope = "live-1#1"))
+    }
+
+    @Test
+    fun replyMediaScopeTrackerIgnoresUnrelatedToolAfterMultipleImagesStreamed() {
+        val tracker = ReplyMediaScopeTracker("live-1")
+        // First image streams after tool 1.
+        assertEquals("live-1#1", tracker.scopeFor(streaming = true, hasGatewayImage = true, mentions = 1, completedTools = 1))
+        // Second image streams before any new tool runs: scope stays pinned and liveMentions advances.
+        assertEquals("live-1#1", tracker.scopeFor(streaming = true, hasGatewayImage = true, mentions = 2, completedTools = 1))
+        // An unrelated tool completes afterwards without a new mention: must NOT bump scope.
+        assertEquals("live-1#1", tracker.scopeFor(streaming = true, hasGatewayImage = true, mentions = 2, completedTools = 2))
+        // Re-delivering media after tool 3 bumps scope immediately.
+        assertEquals("live-1#3", tracker.scopeFor(streaming = true, hasGatewayImage = true, mentions = 3, completedTools = 3))
+        // Turn completion settles deterministically on completedTools.
+        assertEquals("live-1#3", tracker.scopeFor(streaming = false, hasGatewayImage = true, mentions = 3, completedTools = 3))
+    }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import dev.hermeskotlin.core.auth.AuthApi
 import dev.hermeskotlin.core.bots.BotsApi
 import dev.hermeskotlin.core.bots.showsPicture
+import dev.hermeskotlin.core.chat.ChatLink
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ChatSession
 import dev.hermeskotlin.core.chat.InputRequest
@@ -825,8 +826,14 @@ class AssistantPanelModel(
         scope.launch { session.answer(request, result) }
     }
 
-    /** The chat's id once it exists on the gateway, for opening it in Luna. */
-    fun storedSessionId(): String? = _session.value?.state?.value?.storedSessionId?.takeIf { _session.value?.state?.value?.hasConversation == true }
+    /** Hand off the conversation in its own profile, which may have changed by voice. */
+    fun storedChatLink(): ChatLink? {
+        val session = _session.value ?: return null
+        val state = session.state.value
+        val id = state.storedSessionId ?: return null
+        if (!state.hasConversation) return null
+        return ChatLink(id, title = null, profile = session.profile.orEmpty())
+    }
 
     fun close() {
         hide()

@@ -7,6 +7,8 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import dev.hermeskotlin.android.R
 import dev.hermeskotlin.core.bots.Bot
+import dev.hermeskotlin.core.chat.ClarifyQuestion
+import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.chat.TurnOutcome
 import dev.hermeskotlin.core.chat.WatchedTurnEnd
 import dev.hermeskotlin.core.phone.CallOutcome
@@ -55,6 +57,57 @@ class ChatNotificationsTest {
             notifications.postReply("chat-$index", "Bot chat", text, failed = false)
         }
         assertEquals(0, posted.activeNotifications.size)
+    }
+
+    @Test
+    fun aSecondProfileCannotRetargetTheFirstNotificationsTap() {
+        fun post(profile: String): android.app.PendingIntent {
+            notifications.postReply("shared", "Result", "Ready for $profile.", failed = false, profile = profile)
+            return posted.activeNotifications.single().notification.contentIntent
+        }
+        val first = post("work")
+        val next = post("personal")
+        assertEquals("work", shadowOf(first).savedIntent.getStringExtra(ChatNotifications.EXTRA_OPEN_PROFILE))
+        assertEquals("personal", shadowOf(next).savedIntent.getStringExtra(ChatNotifications.EXTRA_OPEN_PROFILE))
+        assertTrue(first != next)
+    }
+
+    @Test
+    fun anUnansweredCallKeepsTheRequestProfileOnPhoneAndWatch() {
+        listOf("decline", "watchDecline", "watchAnswer").forEach { id ->
+            val request = InputRequest.Clarify(id, listOf(ClarifyQuestion(null, "Which?", listOf("A", "B"))))
+            assertTrue(notifications.postRequest("chat", "Question", request, ring = true, profile = "work"))
+            assertTrue(id in notifications.ringing.value)
+            when (id) {
+                "decline" -> notifications.decline(id)
+                "watchDecline" -> notifications.declinedOnWatch(id)
+                else -> notifications.answeredOnWatch(id)
+            }
+            val intent = shadowOf(posted.activeNotifications.single().notification.contentIntent).savedIntent
+            assertEquals(id, "work", intent.getStringExtra(ChatNotifications.EXTRA_OPEN_PROFILE))
+            notifications.cancelRequest(id)
+        }
+    }
+
+    @Test
+    fun distinctProfilesWithMatchingRequestCodesDoNotShareATap() {
+        fun post(profile: String): android.app.PendingIntent {
+            notifications.postReply("shared", "Chat", "Ready.", failed = false, profile = profile)
+            return posted.activeNotifications.single().notification.contentIntent
+        }
+        val first = post("Aa")
+        val next = post("BB")
+        assertEquals("Aa", shadowOf(first).savedIntent.getStringExtra(ChatNotifications.EXTRA_OPEN_PROFILE))
+        assertEquals("BB", shadowOf(next).savedIntent.getStringExtra(ChatNotifications.EXTRA_OPEN_PROFILE))
+        assertTrue(first != next)
+    }
+
+    @Test
+    fun aStoredChatOnTheLaunchProfileDoesNotFollowTheSelectedList() {
+        notifications.postReply("launch-chat", null, "Ready.", failed = false, profile = null)
+        val intent = shadowOf(posted.activeNotifications.single().notification.contentIntent).savedIntent
+        assertEquals("launch-chat", intent.getStringExtra(ChatNotifications.EXTRA_OPEN_SESSION))
+        assertEquals("", intent.getStringExtra(ChatNotifications.EXTRA_OPEN_PROFILE))
     }
 
     @Test

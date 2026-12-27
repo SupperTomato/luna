@@ -96,6 +96,7 @@ internal fun paletteItems(
     /** The sidebar has its Chats / Bots switch; without it, it shows only the view picked in Settings. */
     modeSwitch: Boolean = true,
     pushAvailable: Boolean = koinInject<PushSetup>().available,
+    chatAvailable: Boolean = true,
 ): List<PaletteItem> {
     val go = stringResource(Res.string.app_palette_go_to)
     val chat = stringResource(Res.string.app_palette_this_chat)
@@ -135,9 +136,11 @@ internal fun paletteItems(
     val talk = stringResource(Res.string.luna_shell_palette_talk)
     val menu = stringResource(Res.string.luna_shell_palette_menu)
     val editMenu = stringResource(Res.string.luna_shell_palette_edit_menu)
+    // Only a desktop takes these keys, so a phone's rows name none.
+    fun keys(combo: String): String? = if (isDesktop) keysLabel(combo) else null
     return buildList {
-        add(PaletteItem(go, newChat, Lucide.SquarePen, keysLabel("Ctrl+N"), "start", commands.newChat))
-        add(PaletteItem(go, searchChats, Lucide.Search, keysLabel("Ctrl+Shift+F"), "find history") { commands.fire(Shortcut.SearchChats) })
+        add(PaletteItem(go, newChat, Lucide.SquarePen, keys("Ctrl+N"), "start", commands.newChat))
+        add(PaletteItem(go, searchChats, Lucide.Search, keys("Ctrl+Shift+F"), "find history") { commands.fire(Shortcut.SearchChats) })
         commands.talk?.let { add(PaletteItem(go, talk, Lucide.AudioLines, keywords = "voice call speak moon", run = it)) }
         add(PaletteItem(go, home, Lucide.House, keywords = "chats list start") { commands.fire(Shortcut.Go(SidebarPage.Chats)) })
         add(PaletteItem(go, menu, Lucide.LayoutGrid, keywords = "pages navigation") { commands.fire(Shortcut.LunaMenu) })
@@ -148,7 +151,7 @@ internal fun paletteItems(
             if (!modeSwitch && (page == SidebarPage.Chats || page == SidebarPage.Bots)) continue
             add(PaletteItem(go, lunaNames[page] ?: label, icon, keywords = "sidebar page $label") { commands.fire(Shortcut.Go(page)) })
         }
-        add(PaletteItem(go, settings, Lucide.Settings, keysLabel("Ctrl+,"), "preferences options", commands.settings))
+        add(PaletteItem(go, settings, Lucide.Settings, keys("Ctrl+,"), "preferences options", commands.settings))
         for ((page, label) in settingsPages) {
             add(PaletteItem(go, "$settings › $label", page.icon, keywords = "settings preferences") {
                 dev.hermeskotlin.ui.settings.LunaSettingsLinks.open(page)
@@ -157,16 +160,19 @@ internal fun paletteItems(
         }
         add(PaletteItem(go, gateways, Lucide.Globe, keywords = "connection server switch", run = commands.gateways))
 
-        add(PaletteItem(chat, pickModel, Lucide.Sparkles, keysLabel("Ctrl+Shift+M"), "model reasoning effort") { commands.fire(Shortcut.ModelPicker) })
-        // A new chat has nothing to find and nothing to pop out yet.
-        if (commands.chatMenu != null) {
-            add(PaletteItem(chat, findInChat, Lucide.TextSearch, keysLabel("Ctrl+F"), "search messages") { commands.fire(Shortcut.FindInChat) })
-            add(PaletteItem(chat, newWindow, Lucide.AppWindow, keysLabel("Ctrl+Shift+N"), "pop out") { commands.fire(Shortcut.NewWindow) })
+        if (chatAvailable) {
+            add(PaletteItem(chat, pickModel, Lucide.Sparkles, keys("Ctrl+Shift+M"), "model reasoning effort") { commands.fire(Shortcut.ModelPicker) })
+            // A new chat has nothing to find and nothing to pop out yet.
+            if (commands.chatMenu != null) {
+                add(PaletteItem(chat, findInChat, Lucide.TextSearch, keys("Ctrl+F"), "search messages") { commands.fire(Shortcut.FindInChat) })
+                // A phone has no second window to put it in.
+                if (isDesktop) add(PaletteItem(chat, newWindow, Lucide.AppWindow, keysLabel("Ctrl+Shift+N"), "pop out") { commands.fire(Shortcut.NewWindow) })
+            }
+            commands.chatMenu?.let { add(PaletteItem(chat, chatOptions, Lucide.Ellipsis, keywords = "rename delete export share menu", run = it)) }
+            commands.usage?.let { add(PaletteItem(chat, usage, Lucide.Gauge, keywords = "tokens cost context", run = it)) }
+            commands.processes?.let { add(PaletteItem(chat, processes, Lucide.SquareTerminal, keywords = "background jobs", run = it)) }
+            commands.checkpoints?.let { add(PaletteItem(chat, checkpoints, Lucide.History, keywords = "rollback restore files", run = it)) }
         }
-        commands.chatMenu?.let { add(PaletteItem(chat, chatOptions, Lucide.Ellipsis, keywords = "rename delete export share menu", run = it)) }
-        commands.usage?.let { add(PaletteItem(chat, usage, Lucide.Gauge, keywords = "tokens cost context", run = it)) }
-        commands.processes?.let { add(PaletteItem(chat, processes, Lucide.SquareTerminal, keywords = "background jobs", run = it)) }
-        commands.checkpoints?.let { add(PaletteItem(chat, checkpoints, Lucide.History, keywords = "rollback restore files", run = it)) }
 
         val pinned = chats.filter { it.pinned }
         pinned.forEach { add(PaletteItem(pinnedGroup, it.displayTitle, Lucide.Pin, keywords = "chat") { commands.openChat(it) }) }
@@ -177,7 +183,7 @@ internal fun paletteItems(
         add(PaletteItem(look, dark, Lucide.Moon, keywords = "mode") { commands.theme(ThemeMode.Dark) })
         add(PaletteItem(look, system, Lucide.SunMoon, keywords = "mode auto") { commands.theme(ThemeMode.System) })
 
-        add(PaletteItem(help, shortcuts, Lucide.Keyboard, keysLabel("Ctrl+/"), "keys hotkeys") { commands.fire(Shortcut.ShortcutsHelp) })
+        if (isDesktop) add(PaletteItem(help, shortcuts, Lucide.Keyboard, keysLabel("Ctrl+/"), "keys hotkeys") { commands.fire(Shortcut.ShortcutsHelp) })
     }
 }
 

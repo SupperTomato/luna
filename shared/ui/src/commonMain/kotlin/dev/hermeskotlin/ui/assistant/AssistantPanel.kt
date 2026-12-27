@@ -83,6 +83,7 @@ import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.UnstyledTextField
 import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.chat.ChatLink
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.chat.InputRequest
@@ -171,7 +172,7 @@ fun AssistantPanel(
     model: AssistantPanelModel,
     /** Whether the app may record; without it the microphone asks first ([onAllowMicrophone]). */
     microphoneAllowed: Boolean,
-    onOpenLuna: (storedSessionId: String?) -> Unit,
+    onOpenLuna: (ChatLink?) -> Unit,
     onAllowMicrophone: () -> Unit,
     /** The system's assistant settings, where the screen is shared with the assistant or not. */
     onOpenScreenSettings: () -> Unit,
@@ -207,7 +208,7 @@ fun AssistantPanel(
 private fun Panel(
     model: AssistantPanelModel,
     microphoneAllowed: Boolean,
-    onOpenLuna: (storedSessionId: String?) -> Unit,
+    onOpenLuna: (ChatLink?) -> Unit,
     onAllowMicrophone: () -> Unit,
     onOpenScreenSettings: () -> Unit,
     onClose: () -> Unit,
@@ -294,7 +295,7 @@ internal interface AssistantActions {
 private fun Card(
     model: AssistantPanelModel,
     microphoneAllowed: Boolean,
-    onOpenLuna: (String?) -> Unit,
+    onOpenLuna: (ChatLink?) -> Unit,
     onAllowMicrophone: () -> Unit,
     onOpenScreenSettings: () -> Unit,
     onClose: () -> Unit,
@@ -361,7 +362,7 @@ private fun Card(
             ),
             actions = actions,
             microphoneAllowed = microphoneAllowed,
-            onOpenLuna = { onOpenLuna(model.storedSessionId()) },
+            onOpenLuna = { onOpenLuna(model.storedChatLink()) },
             onSignIn = { onOpenLuna(null) },
             // Luna opens on the settings page where the assistant's chat is picked (Shortcuts › Digital assistant chat).
             onChooseChat = {

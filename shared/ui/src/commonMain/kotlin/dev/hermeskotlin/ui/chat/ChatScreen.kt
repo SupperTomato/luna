@@ -47,6 +47,7 @@ import dev.hermeskotlin.core.phone.AgentScreens
 import dev.hermeskotlin.core.phone.desktopAgentScreenChat
 import dev.hermeskotlin.core.phone.gatewayAgentScreenChat
 import dev.hermeskotlin.core.bots.MentionQuery
+import dev.hermeskotlin.core.chat.ReplyMedia
 import dev.hermeskotlin.core.chat.ReplyReaction
 import dev.hermeskotlin.core.chat.PathRefKind
 import dev.hermeskotlin.core.chat.PathRefQuery
@@ -1075,8 +1076,8 @@ fun ChatScreen(
         download = { file, preview -> viewModel.htmlDownload(file, target, preview) },
     )
     viewing?.let { image ->
-        CompositionLocalProvider(LocalMediaLoader provides viewModel::loadMedia, dev.hermeskotlin.ui.files.LocalFilesChat provides filesChat) {
-            ImageViewer(image, onDismiss = { viewing = null })
+        CompositionLocalProvider(dev.hermeskotlin.ui.files.LocalFilesChat provides filesChat) {
+            ChatImageViewer(viewModel, image, onDismiss = { viewing = null })
         }
     }
     CompositionLocalProvider(LocalChatMediaPlayer provides mediaPlayer) { VideoViewer() }
@@ -1305,12 +1306,17 @@ internal fun ChatView(
         val selected = selectedSubagentKey ?: return@remember null
         selectedDelegationRow(state.messages, subagents, reply, selected)
     }
+    val mediaCache = remember(actions) { actions.asMediaCache() }
+    val mediaLoader = remember<suspend (String) -> ByteArray?>(actions) { { source -> actions.loadMedia(source) } }
+    val cachedMedia = remember<(String) -> ByteArray?>(actions) { { source -> actions.cachedMedia(source) } }
     val subagentInspector: (@Composable () -> Unit)? = inspected?.let { row ->
         {
             key(conversationKey, selectedDelegationReply, selectedSubagentKey) {
                 CompositionLocalProvider(
                     LocalCommentHost provides commentHost,
-                    LocalMediaLoader provides actions::loadMedia,
+                    LocalMediaCache provides mediaCache,
+                    LocalMediaLoader provides mediaLoader,
+                    LocalCachedMedia provides cachedMedia,
                     LocalOpenImage provides onViewImage,
                     LocalFileLinks provides { link -> GatewayFile.fromLink(link)?.let(onOpenFile) },
                 ) {
@@ -1754,8 +1760,9 @@ internal fun ChatView(
                             LocalGalleryViewport provides viewport,
                             // Running calls' progress, beside the messages (replyviews5/ToolProgressLine5.kt).
                             dev.hermeskotlin.ui.replyviews5.LocalToolProgress5 provides state.toolProgress5,
-                            LocalMediaLoader provides actions::loadMedia,
-                            LocalCachedMedia provides actions::cachedMedia,
+                            LocalMediaCache provides mediaCache,
+                            LocalMediaLoader provides mediaLoader,
+                            LocalCachedMedia provides cachedMedia,
                             LocalMediaSources provides actions.mediaSource,
                             LocalMediaThumbnailSources provides actions.mediaThumbnailSource,
                             LocalVideoThumbnails provides videoThumbnails,
@@ -3941,7 +3948,7 @@ internal fun UserBubble(
                                 .padding(horizontal = 15.dp, vertical = 11.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (message.attachments.isNotEmpty()) SentAttachments(message.attachments)
+                            if (message.attachments.isNotEmpty()) SentAttachments(message.attachments, message.key)
                             when {
                                 review != null -> SentReviewContent(review, onBubble)
                                 // A mouse selects part of a prompt to copy, as it does a reply; a phone's long press is the menu's.
@@ -4318,6 +4325,70 @@ internal fun replyReveal(
 private val ToolActivity.eligiblePluginResult: PluginResultRef?
     get() = if (completed && risk == null && !failed && !earlier) pluginResult else null
 
+/**
+ * Tracks a reply's media cache scope so unrelated tool completions during streaming do not trigger
+ * repeated re-downloads, while same-turn re-deliveries and turn completion after tools still pick
+ * up overwritten gateway images. Once settled, the scope is deterministic for remount cache hits.
+ */
+internal class ReplyMediaScopeTracker(private val messageKey: String) {
+    private var liveTools = -1
+    private var liveMentions = 0
+
+    fun scopeFor(streaming: Boolean, hasGatewayImage: Boolean, mentions: Int, completedTools: Int): String {
+        val revision = if (!hasGatewayImage) {
+            0
+        } else if (streaming) {
+            if (liveTools < 0) {
+                liveTools = completedTools
+                liveMentions = mentions
+            } else if (mentions > liveMentions) {
+                liveMentions = mentions
+                if (completedTools > liveTools) liveTools = completedTools
+            }
+            liveTools
+        } else {
+            completedTools
+        }
+        return if (revision == 0) messageKey else "$messageKey#$revision"
+    }
+}
+
+private fun gatewayMediaDeliveryCount(text: String, media: List<ReplyMedia>): Int {
+    val sources = media.filter { it.isImage && it.onGateway && !it.generated }
+    if (sources.isEmpty()) return 0
+    return sources.sumOf { item ->
+        countSubstring(text, "MEDIA:${item.source}") + countMarkdownSource(text, item.source)
+    }
+}
+
+private fun countMarkdownSource(text: String, source: String): Int {
+    if (source.isEmpty()) return 0
+    var count = 0
+    var index = text.indexOf(source)
+    while (index >= 0) {
+        var before = index - 1
+        if (before >= 0 && text[before] == '<') before--
+        while (before >= 0 && (text[before] == ' ' || text[before] == '\t')) before--
+        val after = index + source.length
+        val endOk = after < text.length &&
+            (text[after] == ')' || text[after] == '>' || text[after] == ' ' || text[after] == '\t')
+        if (before >= 1 && text[before] == '(' && text[before - 1] == ']' && endOk) count++
+        index = text.indexOf(source, after)
+    }
+    return count
+}
+
+private fun countSubstring(text: String, needle: String): Int {
+    if (needle.isEmpty()) return 0
+    var count = 0
+    var index = text.indexOf(needle)
+    while (index >= 0) {
+        count++
+        index = text.indexOf(needle, index + needle.length)
+    }
+    return count
+}
+
 @Composable
 private fun PluginResultView(session: ResultSession, tool: ToolActivity, ref: PluginResultRef) {
     if (ref in session.dismissed) return
@@ -4337,7 +4408,11 @@ private fun PluginResultView(session: ResultSession, tool: ToolActivity, ref: Pl
         }
         // Literal text cannot open a widget or ask the gateway for a file.
         if (snapshot.text.isNotBlank()) Text(snapshot.text, style = Theme[typography][bodySmall])
-        if (snapshot.media.isNotEmpty()) ReplyMediaList(snapshot.media, imageState = entry.gallery)
+        if (snapshot.media.isNotEmpty()) ReplyMediaList(
+            snapshot.media,
+            imageState = entry.gallery,
+            mediaScope = "${ref.tool}:${ref.id}:${snapshot.revision}",
+        )
     }
 }
 
@@ -4394,6 +4469,13 @@ internal fun AssistantReply(
     val generatedMedia = remember(generated) { generated.map { it.asMedia() } }
     val gallery = remember(generatedMedia, media) { replyGalleryImages(generatedMedia + media) }
     val imageState = remember(message.key) { ReplyImageGalleryState() }
+    val scopeTracker = remember(message.key) { ReplyMediaScopeTracker(message.key) }
+    val completedTools = message.tools.count { it.completed }
+    val hasGatewayImage = remember(media) { media.any { it.isImage && it.onGateway && !it.generated } }
+    val mediaMentions = remember(visibleText, hasGatewayImage, media) {
+        if (hasGatewayImage) gatewayMediaDeliveryCount(visibleText, media) else 0
+    }
+    val mediaScope = scopeTracker.scopeFor(message.streaming, hasGatewayImage, mediaMentions, completedTools)
     val reveal = imageState.reveal(gallery.isNotEmpty(), galleryAtEnd, onRevealFrame)
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
@@ -4501,7 +4583,10 @@ internal fun AssistantReply(
                 }
             }
         }
-        if (generatedMedia.isNotEmpty()) ReplyMediaList(generatedMedia, gallery, imageState = imageState, messageKey = message.key, reveal = reveal)
+        if (generatedMedia.isNotEmpty()) ReplyMediaList(
+            generatedMedia, gallery, imageState = imageState,
+            messageKey = message.key, mediaScope = mediaScope, reveal = reveal,
+        )
         // Shown whatever the tool-activity setting: the work happens out of sight, in other agents.
         DelegationActivity(message.tools.filter { it.name == "delegate_task" }, message.key)
         // Messages to other bots, said whatever the tool-activity setting: they're part of the conversation.
@@ -4540,7 +4625,7 @@ internal fun AssistantReply(
         }
         if (media.isNotEmpty()) ReplyMediaList(
             media, gallery, showGallery = generatedMedia.isEmpty(), imageState = imageState,
-            messageKey = message.key, reveal = reveal, modifier = growth.followingMedia,
+            messageKey = message.key, mediaScope = mediaScope, reveal = reveal, modifier = growth.followingMedia,
         )
         GenUiReplyBoardCards(genUi, message.key, message.streaming)
         when (message.outcome) {
@@ -4578,7 +4663,7 @@ internal fun AssistantReply(
             onRegenerate?.let { RowMenuItem(regenerateLabel, Lucide.RefreshCw, run = it) },
             onReadAloud?.takeIf { !reading && speakable }?.let { read -> RowMenuItem(readAloudLabel, Lucide.Volume2) { read(text) } },
         ) + spoken4ListeningItems(message, text, speakable) + replyModelItems(message) + dev.hermeskotlin.ui.chats3.chats3MessageItems(message) + dev.hermeskotlin.ui.proactive.miniAppReplyItems(text) +
-            dev.hermeskotlin.ui.files.filesReplyItems(message, text) + dev.hermeskotlin.ui.chatextras4.chatextras4ReplyItems(message, text) +
+            dev.hermeskotlin.ui.files.filesReplyItems(message, text, mediaScope) + dev.hermeskotlin.ui.chatextras4.chatextras4ReplyItems(message, text) +
             dev.hermeskotlin.ui.replycards.replyFormatItems(message, text) +
             // Links (N) and Code blocks (N) of this reply (chat5/ChatLists5Sheet.kt).
             dev.hermeskotlin.ui.chat5.chat5ReplyListItems(message, text) +
@@ -4615,7 +4700,10 @@ internal fun AssistantReply(
                     ReplyAction(Lucide.Square, stopReadingLabel, onStopReading, Modifier.size(iconSize))
                 }
                 if (showCopy) Box(hidden.alpha(alpha)) {
-                    ReplyCopyButton(copyText, copyImages, imageState, copyLabel, labelled = false, Modifier.size(iconSize))
+                    ReplyCopyButton(
+                        copyText, copyImages, imageState, copyLabel, labelled = false,
+                        modifier = Modifier.size(iconSize), mediaScope = mediaScope,
+                    )
                 }
                 if (threadAction != null) Box(if (threadCount > 0) Modifier else hidden.alpha(alpha)) {
                     if (threadCount > 0) {

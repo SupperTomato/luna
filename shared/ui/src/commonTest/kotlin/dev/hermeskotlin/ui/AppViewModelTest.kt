@@ -1148,6 +1148,29 @@ class AppViewModelTest {
     }
 
     @Test
+    fun sameSessionIdInAnotherProfileIsNotTheOpenChat() = runTest {
+        gateways.save(home)
+        signedIn(home)
+        val app = viewModel()
+        app.awaitChat(home)
+        app.switchProfile("work", fresh = true)
+        app.route.first { it is Route.Chat && it.target.profile == "work" }
+
+        fun open(profile: String?, expected: String?) {
+            links.open("same-id", "Assistant", profile)
+            testScheduler.runCurrent()
+            val chat = assertIs<Route.Chat>(app.route.value).target
+            assertEquals("same-id", chat.storedSessionId)
+            assertEquals(expected, chat.profile)
+            assertEquals("work", app.chatsProfile.value)
+        }
+        open("sample_bot", "sample_bot")
+        open("work", "work")
+        open("", null) // Explicit gateway launch profile, not the currently selected profile.
+        open(null, "work")
+    }
+
+    @Test
     fun aChatOpenedFromANotificationStartsWhereItWasLastRead() = runTest {
         gateways.save(home)
         signedIn(home)

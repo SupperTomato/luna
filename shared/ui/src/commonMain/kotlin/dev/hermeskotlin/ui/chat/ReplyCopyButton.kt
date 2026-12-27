@@ -84,13 +84,14 @@ internal fun ReplyCopyButton(
     label: String,
     labelled: Boolean,
     modifier: Modifier = Modifier,
+    mediaScope: String? = null,
 ) {
     if (images.isEmpty()) {
         if (labelled) CopyButton(text, visibleLabel = label) else CopyButton(text, modifier = modifier, label = label)
         return
     }
     val clipboard = LocalClipboard.current
-    val load = LocalMediaLoader.current
+    val load = rememberReplyLoader(mediaScope, images)
     val openImage = LocalOpenImage.current
     val notify = LocalNotice.current
     val actions = rememberMediaActions()
@@ -123,7 +124,7 @@ internal fun ReplyCopyButton(
         // A web picture the user hasn't allowed isn't fetched behind their back: it opens where they can allow it.
         if (!canLoad(item)) {
             val gallery = ViewerGallery(images, imageState).also { it.select(item) }
-            openImage(ViewerImage(item.name, source = item.source, gallery = gallery))
+            openImage(ViewerImage(item.name, source = item.source, gallery = gallery, mediaScope = mediaScope))
             return
         }
         pendingCopy = scope.launch {
@@ -194,7 +195,7 @@ internal fun ReplyCopyButton(
                         menuAnchor = null
                         copyImage(item)
                     },
-                    leading = { key(item.source) { CopyThumbnail(item, canLoad(item), thumbnailSlot) } },
+                    leading = { key(item.source, mediaScope) { CopyThumbnail(item, canLoad(item), thumbnailSlot, load) } },
                 )
             }
         }
@@ -203,8 +204,10 @@ internal fun ReplyCopyButton(
 
 /** Tells pictures apart in the menu; a web picture not yet allowed shows only a placeholder, unfetched. */
 @Composable
-private fun CopyThumbnail(item: ReplyMedia, canLoad: Boolean, thumbnailSlot: Semaphore, size: Dp = 28.dp) {
-    val load = LocalMediaLoader.current
+private fun CopyThumbnail(
+    item: ReplyMedia, canLoad: Boolean, thumbnailSlot: Semaphore,
+    load: suspend (String) -> ByteArray?, size: Dp = 28.dp,
+) {
     var visible by remember { mutableStateOf(false) }
     val bitmap by produceState<ImageBitmap?>(null, item.source, canLoad, visible) {
         if (!canLoad) value = null

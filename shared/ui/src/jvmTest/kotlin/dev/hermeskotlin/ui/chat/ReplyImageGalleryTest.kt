@@ -15,7 +15,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -43,16 +45,58 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import androidx.lifecycle.ViewModelStore
 import com.composeunstyled.Text
+import dev.hermeskotlin.core.auth.AuthApi
+import dev.hermeskotlin.core.auth.PersistentCookiesStorage
+import dev.hermeskotlin.core.bots.BotsApi
+import dev.hermeskotlin.core.chat.AttachmentKind
+import dev.hermeskotlin.core.chat.ChatHost
+import dev.hermeskotlin.core.chat.ChatMessage
+import dev.hermeskotlin.core.chat.ChatState
+import dev.hermeskotlin.core.chat.DraftStore
+import dev.hermeskotlin.core.chat.LastChatStore
+import dev.hermeskotlin.core.chat.OutgoingAttachment
 import dev.hermeskotlin.core.chat.ReplyMedia
+import dev.hermeskotlin.core.chat.ShownAttachment
+import dev.hermeskotlin.core.connection.GatewayConnection
+import dev.hermeskotlin.core.gateway.SavedGateway
+import dev.hermeskotlin.core.journey.JourneyApi
+import dev.hermeskotlin.core.media.MediaApi
+import dev.hermeskotlin.core.models.ModelsApi
+import dev.hermeskotlin.core.network.createHttpClient
+import dev.hermeskotlin.core.pet.PetApi
+import dev.hermeskotlin.core.profiles.ProfilesApi
+import dev.hermeskotlin.core.sessions.SessionsApi
+import dev.hermeskotlin.core.settings.SettingsStore
+import dev.hermeskotlin.core.slash.SlashApi
+import dev.hermeskotlin.core.storage.InMemoryKeyValueStore
+import dev.hermeskotlin.core.voice.AudioApi
+import dev.hermeskotlin.core.voice.NoDeviceDictation
+import dev.hermeskotlin.core.voice.NoSpeechPlayer
+import dev.hermeskotlin.core.voice.NoVoiceRecorder
+import dev.hermeskotlin.core.voice.VoiceKeepAlive
 import dev.hermeskotlin.designsystem.HermesTheme
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.ui.preview.LunaPreview
 import dev.hermeskotlin.ui.preview.PreviewScene
+import dev.hermeskotlin.ui.voice.DictationState
+import dev.hermeskotlin.ui.voice.VoiceChatState
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import javax.imageio.ImageIO
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -607,6 +651,54 @@ class ReplyImageGalleryTest {
     }
 
     @Test
+    fun failedSamePathRefreshShowsRetryInsteadOfThePreviousPicture() = runDesktopComposeUiTest(width = 900, height = 600) {
+        val item = ReplyMedia("/output.png", "Output", isImage = true)
+        var revision by mutableStateOf("first")
+        var available = true
+        setContent {
+            HermesTheme {
+                CompositionLocalProvider(LocalMediaScope provides revision, LocalMediaLoader provides { if (available) png else null }) {
+                    ReplyImage(item, webImageAllowed = true, onAllowWebImage = {})
+                }
+            }
+        }
+        val picture = hasContentDescription(item.name)
+        waitUntil { onAllNodes(picture).fetchSemanticsNodes().size == 1 }
+        runOnIdle {
+            available = false
+            revision = "second"
+        }
+        val retry = hasText(item.name, substring = true) and hasClickAction()
+        waitUntil { onAllNodes(retry).fetchSemanticsNodes().size == 1 }
+        onNode(picture).assertDoesNotExist()
+        runOnIdle { available = true }
+        onNode(retry).performClick()
+        waitUntil { onAllNodes(picture).fetchSemanticsNodes().size == 1 }
+    }
+
+    @Test
+    fun corruptSamePathRefreshDoesNotShowAnOlderPictureBesideSave() = runDesktopComposeUiTest(width = 900, height = 600) {
+        val item = ReplyMedia("/output.png", "Output", isImage = true)
+        val gallery = ViewerGallery(listOf(item), ReplyImageGalleryState()).apply { updateMediaScope("first") }
+        val request = ViewerImage(item.name, item.source, gallery = gallery)
+        setContent {
+            HermesTheme {
+                CompositionLocalProvider(LocalMediaLoader provides {
+                    if (gallery.mediaScope == "first") png else "corrupt".encodeToByteArray()
+                }) {
+                    ImageViewer(request, onDismiss = {})
+                }
+            }
+        }
+        val picture = hasContentDescription(item.name) and !isSelectable()
+        waitUntil { onAllNodes(picture).fetchSemanticsNodes().size == 1 }
+        runOnIdle { gallery.updateMediaScope("second") }
+        waitUntil { onAllNodes(hasText("show this picture", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        onNode(picture).assertDoesNotExist()
+        onNodeWithContentDescription("Save").assertIsEnabled()
+    }
+
+    @Test
     fun undecodableGalleryImageStillAllowsSaving() = runDesktopComposeUiTest(width = 900, height = 600) {
         val coast = ReplyMedia("/coast.png", "Coast", isImage = true)
         val diagram = ReplyMedia("/diagram.svg", "diagram.svg", isImage = true)
@@ -734,6 +826,204 @@ class ReplyImageGalleryTest {
         inlineConsent.performMouseInput { click(Offset(inlineBounds.width / 2f, 8f)) }
         waitUntil { onAllNodes(hasContentDescription(web.name) and !isSelectable()).fetchSemanticsNodes().isNotEmpty() }
         runOnIdle { assertTrue(web.source in requests) }
+    }
+
+    @Test
+    fun reusedPathKeepsReplyThumbnailsSeparate() = withReusedImage(::galleryReply) {
+        assertEquals(Color.Red, imagePixel(thumbnail, 0), "Earlier reply thumbnail")
+        assertEquals(Color.Blue, imagePixel(thumbnail, 1), "Later reply thumbnail")
+        assertEquals(Color.Red, imagePixel(inlineImage, 0), "Earlier reply preview")
+        assertEquals(Color.Blue, imagePixel(inlineImage, 1), "Later reply preview")
+    }
+
+    @Test
+    fun reusedPathOpensTheTappedReplyFullScreen() = withReusedImage(::galleryReply) {
+        assertViewerImages()
+    }
+
+    @Test
+    fun reusedPathKeepsSentThumbnailsSeparate() = withReusedImage(::storedPrompt) {
+        assertEquals(Color.Red, imagePixel(inlineImage, 0), "Earlier sent image")
+        assertEquals(Color.Blue, imagePixel(inlineImage, 1), "Later sent image")
+    }
+
+    @Test
+    fun reusedPathOpensTheTappedSentImageFullScreen() = withReusedImage(::storedPrompt) {
+        assertViewerImages()
+    }
+
+    @Test
+    fun sameNamedDraftUsesItsOwnThumbnailAndOriginal() = withImageChat { chat ->
+        val draft = OutgoingAttachment("att-a", imageName, "image/png", png(64, 64, 0x0000ff), thumbnail = png(16, 16, 0x00ff00))
+        // The compact composer shows names. Open its gallery to check the strip drawn from the local originals.
+        val other = OutgoingAttachment("att-b", "hills.png", "image/png", png)
+        runOnIdle { chat.draft = listOf(other, draft) }
+        onNode(hasText(imageName) and hasClickAction()).performClick()
+        onNodeWithContentDescription("Mark up").assertExists()
+        val draftThumbnail = hasAnyAncestor(isDialog()) and isSelectable() and hasContentDescription(imageName)
+        assertEquals(Color.Blue, imagePixel(draftThumbnail), "Draft viewer thumbnail")
+        assertEquals(Color.Blue, viewerPixel(), "Draft original")
+
+        // Once sent, a local photo can have both its own bytes and the same gateway path as the old reply.
+        runOnIdle {
+            chat.draft = emptyList()
+            chat.messages += ChatMessage.User("row-2", "", attachments = listOf(
+                ShownAttachment(draft.id, draft.name, draft.kind, draft.thumbnail, gatewayPath = imagePath, original = draft.bytes),
+            ))
+        }
+        assertEquals(Color.Green, imagePixel(inlineImage, 1), "Sent thumbnail")
+        onAllNodes(inlineImage)[1].performClick()
+        assertEquals(Color.Blue, viewerPixel(), "Sent original")
+        assertEquals(Color.Red, imagePixel(inlineImage, 0), "Earlier reply")
+        assertEquals(1, chat.downloads.get())
+    }
+
+    private val imagePath = "/out/chart.png"
+    private val imageName = imagePath.substringAfterLast('/')
+    private val inlineImage = hasContentDescription(imageName) and hasClickAction() and !isSelectable() and !hasAnyAncestor(isDialog())
+    private val thumbnail = hasContentDescription(imageName) and isSelectable() and !hasAnyAncestor(isDialog())
+
+    // A second picture makes the selected image appear both in the preview and in the thumbnail strip.
+    private fun galleryReply(key: String) = ChatMessage.Assistant(key, "MEDIA:$imagePath\nMEDIA:/hills.png")
+
+    private fun storedPrompt(key: String) = ChatMessage.User(key, "", attachments = listOf(
+        ShownAttachment("$key-r0", imageName, AttachmentKind.Image, gatewayPath = imagePath),
+    ))
+
+    private fun ComposeUiTest.imagePixel(matcher: SemanticsMatcher, index: Int = 0): Color {
+        var color = Color.Transparent
+        // The selectable node exists before its bitmap decodes. Accept either version here so stale pixels
+        // fail the caller's colour assertion, not a timeout waiting for the expected version.
+        waitUntil(timeoutMillis = 5_000) {
+            val nodes = onAllNodes(matcher)
+            val node = nodes.fetchSemanticsNodes().getOrNull(index) ?: return@waitUntil false
+            if (node.boundsInRoot.isEmpty) return@waitUntil false
+            val pixels = nodes[index].captureToImage().toPixelMap()
+            color = pixels[pixels.width / 2, pixels.height / 2]
+            color == Color.Red || color == Color.Blue || color == Color.Green
+        }
+        return color
+    }
+
+    private fun ComposeUiTest.viewerPixel(): Color {
+        val color = imagePixel(hasAnyAncestor(isDialog()) and hasContentDescription(imageName) and !isSelectable())
+        onNode(hasAnyAncestor(isDialog()) and hasContentDescription("Close")).performClick()
+        waitUntil { onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+        return color
+    }
+
+    private fun ComposeUiTest.assertViewerImages() {
+        onAllNodes(inlineImage)[1].performClick()
+        val later = viewerPixel()
+        onAllNodes(inlineImage)[0].performClick()
+        val earlier = viewerPixel()
+        assertEquals(Color.Blue, later, "Later message full screen")
+        assertEquals(Color.Red, earlier, "Earlier message full screen")
+    }
+
+    private fun withReusedImage(message: (String) -> ChatMessage, verify: ComposeUiTest.() -> Unit) =
+        withImageChat(message("row-1")) { chat ->
+            val blue = png(64, 64, 0x0000ff)
+            runOnIdle {
+                chat.current.set(blue)
+                chat.messages += message("row-2")
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(inlineImage).fetchSemanticsNodes().size == 2 }
+            verify()
+            assertEquals(2, chat.downloads.get(), "One download per message, including opening the viewer")
+
+            // Drop the rows, not the session. Neither picture should need the file again on remount.
+            val rows = chat.messages
+            runOnIdle { chat.messages = emptyList() }
+            onNode(inlineImage).assertDoesNotExist()
+            runOnIdle { chat.messages = rows }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(inlineImage).fetchSemanticsNodes().size == 2 }
+            assertEquals(Color.Red, imagePixel(inlineImage, 0))
+            assertEquals(Color.Blue, imagePixel(inlineImage, 1))
+            assertEquals(2, chat.downloads.get(), "Remount")
+        }
+
+    private inner class ImageChat(first: ChatMessage) {
+        var messages by mutableStateOf(listOf(first))
+        var draft by mutableStateOf(emptyList<OutgoingAttachment>())
+        val current = AtomicReference(png(64, 64, 0xff0000))
+        val downloads = AtomicInteger()
+        val release = CompletableDeferred<Unit>()
+    }
+
+    /** Mock only the file behind the path. Both the transcript and the dialog use the open chat's real cache. */
+    private fun withImageChat(first: ChatMessage = galleryReply("row-1"), test: ComposeUiTest.(ImageChat) -> Unit) {
+        val chat = ImageChat(first)
+        val store = InMemoryKeyValueStore()
+        val cookies = PersistentCookiesStorage(store)
+        val client = createHttpClient(MockEngine { request ->
+            if (request.url.encodedPath == "/api/files/download") {
+                when (val path = request.url.parameters["path"]) {
+                    imagePath -> {
+                        val bytes = chat.current.get()
+                        chat.downloads.incrementAndGet()
+                        chat.release.await()
+                        respond(bytes, HttpStatusCode.OK)
+                    }
+                    "/hills.png" -> respond(png, HttpStatusCode.OK)
+                    else -> error("Unexpected image: $path")
+                }
+            } else respond("{}", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        }, cookies)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val models = ViewModelStore()
+        try {
+            val connection = GatewayConnection(AuthApi(client, cookies), { _, _ -> error("No socket") }, scope)
+            val sessions = SessionsApi(client)
+            runDesktopComposeUiTest(width = 400, height = 1500) {
+                val vm = runOnUiThread {
+                    ChatViewModel(
+                        connection, ChatHost(connection, sessions, scope), LastChatStore(store), DraftStore(store),
+                        ModelsApi(connection), MediaApi(client), SlashApi(connection), sessions, ProfilesApi(client),
+                        SettingsStore(store, scope), PetApi(connection), JourneyApi(client), AudioApi(client),
+                        NoVoiceRecorder, NoSpeechPlayer, scope, BotsApi(connection), { null },
+                        object : VoiceKeepAlive {
+                            override fun hold(onEnd: () -> Unit, onLost: () -> Unit) = false
+                            override fun release() = Unit
+                        }, NoDeviceDictation, { _, _ -> null },
+                    ).also {
+                        models.put("chat", it)
+                        it.open(ChatTarget(SavedGateway("https://fixture.example"), "s1", "Chat"))
+                    }
+                }
+                setContent {
+                    HermesTheme {
+                        var viewing by remember { mutableStateOf<ViewerImage?>(null) }
+                        ChatView(
+                            title = "Chat", state = ChatState(storedSessionId = "s1", historyLoaded = true, messages = chat.messages),
+                            conversationKey = "s1", picker = ModelPickerState(), connected = true,
+                            attachments = chat.draft, attachmentError = null, voiceChat = VoiceChatState(),
+                            dictation = DictationState(), suggestions = emptyList(), sprite = null,
+                            placeholder = "Message", notice = null, actions = vm,
+                            onOpenSidebar = {}, onNewChat = null, onOpenMenu = null, onOpenModels = {},
+                            onAttach = {}, onDictate = {}, onVoiceChat = {}, onOpenPets = {}, onViewImage = { viewing = it }, onNotice = {},
+                        )
+                        viewing?.let { image ->
+                            ChatImageViewer(vm, image) { viewing = null }
+                        }
+                    }
+                }
+                // Hold the first response until the gallery preview and strip can share the in-flight load.
+                waitUntil(timeoutMillis = 5_000) {
+                    chat.downloads.get() > 0 && (first !is ChatMessage.Assistant || onAllNodes(thumbnail).fetchSemanticsNodes().size == 1)
+                }
+                runOnIdle { chat.release.complete(Unit) }
+                assertEquals(Color.Red, imagePixel(inlineImage))
+                if (first is ChatMessage.Assistant) assertEquals(Color.Red, imagePixel(thumbnail))
+                assertEquals(1, chat.downloads.get(), "Initial image load")
+                test(chat)
+            }
+        } finally {
+            chat.release.complete(Unit)
+            models.clear()
+            scope.cancel()
+            client.close()
+        }
     }
 
     private val png = png(16, 12)

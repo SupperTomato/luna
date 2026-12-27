@@ -41,11 +41,11 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import dev.hermeskotlin.android.LunaActivity
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.lunaChatIntent
 import dev.hermeskotlin.android.notify.AppVisibility
-import dev.hermeskotlin.android.notify.ChatNotifications
 import dev.hermeskotlin.core.chat.ChatHost
+import dev.hermeskotlin.core.chat.ChatLink
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.entry3.entry3MiniChat
 import dev.hermeskotlin.core.settings.SettingsStore
@@ -67,6 +67,12 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.core.context.GlobalContext
 import kotlin.math.abs
+
+private fun ChatHost.storedChatLink(): ChatLink? {
+    val chat = session.value ?: return null
+    val id = chat.state.value.storedSessionId ?: return null
+    return ChatLink(id, title = null, profile = chat.profile.orEmpty())
+}
 
 /** The chat menu's Picture in picture, and leaving the app mid-reply (R3-10-6). */
 internal class Entry3AndroidOverApps(private val context: Context) : Entry3OverApps {
@@ -139,10 +145,7 @@ class Entry3PipActivity : ComponentActivity() {
     }
 
     private fun openInApp() {
-        val id = host.session.value?.state?.value?.storedSessionId
-        val intent = Intent(this, LunaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        id?.let { intent.putExtra(ChatNotifications.EXTRA_OPEN_SESSION, it) }
-        startActivity(intent)
+        startActivity(lunaChatIntent(host.storedChatLink()))
         finish()
     }
 }
@@ -271,9 +274,7 @@ internal class Entry3FloatingChat(
     }
 
     private fun openInApp() {
-        val id = host.session.value?.state?.value?.storedSessionId
-        val intent = Intent(context, LunaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        id?.let { intent.putExtra(ChatNotifications.EXTRA_OPEN_SESSION, it) }
+        val intent = context.lunaChatIntent(host.storedChatLink())
         runCatching { context.startActivity(intent) }
         hidePanel()
     }

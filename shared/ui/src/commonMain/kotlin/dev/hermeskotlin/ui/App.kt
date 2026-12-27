@@ -680,6 +680,8 @@ private fun Home(
     fun closeDrawerToChat() {
         rooms.close()
         openDesktopRoom = null
+        // The chat already open is no new target when it's picked again, so nothing else closes a room across gateways.
+        if (!isDesktop) dev.hermeskotlin.ui.chatlist4.CrossRooms.close()
         closeDrawer()
     }
 
@@ -1188,6 +1190,14 @@ private fun Home(
     if (!drawerOver) FailoverToast(failedOver, onDismiss = app::dismissFailover)
 
     val shortcutBus = LocalShortcuts.current
+
+    /**
+     * Reveal the open chat before dispatching: Find would otherwise open underneath Home.
+     */
+    fun inOpenChat(ask: () -> Unit) {
+        if (!isDesktop) closeDrawerToChat()
+        ask()
+    }
     // Read only while the palette is open: the list changes on every status poll, which would recompose the app.
     val listedChats = if (paletteOpen) sessions.state.collectAsStateWithLifecycle().value.sessions else emptyList()
     CommandPalette(
@@ -1195,7 +1205,10 @@ private fun Home(
         items = if (!paletteOpen) emptyList() else paletteItems(
             chats = listedChats,
             bots = roster.all,
-            modeSwitch = settings.sidebarModeSwitch,
+            // A phone's Home always has both sides, whatever the switch says.
+            modeSwitch = !isDesktop || settings.sidebarModeSwitch,
+            // Don't offer actions for a hidden chat: closing a room can discard its draft or interrupt an upload.
+            chatAvailable = isDesktop || (openRoom == null && desktopRoom == null && crossRoom == null),
             commands = HomeCommands(
                 newChat = {
                     app.newChat()
@@ -1217,16 +1230,27 @@ private fun Home(
                 },
                 chatMenu = openSessionId?.let {
                     {
-                        // Not from the button: at the pointer, not from where the button was last clicked.
-                        menuAnchor = null
-                        menuOpen = true
+                        inOpenChat {
+                            // Not from the button: at the pointer, not from where the button was last clicked.
+                            menuAnchor = null
+                            menuOpen = true
+                        }
                     }
                 },
-                usage = chat::openUsage.takeIf { openSessionId != null },
-                processes = chat::openProcesses.takeIf { openSessionId != null },
-                checkpoints = chat::openCheckpoints.takeIf { openSessionId != null },
+                usage = { inOpenChat(chat::openUsage) }.takeIf { openSessionId != null },
+                processes = { inOpenChat(chat::openProcesses) }.takeIf { openSessionId != null },
+                checkpoints = { inOpenChat(chat::openCheckpoints) }.takeIf { openSessionId != null },
                 theme = { mode -> settingsStore.update { it.copy(theme = mode) } },
-                fire = { shortcutBus.fire(it) },
+                fire = { shortcut ->
+                    when {
+                        isDesktop -> shortcutBus.fire(shortcut)
+                        // Asked for by the chat's id, so it can't open on another one.
+                        shortcut == Shortcut.FindInChat -> openSessionId?.let { id -> inOpenChat { findRequest = FindRequest(id) } }
+                        // Not as a shortcut: a chat just coming out from under a room isn't there to take one yet.
+                        shortcut == Shortcut.ModelPicker -> inOpenChat { chat.openModels() }
+                        else -> shortcutBus.fire(shortcut)
+                    }
+                },
                 talk = app::talk,
             ),
         ),

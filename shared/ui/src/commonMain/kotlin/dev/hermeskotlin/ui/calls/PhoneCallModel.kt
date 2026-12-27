@@ -67,6 +67,8 @@ data class PickedUpCall(
     val scope: WatchScope? = null,
     /** The Android system call that rang for it and was answered (a headset, the watch, the car); null for none. */
     val systemCallId: String? = null,
+    /** Owner for reposting a question if the call never got to ask it. */
+    val requestProfile: String? = null,
 )
 
 /**

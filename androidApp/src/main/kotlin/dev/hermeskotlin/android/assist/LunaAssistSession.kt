@@ -32,12 +32,13 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.hermeskotlin.android.LunaActivity
 import dev.hermeskotlin.android.HermesApplication
 import dev.hermeskotlin.android.entry3.Entry3Assist
+import dev.hermeskotlin.android.lunaChatIntent
 import dev.hermeskotlin.core.entry3.Entry3PanelOpening
 import dev.hermeskotlin.android.notify.AppVisibility
-import dev.hermeskotlin.android.notify.ChatNotifications
 import dev.hermeskotlin.android.notify.PhoneCallActivity
 import dev.hermeskotlin.android.notify.VoiceCallKeeper
 import dev.hermeskotlin.core.bots.BotsApi
+import dev.hermeskotlin.core.chat.ChatLink
 import dev.hermeskotlin.core.profiles.ProfilesApi
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.voice.DeviceDictation
@@ -301,11 +302,8 @@ class LunaAssistSession(context: Context) :
     }
 
     /** Luna, on the panel's chat once it has one; also where the microphone is allowed. */
-    private fun openInLuna(storedSessionId: String?) {
-        val intent = Intent(context, LunaActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        storedSessionId?.let { intent.putExtra(ChatNotifications.EXTRA_OPEN_SESSION, it) }
-        context.startActivity(intent)
+    private fun openInLuna(link: ChatLink?) {
+        context.startActivity(context.lunaChatIntent(link))
         hide()
     }
 }

@@ -103,7 +103,7 @@ class ChatNotifier(
                     notified.clear()
                 } else if (prefs.notifyRequests) {
                     for (request in state.inputRequests) {
-                        if (request.id !in notified && notifications.postRequest(state.storedSessionId, state.title, request, prefs.ringsForAnswers, prefs.phoneRingsTalk)) {
+                        if (request.id !in notified && notifications.postRequest(state.storedSessionId, state.title, request, prefs.ringsForAnswers, prefs.phoneRingsTalk, profile = session.profile)) {
                             notified.add(request.id)
                         }
                     }
@@ -129,9 +129,9 @@ class ChatNotifier(
                             // A bot's chat is the bot talking: its face and name, not "Bot Chat".
                             val bot = bots.botWithChat(storedId)
                             if (bot != null && !failed) {
-                                scope.launch { if (!replies.muted(storedId, null)) notifications.postBotMessage(bot, bots.picture(bot), storedId, text) }
+                                scope.launch { if (!replies.muted(storedId, session.profile)) notifications.postBotMessage(bot, bots.picture(bot), storedId, text) }
                             } else {
-                                replies.post(storedId, bot?.label ?: state.title, text, failed)
+                                replies.post(storedId, bot?.label ?: state.title, text, failed, profile = session.profile)
                             }
                         }
                     }

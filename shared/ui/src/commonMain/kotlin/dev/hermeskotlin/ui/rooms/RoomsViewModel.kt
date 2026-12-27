@@ -285,8 +285,8 @@ class RoomsViewModel(
 
     override fun dismissRoomNotice() = _opened.update { it?.copy(notice = null) }
 
-    /** Pictures and files bots' lines delivered, by gateway, speaking bot and source; the newest few. */
-    private val mediaCache = LinkedHashMap<Triple<GatewayUrl, String, String>, ByteArray>()
+    /** A bot can overwrite a gateway picture between events. Inline and web sources still share across events. */
+    private val mediaCache = LinkedHashMap<Triple<GatewayUrl, String, Pair<String, String?>>, ByteArray>()
 
     /**
      * A picture or file a bot's line delivered, read through that bot's [profile] on the bound gateway, as
@@ -294,15 +294,15 @@ class RoomsViewModel(
      * no bot to read it through.
      */
     @OptIn(ExperimentalEncodingApi::class)
-    override suspend fun loadMedia(profile: String?, source: String): ByteArray? {
+    override suspend fun loadMedia(profile: String?, source: String, eventId: String?): ByteArray? {
         val url = gateway.value ?: return null
         val owner = profile?.takeIf { it.isNotBlank() } ?: return null
         val opening = openGeneration
         val generation = gatewayGeneration
-        val key = Triple(url, owner, source)
-        mediaCache[key]?.let { return it }
         val inline = source.startsWith("data:")
         val web = source.startsWith("http://") || source.startsWith("https://")
+        val key = Triple(url, owner, source to if (inline || web) null else eventId)
+        mediaCache[key]?.let { return it }
         val bytes = when {
             inline -> runCatching { Base64.decode(source.substringAfter("base64,")) }.getOrNull()
             web -> (media.remote(source) as? ApiResult.Success)?.value
@@ -312,9 +312,11 @@ class RoomsViewModel(
         if (gatewayGeneration != generation || openGeneration != opening) return null
         // A bot can overwrite a report at the same path. Keep the existing cache for inline and web media.
         if (!inline && !web && !mimeTypeOf(source.substringBefore('?')).startsWith("image/")) return bytes
-        if (mediaCache.size >= MAX_CACHED_MEDIA) mediaCache.remove(mediaCache.keys.first())
-        mediaCache[key] = bytes
-        return bytes
+        // The gallery and viewer may have missed together. Keep the first snapshot and evict only once.
+        return mediaCache.getOrPut(key) {
+            if (mediaCache.size >= MAX_CACHED_MEDIA) mediaCache.remove(mediaCache.keys.first())
+            bytes
+        }
     }
 
     /**

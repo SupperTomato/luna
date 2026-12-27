@@ -127,7 +127,6 @@ import dev.hermeskotlin.ui.chat.LocalGalleryViewport
 import dev.hermeskotlin.ui.chat.LocalMediaLoader
 import dev.hermeskotlin.ui.chat.LocalNotice
 import dev.hermeskotlin.ui.chat.LocalOpenImage
-import dev.hermeskotlin.ui.chat.ReplyImageGalleryState
 import dev.hermeskotlin.ui.chat.ReplyMediaList
 import dev.hermeskotlin.ui.chat.ViewerImage
 import dev.hermeskotlin.ui.LocalFocusHeld
@@ -231,8 +230,8 @@ interface RoomActions {
     fun modelPickerShown() {}
     fun closeStatus() {}
 
-    /** A picture or file a bot's line delivered, read through that bot's [profile]; null when it can't be had. */
-    suspend fun loadMedia(profile: String?, source: String): ByteArray? = null
+    /** Read through the bot's [profile]; [eventId] distinguishes pictures delivered at the same path. */
+    suspend fun loadMedia(profile: String?, source: String, eventId: String? = null): ByteArray? = null
 
     /** The mic beside Send ([RoomDictation]); none where the app has no microphone to give it. */
     val dictation: RoomDictation? get() = null
@@ -243,11 +242,11 @@ interface RoomActions {
 
 /**
  * What a bot's line needs to show the pictures and files it delivered: [load] reads one through the speaking
- * bot's profile, [open] shows a picture in the viewer read the same way, [notify] says how a Save or Share went.
+ * bot's profile, [open] takes the line's loader into the viewer, [notify] says how a Save or Share went.
  */
 internal class RoomMedia(
-    val load: suspend (profile: String?, source: String) -> ByteArray?,
-    val open: (profile: String?, image: ViewerImage) -> Unit,
+    val load: suspend (profile: String?, source: String, eventId: String?) -> ByteArray?,
+    val open: (load: suspend (String) -> ByteArray?, image: ViewerImage) -> Unit,
     val notify: (String) -> Unit,
 )
 
@@ -278,11 +277,15 @@ internal fun RoomView(
     viewModel.roomsBots?.let { RoomsBotsDialogs(roomsBotsAsk, room, faces.bots, it, onDismiss = { roomsBotsAsk = null }) }
     // A bot from another gateway, seated from the member editor (projects5); the room's read loop shows the new seat.
     RoomPeers5Host(onSeated = {})
-    // A bot's picture open in the viewer, with the bot it is read through; another room's never carries over.
-    var viewing by remember(room.room.roomId) { mutableStateOf<Pair<String?, ViewerImage>?>(null) }
+    // Keep the line's profile and event bound for every picture in the open gallery.
+    var viewing by remember(viewModel, room.room.roomId, room.draftKey) {
+        mutableStateOf<Pair<suspend (String) -> ByteArray?, ViewerImage>?>(null)
+    }
     // How a Save or Share of a bot's file went, said as the room's own notices are.
     var said by remember(room.room.roomId) { mutableStateOf<String?>(null) }
-    val media = remember(viewModel) { RoomMedia(load = viewModel::loadMedia, open = { profile, image -> viewing = profile to image }, notify = { said = it }) }
+    val media = remember(viewModel, room.room.roomId, room.draftKey) {
+        RoomMedia(load = viewModel::loadMedia, open = { load, image -> viewing = load to image }, notify = { said = it })
+    }
     var transcriptHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     // Find in the room (projects5): its words, speaker and match, this room's own.
@@ -378,8 +381,8 @@ internal fun RoomView(
             MessageBanner(message, onDismiss = { said = null }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp))
         }
     }
-    viewing?.let { (profile, image) ->
-        CompositionLocalProvider(LocalMediaLoader provides { source -> viewModel.loadMedia(profile, source) }) {
+    viewing?.let { (load, image) ->
+        CompositionLocalProvider(LocalMediaLoader provides load) {
             ImageViewer(image, onDismiss = { viewing = null })
         }
     }
@@ -579,11 +582,13 @@ internal fun MemberLine(line: RoomLine.Message, continued: Boolean, faces: BotFa
 private fun MemberMedia(line: RoomLine.Message) {
     val media = LocalRoomMedia.current ?: return
     val profile = line.profile
-    val load = remember<suspend (String) -> ByteArray?>(media, profile) { { source -> media.load(profile, source) } }
-    val open = remember(media, profile) { { image: ViewerImage -> media.open(profile, image) } }
-    val imageState = remember(line.eventId) { ReplyImageGalleryState() }
-    CompositionLocalProvider(LocalMediaLoader provides load, LocalOpenImage provides open, LocalNotice provides media.notify) {
-        ReplyMediaList(line.media, imageState = imageState, messageKey = line.eventId)
+    val eventId = line.eventId
+    key(media, profile, eventId) {
+        val load = remember<suspend (String) -> ByteArray?> { { source -> media.load(profile, source, eventId) } }
+        val open = remember { { image: ViewerImage -> media.open(load, image) } }
+        CompositionLocalProvider(LocalMediaLoader provides load, LocalOpenImage provides open, LocalNotice provides media.notify) {
+            ReplyMediaList(line.media, messageKey = eventId)
+        }
     }
 }
 

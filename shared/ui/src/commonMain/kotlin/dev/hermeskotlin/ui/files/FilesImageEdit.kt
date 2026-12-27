@@ -65,7 +65,7 @@ import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.chat.ChatViewModel
-import dev.hermeskotlin.ui.chat.LocalMediaLoader
+import dev.hermeskotlin.ui.chat.rememberReplyLoader
 import dev.hermeskotlin.ui.chat.LocalNotice
 import dev.hermeskotlin.ui.chat.decodeImageBitmap
 import dev.hermeskotlin.ui.fullScreenDialogProperties
@@ -258,23 +258,23 @@ internal fun filesNowSeconds(): Double = kotlin.time.Clock.System.now().toEpochM
 
 /** A reply's "Compare with original", once it brought back the edit of a picture sent from here. */
 @Composable
-internal fun filesCompareItems(message: ChatMessage.Assistant): List<RowMenuItem> {
+internal fun filesCompareItems(message: ChatMessage.Assistant, mediaScope: String = message.key): List<RowMenuItem> {
     if (message.streaming) return emptyList()
     val pictures = remember(message.text, message.tools) { filesReplyPictures(message) }
     val original = remember(message.key, pictures.isNotEmpty(), message.timestamp) {
         FilesImageEdits.originalFor(message.key, pictures.isNotEmpty(), message.timestamp)
     } ?: return emptyList()
     var comparing by remember { mutableStateOf(false) }
-    if (comparing) FilesBeforeAfter(original, pictures.first(), onDismiss = { comparing = false })
+    if (comparing) FilesBeforeAfter(original, pictures.first(), mediaScope, onDismiss = { comparing = false })
     return listOf(RowMenuItem(stringResource(Res.string.files3_edit_compare), Lucide.WandSparkles) { comparing = true })
 }
 
 /** The original and the edited picture over each other, split where a drag puts the divider. */
 @Composable
-internal fun FilesBeforeAfter(original: ByteArray, edited: ReplyMedia, onDismiss: () -> Unit) {
-    val load = LocalMediaLoader.current
+internal fun FilesBeforeAfter(original: ByteArray, edited: ReplyMedia, mediaScope: String? = null, onDismiss: () -> Unit) {
+    val load = rememberReplyLoader(mediaScope, listOf(edited))
     val before by produceState<ImageBitmap?>(null, original) { value = withContext(Dispatchers.Default) { decodeImageBitmap(original, 2048) } }
-    val after by produceState<ImageBitmap?>(null, edited.source) {
+    val after by produceState<ImageBitmap?>(null, edited.source, mediaScope) {
         val bytes = runCatching { load(edited.source) }.getOrNull()
         value = bytes?.let { withContext(Dispatchers.Default) { decodeImageBitmap(it, 2048) } }
     }

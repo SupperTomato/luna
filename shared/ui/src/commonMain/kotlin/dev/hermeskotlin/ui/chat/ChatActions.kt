@@ -88,6 +88,13 @@ interface ChatActions {
     /** The bytes behind a picture or file in the chat, or null when it can't be had. */
     suspend fun loadMedia(source: String): ByteArray?
 
+    /** Live chat pictures belong to one message. Older preview-only hosts need not keep a scoped cache. */
+    fun cachedMedia(source: String, scope: String?): ByteArray? = cachedMedia(source)
+    suspend fun loadMedia(source: String, scope: String?): ByteArray? = loadMedia(source)
+
+    /** Explicit file delivery, not the picture snapshot displayed by a message. */
+    suspend fun downloadMedia(source: String): ByteArray? = loadMedia(source)
+
     /** How to play a clip the chat shows; null where the chat doesn't play audio and video. */
     val mediaSource: (suspend (String) -> PlaySource)? get() = null
     val mediaThumbnailSource: (suspend (String) -> PlaySource)? get() = null

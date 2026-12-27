@@ -28,9 +28,9 @@ fun rememberFilesChat(chat: ChatViewModel, title: String?): FilesChatRef {
  * picture, Open in canvas.
  */
 @Composable
-internal fun filesReplyItems(message: ChatMessage.Assistant, text: String): List<RowMenuItem> =
+internal fun filesReplyItems(message: ChatMessage.Assistant, text: String, mediaScope: String = message.key): List<RowMenuItem> =
     // Only in an open chat: a reply shown elsewhere (a preview, a search hit) keeps its menu as it was.
-    if (LocalFilesChat.current == null) emptyList() else filesCompareItems(message) + filesPdfReplyItems(message, text) +
+    if (LocalFilesChat.current == null) emptyList() else filesCompareItems(message, mediaScope) + filesPdfReplyItems(message, text) +
         // Save as Word, Excel or slides (office4/Office4ReplyItems.kt).
         dev.hermeskotlin.ui.office4.office4ReplyItems(message, text) + filesShareImageItems(message, text) +
         filesCanvasItems(message, text)

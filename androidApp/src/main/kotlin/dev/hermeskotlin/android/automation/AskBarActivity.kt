@@ -12,11 +12,11 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import dev.hermeskotlin.android.LunaActivity
+import dev.hermeskotlin.android.lunaChatIntent
 import dev.hermeskotlin.android.notify.AppVisibility
-import dev.hermeskotlin.android.notify.ChatNotifications
 import dev.hermeskotlin.android.notify.OutOfSight
 import dev.hermeskotlin.core.bots.BotsApi
+import dev.hermeskotlin.core.chat.ChatLink
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.voice.DeviceDictation
 import dev.hermeskotlin.core.voice.ReadAloudKeepAlive
@@ -125,10 +125,8 @@ class AskBarActivity : ComponentActivity(), OutOfSight {
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     /** Luna, on the bar's chat once it has one. */
-    private fun openInLuna(storedSessionId: String?) {
-        val intent = Intent(this, LunaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        storedSessionId?.let { intent.putExtra(ChatNotifications.EXTRA_OPEN_SESSION, it) }
-        startActivity(intent)
+    private fun openInLuna(link: ChatLink?) {
+        startActivity(lunaChatIntent(link))
         finish()
     }
 
