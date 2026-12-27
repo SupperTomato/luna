@@ -1833,6 +1833,21 @@ class ChatViewModelTest {
         }).first
 
     @Test
+    fun recentImagesWinWhenCombinedBytesExceedTheCacheBudget() = runTest(dispatcher) {
+        val path = "/out/picture.png"
+        val size = 6 * 1024 * 1024
+        val vm = viewModelWithMedia(path) { ByteArray(size) }
+        vm.open(ChatTarget(gateway, "s1", "Photos"))
+        val first = vm.loadMedia(path, scope = "one#1")
+        assertEquals(size, first?.size)
+        assertEquals(size, vm.loadMedia(path, scope = "two#1")?.size)
+        assertSame(first, vm.cachedMedia(path, scope = "one#1"))
+        assertEquals(size, vm.loadMedia(path, scope = "three#1")?.size)
+        assertNull(vm.cachedMedia(path, scope = "two#1"))
+        assertSame(first, vm.cachedMedia(path, scope = "one#1"))
+    }
+
+    @Test
     fun reopeningAChatReloadsAnOverwrittenGatewayImage() = runTest(dispatcher) {
         val path = "/out/chart.png"
         var current = byteArrayOf(1, 2, 3)

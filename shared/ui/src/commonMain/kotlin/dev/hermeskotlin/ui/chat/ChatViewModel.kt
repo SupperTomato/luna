@@ -1,5 +1,6 @@
 package dev.hermeskotlin.ui.chat
 
+import dev.hermeskotlin.ui.media.MediaByteCache
 import dev.hermeskotlin.core.chat.ReplyReaction
 import dev.hermeskotlin.core.magpie.MagpieApi
 import dev.hermeskotlin.core.voice.ReadAloudVoices
@@ -806,7 +807,7 @@ class ChatViewModel(
         discardImagePastes()
         val chat = host.open(target.gateway.gatewayUrl, target.storedSessionId, target.title, target.profile, target.cwd)
         // The files behind the last session's pictures may be rewritten before they show again; a `data:` URL can't change.
-        if (session.value !== chat) mediaCache = mediaCache.filterKeys { it.source.startsWith("data:") }.toMutableMap()
+        if (session.value !== chat) mediaCache = mediaCache.retaining { it.source.startsWith("data:") }
         session.value = chat
         widgetSession.value = chat?.let { it to target }
     }
@@ -1230,7 +1231,7 @@ class ChatViewModel(
         val revision: Int,
     )
 
-    private var mediaCache = mutableMapOf<MediaKey, ByteArray>()
+    private var mediaCache = MediaByteCache<MediaKey>(keepRevision = { it.message != null }) { it.source }
 
     private fun mediaKey(source: String, scope: String?): MediaKey {
         val id = effectiveMediaScope(source, scope)
@@ -1241,10 +1242,7 @@ class ChatViewModel(
 
     override fun cachedMedia(source: String): ByteArray? = cachedMedia(source, null)
 
-    override fun cachedMedia(source: String, scope: String?): ByteArray? {
-        val key = mediaKey(source, scope)
-        return mediaCache.remove(key)?.also { mediaCache[key] = it }
-    }
+    override fun cachedMedia(source: String, scope: String?): ByteArray? = mediaCache[mediaKey(source, scope)]
 
     override suspend fun loadLinkPreview(url: String): LinkPreview? = linkPreviews?.load(url)
 
@@ -1283,8 +1281,7 @@ class ChatViewModel(
                 mediaCache.remove(previous)
             }
         }
-        mediaCache[key] = bytes
-        if (mediaCache.size > MAX_CACHED_MEDIA) mediaCache.remove(mediaCache.keys.first())
+        mediaCache.put(key, bytes)
         return bytes
     }
 
@@ -2452,9 +2449,6 @@ class ChatViewModel(
     fun showTitle(title: String?) = session.value?.showTitle(title)
 
     private companion object {
-        /** Full-size gateway photos are a few hundred KB each; keep a screenful or two. */
-        const val MAX_CACHED_MEDIA = 24
-
         /** Typing pauses this long before asking the gateway for matches. */
         const val COMPLETION_DEBOUNCE_MS = 120L
 

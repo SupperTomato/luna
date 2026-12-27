@@ -34,7 +34,6 @@ data class VoiceFrame(
 class VoiceFrameFeatures(sampleRate: Int = 16_000) {
 
     private val rate = sampleRate
-    private val hann = FloatArray(FFT_SIZE) { 0.5f - 0.5f * cos(2f * PI.toFloat() * it / FFT_SIZE) }
     private val re = FloatArray(FFT_SIZE)
     private val im = FloatArray(FFT_SIZE)
     private val lowBin = (SPEECH_LOW_HZ * FFT_SIZE / rate).toInt().coerceAtLeast(1)
@@ -46,7 +45,7 @@ class VoiceFrameFeatures(sampleRate: Int = 16_000) {
         if (n < 2) return VoiceFrame(level)
         re.fill(0f)
         im.fill(0f)
-        for (i in 0 until n) re[i] = pcm[i] / 32_768f * hann[i]
+        for (i in 0 until n) re[bitReversed[i]] = pcm[i] / 32_768f * hann[i]
         transform(re, im)
 
         var total = 0.0
@@ -67,29 +66,15 @@ class VoiceFrameFeatures(sampleRate: Int = 16_000) {
         return VoiceFrame(level, (band / total).toFloat(), flat.toFloat().coerceIn(0f, 1f))
     }
 
-    /** In-place radix-2 FFT of [re] and [im], which are both [FFT_SIZE] long. */
+    /** In-place radix-2 FFT; the windowed input is already in bit-reversed order. */
     private fun transform(re: FloatArray, im: FloatArray) {
-        var j = 0
-        for (i in 1 until FFT_SIZE) {
-            var bit = FFT_SIZE shr 1
-            while (j and bit != 0) {
-                j = j xor bit
-                bit = bit shr 1
-            }
-            j = j or bit
-            if (i < j) {
-                re[i] = re[j].also { re[j] = re[i] }
-                im[i] = im[j].also { im[j] = im[i] }
-            }
-        }
         var size = 2
         while (size <= FFT_SIZE) {
-            val step = -2.0 * PI / size
+            val stride = FFT_SIZE / size
             for (start in 0 until FFT_SIZE step size) {
                 for (k in 0 until size / 2) {
-                    val angle = step * k
-                    val wr = cos(angle).toFloat()
-                    val wi = sin(angle).toFloat()
+                    val wr = cosine[k * stride]
+                    val wi = sine[k * stride]
                     val a = start + k
                     val b = a + size / 2
                     val tr = re[b] * wr - im[b] * wi
@@ -109,5 +94,13 @@ class VoiceFrameFeatures(sampleRate: Int = 16_000) {
         const val SPEECH_LOW_HZ = 300.0
         const val SPEECH_HIGH_HZ = 3_400.0
         const val FLOOR = 1e-9
+
+        // Only the working buffers vary by recorder. Every FFT stage uses a stride through the same roots.
+        val hann = FloatArray(FFT_SIZE) { 0.5f - 0.5f * cos(2f * PI.toFloat() * it / FFT_SIZE) }
+        val cosine = FloatArray(FFT_SIZE / 2) { cos(-2.0 * PI / FFT_SIZE * it).toFloat() }
+        val sine = FloatArray(FFT_SIZE / 2) { sin(-2.0 * PI / FFT_SIZE * it).toFloat() }
+        val bitReversed = IntArray(FFT_SIZE).apply {
+            for (i in 1 until size) this[i] = (this[i shr 1] shr 1) or ((i and 1) * (size shr 1))
+        }
     }
 }

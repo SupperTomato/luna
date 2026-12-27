@@ -1,5 +1,6 @@
 package dev.hermeskotlin.ui.rooms
 
+import dev.hermeskotlin.ui.media.MediaByteCache
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -286,7 +287,7 @@ class RoomsViewModel(
     override fun dismissRoomNotice() = _opened.update { it?.copy(notice = null) }
 
     /** A bot can overwrite a gateway picture between events. Inline and web sources still share across events. */
-    private val mediaCache = LinkedHashMap<Triple<GatewayUrl, String, Pair<String, String?>>, ByteArray>()
+    private val mediaCache = MediaByteCache<Triple<GatewayUrl, String, Pair<String, String?>>> { it.third.first }
 
     /**
      * A picture or file a bot's line delivered, read through that bot's [profile] on the bound gateway, as
@@ -313,10 +314,9 @@ class RoomsViewModel(
         // A bot can overwrite a report at the same path. Keep the existing cache for inline and web media.
         if (!inline && !web && !mimeTypeOf(source.substringBefore('?')).startsWith("image/")) return bytes
         // The gallery and viewer may have missed together. Keep the first snapshot and evict only once.
-        return mediaCache.getOrPut(key) {
-            if (mediaCache.size >= MAX_CACHED_MEDIA) mediaCache.remove(mediaCache.keys.first())
-            bytes
-        }
+        mediaCache[key]?.let { return it }
+        mediaCache.put(key, bytes)
+        return bytes
     }
 
     /**
@@ -1019,9 +1019,6 @@ class RoomsViewModel(
     }
 
     private companion object {
-        /** Bots' pictures kept in memory, as many as a chat keeps. */
-        const val MAX_CACHED_MEDIA = 24
-
         /** The roster's fallback read; rooms change on other clients too, and send no event here. */
         const val REFRESH_MS = 30_000L
 

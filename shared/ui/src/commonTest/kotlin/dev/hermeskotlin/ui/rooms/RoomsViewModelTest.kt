@@ -86,6 +86,24 @@ class RoomsViewModelTest {
     }
 
     @Test
+    fun roomImagesCannotFillMemoryBeforeReachingTheEntryLimit() = runTest(dispatcher) {
+        var reads = 0
+        val bytes = ByteArray(6 * 1024 * 1024)
+        val media = mediaApi {
+            reads++
+            respond(bytes, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/octet-stream"))
+        }
+        val vm = viewModel(RoomsGateway(CoroutineScope(dispatcher)) { m, p -> attachmentReply(m, p) ?: "{}" }, media)
+        vm.bind(gateway.gatewayUrl)
+        try {
+            for (id in listOf("first", "second", "third", "third", "first")) {
+                assertEquals(bytes.size, vm.loadMedia("ops", "/out/chart.png", id)?.size)
+            }
+            assertEquals(4, reads)
+        } finally { vm.close() }
+    }
+
+    @Test
     fun roomDocumentsReloadAndPicturesDoNotOutliveTheirRoom() = runTest(dispatcher) {
         var reads = 0
         val media = mediaApi {

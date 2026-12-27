@@ -620,7 +620,9 @@ private fun String.collapsedSpaces(): String = WHITESPACE.replace(this, " ").tri
 private val WHITESPACE = Regex("""\s+""")
 
 /** The reply still streaming. Not necessarily last: a prompt queued mid-turn sits after it. */
-private fun List<ChatMessage>.openReplyIndex(): Int = indexOfLast { it is ChatMessage.Assistant && it.streaming }
+private fun List<ChatMessage>.openReplyIndex(): Int =
+    if (this is StreamingRows && reply.streaming) slot
+    else indexOfLast { it is ChatMessage.Assistant && it.streaming }
 
 /**
  * The prompt a starting turn runs stops waiting. The session authority names it by [admission]. Elsewhere, a turn
@@ -683,16 +685,54 @@ internal fun ChatState.releasePrompt(index: Int): List<ChatMessage> {
     return messages.toMutableList().apply { set(index, prompt.copy(queued = false, queuedAfter = after)) }
 }
 
+/**
+ * Each token changes one row, sometimes before a queued prompt. Snapshot the other rows once,
+ * then share just those rows, never the previous reply or a chain of previous lists.
+ */
+private class StreamingRows private constructor(
+    private val others: List<ChatMessage>,
+    val slot: Int,
+    val reply: ChatMessage.Assistant,
+) : AbstractList<ChatMessage>(), RandomAccess {
+    override val size: Int get() = others.size + 1
+
+    override fun get(index: Int): ChatMessage = when {
+        index == slot -> reply
+        index < slot -> others[index]
+        else -> others[index - 1]
+    }
+
+    // StateFlow compares successive states. A shared snapshot means only the live row can differ.
+    override fun equals(other: Any?): Boolean =
+        if (other is StreamingRows && others === other.others && slot == other.slot) reply == other.reply
+        else super.equals(other)
+
+    override fun hashCode(): Int = super.hashCode()
+
+    companion object {
+        fun update(rows: List<ChatMessage>, slot: Int, reply: ChatMessage.Assistant): List<ChatMessage> {
+            val others = when {
+                rows is StreamingRows && rows.slot == slot -> rows.others
+                slot == rows.size -> rows.toList()
+                else -> rows.toMutableList().apply { removeAt(slot) }
+            }
+            return StreamingRows(others, slot, reply)
+        }
+    }
+}
+
 /** Applies [change] to the reply being streamed, or opens a new one at the end. */
 private fun ChatState.withOpenReply(change: (ChatMessage.Assistant) -> ChatMessage.Assistant): ChatState {
     val index = messages.openReplyIndex()
     return if (index >= 0) {
-        copy(messages = messages.toMutableList().apply { set(index, change(get(index) as ChatMessage.Assistant)) })
+        copy(messages = StreamingRows.update(messages, index, change(messages[index] as ChatMessage.Assistant)))
     } else {
         // A reply opened here holds only what arrives from now on: its text is all one response until a tool. Below a
         // correction, that response may have begun in the reply sealed above.
         copy(
-            messages = messages + change(ChatMessage.Assistant(key = "live-$keySeq", streaming = true)),
+            messages = StreamingRows.update(
+                messages, messages.size, change(ChatMessage.Assistant(key = "live-$keySeq", streaming = true)),
+            ),
             responseStart = ResponseStart("live-$keySeq", 0, carried = carriedResponse("live-$keySeq")),
             keySeq = keySeq + 1,
         )

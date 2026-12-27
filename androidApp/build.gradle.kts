@@ -178,6 +178,11 @@ android {
         // It keeps the debug key, so each one installs over the last.
         create("dev") {
             initWith(getByName("release"))
+            // A smaller Dev APK (-Pluna.devArm64=true) keeps the universal versionCode so either can
+            // update the other. Never change the release or F-Droid split build, even with a local default.
+            if (abiFilter == null && releasesRepo.isEmpty() && providers.gradleProperty("luna.devArm64").orNull.toBoolean()) {
+                ndk.abiFilters.add("arm64-v8a")
+            }
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             signingConfig = signingConfigs.getByName("debug")
