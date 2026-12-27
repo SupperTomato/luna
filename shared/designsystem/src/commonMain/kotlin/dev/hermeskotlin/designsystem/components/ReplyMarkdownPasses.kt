@@ -420,7 +420,7 @@ object ReplyMarkdown {
             var from = 0
             for (span in codeSpans(block)) {
                 if (links.any { span.first >= it.first && span.last <= it.last }) continue
-                val ticks = block.substring(span.first).takeWhile { it == '`' }.length
+                val ticks = backtickRun(block, span.first)
                 val inner = block.substring(span.first + ticks, span.last + 1 - ticks)
                 val target = codeUrlTarget(inner) ?: continue
                 out.append(block, from, span.first)
@@ -817,7 +817,7 @@ internal fun codeSpans(block: String): List<IntRange> {
 
 /** How many backticks in a row start at [at] in [block], counted in place (a substring per backtick copied the rest of
  * a long reply each time). */
-private fun backtickRun(block: String, at: Int): Int {
+internal fun backtickRun(block: String, at: Int): Int {
     var k = at
     while (k < block.length && block[k] == '`') k++
     return k - at

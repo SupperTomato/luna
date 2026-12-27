@@ -42,7 +42,7 @@ object ReplyCommandLinks {
             var from = 0
             for (span in codeSpans(block)) {
                 if (links.any { span.first >= it.first && span.last <= it.last }) continue
-                val ticks = block.substring(span.first).takeWhile { it == '`' }.length
+                val ticks = backtickRun(block, span.first)
                 val inner = block.substring(span.first + ticks, span.last + 1 - ticks).trim()
                 if (!isCommandLine(inner, names)) continue
                 out.append(block, from, span.first)
