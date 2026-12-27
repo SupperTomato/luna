@@ -58,22 +58,6 @@ internal enum class SessionDateBucket(val label: StringResource) {
     Older(Res.string.sessions_group_older),
 }
 
-/** Places a chat with [activityAtSeconds] (epoch seconds) into its calendar bucket relative to [nowMillis]. */
-internal fun dateBucketOf(
-    activityAtSeconds: Double?,
-    nowMillis: Long,
-    epochDayOf: (Long) -> Long = { localMoment(it).epochDay },
-): SessionDateBucket {
-    val seconds = activityAtSeconds?.takeIf { it > 0.0 } ?: return SessionDateBucket.Older
-    val delta = epochDayOf(nowMillis) - epochDayOf((seconds * 1000.0).toLong())
-    return when {
-        delta <= 0L -> SessionDateBucket.Today
-        delta == 1L -> SessionDateBucket.Yesterday
-        delta <= 7L -> SessionDateBucket.Previous7Days
-        else -> SessionDateBucket.Older
-    }
-}
-
 /** Groups [sessions] into non-empty chronological buckets, preserving their existing order within each bucket. */
 internal fun groupByDateBucket(
     sessions: List<SessionSummary>,
@@ -81,10 +65,22 @@ internal fun groupByDateBucket(
     epochDayOf: (Long) -> Long = { localMoment(it).epochDay },
 ): List<Pair<SessionDateBucket, List<SessionSummary>>> {
     if (sessions.isEmpty()) return emptyList()
+    // Resolve the local date once per grouping, and only if there is a timestamp to compare.
+    val today by lazy(LazyThreadSafetyMode.NONE) { epochDayOf(nowMillis) }
+    fun dateBucketOf(activityAtSeconds: Double?): SessionDateBucket {
+        val seconds = activityAtSeconds?.takeIf { it > 0.0 } ?: return SessionDateBucket.Older
+        val delta = today - epochDayOf((seconds * 1000.0).toLong())
+        return when {
+            delta <= 0L -> SessionDateBucket.Today
+            delta == 1L -> SessionDateBucket.Yesterday
+            delta <= 7L -> SessionDateBucket.Previous7Days
+            else -> SessionDateBucket.Older
+        }
+    }
     val byBucket = LinkedHashMap<SessionDateBucket, MutableList<SessionSummary>>()
     for (bucket in SessionDateBucket.entries) byBucket[bucket] = mutableListOf()
     for (session in sessions) {
-        byBucket.getValue(dateBucketOf(session.activityAt, nowMillis, epochDayOf)).add(session)
+        byBucket.getValue(dateBucketOf(session.activityAt)).add(session)
     }
     return byBucket.entries.mapNotNull { (bucket, rows) -> rows.takeIf { it.isNotEmpty() }?.let { bucket to it } }
 }

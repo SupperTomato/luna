@@ -167,6 +167,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Archive
 import com.composables.icons.lucide.Blocks
@@ -335,6 +336,16 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+/** A docked sidebar can stay composed after the app leaves the screen. Only poll while both are visible. */
+@Composable
+internal fun SidebarPollingEffect(visible: Boolean, setVisible: (Boolean) -> Unit) {
+    if (!visible) return
+    LifecycleStartEffect(setVisible) {
+        setVisible(true)
+        onStopOrDispose { setVisible(false) }
+    }
+}
+
 /**
  * The sessions sidebar beside the chat, laid out like ChatGPT's: a title with a search button,
  * Scheduled and Archived as navigation rows, then the conversations as plain titles, with a floating
@@ -415,11 +426,8 @@ fun SessionsSidebar(
         bots.bind(gateway.gatewayUrl)
         rooms.bind(gateway.gatewayUrl)
     }
-    // The sidebar stays composed while closed: the live statuses (a gateway poll) are worked out only while it shows.
-    LaunchedEffect(visible) {
-        viewModel.setVisible(visible)
-        rooms.setVisible(visible)
-    }
+    SidebarPollingEffect(visible, viewModel::setVisible)
+    SidebarPollingEffect(visible, rooms::setVisible)
     val connection by viewModel.connectionState.collectAsStateWithLifecycle()
     val user by viewModel.user.collectAsStateWithLifecycle()
     val profilesRoster by viewModel.roster.collectAsStateWithLifecycle()
@@ -636,9 +644,7 @@ fun SessionsSidebar(
     val showHubTab = navPages.isNotEmpty() && !luna
     LaunchedEffect(showHubTab) { if (!showHubTab) hubOpen = false }
     // The Bots tab cannot show while Hub is open.
-    LaunchedEffect(visible, hubOpen, showHubTab) {
-        bots.setVisible(visible && !(hubOpen && showHubTab))
-    }
+    SidebarPollingEffect(visible && !(hubOpen && showHubTab), bots::setVisible)
     val sidebarTab = when {
         hubOpen && showHubTab -> MobileSidebarTab.Hub
         mode == SidebarMode.Bots -> MobileSidebarTab.Bots
