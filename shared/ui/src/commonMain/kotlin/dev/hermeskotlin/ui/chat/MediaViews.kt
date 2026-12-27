@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -195,7 +196,11 @@ internal class ViewerImage(
     /** A photo still in the composer: Mark up and Remove in the toolbar (chatfinish5/DraftViewer5.kt). */
     val draft: ViewerDraftActions? = null,
     val mediaScope: String? = null,
-)
+) {
+    // A one-frame head start for the viewer, not a second gallery cache. The inline image owns
+    // this reference and releases it on selection change, revision or disposal.
+    var previewBytes: ByteArray? = null
+}
 
 /** What the viewer offers for a draft photo, by the shown picture's source. */
 internal class ViewerDraftActions(val markUp: (source: String) -> Unit, val remove: (source: String) -> Unit)
@@ -331,6 +336,12 @@ internal fun ReplyImage(
     val canOpen = !canAllowWeb && selected?.painter != null
     val canRetry = !canAllowWeb && selected?.loadFailed == true
     val readyImageBytes = selected?.takeUnless { it.loading }?.data?.bytes
+    if (canOpen && readyImageBytes != null) {
+        DisposableEffect(request, readyImageBytes) {
+            request.previewBytes = readyImageBytes
+            onDispose { request.previewBytes = null }
+        }
+    }
     // A long press on a shown picture offers to copy it.
     val copy = rememberPictureCopy(request, readyImageBytes?.takeIf { canOpen }, LocalNotice.current)
     val hover = remember { MutableInteractionSource() }
@@ -646,9 +657,12 @@ private fun ImageViewerContent(request: ViewerImage, resolveScope: (String) -> S
     val selected = liveGallery?.selected
     val resolvedScope = selected?.let { resolveScope(it.source) }
     val image = remember(request, selected, resolvedScope) {
-        selected?.let {
-            ViewerImage(it.name, source = it.source, mediaScope = resolvedScope)
-        } ?: request
+        when {
+            selected == null -> request
+            request.previewBytes != null && selected.source == request.source &&
+                selected.name == request.name && resolvedScope == request.mediaScope -> request
+            else -> ViewerImage(selected.name, source = selected.source, mediaScope = resolvedScope)
+        }
     }
     val remoteHost = selected?.takeUnless { liveGallery.canLoad(it) }?.let(::replyImageWebHost)
     val load = if (liveGallery != null) rememberGalleryLoader() else LocalMediaLoader.current
@@ -870,10 +884,15 @@ private class PictureFrame(
 @Composable
 private fun rememberPictureFrame(image: ViewerImage, maxEdge: Int, load: suspend (String) -> ByteArray?): PictureFrame {
     var attempt by remember { mutableIntStateOf(0) }
-    val initial = image.bytes ?: if (attempt == 0 && image.gallery != null && maxEdge == INLINE_EDGE && image.fetch == null) {
-        val cached = LocalCachedMedia.current
-        remember(cached, image.source) { image.source?.let(cached) }
-    } else null
+    val initial = image.bytes ?: when {
+        attempt != 0 -> null
+        maxEdge == VIEWER_EDGE -> image.previewBytes
+        image.gallery != null && maxEdge == INLINE_EDGE && image.fetch == null -> {
+            val cached = LocalCachedMedia.current
+            remember(cached, image.source) { image.source?.let(cached) }
+        }
+        else -> null
+    }
     val data by produceState<LoadedBytes?>(initial?.let(::LoadedBytes), attempt) {
         if (initial != null) return@produceState
         value = null
