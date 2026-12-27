@@ -546,16 +546,16 @@ private val STOP_PHRASES = setOf(
     "never mind", "nevermind", "end conversation", "end the conversation", "goodbye", "good bye", "bye", "cancel",
 )
 private val ADDRESS_PREFIXES = listOf("hey hermes", "hermes", "okay", "ok", "hey")
-private val PUNCTUATION = Regex("""[\p{P}]+""")
 
 /**
  * A whole utterance that only says "stop" (or "never mind", "goodbye", …), optionally addressed to
  * Hermes, ends the conversation instead of being sent. "Stop the container" is a real request.
  */
-fun isVoiceStopCommand(transcript: String): Boolean {
-    var text = transcript.lowercase().replace(PUNCTUATION, " ").replace(WHITESPACE, " ").trim()
-    // The profile's own phrases first (VoiceStopPhrases): said whole, or addressed; turned off there, none count.
-    VoiceStopPhrases.decide(stopPhraseKey(transcript))?.takeIf { it }?.let { return true }
+fun isVoiceStopCommand(transcript: String): Boolean = isVoiceStopCommand(transcript, VoiceStopPhrases.current)
+
+internal fun isVoiceStopCommand(transcript: String, rules: VoiceStopPhrases.Rules): Boolean {
+    var text = stopPhraseKey(transcript)
+    if (rules.decide(text) == true) return true
     ADDRESS_PREFIXES.firstOrNull { text.startsWith("$it ") }?.let { text = text.removePrefix(it).trim() }
-    return VoiceStopPhrases.decide(text) ?: (text in STOP_PHRASES)
+    return rules.decide(text) ?: (text in STOP_PHRASES)
 }

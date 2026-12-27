@@ -17,6 +17,11 @@ class TurnEndpoint(
     private val incompleteMs: Long = INCOMPLETE_MS,
 ) {
     @Volatile private var words: String = ""
+    @Volatile private var last: Analysis? = null
+
+    private class Analysis(val words: String, val rules: VoiceStopPhrases.Rules) {
+        val shape = utteranceShape(words, rules)
+    }
 
     /** The words so far, all of them, as the live transcript has them. */
     fun heard(transcript: String) {
@@ -31,7 +36,12 @@ class TurnEndpoint(
     fun holdMs(pauseMs: Long): Long {
         val said = words
         if (said.isBlank()) return pauseMs
-        return when (utteranceShape(said)) {
+        // Quiet frames typically arrive much more often than new words. The profile's stop phrases
+        // can arrive mid-recording too, and the chosen pause is still applied on every frame.
+        val rules = VoiceStopPhrases.current
+        val analysis = last?.takeIf { it.words == said && it.rules === rules }
+            ?: Analysis(said, rules).also { last = it }
+        return when (analysis.shape) {
             UtteranceShape.Complete -> minOf(pauseMs, maxOf(completeMs, pauseMs / 2))
             UtteranceShape.Incomplete -> maxOf(pauseMs, incompleteMs)
         }
@@ -51,10 +61,12 @@ enum class UtteranceShape { Complete, Incomplete }
  * Does [transcript] read as a finished turn? A bare stop phrase is incomplete on purpose: "Stop. Actually, …" must not
  * end at the full stop. Chinese is read by its last characters, as it has no spaces between words.
  */
-fun utteranceShape(transcript: String): UtteranceShape {
+fun utteranceShape(transcript: String): UtteranceShape = utteranceShape(transcript, VoiceStopPhrases.current)
+
+private fun utteranceShape(transcript: String, rules: VoiceStopPhrases.Rules): UtteranceShape {
     val text = transcript.trim()
     val spoken = endpointWords(text)
-    if (spoken.isEmpty() || isVoiceStopCommand(text) || TRAILING_CONTINUATION.containsMatchIn(text)) return UtteranceShape.Incomplete
+    if (spoken.isEmpty() || isVoiceStopCommand(text, rules) || TRAILING_CONTINUATION.containsMatchIn(text)) return UtteranceShape.Incomplete
     if (spoken.last() in TRAILING_INCOMPLETE) return UtteranceShape.Incomplete
     val bare = text.trimEnd { !it.isLetterOrDigit() }
     if (TRAILING_INCOMPLETE_CJK.any { bare.endsWith(it) }) return UtteranceShape.Incomplete

@@ -69,20 +69,24 @@ private val CONTROLS: Map<VoiceControlPhrase, Set<String>> = mapOf(
  * Read at each voice chat's start, for that chat's profile; one chat runs at a time.
  */
 object VoiceStopPhrases {
-    /** Null: the built-in phrases only. Empty: none at all. Otherwise, these as well, in [stopPhraseKey] form. */
     @Volatile
-    private var configured: Set<String>? = null
+    internal var current = Rules(null)
+        private set
 
     /** [phrases] as the profile has them: null where it doesn't say (Hermes's default), empty where it turned them off. */
     fun configure(phrases: List<String>?) {
-        configured = phrases?.map(::stopPhraseKey)?.filter { it.isNotEmpty() }?.toSet()
+        current = Rules(phrases?.map(::stopPhraseKey)?.filter { it.isNotEmpty() }?.toSet())
     }
 
-    /** True or false where the profile's phrases decide [key] ([stopPhraseKey] form); null leaves it to the built-ins. */
-    internal fun decide(key: String): Boolean? {
-        val phrases = configured ?: return null
-        if (phrases.isEmpty()) return false
-        return if (key in phrases) true else null
+    /** One immutable snapshot for both the whole phrase and the phrase without an address. */
+    internal class Rules(private val phrases: Set<String>?) {
+        /** Null leaves it to the built-ins. An empty set disables them too. */
+        fun decide(key: String): Boolean? = when {
+            phrases == null -> null
+            phrases.isEmpty() -> false
+            key in phrases -> true
+            else -> null
+        }
     }
 }
 
