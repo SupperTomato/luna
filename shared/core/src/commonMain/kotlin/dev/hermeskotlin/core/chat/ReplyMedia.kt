@@ -18,10 +18,11 @@ data class ReplyMedia(
     val preview: Boolean = false,
 ) {
     /** The file lives on the gateway's disk, so it has to be fetched through the dashboard. */
-    val onGateway: Boolean get() = source.startsWith("/") || source.startsWith("file://") || source.startsWith("~")
+    val onGateway: Boolean get() = (source.startsWith("/") && !source.startsWith("//")) ||
+        source.startsWith("file://") || source.startsWith("~/") || GatewayFile.isWindowsPath(source)
 
     /** [source] as a gateway path, without a `file://` scheme. */
-    val gatewayPath: String get() = source.removePrefix("file://")
+    val gatewayPath: String get() = GatewayFile.mediaPath(source)
 
     /**
      * Audio or video the chat can play, by a `data:` URL's type or the file's extension; null for a picture
@@ -57,7 +58,7 @@ private val MARKDOWN_IMAGE = Regex(
  */
 private val MEDIA_TOKEN = Regex(
     """[ \t]*(?<![A-Za-z0-9_])(?:\*{1,2}|_{1,2})?MEDIA:(?:[ \t]*(?:"([^"\n\uE000]+)"|'([^'\n\uE000]+)'|<([^<>\n\uE000]+)>)|""" +
-        """([^\s\uE000]+?)|[ \t]+((?:~/|/|file://|https?://|[A-Za-z]:[\\/])[^\s\uE000]+?))""" +
+        """([^\s\uE000]+?)|[ \t]+((?:~/|/|file://|https?://|[A-Za-z]:[\\/]|\\\\[^\\/\s]+\\)[^\s\uE000]+?))""" +
         """(?:\*{1,2}|_{1,2})?(?=[.,;:!?)\]]*(?:\s|$|\uE000))""",
 )
 
@@ -72,7 +73,7 @@ private val MEDIA_LIST_MARKER = Regex("""^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+""")
 /** A file name's extension at the end of a path or an address (before any query). */
 private val MEDIA_EXTENSION_END = Regex("""\.[A-Za-z0-9][A-Za-z0-9._+-]{0,15}(?:[?#]\S*)?$""")
 
-private val MEDIA_PATH_START = Regex("""^(?:https?://|file://|~/|/|[A-Za-z]:[\\/])""")
+private val MEDIA_PATH_START = Regex("""^(?:https?://|file://|~/|/|[A-Za-z]:[\\/]|\\\\[^\\/\s]+\\)""")
 
 /** [value] without the quotes or angle brackets around it, and without a sandbox's `sandbox:` scheme. */
 private fun unwrapMediaValue(value: String): String {
@@ -205,7 +206,7 @@ private fun isImagePath(source: String): Boolean =
         source.substringBefore('?').substringAfterLast('.', "").lowercase() in IMAGE_EXTENSIONS
 
 private fun nameOf(source: String, alt: String = ""): String =
-    if (source.startsWith("data:")) alt.ifBlank { "image" } else source.substringBefore('?').substringAfterLast('/').ifBlank { alt.ifBlank { "file" } }
+    if (source.startsWith("data:")) alt.ifBlank { "image" } else GatewayFile.mediaPath(source).substringBefore('?').substringAfterLast('/').ifBlank { alt.ifBlank { "file" } }
 
 /** A generated picture, shown like one the reply delivered. */
 fun GeneratedImage.asMedia(): ReplyMedia = ReplyMedia(source, nameOf(source), isImage = true, generated = true)

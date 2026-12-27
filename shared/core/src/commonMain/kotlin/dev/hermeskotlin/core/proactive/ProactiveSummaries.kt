@@ -23,6 +23,8 @@ private val SILENT_REPLIES = setOf("[SILENT]", "SILENT", "NO_REPLY", "NO REPLY",
 /** The owner's and the bot's words in [messages], oldest first, leaving out tool rows, empty and silent replies. */
 fun proactiveLines(messages: List<SessionMessage>): List<ProactiveLine> = messages.mapIndexedNotNull { index, message ->
     if (message.role != "user" && message.role != "assistant") return@mapIndexedNotNull null
+    // A plugin's card is stored as a user row, but its words aren't the owner's.
+    if (message.displayKind == "plugin_card") return@mapIndexedNotNull null
     if (message.toolCalls != null && message.toolCalls !is JsonNull && (message.toolCalls as? JsonArray)?.isEmpty() != true) {
         return@mapIndexedNotNull null
     }

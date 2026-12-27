@@ -115,10 +115,10 @@ class MediaSources(private val media: MediaApi, private val signIn: suspend (Str
 
     /** Automatic previews never contact third-party URLs or fall back to downloading a whole file. */
     suspend fun thumbnail(source: String, gateway: GatewayUrl?, profile: String?): PlaySource =
-        if (gateway == null || source.contains(":") && !source.startsWith("file:///")) {
+        if (gateway == null || source.contains(":") && !source.startsWith("file:///") && !GatewayFile.isWindowsPath(source)) {
             PlaySource.Failed(ApiResult.Unavailable("No automatic preview."))
         } else {
-            val url = mediaStreamUrl(gateway, source.removePrefix("file://"), profile)
+            val url = mediaStreamUrl(gateway, GatewayFile.mediaPath(source), profile)
             PlaySource.Gateway(url, mediaRequestHeaders(signIn(url, gateway)))
         }
 
@@ -135,7 +135,7 @@ class MediaSources(private val media: MediaApi, private val signIn: suspend (Str
         source.startsWith("http://") || source.startsWith("https://") -> PlaySource.Web(source)
         gateway == null -> PlaySource.Failed(ApiResult.Unavailable("Not connected to a gateway."))
         else -> {
-            val path = source.removePrefix("file://")
+            val path = GatewayFile.mediaPath(source)
             when (val plan = streamPlan(media.probeStream(gateway, path, profile))) {
                 StreamPlan.Stream -> {
                     val url = mediaStreamUrl(gateway, path, profile)

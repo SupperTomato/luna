@@ -1121,6 +1121,7 @@ private fun Home(
                         onSwitchProfile = app::switchProfile,
                         viewModel = paneChat,
                         keysEnabled = paneKeys && chatShown && !menuOpen,
+                        covered = dev.hermeskotlin.ui.chat.chatCovered5(false, settingsOpen, pluginUrl != null, editing != null),
                         greetingPlaces = greetingPlaces,
                     ) } else ChatScreen(
                         target = route.target,
@@ -1140,6 +1141,8 @@ private fun Home(
                         // Not while a page or the chat's menu covers it: typing there mustn't land in the composer.
                         keysEnabled = paneKeys && chatShown && !menuOpen,
                         inFront = chatShown && !drawerOver,
+                        // Home (a phone's Sessions list), Settings, a plugin page or the bot editor over it (ChatCover5.kt).
+                        covered = dev.hermeskotlin.ui.chat.chatCovered5(drawerOver, settingsOpen, pluginUrl != null, editing != null),
                         sessionsBadge = if (alerts) sessionsBadge else SessionsBadge(),
                         otherChatBanner = banner.takeIf { alerts && settings.otherChatsBanner && !drawerOver },
                         onOpenOtherChat = { event: OtherChatEvent ->
@@ -1259,7 +1262,14 @@ private fun Home(
         },
         onDismiss = app::dismissShare,
         unreadIds = shareUnread,
-        quickActions = { dev.hermeskotlin.ui.entry3.Entry3ShareActionsRow { action -> dev.hermeskotlin.ui.entry3.entry3ShareQuick(app, action); closeDrawerToChat() } },
+        quickActions = {
+            pendingShare?.let { draft ->
+                dev.hermeskotlin.ui.entry3.ShareActionsForDraft(draft) { action ->
+                    dev.hermeskotlin.ui.entry3.entry3ShareQuick(app, action)
+                    closeDrawerToChat()
+                }
+            }
+        },
     )
     // A hermes://new-chat link asking to send: its text is shown before it goes (automation/NewChatLinkDialog.kt).
     val linkSend by app.linkSend.collectAsStateWithLifecycle()

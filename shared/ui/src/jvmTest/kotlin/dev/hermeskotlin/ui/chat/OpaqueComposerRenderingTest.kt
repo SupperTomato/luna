@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
@@ -28,6 +29,7 @@ import dev.hermeskotlin.core.chat.TodoItem
 import dev.hermeskotlin.core.chat.TodoList
 import dev.hermeskotlin.core.chat.TodoStatus
 import dev.hermeskotlin.core.settings.AppSettings
+import dev.hermeskotlin.core.settings.WallpaperStrength
 import dev.hermeskotlin.core.slash.SlashSuggestion
 import dev.hermeskotlin.designsystem.HermesTheme
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
@@ -37,6 +39,7 @@ import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.preview.PreviewChatActions
 import dev.hermeskotlin.ui.voice.DictationState
 import dev.hermeskotlin.ui.voice.VoiceChatState
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -48,12 +51,29 @@ class OpaqueComposerRenderingTest {
     fun bottomBackdropCoversPlanAndComposerButLeavesCommandListOverWallpaper() = runComposeUiTest {
         val opaque = mutableStateOf(false)
         val showCommands = mutableStateOf(false)
+        val wallpaperColor = mutableStateOf(Color.Magenta)
         var page = Color.Unspecified
         setContent {
             HermesTheme(ColorScheme.Dark) {
                 page = Theme[colors][background]
-                Conversation(opaque.value, desktop = false, empty = false, commands = showCommands.value)
+                Conversation(opaque.value, desktop = false, empty = false, commands = showCommands.value, wallpaperColor = wallpaperColor.value)
             }
+        }
+
+        fun assertOpaqueDraft(nextWallpaper: Color) {
+            val draftY = rowCenter("Draft")
+            val exposedY = onNodeWithTag("conversation").fetchSemanticsNode().boundsInRoot.center.y
+            val draft = edgePixel(draftY)
+            val exposed = edgePixel(exposedY)
+            runOnIdle { wallpaperColor.value = nextWallpaper }
+            assertNotEquals(exposed, edgePixel(exposedY), "The exposed wallpaper must change")
+            assertEquals(draft, edgePixel(draftY), "The wallpaper must not show through the composer backdrop")
+            // The capsule's shadow reaches the edge of this row and can darken the page colour by a step.
+            assertEquals(1f, draft.alpha)
+            assertTrue(
+                listOf(draft.red - page.red, draft.green - page.green, draft.blue - page.blue).all { abs(it) < 2f / 255 },
+                "The composer backdrop $draft should match the page colour $page under the shadow",
+            )
         }
 
         val gap = (rowBottom("Last plan 1/1") + rowTop("Draft")) / 2
@@ -61,7 +81,7 @@ class OpaqueComposerRenderingTest {
         runOnIdle { opaque.value = true }
         assertEquals(page, edgePixel(gap))
         assertEquals(page, edgePixel(rowCenter("Last plan 1/1")))
-        assertEquals(page, edgePixel(rowCenter("Draft")))
+        assertOpaqueDraft(Color.Green)
 
         runOnIdle { showCommands.value = true }
         assertTrue(rowBottom("/help") < rowTop("Last plan 1/1"))
@@ -69,7 +89,7 @@ class OpaqueComposerRenderingTest {
         assertEquals(page, edgePixel(openGap))
         assertNotEquals(page, edgePixel(rowCenter("/help")))
         assertEquals(page, edgePixel(rowCenter("Last plan 1/1")))
-        assertEquals(page, edgePixel(rowCenter("Draft")))
+        assertOpaqueDraft(Color.Magenta)
     }
 
     @Test
@@ -96,19 +116,17 @@ class OpaqueComposerRenderingTest {
         return root.captureToImage().toPixelMap()[2, (y - top).toInt()]
     }
 
-    // Made on first use, inside the test's scene: an ImageBitmap needs Compose's graphics registered, which a
-    // running scene does, not JUnit building this class (it failed whenever this class ran before other UI tests).
-    private val wallpaper by lazy {
-        ImageBitmap(8, 8).also {
-            Canvas(it).drawRect(Rect(0f, 0f, 8f, 8f), Paint().apply { color = Color.Magenta })
-        }
-    }
-
     @Composable
-    private fun Conversation(opaque: Boolean, desktop: Boolean, empty: Boolean, commands: Boolean) {
+    private fun Conversation(opaque: Boolean, desktop: Boolean, empty: Boolean, commands: Boolean, wallpaperColor: Color = Color.Magenta) {
+        // Create the bitmap inside the scene, after Compose has registered its graphics.
+        val wallpaper = remember(wallpaperColor) {
+            ImageBitmap(8, 8).also {
+                Canvas(it).drawRect(Rect(0f, 0f, 8f, 8f), Paint().apply { color = wallpaperColor })
+            }
+        }
         CompositionLocalProvider(
             LocalDesktopLayout provides desktop,
-            LocalAppSettings provides AppSettings(opaqueComposer = opaque, showPet = false),
+            LocalAppSettings provides AppSettings(opaqueComposer = opaque, showPet = false, wallpaperStrength = WallpaperStrength.Strong),
         ) {
             Box(Modifier.size(360.dp, 640.dp).testTag("conversation")) {
                 ChatView(
@@ -122,7 +140,7 @@ class OpaqueComposerRenderingTest {
                     picker = ModelPickerState(), connected = true, attachments = emptyList(), attachmentError = null,
                     voiceChat = VoiceChatState(), dictation = DictationState(), sprite = null,
                     suggestions = if (commands) listOf(SlashSuggestion("/help", "/help")) else emptyList(),
-                    placeholder = "Message", notice = null, actions = androidx.compose.runtime.remember { PreviewChatActions("Draft") },
+                    placeholder = "Message", notice = null, actions = remember { PreviewChatActions("Draft") },
                     onOpenSidebar = {}, onNewChat = null, onOpenMenu = null, onOpenModels = {},
                     onAttach = {}, onDictate = {}, onVoiceChat = {}, onOpenPets = {}, onViewImage = {}, onNotice = {},
                     wallpaper = wallpaper,

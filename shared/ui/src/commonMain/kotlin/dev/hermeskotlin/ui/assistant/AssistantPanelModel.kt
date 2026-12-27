@@ -271,38 +271,38 @@ class AssistantPanelModel(
             _speaker.value = null
             speakerSettled = false
         }
-        val saved = gateways.current()
-        if (saved == null || !auth.hasStoredSession(saved.gatewayUrl)) {
-            gateway = null
-            _phase.value = AssistantPhase.SignedOut
+        // A call-up can arrive during any of these reads, even an unsuccessful sign-in check. Don't
+        // publish that earlier answer or start a chat on its gateway. Retry only when the selection moved.
+        while (true) {
+            val seen = callUps.value
+            val saved = gateways.current()
+            fun overtaken() = seen != callUps.value || gateways.list.value.current?.url != saved?.url
+            val signedIn = saved != null && auth.hasStoredSession(saved.gatewayUrl)
+            if (overtaken()) continue
+            if (!signedIn || saved == null) {
+                gateway = null
+                clearChat()
+                _phase.value = AssistantPhase.SignedOut
+                return
+            }
+            profileMoved.value = false
+            val held = _session.value?.takeIf { it.gateway == saved.gatewayUrl }?.profile
+            val picked = readOr(held) { profiles.get(saved.gatewayUrl) }
+            val target = assistantRoute(loadedSettings(), saved.url, picked)
+            if (overtaken()) continue
+            val gone = target.sessionId?.let { assistantPickedChatGone(sessions, saved.gatewayUrl, it) } ?: false
+            if (overtaken()) continue
+            gateway = saved
+            route = target
+            profile = target.profile
+            _targetUnavailable.value = gone
+            connection.start(saved)
+            if (overtaken()) continue
+            if (gone) clearChat() else newChat(target.sessionId)
+            _phase.value = AssistantPhase.Ready
+            readSpeaker(saved, profile)
             return
         }
-        gateway = saved
-        // Cleared before the read, so a pick that lands while it's read still moves the next call-up.
-        profileMoved.value = false
-        val seen = callUps.value
-        // A store that can't be read keeps the profile of the chat held on this gateway, or its launch profile: never
-        // Loading for good. Kept here until the checks below pass: a bind that starts over reads again.
-        val held = _session.value?.takeIf { it.gateway == saved.gatewayUrl }?.profile
-        val picked = readOr(held) { profiles.get(saved.gatewayUrl) }
-        // Luna moved to another gateway while this one was read, or a call-up came that may follow a pick saved
-        // meanwhile: start again from what's current now.
-        if (gateways.current()?.url != saved.url || seen != callUps.value) return bind()
-        route = assistantRoute(loadedSettings(), saved.url, picked)
-        profile = route.profile
-        // Already running when Luna is open; otherwise the panel brings the socket up while the user speaks.
-        connection.start(saved)
-        if (pickedChatGone(saved)) clearChat() else newChat(route.sessionId)
-        _phase.value = AssistantPhase.Ready
-        readSpeaker(saved, profile)
-    }
-
-    /** Whether the chat picked for the assistant is gone on [saved] ([targetUnavailable]); false with none picked. */
-    private suspend fun pickedChatGone(saved: SavedGateway): Boolean {
-        val id = route.sessionId
-        val gone = id != null && assistantPickedChatGone(sessions, saved.gatewayUrl, id)
-        _targetUnavailable.value = gone
-        return gone
     }
 
     /** No chat in the panel: the picked one is gone, and none is made in its place. */
@@ -426,17 +426,20 @@ class AssistantPanelModel(
                 // this call-up goes to the chat until it's settled, and another call-up meanwhile starts no second read.
                 _phase.value = AssistantPhase.Loading
                 taking = scope.launch {
+                    val seen = callUps.value
                     val bound = gateway
                     val picked = bound?.let { readPick(it, profile) }
                     // Still the gateway and profile picked now, read after the wait: anything else takes the new ones up.
                     val same = bound != null && bound.url == gateways.list.value.current?.url && !profileMoved.value &&
                         assistantRoute(loadedSettings(), bound.url, picked) == route
-                    if (same) {
-                        // The picked chat is checked again on each call-up: it may have been deleted since, or be back.
-                        val saved = gateway
-                        if (saved != null && route.sessionId != null) {
-                            if (pickedChatGone(saved)) clearChat() else if (_session.value == null) newChat(route.sessionId)
+                    if (same && bound != null) {
+                        val gone = route.sessionId?.let { assistantPickedChatGone(sessions, bound.gatewayUrl, it) } ?: false
+                        if (seen != callUps.value || bound.url != gateways.list.value.current?.url) {
+                            bind()
+                            return@launch
                         }
+                        _targetUnavailable.value = gone
+                        if (gone) clearChat() else if (route.sessionId != null && _session.value == null) newChat(route.sessionId)
                         keepChat()
                         _phase.value = AssistantPhase.Ready
                     } else {

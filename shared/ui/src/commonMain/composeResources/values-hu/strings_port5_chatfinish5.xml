@@ -27,5 +27,8 @@
     <string name="cf5_cam_video_failed">Nem sikerült rögzíteni a videót. Próbáld újra.</string>
     <string name="cf5_cam_setting">A Luna saját kamerája</string>
     <string name="cf5_cam_setting_detail">A + menü Kamera és Videó rögzítése pontja a Luna kameráját nyitja meg: fotó és videó egy képernyőn, első vagy hátsó kamera, és minden felvételnél Használat vagy Újra. A Luna első megnyitáskor kéri a kamerát, az első videó előtt pedig a mikrofont. Kikapcsolva a telefon kameraalkalmazása nyílik meg, mint eddig.</string>
+    <string name="cf5_draft_open">%1$s megnyitása teljes méretben</string>
+    <string name="cf5_draft_markup">Jelölés</string>
+    <string name="cf5_draft_remove">Eltávolítás az üzenetből</string>
     <string name="cf5_ok">OK</string>
 </resources>

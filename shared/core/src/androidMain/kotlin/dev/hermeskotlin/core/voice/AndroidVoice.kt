@@ -95,10 +95,12 @@ class AndroidVoiceRecorder(
         onLevel: (Float) -> Unit,
         onSpeech: () -> Unit,
         onAudio: (ByteArray) -> Unit,
-    ): Recording = silentHeadset.record(silentMicFallback()) { phoneMic, watch -> recordOnce(activity, onLevel, onSpeech, onAudio, phoneMic, watch) }
+    ): Recording {
+        finishRequested = false
+        return silentHeadset.record(silentMicFallback()) { phoneMic, watch -> recordOnce(activity, onLevel, onSpeech, onAudio, phoneMic, watch) }
+    }
 
     /** One recording; [phoneMic] asks for the phone's own microphone, [watch] watches a headset's for silence. */
-    @SuppressLint("MissingPermission") // The UI asks for RECORD_AUDIO before starting.
     private suspend fun recordOnce(
         activity: VoiceActivity,
         onLevel: (Float) -> Unit,
@@ -107,29 +109,11 @@ class AndroidVoiceRecorder(
         phoneMic: Boolean,
         watch: Boolean,
     ): Recording = withContext(Dispatchers.IO) {
-        finishRequested = false
         // Under a chained chat's call routing, a speech-recognition stream can be given another microphone (the back
         // one on Samsung's speakerphone route) that hears next to nothing until the idle wait ends it (#408). The call
         // microphone the reply is listened over with hears them, so the turn between replies uses it too.
         val callAudio = route?.callAudio() == true
-        val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val record = AudioRecord(
-            // The phone's own microphone, past a silent headset's: the call source would follow the headset (voice4).
-            if (callAudio && !phoneMic) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION,
-            SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            maxOf(minBuffer, FRAME_SAMPLES * 2 * 4),
-        )
-        if (record.state != AudioRecord.STATE_INITIALIZED) {
-            record.release()
-            error("The microphone isn't available.")
-        }
-        // Noise suppression, and on the call microphone echo cancelling as over the reply. No automatic gain: it
-        // lifts the room's hum in every pause until it reads as talking, and the end of speech is never found.
-        val effects = ArrayList<AudioEffect>(2)
         val pcm = ByteArrayOutputStream()
-        val frame = ShortArray(FRAME_SAMPLES)
         val bytes = ByteBuffer.allocate(FRAME_SAMPLES * 2).order(ByteOrder.LITTLE_ENDIAN)
         // A hands-free turn with the neural end of speech on: Silero (and Smart Turn) decide; null goes by loudness.
         val neural = if (activity.neuralEnd) runCatching { neuralTurns?.open() }.getOrNull()?.let { dev.hermeskotlin.core.voice.handsfree.NeuralTurnRun(it, this) } else null
@@ -140,18 +124,7 @@ class AndroidVoiceRecorder(
         // Whatever was playing pauses while the microphone is open, and goes on once it's closed.
         val focus = MicAudioFocus.take(context)
         try {
-            // Inside the try, so the recorder is let go whatever they do; one that won't switch on is done without.
-            if (callAudio && AcousticEchoCanceler.isAvailable()) runCatching { AcousticEchoCanceler.create(record.audioSessionId) }.getOrNull()?.let(effects::add)
-            if (NoiseSuppressor.isAvailable()) runCatching { NoiseSuppressor.create(record.audioSessionId) }.getOrNull()?.let(effects::add)
-            effects.forEach { runCatching { it.enabled = true } }
-            if (phoneMic) silentHeadset.preferPhoneMic(record)
-            record.startRecording()
-            if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) error("The microphone isn't available.")
-            // A headset microphone's first seconds, watched for digital silence (voice4); null for any other.
-            val silence = if (watch) silentHeadset.watchFor(record, callAudio) else null
-            while (!finishRequested) {
-                ensureActive()
-                if (!silentHeadset.readWatched(silence) { record.readFrame(frame) { finishRequested } }) break
+            readFrames(callAudio, phoneMic, watch) { frame, silence ->
                 silentHeadset.check(silence, frame, elapsed + FRAME_MS)
                 bytes.clear()
                 var sum = 0.0
@@ -172,17 +145,81 @@ class AndroidVoiceRecorder(
                 // What the user's own voice sounds like here, where barge-in's levels are measured from.
                 if (endOfSpeech.speaking) levels.heard(rms)
                 if (endOfSpeech.heardSpeech && !heardBefore) onSpeech()
-                if (done) break
+                done
             }
         } finally {
             neural?.close()
-            runCatching { record.stop() }
-            effects.forEach { runCatching { it.release() } }
-            record.release()
             focus()
             onLevel(0f)
         }
         Recording(wav(pcm.toByteArray()), "audio/wav", endOfSpeech.heardSpeech || finishRequested && pcm.size() > SAMPLE_RATE / 2)
+    }
+
+    /** Some phones open a recognition stream but never send samples. Only then try another source (#766). */
+    @SuppressLint("MissingPermission") // The UI asks for RECORD_AUDIO before starting.
+    private suspend fun readFrames(
+        callAudio: Boolean,
+        phoneMic: Boolean,
+        watch: Boolean,
+        onFrame: (ShortArray, SilentHeadsetMic.Run?) -> Boolean,
+    ) {
+        val sources = when {
+            // Past a silent headset, stay on the phone's own microphone: the call source would follow the headset.
+            phoneMic -> intArrayOf(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+            callAudio -> intArrayOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+            else -> FALLBACK_SOURCES
+        }
+        val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val bufferSize = maxOf(minBuffer, FRAME_SAMPLES * 2 * 4)
+        val frame = ShortArray(FRAME_SAMPLES)
+        var waitingSince: Long? = null
+        for ((index, source) in sources.withIndex()) {
+            currentCoroutineContext().ensureActive()
+            if (finishRequested) return
+            // Closing the previous input can itself take time. Don't reopen after the shared deadline.
+            val since = waitingSince
+            if (since != null && (System.nanoTime() - since) / NANOS_PER_MS >= noAudioMs) break
+            val effects = ArrayList<AudioEffect>(2)
+            var opened: AudioRecord? = null
+            try {
+                val record = try {
+                    AudioRecord(source, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize).also {
+                        opened = it
+                        it.startMic(callAudio, phoneMic, effects)
+                    }
+                } catch (e: Exception) {
+                    // Only an unavailable fallback may be skipped. Never retry an error reading from a live input.
+                    if (index == 0 || e is CancellationException) throw e
+                    continue
+                }
+                val silence = if (watch) silentHeadset.watchFor(record, callAudio) else null
+                val hasFallback = index < sources.lastIndex
+                if (index == 0 && hasFallback) waitingSince = System.nanoTime()
+                while (silentHeadset.readWatched(silence) {
+                    record.readFrame(frame, waitingSince, hasFallback) { finishRequested }
+                }) {
+                    waitingSince = null
+                    if (onFrame(frame, silence)) return
+                }
+            } finally {
+                runCatching { opened?.stop() }
+                effects.forEach { runCatching { it.release() } }
+                opened?.release()
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        if (!finishRequested) error("The microphone stopped sending audio.")
+    }
+
+    private fun AudioRecord.startMic(callAudio: Boolean, phoneMic: Boolean, effects: MutableList<AudioEffect>) {
+        if (state != AudioRecord.STATE_INITIALIZED) error("The microphone isn't available.")
+        // No automatic gain: it lifts the room's hum in every pause until it reads as talking.
+        if (callAudio && AcousticEchoCanceler.isAvailable()) runCatching { AcousticEchoCanceler.create(audioSessionId) }.getOrNull()?.let(effects::add)
+        if (NoiseSuppressor.isAvailable()) runCatching { NoiseSuppressor.create(audioSessionId) }.getOrNull()?.let(effects::add)
+        effects.forEach { runCatching { it.enabled = true } }
+        if (phoneMic) silentHeadset.preferPhoneMic(this)
+        startRecording()
+        if (recordingState != AudioRecord.RECORDSTATE_RECORDING) error("The microphone isn't available.")
     }
 
     override fun finish() {
@@ -323,13 +360,19 @@ class AndroidVoiceRecorder(
         }
 
     /**
-     * Fills [frame] with the next 20 ms, or returns false once [stop] says so. Reads don't block, so cancelling (and
-     * Finish) reach the caller even when the microphone stops sending; a whole frame each time keeps the level and
-     * the speech timers measuring 20 ms steps.
+     * Fills [frame] with the next 20 ms, or returns false on [stop] or an empty initial probe. [waitingSince]
+     * keeps the same no-audio deadline across sources. Even one sample (including zero) commits to this source.
+     * Reads don't block, so cancelling and Finish work even when the microphone stops sending.
      */
-    private suspend fun AudioRecord.readFrame(frame: ShortArray, stop: () -> Boolean): Boolean {
+    private suspend fun AudioRecord.readFrame(
+        frame: ShortArray,
+        waitingSince: Long? = null,
+        hasFallback: Boolean = false,
+        stop: () -> Boolean,
+    ): Boolean {
         var filled = 0
-        var lastAudioAt = System.nanoTime()
+        val startedAt = System.nanoTime()
+        var lastAudioAt = waitingSince ?: startedAt
         while (filled < frame.size) {
             currentCoroutineContext().ensureActive()
             if (stop()) return false
@@ -341,8 +384,14 @@ class AndroidVoiceRecorder(
                     filled += read
                     lastAudioAt = System.nanoTime()
                 }
-                (System.nanoTime() - lastAudioAt) / NANOS_PER_MS >= noAudioMs -> error("The microphone stopped sending audio.")
-                else -> delay(FRAME_MS / 2)
+                else -> {
+                    currentCoroutineContext().ensureActive()
+                    if (stop()) return false
+                    val now = System.nanoTime()
+                    if ((now - lastAudioAt) / NANOS_PER_MS >= noAudioMs) error("The microphone stopped sending audio.")
+                    if (waitingSince != null && hasFallback && filled == 0 && (now - startedAt) / NANOS_PER_MS >= SOURCE_PROBE_MS) return false
+                    delay(FRAME_MS / 2)
+                }
             }
         }
         return true
@@ -373,6 +422,12 @@ class AndroidVoiceRecorder(
         /** logcat tag for what the phone gave the microphone: `adb shell setprop log.tag.LunaVoice DEBUG`. */
         const val EFFECTS_TAG = "LunaVoice"
         const val NO_AUDIO_MS = 5_000L
+        const val SOURCE_PROBE_MS = 1_000L
+        val FALLBACK_SOURCES = intArrayOf(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.MIC,
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+        )
 
         /** 20 ms frames: fine-grained enough for the silence timer. */
         const val FRAME_SAMPLES = SAMPLE_RATE / 50

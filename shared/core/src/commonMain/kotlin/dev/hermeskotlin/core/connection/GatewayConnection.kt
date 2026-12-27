@@ -112,7 +112,10 @@ class GatewayConnection(
     private var url: GatewayUrl? = null
     private var session: GatewayUrl? = null
     private val wake = Channel<Unit>(Channel.CONFLATED)
-    private val idle = MutableStateFlow(false)
+    private val _idle = MutableStateFlow(false)
+
+    /** Whether nobody is looking (Android: out of sight with no voice call, assistant panel or watch turn; Desktop: always false). */
+    val idle: StateFlow<Boolean> = _idle.asStateFlow()
 
     /** The gateway to open again when [setPaused] ends its pause: where, for whose session, from which saved one. */
     private var resume: Triple<GatewayUrl, GatewayUrl, SavedGateway?>? = null
@@ -154,9 +157,9 @@ class GatewayConnection(
         _state.value = ConnectionState.Idle
     }
 
-    /** Nobody is looking: the socket's heartbeat slows down ([JsonRpcClient.setIdle]), for this socket and the next. */
+    /** Nobody is looking: the socket's heartbeat slows down ([JsonRpcClient.setIdle]) and background pollers back off or pause. */
     fun setIdle(idle: Boolean) {
-        this.idle.value = idle
+        _idle.value = idle
     }
 
     /**
@@ -319,7 +322,7 @@ class GatewayConnection(
         dev.hermeskotlin.core.diagnostics.Ops4Timing.mark(dev.hermeskotlin.core.diagnostics.Ops4Step.Socket)
         val client = JsonRpcClient(transport, answers = { it in InputRequest.METHODS || it in PreviewBridge.METHODS || it == dev.hermeskotlin.core.chat.GEV_TERMINAL_READ || it == dev.hermeskotlin.core.look4.LOOK4_THEME_APPLY })
         // Followed for the socket's whole life, the wait for gateway.ready included: a change made then isn't lost.
-        launch { idle.collect { client.setIdle(it) } }
+        launch { _idle.collect { client.setIdle(it) } }
         val pump = async { client.run() }
         val ready = try {
             withTimeout(readyTimeoutMs) { client.ready.await() }

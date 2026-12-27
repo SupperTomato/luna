@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import dev.hermeskotlin.ui.chat.decodeUpright
 import dev.hermeskotlin.ui.chat.jpeg
 import dev.hermeskotlin.ui.chat.readAtMost
+import dev.hermeskotlin.ui.launchPicker
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.wallpaper_not_an_image
 import dev.hermeskotlin.ui.resources.wallpaper_read_failed
@@ -44,7 +45,7 @@ actual fun rememberWallpaperPicker(onPicked: (ByteArray) -> Unit, onError: (Stri
             image.onSuccess(picked).onFailure { failed(it.message ?: getString(Res.string.wallpaper_read_failed)) }
         }
     }
-    return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    return { launcher.launchPicker(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly), scope, failed) }
 }
 
 @Composable

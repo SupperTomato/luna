@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import dev.hermeskotlin.core.chat.OutgoingAttachment
 import dev.hermeskotlin.core.chat.streamedSource
+import dev.hermeskotlin.ui.launchPicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,7 +33,11 @@ actual fun rememberFilesUploadPicker(onPicked: (List<OutgoingAttachment>) -> Uni
             read.mapNotNull { it.getOrNull() }.takeIf { it.isNotEmpty() }?.let(picked)
         }
     }
-    return remember { object : FilesUploadPicker { override fun pick() = launcher.launch(arrayOf("*/*")) } }
+    return remember {
+        object : FilesUploadPicker {
+            override fun pick() = launcher.launchPicker(arrayOf("*/*"), scope, failed)
+        }
+    }
 }
 
 /** One picked document, read as it uploads; one whose provider gives no size is read here, up to the upload cap. */

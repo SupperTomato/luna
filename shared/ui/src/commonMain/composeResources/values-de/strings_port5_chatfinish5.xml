@@ -27,5 +27,8 @@
     <string name="cf5_cam_video_failed">Das Video konnte nicht aufgenommen werden. Versuch es noch einmal.</string>
     <string name="cf5_cam_setting">Lunas eigene Kamera</string>
     <string name="cf5_cam_setting_detail">Kamera und Video aufnehmen im +-Menü öffnen Lunas Kamera: Foto und Video auf einem Bildschirm, Front- oder Rückkamera und für jede Aufnahme Verwenden oder Neu aufnehmen. Luna fragt beim ersten Öffnen nach der Kamera und vor dem ersten Video nach dem Mikrofon. Aus: Die Kamera-App des Handys öffnet sich wie bisher.</string>
+    <string name="cf5_draft_open">%1$s in voller Größe öffnen</string>
+    <string name="cf5_draft_markup">Markieren</string>
+    <string name="cf5_draft_remove">Aus der Nachricht entfernen</string>
     <string name="cf5_ok">OK</string>
 </resources>

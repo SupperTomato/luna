@@ -119,7 +119,8 @@ class WatchNotifier(
                 // A room member's turn: its reply is the room's line, which RoomNotifier tells.
                 if (rooms.isRoomTurn(end.title)) return@collect
                 val profile = watcher.chats.value[end.storedId]?.profile
-                replies.post(end.storedId, end.title.ifBlank { null }, end.replyText(notifications.finished), end.failed, profile)
+                val text = end.replyText() ?: return@collect
+                replies.post(end.storedId, end.title.ifBlank { null }, text, end.failed, profile)
             }
         }
     }
@@ -134,8 +135,5 @@ class WatchNotifier(
 
 private val WatchedTurnEnd.failed: Boolean get() = outcome == TurnOutcome.Error
 
-/**
- * What a watched turn's notification says. A turn that ended before the attach has words that weren't at hand: it's
- * told as [finished]. An empty reply that was at hand is a silence or tool steps, which postReply leaves untold.
- */
-internal fun WatchedTurnEnd.replyText(finished: String): String = if (failed) error ?: text.orEmpty() else text ?: finished
+/** Missing text on late attach is not a reply. An error without details still gets a failure notice. */
+internal fun WatchedTurnEnd.replyText(): String? = if (failed) error ?: text.orEmpty() else text

@@ -1,5 +1,6 @@
 package dev.hermeskotlin.core.chat
 
+import dev.hermeskotlin.core.media.GatewayFile
 import dev.hermeskotlin.core.media.MediaType
 import dev.hermeskotlin.core.media.mediaTypeOf
 import kotlin.io.encoding.Base64
@@ -138,24 +139,27 @@ internal fun splitAttachmentRefs(text: String, keyPrefix: String): Pair<List<Sho
     val body = if (footer == null) text else text.substring(0, footer.range.first)
     footer?.let { match ->
         INLINE_FILE_REF.findAll(text.substring(match.range.first)).forEach { ref ->
-            val path = ref.groupValues[2].ifEmpty { ref.groupValues[3] }
+            val path = GatewayFile.mediaPath(ref.groupValues[2].ifEmpty { ref.groupValues[3] })
             val name = path.substringAfterLast('/')
             if (files.add(path)) {
                 val kind = if (name.endsWith(".pdf", ignoreCase = true)) AttachmentKind.Pdf else AttachmentKind.File
-                attachments += ShownAttachment("$keyPrefix-c${attachments.size}", name, kind, refPath = path)
+                val playable = path.takeIf {
+                    (it.startsWith("/") || GatewayFile.isWindowsPath(it)) && mediaTypeOf(name, null) != null
+                }
+                attachments += ShownAttachment("$keyPrefix-c${attachments.size}", name, kind, gatewayPath = playable, refPath = path)
             }
         }
     }
     val kept = body.lines().filter { line ->
         val match = REF_LINE.matchEntire(line.trim()) ?: return@filter true
-        val path = match.groupValues[3].ifEmpty { match.groupValues[4] }
+        val path = GatewayFile.mediaPath(match.groupValues[3].ifEmpty { match.groupValues[4] })
         val name = path.substringAfterLast('/')
         if (match.groupValues[1] == "file" && !files.add(path)) return@filter false
         attachments += when {
             match.groupValues[1] == "image" -> ShownAttachment("$keyPrefix-r${attachments.size}", name, AttachmentKind.Image, gatewayPath = path)
             name.endsWith(".pdf", ignoreCase = true) -> ShownAttachment("$keyPrefix-r${attachments.size}", name, AttachmentKind.Pdf, refPath = path)
             // An absolute path can be played from the gateway; a workspace-relative one can't be found from here.
-            else -> ShownAttachment("$keyPrefix-r${attachments.size}", name, AttachmentKind.File, gatewayPath = path.takeIf { it.startsWith("/") }, refPath = path)
+            else -> ShownAttachment("$keyPrefix-r${attachments.size}", name, AttachmentKind.File, gatewayPath = path.takeIf { it.startsWith("/") || GatewayFile.isWindowsPath(it) }, refPath = path)
         }
         false
     }
@@ -164,7 +168,7 @@ internal fun splitAttachmentRefs(text: String, keyPrefix: String): Pair<List<Sho
     if (footer != null) {
         text.lines().asReversed().map { it.trim() }.takeWhile { it.isEmpty() || REF_LINE.matches(it) }.asReversed().forEach { line ->
             val match = REF_LINE.matchEntire(line)?.takeIf { it.groupValues[1] == "image" } ?: return@forEach
-            val path = match.groupValues[3].ifEmpty { match.groupValues[4] }
+            val path = GatewayFile.mediaPath(match.groupValues[3].ifEmpty { match.groupValues[4] })
             attachments += ShownAttachment("$keyPrefix-i${attachments.size}", path.substringAfterLast('/'), AttachmentKind.Image, gatewayPath = path)
         }
     }

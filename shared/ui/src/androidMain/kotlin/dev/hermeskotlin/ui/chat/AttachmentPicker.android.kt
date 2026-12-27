@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import dev.hermeskotlin.core.chat.OutgoingAttachment
 import dev.hermeskotlin.core.chat.streamedSource
+import dev.hermeskotlin.ui.launchPicker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -127,11 +128,11 @@ actual fun rememberAttachmentPicker(
             override fun recordVideo() = if (lunaCameraOn) lunaCamera.open(dev.hermeskotlin.ui.chatfinish5.LunaCamera5Mode.Video) else video.record()
 
             override fun pickPhotos() =
-                photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                photos.launchPicker(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly), scope, failed)
 
             override fun takePhoto() = if (lunaCameraOn) lunaCamera.open(dev.hermeskotlin.ui.chatfinish5.LunaCamera5Mode.Photo) else systemPhoto()
 
-            override fun pickFiles() = files.launch(arrayOf("*/*"))
+            override fun pickFiles() = files.launchPicker(arrayOf("*/*"), scope, failed)
 
             @OptIn(ExperimentalFoundationApi::class)
             @Composable

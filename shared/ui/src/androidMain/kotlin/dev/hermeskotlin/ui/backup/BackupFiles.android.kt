@@ -2,7 +2,6 @@ package dev.hermeskotlin.ui.backup
 
 import android.Manifest
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
@@ -25,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.hermeskotlin.core.backup.BACKUP_MAX_BYTES
 import dev.hermeskotlin.ui.chat.readAtMost
+import dev.hermeskotlin.ui.launchPicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,11 +58,7 @@ actual fun rememberBackupFileSaver(bytes: () -> ByteArray?, onEnded: (saved: Boo
     }
     return remember(launcher) {
         { name ->
-            try {
-                launcher.launch(name)
-            } catch (_: ActivityNotFoundException) {
-                ended(false, BackupFileProblem.DialogFailed)
-            }
+            launcher.launchPicker(name) { ended(false, BackupFileProblem.DialogFailed) }
         }
     }
 }
@@ -83,12 +79,8 @@ actual fun rememberBackupFilePicker(onPicked: (ByteArray) -> Unit, onError: (Bac
     }
     return remember(launcher) {
         {
-            try {
-                // Any type: Drive doesn't always label a backup as JSON.
-                launcher.launch(arrayOf("*/*"))
-            } catch (_: ActivityNotFoundException) {
-                failed(BackupFileProblem.DialogFailed)
-            }
+            // Any type: Drive doesn't always label a backup as JSON.
+            launcher.launchPicker(arrayOf("*/*")) { failed(BackupFileProblem.DialogFailed) }
         }
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
@@ -60,13 +63,89 @@ import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.chat_close
 import dev.hermeskotlin.ui.resources.common_back
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.ceil
 
 internal class TranscriptPreview(val title: String, val content: @Composable () -> Unit)
 
 internal val LocalOpenTranscriptPreview = staticCompositionLocalOf<((TranscriptPreview) -> Unit)?> { null }
-internal val LocalTranscriptInlineBudget = staticCompositionLocalOf { 0.dp }
+internal val LocalTranscriptInlineBudget = compositionLocalOf { 0.dp }
+internal val LocalTranscriptContentWidth = compositionLocalOf { 0.dp }
 
 internal fun transcriptInlineBudget(viewport: Dp): Dp = viewport.coerceAtLeast(0.dp) * 0.4f
+
+private val reasoningBlockStart = Regex("""^(?:#{1,6}|[-+*]|([0-9]{1,9})[.)])[ \t]""")
+
+/** Only skip measuring when the prose alone is clearly too tall. Soft breaks needn't start a new line. */
+internal fun obviouslyExceedsInlineBudget(
+    text: String,
+    budget: Dp,
+    contentWidth: Dp,
+    lineHeight: TextUnit,
+    fontSize: TextUnit,
+    density: Density,
+): Boolean {
+    if (budget <= 0.dp || !budget.value.isFinite() || !lineHeight.isSp || !fontSize.isSp) return false
+    val height = with(density) { lineHeight.toDp() }
+    val em = with(density) { fontSize.toDp() }
+    if (height <= 0.dp || em <= 0.dp || !height.value.isFinite() || !em.value.isFinite()) return false
+
+    // The box has 12 dp padding and an 8 dp gap. Allow another half a body and two lines of slack,
+    // counting just letters and digits at a quarter em each, even for a single long paragraph.
+    val overflow = ((budget - 32.dp).coerceAtLeast(0.dp) / height).toInt() + 1L
+    val safeLines = overflow * 3 / 2 + 2
+    val width = if (contentWidth.value > 0f) contentWidth else READING_WIDTH
+    val lettersPerLine = ceil((width - 24.dp) / (em * 0.25f)).toInt().coerceAtLeast(1)
+    var lines = 0
+    var paragraphLetters = 0
+    var orderedList = false
+    var fence: String? = null
+    for (raw in text.lineSequence()) {
+        // Indented code can scroll sideways and an indented marker needn't close a fence.
+        if (raw.startsWith("    ") || raw.startsWith('\t')) continue
+        val line = raw.trim()
+        val open = fence
+        if (open != null) {
+            if (line.length >= open.length && line.all { it == open[0] }) fence = null
+            continue
+        }
+        if (line.isEmpty() || line.startsWith("```") || line.startsWith("~~~")) {
+            paragraphLetters = 0
+            orderedList = false
+            if (line.isEmpty()) continue
+            // Any fence can become a compact card. Leave code height to the actual renderer too.
+            val marker = line.takeWhile { it == line[0] }
+            if (marker[0] == '`' && line.indexOf('`', marker.length) >= 0) return false
+            fence = marker
+            if (++lines >= safeLines) return true
+            continue
+        }
+
+        // A whole block can disappear into folded HTML or one formula. Don't estimate it from source.
+        if ('<' in line || "$$" in line || "\\[" in line || "```" in line || "~~~" in line) return false
+        val block = reasoningBlockStart.find(line)
+        if (block != null) {
+            val number = block.groups[1]?.value
+            // Only a list starting with 1 can interrupt a paragraph (e.g. a run of years is prose).
+            if (number == null || number == "1" || orderedList || paragraphLetters == 0) {
+                paragraphLetters = 0
+                orderedList = number != null
+            }
+        }
+        // Stop at links, inline math, tables or chips rather than count hidden text.
+        for (ch in line) {
+            when (ch) {
+                '[', ']', '$', '\\', '|', '&', '\uE200' -> break
+            }
+            if (!ch.isLetterOrDigit()) continue
+            if (paragraphLetters % lettersPerLine == 0) {
+                lines++
+                if (lines >= safeLines) return true
+            }
+            paragraphLetters++
+        }
+    }
+    return false
+}
 
 @Composable
 internal fun AdaptiveTranscriptDisclosure(
@@ -74,11 +153,12 @@ internal fun AdaptiveTranscriptDisclosure(
     label: String,
     disclosureKey: String? = null,
     initiallyOpen: Boolean = false,
+    obviouslyOverBudget: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val openPreview = LocalOpenTranscriptPreview.current
     val budget = LocalTranscriptInlineBudget.current
-    var inline by rememberSaveable(disclosureKey) { mutableStateOf<Boolean?>(null) }
+    var inline by rememberSaveable(disclosureKey) { mutableStateOf<Boolean?>(if (initiallyOpen) null else false) }
     if (openPreview == null || budget <= 0.dp) {
         val expanded = inline ?: initiallyOpen
         Disclosure(icon, label, expanded, { inline = !expanded }, content = content)
@@ -86,6 +166,11 @@ internal fun AdaptiveTranscriptDisclosure(
     }
 
     val previewBody by rememberUpdatedState(content)
+    val showPreview = { openPreview(TranscriptPreview(label) { previewBody() }) }
+    if (obviouslyOverBudget && inline == false) {
+        Disclosure(icon, label, expanded = false, onToggle = showPreview, opensPreview = true)
+        return
+    }
     SubcomposeLayout { constraints ->
         val gap = 8.dp.roundToPx()
         val threshold = budget.roundToPx()
@@ -105,7 +190,7 @@ internal fun AdaptiveTranscriptDisclosure(
             Disclosure(
                 icon, label, expanded,
                 onToggle = {
-                    if (!expanded && usePreview) openPreview(TranscriptPreview(label) { previewBody() })
+                    if (!expanded && usePreview) showPreview()
                     else inline = !expanded
                 },
                 opensPreview = !expanded && usePreview,

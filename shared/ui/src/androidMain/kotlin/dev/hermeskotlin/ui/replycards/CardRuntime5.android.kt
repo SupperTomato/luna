@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import dev.hermeskotlin.core.uicards4.CARD_RUNTIME5_JS
 import dev.hermeskotlin.core.uicards4.UiCardProgram5
-import dev.hermeskotlin.ui.chat.supportsWidgetIsolation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -34,11 +33,15 @@ import kotlinx.serialization.json.put
 import java.io.ByteArrayInputStream
 import kotlin.coroutines.resume
 
-/** One hidden WebView per live card, shut with it; none on a WebView too old for the widgets' isolation. */
+/**
+ * One hidden WebView per live card, shut with it; none on a WebView too old for the widgets' isolation, or with a
+ * missing or broken WebView provider (reading it throws then: upstream #751), or one that didn't take the isolation
+ * settings ([AndroidCardRuntime5]). With none, the card shows its starting values, as on the desktop.
+ */
 @Composable
 internal actual fun rememberCardRuntime5(): CardRuntime5? {
     val context = LocalContext.current
-    val usable = remember { supportsWidgetIsolation(WebView.getCurrentWebViewPackage()?.versionName) }
+    val usable = remember { cardRuntime5Usable { WebView.getCurrentWebViewPackage()?.versionName } }
     if (!usable) return null
     val runtime = remember(context) { runCatching { AndroidCardRuntime5(context) }.getOrNull() } ?: return null
     DisposableEffect(runtime) { onDispose { runtime.close() } }
@@ -70,6 +73,12 @@ internal class AndroidCardRuntime5(context: Context) : CardRuntime5 {
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(true)
             blockNetworkLoads = true
+        }
+        // Never run a card's program in a WebView whose provider didn't apply the isolation (upstream #751), as the
+        // inline widgets' createWidgetWebView checks: the runtime isn't made, and the card shows its starting values.
+        if (!cardSandbox5Isolated(settings.blockNetworkLoads, settings.allowFileAccess, settings.allowContentAccess, settings.domStorageEnabled)) {
+            destroy()
+            error("WebView isolation unavailable")
         }
         webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) { request.deny() }

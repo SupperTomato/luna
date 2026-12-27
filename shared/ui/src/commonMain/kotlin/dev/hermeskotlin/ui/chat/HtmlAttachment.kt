@@ -14,7 +14,7 @@ internal const val HTML_PREVIEW_BYTES = 2L * 1024 * 1024
 internal fun htmlAttachment(item: ReplyMedia): GatewayFile? {
     if (item.preview || item.isImage || !item.onGateway) return null
     val parsed = GatewayFile.fromLink(item.source) ?: return null
-    val file = if (item.source.startsWith("file://")) parsed else GatewayFile(item.source)
+    val file = if (item.source.startsWith("file://")) parsed else GatewayFile(item.gatewayPath)
     return file.takeIf { it.extension == "html" || it.extension == "htm" }
 }
 

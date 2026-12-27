@@ -240,7 +240,7 @@ private fun diffText(diff: String): AnnotatedString {
     val removed = Theme[colors][danger]
     val quiet = Theme[colors][textTertiary]
     return buildAnnotatedString {
-        diff.lines().forEachIndexed { i, line ->
+        stripAnsi(diff).lines().forEachIndexed { i, line ->
             if (i > 0) append('\n')
             val color = when {
                 line.startsWith("+++") || line.startsWith("---") || line.startsWith("@@") -> quiet

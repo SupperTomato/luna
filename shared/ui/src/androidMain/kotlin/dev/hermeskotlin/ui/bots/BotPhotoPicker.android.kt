@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import dev.hermeskotlin.ui.chat.decodeUpright
 import dev.hermeskotlin.ui.chat.readAtMost
+import dev.hermeskotlin.ui.launchPicker
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.wallpaper_not_an_image
 import dev.hermeskotlin.ui.resources.wallpaper_read_failed
@@ -48,5 +49,5 @@ actual fun rememberBotPhotoPicker(onPicked: (ByteArray) -> Unit, onError: (Strin
             image.onSuccess(picked).onFailure { failed(it.message ?: getString(Res.string.wallpaper_read_failed)) }
         }
     }
-    return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    return { launcher.launchPicker(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly), scope, failed) }
 }

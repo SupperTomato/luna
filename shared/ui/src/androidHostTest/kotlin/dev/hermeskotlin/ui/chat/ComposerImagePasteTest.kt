@@ -260,7 +260,7 @@ class ComposerImagePasteTest {
             modules(module {
                 single { settings }
                 single { gateways }
-                single { ProjectsApi(connection) }
+                single { ProjectsApi(connection, client) }
                 single { WallpaperStore(InMemoryBlobFile(), scope) }
             })
         }

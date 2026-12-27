@@ -124,6 +124,38 @@ class ActiveSessionsTest {
     }
 
     @Test
+    fun anIdleGatewayIsAskedEveryTwoMinutesAndComingBackAsksAtOnce() = runTest {
+        val gateway = connect(backgroundScope)
+        val active = active(gateway)
+        backgroundScope.launch { active.live.collect {} }
+        active.live.first { it.askedAtMillis > 0 }
+        // Out of sight and unused, as the app reports it. The 10 s wait already running may still run out.
+        active.inBackground = true
+        gateway.connection.setIdle(true)
+        advanceTimeBy(10_001)
+        val before = gateway.asked
+
+        // Quiet up to 119 s, where the 30 s background pace would have asked three more times.
+        advanceTimeBy(109_000)
+        assertEquals(before, gateway.asked)
+        // Two minutes are over at 120 s, or at 130 s counted from the end of that first wait.
+        advanceTimeBy(11_000)
+        assertEquals(before + 1, gateway.asked)
+
+        // Opened again, or a voice chat or the assistant panel: asked now, not at the end of the two minutes.
+        gateway.connection.setIdle(false)
+        runCurrent()
+        assertEquals(before + 2, gateway.asked)
+
+        // In sight again too: every 10 s, as before.
+        active.inBackground = false
+        runCurrent()
+        val back = gateway.asked
+        advanceTimeBy(10_001)
+        assertEquals(back + 1, gateway.asked)
+    }
+
+    @Test
     fun aFailedAnswerKeepsTheLastOneAndIsAskedAgain() = runTest {
         val gateway = connect(backgroundScope)
         gateway.answer = """{"sessions":[${row("a", "working")}]}"""

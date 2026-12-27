@@ -48,8 +48,10 @@ internal fun rememberEntry3Settings(): AppSettings? {
 /** A share's one-tap action (R3-15-9, R3-17-13): what was shared goes at once, after its instruction, in a new chat. */
 fun entry3ShareQuick(app: AppViewModel, action: Entry3ShareAction) {
     val draft = app.sharePicker.value ?: return
+    val quick = entry3QuickDraft(draft, action)
+    if (quick.start != DraftStart.Send) return
     app.dismissShare()
-    app.newChat(entry3QuickDraft(draft, action))
+    app.newChat(quick)
 }
 
 /** [draft] with [action]'s instruction on top, sent once its new chat is connected. */
@@ -57,8 +59,20 @@ fun entry3QuickDraft(draft: ComposeDraft, action: Entry3ShareAction): ComposeDra
     text = entry3ShareMessage(action, draft.text, draft.attachments.size),
     attachments = draft.attachments,
     notice = draft.notice,
-    start = DraftStart.Send,
+    start = if (draft.canQuickShare()) DraftStart.Send else null,
 )
+
+// Do not send the successful part of a multi-file share without letting the user see the failure first.
+private fun ComposeDraft.canQuickShare() = notice.isNullOrBlank() && (!text.isNullOrBlank() || attachments.isNotEmpty())
+
+@Composable
+internal fun ShareActionsForDraft(draft: ComposeDraft, onAction: (Entry3ShareAction) -> Unit) {
+    draft.notice?.takeIf { it.isNotBlank() }?.let {
+        Text(it, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            style = Theme[typography][body], color = Theme[colors][textSecondary])
+    }
+    if (draft.canQuickShare()) Entry3ShareActionsRow(onAction)
+}
 
 private val SHARE_LABELS: Map<Entry3ShareAction, StringResource> = mapOf(
     Entry3ShareAction.Summarize to Res.string.ea3_share_summarize,

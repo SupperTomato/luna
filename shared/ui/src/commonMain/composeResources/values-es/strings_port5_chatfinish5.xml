@@ -27,5 +27,8 @@
     <string name="cf5_cam_video_failed">No se pudo grabar el vídeo. Inténtalo de nuevo.</string>
     <string name="cf5_cam_setting">Cámara propia de Luna</string>
     <string name="cf5_cam_setting_detail">Cámara y Grabar vídeo en el menú + abren la cámara de Luna: foto y vídeo en una pantalla, cámara frontal o trasera, y Usar o Repetir en cada toma. Luna pide la cámara al abrirla por primera vez y el micrófono antes del primer vídeo. Desactivado, se abre la app de cámara del móvil, como antes.</string>
+    <string name="cf5_draft_open">Abrir %1$s a tamaño completo</string>
+    <string name="cf5_draft_markup">Marcar</string>
+    <string name="cf5_draft_remove">Quitar del mensaje</string>
     <string name="cf5_ok">Aceptar</string>
 </resources>

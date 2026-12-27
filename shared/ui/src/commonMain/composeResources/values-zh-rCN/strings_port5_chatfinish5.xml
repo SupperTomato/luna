@@ -27,5 +27,8 @@
     <string name="cf5_cam_video_failed">无法录制视频，请重试。</string>
     <string name="cf5_cam_setting">Luna 自带相机</string>
     <string name="cf5_cam_setting_detail">+ 菜单中的“相机”和“录制视频”会打开 Luna 的相机：照片和视频在同一界面，可用前置或后置摄像头，每次拍摄后可选择使用或重拍。首次打开时 Luna 会请求相机权限，第一次录像前请求麦克风权限。关闭时，像以前一样打开手机的相机应用。</string>
+    <string name="cf5_draft_open">全屏打开 %1$s</string>
+    <string name="cf5_draft_markup">标注</string>
+    <string name="cf5_draft_remove">从消息中移除</string>
     <string name="cf5_ok">好</string>
 </resources>

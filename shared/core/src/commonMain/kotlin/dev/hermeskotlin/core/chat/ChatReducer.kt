@@ -211,6 +211,25 @@ private fun ChatState.fold(event: GatewayEvent, payload: JsonObject?, now: Doubl
         "session.control.update" -> (payload?.get("control") as? JsonObject)?.let { withControl(SessionControl.parse(it)) } ?: this
         "subagent.spawn_requested", "subagent.start", "subagent.progress", "subagent.thinking", "subagent.tool", "subagent.complete" ->
             withSubagentEvent(event.type, payload)
+        "plugin.card" -> {
+            val text = payload.string("text")?.trim()?.takeIf { it.isNotEmpty() } ?: return this
+            val pluginId = payload.string("plugin_id")?.trim()?.takeIf { it.isNotEmpty() }
+            val cardId = payload.string("card_id")?.trim()?.takeIf { it.isNotEmpty() }
+            val duplicate = pluginId != null && cardId != null && messages.any { message ->
+                ((message as? ChatMessage.Event)?.event as? TranscriptEvent.PluginCard)?.let {
+                    it.pluginId == pluginId && it.cardId == cardId
+                } == true
+            }
+            if (duplicate) return this
+            copy(
+                messages = messages + ChatMessage.Event(
+                    key = "plugin-card-$keySeq",
+                    event = TranscriptEvent.PluginCard(text = text, pluginId = pluginId, cardId = cardId),
+                    timestamp = now,
+                ),
+                keySeq = keySeq + 1,
+            )
+        }
         else -> this
     }
 }
@@ -776,7 +795,7 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
             }
             return@forEachIndexed
         }
-        if ((row.role == "user" || row.role == "assistant") && row.displayKind != "failed_turn") {
+        if ((row.role == "user" || row.role == "assistant") && row.displayKind != "failed_turn" && row.displayKind != "plugin_card") {
             TranscriptRows.compaction(row.text)?.let { checkpoint ->
                 messages += ChatMessage.Event(key, checkpoint, timestamp = row.timestamp)
                 replyingTo = null
@@ -807,7 +826,7 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
                     }
                 }
                 // Background subagents reporting back: written for the agent, so a line here, and their results go to their card.
-                parseDelegationReport(shownText)?.let { report ->
+                if (row.displayKind != "plugin_card") parseDelegationReport(shownText)?.let { report ->
                     messages.settle(report)
                     messages += ChatMessage.Notice(key, report.line, stored = true)
                     rememberRequest(row, shownText)
@@ -833,7 +852,10 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
                     }
                     return@forEachIndexed
                 }
-                if (recovered && !silentActivity.isEmpty()) {
+                if (recovered) {
+                    // Still what its reply answers: the turn is timed from it, and a restated copy stays out too.
+                    rememberRequest(row, shownText)
+                    promptAt = row.timestamp
                     messages += ChatMessage.User(key, "", timestamp = row.timestamp, hidden = true)
                     replyingTo = null
                     return@forEachIndexed

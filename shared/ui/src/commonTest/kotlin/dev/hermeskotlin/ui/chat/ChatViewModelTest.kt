@@ -78,6 +78,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -1824,6 +1825,74 @@ class ChatViewModelTest {
         assertSame(bytes, vm.cachedMedia(source))
     }
 
+    private fun viewModelWithMedia(path: String, download: suspend () -> ByteArray): ChatViewModel =
+        viewModel(readState = { request ->
+            if (request.url.encodedPath == "/api/files/download" && request.url.parameters["path"] == path) {
+                respond(download(), HttpStatusCode.OK)
+            } else null
+        }).first
+
+    @Test
+    fun reopeningAChatReloadsAnOverwrittenGatewayImage() = runTest(dispatcher) {
+        val path = "/out/chart.png"
+        var current = byteArrayOf(1, 2, 3)
+        var downloads = 0
+        val vm = viewModelWithMedia(path) {
+            downloads++
+            current
+        }
+        val first = ChatTarget(gateway, "s1", "First", profile = "work")
+        vm.open(first)
+        assertContentEquals(current, vm.loadMedia(path))
+        assertContentEquals(current, vm.cachedMedia(path))
+        assertContentEquals(current, vm.loadMedia(path))
+        assertEquals(1, downloads)
+
+        vm.open(first.copy(storedSessionId = "s2"))
+        current = byteArrayOf(4, 5, 6)
+        vm.open(first)
+        assertNull(vm.cachedMedia(path))
+        assertContentEquals(current, vm.loadMedia(path))
+        assertEquals(2, downloads)
+    }
+
+    @Test
+    fun deliveredGatewayDocumentsAndClipsLoadFreshOnEveryRequest() = runTest(dispatcher) {
+        for (path in listOf("/out/report.txt", "/out/clip.mp4")) {
+            var downloads = 0
+            val vm = viewModelWithMedia(path) { "version-${++downloads}".encodeToByteArray() }
+            vm.open(ChatTarget(gateway, "s1", "Chat"))
+
+            assertEquals("version-1", vm.loadMedia(path)?.decodeToString(), path)
+            assertEquals("version-2", vm.loadMedia(path)?.decodeToString(), path)
+            assertEquals(2, downloads, path)
+            assertNull(vm.cachedMedia(path), path)
+        }
+    }
+
+    @Test
+    fun aLateImageDownloadDoesNotPopulateTheNextChatsCache() = runTest(dispatcher) {
+        val path = "/out/chart.png"
+        val firstResponse = CompletableDeferred<ByteArray>()
+        val updated = byteArrayOf(4, 5, 6)
+        var downloads = 0
+        val vm = viewModelWithMedia(path) { if (++downloads == 1) firstResponse.await() else updated }
+        vm.open(ChatTarget(gateway, "s1", "First"))
+        val pending = launch { vm.loadMedia(path) }
+        try {
+            runCurrent()
+            assertEquals(1, downloads)
+            vm.open(ChatTarget(gateway, "s2", "Second"))
+        } finally {
+            firstResponse.complete(byteArrayOf(1, 2, 3))
+        }
+        pending.join()
+
+        assertNull(vm.cachedMedia(path))
+        assertContentEquals(updated, vm.loadMedia(path))
+        assertEquals(2, downloads)
+    }
+
     @Test
     fun matchingChatIdsKeepSeparateDraftsAcrossGatewaysAndProfiles() = runTest(dispatcher) {
         val drafts = DraftStore(InMemoryKeyValueStore())
@@ -2172,5 +2241,68 @@ class ChatViewModelTest {
             runCurrent()
             assertEquals(if (enabled && accepted) 1 else 0, hides(), "$mode enabled=$enabled accepted=$accepted")
         }
+    }
+
+    /**
+     * F5-1: a turn that ends while something covers the chat without stopping it (a phone's Sessions list over it) is
+     * not read: no read write to the gateway and no caught-up mark. Uncovered before it ends, it's read as before.
+     */
+    @Test
+    fun aTurnThatEndsUnderACoverIsNotReadUntilTheChatShowsAgain() = runTest(dispatcher) {
+        for (uncoverFirst in listOf(false, true)) {
+            val seen = SeenStore(InMemoryKeyValueStore()) { 1000.0 }
+            val writes = mutableListOf<String>()
+            val (vm, host) = readableChat(seen, """{"last_read_at":1200}""", writes)
+            connection.start(gateway.gatewayUrl)
+            connection.state.first { it is ConnectionState.Connected }
+            val target = ChatTarget(gateway, "s1", "Chat")
+            vm.open(target)
+            runCurrent()
+            val chat = assertNotNull(host.session.value)
+            socket!!.push("""{"jsonrpc":"2.0","method":"event","params":{"type":"message.start","session_id":"s1","payload":{}}}""")
+            chat.state.first { it.running }
+            vm.onCovered(true)
+            runCurrent()
+            assertTrue(!vm.screenShown.value, "uncoverFirst=$uncoverFirst")
+            if (uncoverFirst) {
+                vm.onCovered(false)
+                runCurrent()
+                assertTrue(vm.screenShown.value)
+            }
+            socket!!.push("""{"jsonrpc":"2.0","method":"event","params":{"type":"message.complete","session_id":"s1","payload":{"status":"complete"}}}""")
+            chat.state.first { !it.running }
+            runCurrent()
+            // The screen asks to read the end, as it does once the turn is over and the latest messages are laid out.
+            vm.readLatest(target, chat.state.value)
+            runCurrent()
+            if (uncoverFirst) {
+                assertEquals(listOf("/api/sessions/s1"), writes)
+                assertEquals(CaughtUp(gateway.gatewayUrl, null, "s1"), seen.caughtUp.value)
+            } else {
+                assertTrue(writes.isEmpty(), writes.toString())
+                assertNull(seen.caughtUp.value)
+                // Shown again (the Sessions list closed): read as before.
+                vm.onCovered(false)
+                runCurrent()
+                vm.readLatest(target, chat.state.value)
+                runCurrent()
+                assertEquals(listOf("/api/sessions/s1"), writes)
+            }
+        }
+    }
+
+    /** A cover and a stop together: the chat shows only once both are gone, whichever goes first. */
+    @Test
+    fun aCoverAndAStopBothKeepTheChatOffScreen() = runTest(dispatcher) {
+        val (vm, _) = viewModel()
+        vm.onCovered(true)
+        vm.onScreen(false)
+        vm.onScreen(true)
+        assertTrue(!vm.screenShown.value)
+        vm.onScreen(false)
+        vm.onCovered(false)
+        assertTrue(!vm.screenShown.value)
+        vm.onScreen(true)
+        assertTrue(vm.screenShown.value)
     }
 }

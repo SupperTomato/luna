@@ -51,7 +51,10 @@ fun documentsOf(messages: List<ChatMessage>, cwd: String? = null): List<SessionD
                 val generated = message.tools.mapNotNull { it.generatedImage }
                 val media = generated.map { it.asMedia() } + extractReplyMedia(message.text, generated).second
                 media.filter { it.generated || it.onGateway }.forEach { item ->
-                    add(SessionDocument(item.name, DocumentOrigin.Produced, item.isImage, GatewayFile.fromLink(item.source)))
+                    // A literal Windows delivery can contain a percent sign (not a URL escape).
+                    val file = if (GatewayFile.isWindowsPath(item.source)) GatewayFile(item.gatewayPath)
+                    else GatewayFile.fromLink(item.source)
+                    add(SessionDocument(item.name, DocumentOrigin.Produced, item.isImage, file))
                 }
             }
             else -> {}
@@ -80,8 +83,8 @@ private val WEB_LINK = Regex("""https?://[^\s<>\[\]`"]+""")
 private fun inFolder(path: String, cwd: String?): String? {
     val clean = path.trim().trim('`', '"')
     if (clean.isEmpty()) return null
-    if (clean.startsWith("/") || clean.startsWith("~/")) return clean
-    val folder = cwd?.trimEnd('/')?.takeIf { it.isNotEmpty() } ?: return null
+    if (clean.startsWith("/") || clean.startsWith("~/") || GatewayFile.isWindowsPath(clean)) return GatewayFile.mediaPath(clean)
+    val folder = cwd?.let(GatewayFile::mediaPath)?.trimEnd('/')?.takeIf { it.isNotEmpty() } ?: return null
     return "$folder/${clean.removePrefix("./")}"
 }
 

@@ -27,5 +27,8 @@
     <string name="cf5_cam_video_failed">Não foi possível gravar o vídeo. Tente de novo.</string>
     <string name="cf5_cam_setting">Câmera própria do Luna</string>
     <string name="cf5_cam_setting_detail">Câmera e Gravar vídeo no menu + abrem a câmera do Luna: foto e vídeo na mesma tela, câmera frontal ou traseira, e Usar ou Refazer em cada captura. O Luna pede a câmera ao abrir pela primeira vez e o microfone antes do primeiro vídeo. Desligado, o app de câmera do celular abre, como antes.</string>
+    <string name="cf5_draft_open">Abrir %1$s em tamanho real</string>
+    <string name="cf5_draft_markup">Marcar</string>
+    <string name="cf5_draft_remove">Remover da mensagem</string>
     <string name="cf5_ok">OK</string>
 </resources>

@@ -52,7 +52,7 @@ fun entry3ShareMessage(action: Entry3ShareAction, text: String?, files: Int): St
     return when {
         body.isNotEmpty() -> "${action.instruction}\n\n$body"
         files > 0 -> "${action.instruction} (${if (files == 1) "the attached file" else "the attached files"})"
-        else -> action.instruction
+        else -> ""
     }
 }
 

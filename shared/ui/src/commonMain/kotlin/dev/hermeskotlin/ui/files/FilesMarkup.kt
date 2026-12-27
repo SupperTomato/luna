@@ -133,10 +133,10 @@ fun filesFlatten(image: ImageBitmap, strokes: List<FilesStroke>): ImageBitmap {
 /** [image] as a JPEG of [quality] (0-100). */
 internal expect fun filesEncodeJpeg(image: ImageBitmap, quality: Int): ByteArray
 
-/** A picture's tile in the composer's tray, tapped to draw on it. */
+/** A picture's tile in the composer's tray, tapped to look at it full size (chatfinish5) and draw on it from there. */
 @Composable
 internal fun filesMarkupTap(name: String, onTap: () -> Unit): Modifier {
-    val label = stringResource(Res.string.files3_markup_open, name)
+    val label = stringResource(Res.string.cf5_draft_open, name)
     return Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable(onClickLabel = label, onClick = onTap)
 }
 

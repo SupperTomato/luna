@@ -723,7 +723,20 @@ fun SessionsSidebar(
         threadSections(threads, lensListed, state.sessions, state.project, projectIndex)
     }
     // The thread rows as the section shows them; moving one goes past its neighbour here, not in the whole list.
-    val shownThreads = sections.threads.filter { keeps(it.session) }
+    // Unread and Pinned narrow the chats; a chat is unread with a reply not yet read.
+    val homeKeeps: (SessionSummary) -> Boolean = { s ->
+        when (homeNarrow) {
+            dev.hermeskotlin.ui.home.LunaHomeFilter.Unread -> statuses[s.id]?.newReply == true
+            dev.hermeskotlin.ui.home.LunaHomeFilter.Pinned -> s.pinned
+            else -> true
+        }
+    }
+    val homeNarrowed = luna && homeNarrow != dev.hermeskotlin.ui.home.LunaHomeFilter.All
+    val shownThreads = sections.threads.filter { keeps(it.session) && (!homeNarrowed || homeKeeps(it.session)) }
+    // Sorting moves thread chats into the plain list. They still use thread actions, never bulk chat actions.
+    val sortedThreads = if (ordered && !searchOpen && state.filter == SessionListFilter.Recent) {
+        shownThreads.associateBy { it.session.id }
+    } else emptyMap()
     val openHere: (SessionSummary) -> Unit = {
         val away = others[it.id]
         if (away != null) {
@@ -738,7 +751,10 @@ fun SessionsSidebar(
     }
     // Another gateway's chat: the row sheet's actions (pin, archive, rename, delete) would go to the gateway in
     // use, so none is offered here; a tap opens the chat on its own gateway.
-    val rowActions: (SessionSummary) -> Unit = { if (it.id !in others) actionTarget = it }
+    val rowActions: (SessionSummary) -> Unit = { chat ->
+        val thread = sortedThreads[chat.id]
+        if (thread != null) threadActions = thread else if (chat.id !in others) actionTarget = chat
+    }
     // Another gateway's row names where its chat is in a badge ("Box · ops"); this gateway's rows stay unlabelled.
     val originOf: (SessionSummary) -> String? = { s -> others[s.id]?.let { away -> chatOriginBadge(away.gateway.label, away.profile) } }
     // A click with keys held, on the desktop: pin, archive, or the chat in a window of its own.
@@ -776,9 +792,10 @@ fun SessionsSidebar(
         }
     }
     val recentNow = Clock.System.now().toEpochMilliseconds()
-    val recentChats = sections.others.filter(keeps)
+    // Rendering, keyboard navigation and bulk actions must use the same narrowed set.
+    val recentChats = sections.others.filter { keeps(it) && (!homeNarrowed || homeKeeps(it)) }
     // Narrowed or ordered otherwise, the list is one plain list: what's waiting doesn't jump to the top.
-    val (priority, remaining) = if (!listFiltered && !ordered && !selection.active) {
+    val (priority, remaining) = if (!listFiltered && !ordered && !homeNarrowed && !selection.active) {
         splitPriorityWaiting(recentChats, statuses)
     } else {
         emptyList<SessionSummary>() to recentChats
@@ -879,7 +896,7 @@ fun SessionsSidebar(
         if (s.id in others) return@menu emptyList()
         listOfNotNull(
             RowMenuItem(openInWindowWord, Lucide.AppWindow) { popOut(s) }.takeIf { !s.archived },
-            RowMenuItem(selectWord, Lucide.ListChecks) { selection = selection.start(s.id) },
+            RowMenuItem(selectWord, Lucide.ListChecks) { selection = selection.start(s.id) }.takeUnless { s.id in sortedThreads },
             RowMenuItem(if (s.pinned) unpinWord else pinWord, if (s.pinned) Lucide.PinOff else Lucide.Pin) { viewModel.togglePinned(s) }
                 .takeIf { canTogglePinned(s) },
             readMarkOf(s)?.let { unread ->
@@ -926,7 +943,7 @@ fun SessionsSidebar(
     val selectableSessions = when {
         searchOpen && state.searchResults != null -> state.searchResults
         searchOpen && isDesktop -> sections.others
-        state.filter == SessionListFilter.Recent -> if (ordered) visibleRecent else {
+        state.filter == SessionListFilter.Recent -> if (ordered) sortChats(recentChats, state.sort, state.pinsFirst) else {
             val (pinned, rest) = recentChats.partition { it.pinned }
             visiblePinned(pinned, pinnedCollapsed, selectedId, statuses, drafts, selection.ids) + rest
         }
@@ -940,7 +957,9 @@ fun SessionsSidebar(
     }
     val selectedSessions = if (selection.active) selectableSessions.filter { it.id in selection.ids } else emptyList()
     // Another gateway's chats stay out of multi-select: every bulk action goes to this gateway.
-    val startSelect: (SessionSummary) -> Unit = { if (it.id !in others) selection = selection.start(it.id) }
+    val startSelect: (SessionSummary) -> Unit = { chat ->
+        if (chat.id in sortedThreads) rowActions(chat) else if (chat.id !in others) selection = selection.start(chat.id)
+    }
     val toggleSelect: (SessionSummary) -> Unit = { if (it.id !in others) selection = selection.toggle(it.id) }
     // Beside the sidebar, a page stays live while the sidebar is folded away.
     val pageVisible = visible || pageInMain
@@ -1119,14 +1138,6 @@ fun SessionsSidebar(
         if ((state.filter == SessionListFilter.Archived) != archived) viewModel.setFilter(if (archived) SessionListFilter.Archived else SessionListFilter.Recent)
         pickMode(if (chip == dev.hermeskotlin.ui.home.LunaHomeFilter.Bots) SidebarMode.Bots else SidebarMode.Chats)
     }
-    // Unread and Pinned narrow the chats; a chat is unread with a reply not yet read.
-    val homeKeeps: (SessionSummary) -> Boolean = { s ->
-        when (homeNarrow) {
-            dev.hermeskotlin.ui.home.LunaHomeFilter.Unread -> statuses[s.id]?.newReply == true
-            dev.hermeskotlin.ui.home.LunaHomeFilter.Pinned -> s.pinned
-            else -> true
-        }
-    }
     // The sheet's Show filter: on Luna, Unread and Pinned are Home's own chips, so the two never disagree.
     val showChosen = when {
         luna && homeNarrow == dev.hermeskotlin.ui.home.LunaHomeFilter.Unread -> AttentionFilter.Unread
@@ -1149,7 +1160,6 @@ fun SessionsSidebar(
             }
         }
     }
-    val homeNarrowed = luna && homeNarrow != dev.hermeskotlin.ui.home.LunaHomeFilter.All
     val unreadCount = state.listed.count { statuses[it.id]?.newReply == true }
     val runningHere = state.listed.count { statuses[it.id]?.running == true }
     val waitingHere = state.listed.count { statuses[it.id]?.waiting != null }
@@ -1197,7 +1207,7 @@ fun SessionsSidebar(
         if (coverHome) {
             // The flip phone's cover screen: the moon, the last chats and Talk (ui/home/LunaCoverHome.kt).
             dev.hermeskotlin.ui.home.LunaCoverHome(
-                chats = visibleRecent.take(2),
+                chats = (if (homeNarrowed) sections.others.filter(keeps) else visibleRecent).take(2),
                 statuses = statuses,
                 onOpen = open,
                 onTalk = onTalk,
@@ -1466,9 +1476,9 @@ fun SessionsSidebar(
                     }
                     state.filter == SessionListFilter.Recent -> SessionList(
                         sessions = interleaveForeign(
-                            sections.others.filter { keeps(it) && (!luna || homeKeeps(it)) },
+                            recentChats,
                             otherRows.takeIf { !listFiltered && !homeNarrowed && state.project == null && !chatLens.lens.active && !selection.active }.orEmpty(),
-                        ).let { if (ordered) sortChats((if (homeNarrowed) emptyList() else shownThreads.map { t -> t.session.copy(title = t.thread.name) }) + it, state.sort, state.pinsFirst) else it },
+                        ).let { if (ordered) sortChats((if (selection.active) emptyList() else shownThreads.map { t -> t.session.copy(title = t.thread.name) }) + it, state.sort, state.pinsFirst) else it },
                         originOf = originOf,
                         selectedId = selectedId,
                         onOpen = click,
@@ -1477,10 +1487,10 @@ fun SessionsSidebar(
                         listMode = listMode,
                         swipeRight = pinSwipe,
                         swipeLeft = archiveSwipe,
-                        threads = if (homeNarrowed || ordered) emptyList() else shownThreads,
+                        threads = if (ordered) emptyList() else shownThreads,
                         onOpenThread = { click(it.session) },
                         onThreadActions = { threadActions = it },
-                        reorderingThreads = reorderingThreads && !listFiltered && !ordered && !selection.active,
+                        reorderingThreads = reorderingThreads && !listFiltered && !homeNarrowed && !ordered && !selection.active,
                         onReordered = { ids ->
                             reorderingThreads = false
                             if (ids != shownThreads.map { it.thread.id }) viewModel.reorderThreads(ids)
@@ -1788,6 +1798,7 @@ fun SessionsSidebar(
         onMove = viewModel::moveThread,
         onReorder = {
             viewModel.setAttentionFilter(AttentionFilter.All)
+            homeNarrow = dev.hermeskotlin.ui.home.LunaHomeFilter.All
             reorderingThreads = true
         },
         onRemove = { viewModel.removeThread(it.thread) },

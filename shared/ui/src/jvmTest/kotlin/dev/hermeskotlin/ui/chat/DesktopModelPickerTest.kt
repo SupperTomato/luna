@@ -50,6 +50,26 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopModelPickerTest {
+
+    @Test
+    fun aModelWithoutMediumNeverDefaultsToOff() = runComposeUiTest {
+        val model = ModelOption("test-model", "test", reasoning = true, canDisableReasoning = true,
+            reasoningEfforts = listOf("low", "high"))
+        val effort = mutableStateOf(ReasoningEffort.Medium)
+        setContent {
+            HermesTheme(ColorScheme.Dark) {
+                QuickEffortPanel(
+                    ChatState(reasoningEffort = effort.value.wire),
+                    ModelSelection(model.id, model.provider, model), "Test",
+                    onSelect = { error("Display fallback must not change the setting") }, onFast = {}, onOpenModels = {},
+                )
+            }
+        }
+        val slider = onNodeWithContentDescription("Reasoning effort")
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Low"))
+        runOnIdle { effort.value = ReasoningEffort.Off }
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Off"))
+    }
     @Test
     fun openingTheEffortPanelKeepsTheFillSteady() = runComposeUiTest {
         val option = ModelOption("test-model", "test", reasoning = true)

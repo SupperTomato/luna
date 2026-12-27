@@ -27,5 +27,8 @@
     <string name="cf5_cam_video_failed">La vidéo n’a pas pu être enregistrée. Réessaie.</string>
     <string name="cf5_cam_setting">Appareil photo de Luna</string>
     <string name="cf5_cam_setting_detail">Appareil photo et Enregistrer une vidéo dans le menu + ouvrent l’appareil photo de Luna : photo et vidéo sur un même écran, caméra avant ou arrière, et Utiliser ou Reprendre pour chaque prise. Luna demande l’appareil photo à la première ouverture, et le micro avant la première vidéo. Désactivé, l’app photo du téléphone s’ouvre, comme avant.</string>
+    <string name="cf5_draft_open">Ouvrir %1$s en plein écran</string>
+    <string name="cf5_draft_markup">Annoter</string>
+    <string name="cf5_draft_remove">Retirer du message</string>
     <string name="cf5_ok">OK</string>
 </resources>

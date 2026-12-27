@@ -1,6 +1,5 @@
 package dev.hermeskotlin.ui.memorybots
 
-import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -14,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import dev.hermeskotlin.ui.chat.readAtMost
+import dev.hermeskotlin.ui.launchPicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,11 +38,7 @@ internal actual fun rememberBotArchiveSaver(bytes: () -> ByteArray?, onEnded: (s
     }
     return remember(launcher) {
         { name ->
-            try {
-                launcher.launch(name)
-            } catch (_: ActivityNotFoundException) {
-                ended(false)
-            }
+            launcher.launchPicker(name) { ended(false) }
         }
     }
 }
@@ -62,12 +58,8 @@ internal actual fun rememberBotArchivePicker(onPicked: (ByteArray) -> Unit, onEr
     }
     return remember(launcher) {
         {
-            try {
-                // Any type: providers label a .tar.gz in several ways.
-                launcher.launch(arrayOf("*/*"))
-            } catch (_: ActivityNotFoundException) {
-                failed(false)
-            }
+            // Any type: providers label a .tar.gz in several ways.
+            launcher.launchPicker(arrayOf("*/*")) { failed(false) }
         }
     }
 }

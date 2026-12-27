@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** A curator pass the app started or found going: the tail of its log while it runs. */
@@ -105,7 +106,8 @@ class CuratorViewModel(private val api: CuratorApi, diagnostics: DiagnosticsLog?
             var misses = 0
             while (polls++ < MAX_POLLS) {
                 val read = api.actionStatus(url, CuratorApi.RUN_ACTION, p, lines = 40)
-                if (gateway != url || profile != p) return@launch
+                // An earlier poll may finish non-cancellable work after Run now has replaced its follower.
+                if (!isActive || gateway != url || profile != p) return@launch
                 when (read) {
                     is ApiResult.Success -> {
                         val st = read.value

@@ -2,6 +2,7 @@ package dev.hermeskotlin.ui.assistant
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import dev.hermeskotlin.core.auth.AuthApi
+import dev.hermeskotlin.core.auth.NativeTokens
 import dev.hermeskotlin.core.auth.PersistentCookiesStorage
 import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.GatewayRepository
@@ -64,7 +65,10 @@ class AssistantPanelModelTest {
         override suspend fun play(audio: SpokenAudio) = Unit
     }
 
-    private fun TestScope.model(profiles: ProfileStore = this@AssistantPanelModelTest.profiles): AssistantPanelModel {
+    private fun TestScope.model(
+        profiles: ProfileStore = this@AssistantPanelModelTest.profiles,
+        auth: AuthApi = this@AssistantPanelModelTest.auth,
+    ): AssistantPanelModel {
         val connection = GatewayConnection(auth, openSocket = { _, _ -> error("no socket in tests") }, scope = backgroundScope)
         return AssistantPanelModel(
             gateways, auth, profiles, connection, SessionsApi(client), AudioApi(client), Silent, Silent, backgroundScope,
@@ -298,6 +302,38 @@ class AssistantPanelModelTest {
         runCurrent()
         assertEquals(work.gatewayUrl, model.session.value?.gateway)
         model.close()
+    }
+
+    @Test
+    fun aCallUpAfterSwitchingToASignedInGatewayDuringASignedOutBindEndsReady() = runTest {
+        gateways.save(work)
+        signedIn(work)
+        gateways.save(home)
+        val authStarted = CompletableDeferred<Unit>()
+        val releaseAuth = CompletableDeferred<Unit>()
+        val tokenStore = object : KeyValueStore by store {
+            override suspend fun get(key: String): String? {
+                authStarted.complete(Unit)
+                releaseAuth.await()
+                return store.get(key)
+            }
+        }
+        val model = model(auth = AuthApi(client, cookies, NativeTokens(tokenStore)))
+        try {
+            model.begin(expectText = false, expectScreenshot = false)
+            authStarted.await()
+
+            // Call the panel up again on work before home's signed-out result arrives.
+            gateways.select(work.url)
+            model.begin(expectText = false, expectScreenshot = false)
+            releaseAuth.complete(Unit)
+            runCurrent()
+
+            assertEquals(AssistantPhase.Ready, model.phase.value)
+            assertEquals(work.gatewayUrl, model.session.value?.gateway)
+        } finally {
+            model.close()
+        }
     }
 
     @Test

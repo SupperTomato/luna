@@ -1,5 +1,7 @@
 package dev.hermeskotlin.ui.admin
 
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import dev.hermeskotlin.core.admin.AdminActionStart
 import dev.hermeskotlin.core.admin.GatewayRestartWait5
 import dev.hermeskotlin.core.admin.MaintenanceApi
@@ -8,9 +10,12 @@ import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.createHttpClient
 import dev.hermeskotlin.ui.resources.Res
+import dev.hermeskotlin.ui.resources.gwadmin_action_done
 import dev.hermeskotlin.ui.resources.rw5_cancelled
 import dev.hermeskotlin.ui.resources.rw5_gave_up
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
+import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -18,6 +23,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -36,15 +43,33 @@ class MaintenanceRestartWait5Test {
 
     private val url = GatewayUrl.parse("https://hermes.fixture.example")
     private val json = headersOf(HttpHeaders.ContentType, "application/json")
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val viewModels = ViewModelStore()
 
     @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun setUp() = Dispatchers.setMain(dispatcher)
 
+    /** Stops the page's own coroutines while the test Main is still set, so none outlive the test. */
     @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        viewModels.clear()
+        Dispatchers.resetMain()
+    }
+
+    /** Answers on the test dispatcher, so no request is still finishing on another thread when a test ends. */
+    private fun engine(answer: MockRequestHandler): MockEngine {
+        val config = MockEngineConfig()
+        config.dispatcher = dispatcher
+        config.addHandler(answer)
+        return MockEngine(config)
+    }
+
+    /** The page on [api], cleared with the test. */
+    private fun viewModel(posts: MutableList<String> = mutableListOf(), wait: GatewayRestartWait5? = null) =
+        MaintenanceViewModel(api(posts), null, null, wait).also { viewModels.put("maintenance", it) }
 
     /** A gateway that answers health and, for a restart, a started action; [posts] counts the restarts it saw. */
-    private fun api(posts: MutableList<String>) = MaintenanceApi(createHttpClient(MockEngine { request ->
+    private fun api(posts: MutableList<String>) = MaintenanceApi(createHttpClient(engine { request ->
         val path = request.url.encodedPath
         if (request.method == HttpMethod.Post) posts += path
         when {
@@ -65,7 +90,7 @@ class MaintenanceRestartWait5Test {
             scope = backgroundScope,
             clock = { testScheduler.currentTime },
         )
-        val model = MaintenanceViewModel(api(posts), null, null, wait)
+        val model = viewModel(posts, wait)
         model.bind(url, null)
 
         model.restartWhenIdle()
@@ -88,7 +113,7 @@ class MaintenanceRestartWait5Test {
             scope = backgroundScope,
             clock = { testScheduler.currentTime },
         )
-        val model = MaintenanceViewModel(api(mutableListOf()), null, null, wait)
+        val model = viewModel(wait = wait)
         model.bind(url, null)
 
         model.takeRestartWaitOutcome(RestartWait5State.GaveUp(url, null, 2))
@@ -104,7 +129,7 @@ class MaintenanceRestartWait5Test {
 
     @Test
     fun anotherGatewaysOutcomeIsLeftAlone() = runTest {
-        val model = MaintenanceViewModel(api(mutableListOf()), null, null, null)
+        val model = viewModel()
         model.bind(url, null)
 
         model.takeRestartWaitOutcome(RestartWait5State.GaveUp(GatewayUrl.parse("https://other.fixture.example"), null, 1))
@@ -115,15 +140,16 @@ class MaintenanceRestartWait5Test {
     @Test
     fun withoutTheWaiterRestartGoesAtOnce() = runTest {
         val posts = mutableListOf<String>()
-        val model = MaintenanceViewModel(api(posts), null, null, null)
+        val model = viewModel(posts)
         model.bind(url, null)
 
         model.restartWhenIdle()
-        kotlinx.coroutines.withContext(Dispatchers.Default) {
-            kotlinx.coroutines.withTimeout(10_000) { while (posts.isEmpty()) kotlinx.coroutines.delay(10) }
-        }
+        // Not only sent: followed to its end, so nothing it started is left for the next test.
+        model.state.first { it.action?.status?.running == false }
 
         assertEquals(listOf("/api/gateway/restart"), posts.toList())
+        assertEquals(Res.string.gwadmin_action_done, model.notice.value?.res)
+        assertTrue(model.viewModelScope.coroutineContext.job.children.none(), "the page still has work running")
     }
 
     @Test

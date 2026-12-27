@@ -226,6 +226,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.animateFloatAsState
@@ -499,6 +500,8 @@ fun ChatScreen(
     keysEnabled: Boolean = true,
     /** The chat is in front: no page, room or phone drawer over it, so its own Back (Find's) may take Back. */
     inFront: Boolean = true,
+    /** Something is drawn over the chat without stopping it (a phone's Home, Settings): it is off screen (ChatCover5.kt). */
+    covered: Boolean = false,
     /** What the Sessions button says about the other chats. */
     sessionsBadge: SessionsBadge = SessionsBadge(),
     /** Something that just happened in another chat, for the banner; null shows none. */
@@ -719,6 +722,8 @@ fun ChatScreen(
         // never reported a drop leaves the connection Connected, so no attach catches up on its own.
         viewModel.resync()
     }
+    // Drawn over without a stop (a phone's Home, Settings) is off screen too (ChatCover5.kt).
+    SideEffect { viewModel.onCovered(covered) }
     // A room replacing the chat takes it off screen without a stop; a reply read aloud stops with it, but not
     // with a turn of the phone.
     DisposableEffect(viewModel) {
@@ -863,7 +868,7 @@ fun ChatScreen(
         dev.hermeskotlin.ui.chats3.LocalChats3MessageMarks provides dev.hermeskotlin.ui.chats3.rememberChats3MessageMarks(
             target.gateway.gatewayUrl.value, target.profile, state.storedSessionId, state.title ?: target.title,
         ),
-        LocalModelPillBounds provides modelPillBounds,
+        LocalModelPillBounds provides modelPillBounds.takeIf { isDesktop },
         LocalAgentScreens provides rememberAgentScreenContext(),
         LocalResultSession provides results,
         dev.hermeskotlin.ui.replycards.LocalOpenUiChat provides dev.hermeskotlin.ui.replycards.rememberOpenUiChat(target.gateway.gatewayUrl, target.profile, state.storedSessionId),
@@ -1488,7 +1493,7 @@ internal fun ChatView(
             }
             // The composer floats over the conversation, which scrolls on beneath it; its height pads the list.
             var dockHeight by remember { mutableIntStateOf(0) }
-            val dockInset = with(LocalDensity.current) { dockHeight.toDp() }
+            val controlsInsetPx = remember { { dockHeight } }
             // A desktop's empty chat holds the composer up in the middle, under the greeting, as desktop chat apps
             // open; the first message sends it down to the foot. A phone keeps it under the thumb.
             var paneHeight by remember { mutableIntStateOf(0) }
@@ -1502,11 +1507,12 @@ internal fun ChatView(
             // attachments) stays centred as a whole.
             var slashListHeight by remember(composerShown) { mutableIntStateOf(0) }
             var referenceListsHeight by remember(composerShown) { mutableIntStateOf(0) }
-            val restingDock = (dockHeight - slashListHeight - referenceListsHeight).coerceAtLeast(0)
-            val restingTop = (paneHeight - restingDock) * (1f + CENTRED_DOCK_BIAS) / 2f
-            val dockTop = lerp(restingTop + restingDock - dockHeight, (paneHeight - dockHeight).toFloat(), toFoot).coerceAtLeast(0f)
-            // Room under the greeting: down to the resting composer's top wherever it sits.
-            val greetingInset = with(LocalDensity.current) { (paneHeight - lerp(restingTop, (paneHeight - dockHeight).toFloat(), toFoot)).coerceAtLeast(0f).toDp() }
+            fun dockTopPx(includeLists: Boolean = true): Float {
+                val restingDock = (dockHeight - slashListHeight - referenceListsHeight).coerceAtLeast(0)
+                val restingTop = (paneHeight - restingDock) * (1f + CENTRED_DOCK_BIAS) / 2f
+                val top = if (includeLists) restingTop + restingDock - dockHeight else restingTop
+                return lerp(top, (paneHeight - dockHeight).toFloat(), toFoot).coerceAtLeast(0f)
+            }
             // Reading back up the chat folds the composer to one line; nearing the end opens it again.
             val composerFold = remember { ComposerFold() }
             // Ctrl+F: the matches for what's typed, from the newest back, each brought on screen and marked. Closed
@@ -1619,9 +1625,9 @@ internal fun ChatView(
             } }
             if (!overlayHeader) findBar()
             // The list keeps the open composer's height below the last message, so folding it doesn't move the end
-            // and undo the fold; only the jump button and the pet follow the composer's real height.
+            // and undo the fold. Only the floating controls and the readable viewport follow the actual height.
             var composerShrink by remember { mutableIntStateOf(0) }
-            val listInset = with(LocalDensity.current) { (dockHeight + composerShrink).toDp() }
+            val openDockHeight by remember { derivedStateOf { dockHeight + composerShrink } }
             val hazeState = rememberHazeState()
             val controlHaze = if (isDesktop) null else rememberHazeState()
             // Comments wait in the composer, so the selection menus offer them only while it shows.
@@ -1721,15 +1727,16 @@ internal fun ChatView(
                     if (mediaPlayer.video.value == observed && clipRows.nextVideoMode(observed, mediaPlayer.state.value) == mode) mediaPlayer.showVideo(mode)
                 }
             }
+            val videoOverlay: @Composable () -> Unit = {
+                if (shownVideo != null) {
+                    VideoPopup(mediaPlayer, bottomInset = with(density) { controlsInsetPx().toDp() }, starting = actions::mediaStarting, onNotice = onNotice, rows = clipRows)
+                }
+            }
             previewPane?.invoke(this)
             val keyboard = WindowInsets.ime.exclude(WindowInsets.navigationBars)
             var galleryPaneHeight by remember { mutableIntStateOf(0) }
-            Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged {
-                paneHeight = it.height
-                paneWidth = it.width
-                // Sample both in the same layout pass, including when returning with the keyboard open.
-                galleryPaneHeight = it.height + keyboard.getBottom(density)
-            }) {
+            // Keep pane and dock measurements in their own composition scope, not in ChatView's transcript scan.
+            val transcriptPane: @Composable () -> Unit = {
                 Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
                     if (wallpaper != null) {
                         // Under the transcript in the blur around the jump button and the reconnect banner too.
@@ -1740,6 +1747,7 @@ internal fun ChatView(
                         )
                     }
                     if (state.historyLoaded && state.messages.isNotEmpty()) {
+                        val listInset = with(density) { openDockHeight.toDp() }
                         val viewport = with(density) { galleryPaneHeight.toDp() } - listInset
                         val longSectionsInDetails = LocalAppSettings.current.longSectionsInDetails
                         CompositionLocalProvider(
@@ -1804,7 +1812,7 @@ internal fun ChatView(
                                     savedCopy = state.savedCopyAt != null,
                                     bottomInset = listInset,
                                     topInset = headerInset,
-                                    controlsInset = dockInset,
+                                    controlsInsetPx = controlsInsetPx,
                                     controlHaze = controlHaze,
                                     fold = composerFold,
                                     clipRows = clipRows,
@@ -1834,7 +1842,10 @@ internal fun ChatView(
                         }
                     } else Box(
                         Modifier.align(Alignment.TopCenter).widthIn(max = READING_WIDTH).fillMaxSize()
-                            .padding(top = headerInset, bottom = if (isDesktop) greetingInset else dockInset),
+                            .padding(top = headerInset, bottom = with(density) {
+                                if (isDesktop) (paneHeight - dockTopPx(includeLists = false)).coerceAtLeast(0f).toDp()
+                                else dockHeight.toDp()
+                            }),
                     ) {
                         when {
                             !state.historyLoaded -> LunaTranscriptSkeleton()
@@ -1858,6 +1869,14 @@ internal fun ChatView(
                         }
                     }
                 }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged {
+                paneHeight = it.height
+                paneWidth = it.width
+                // Sample both in the same layout pass, including when returning with the keyboard open.
+                galleryPaneHeight = it.height + keyboard.getBottom(density)
+            }) {
+                transcriptPane()
                 // The bar over the conversation's top, in front of what scrolls under it.
                 if (overlayHeader) {
                     Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { headerHeight = it.height }) {
@@ -1868,7 +1887,8 @@ internal fun ChatView(
                 }
                 var lastLinkStatus by remember { mutableStateOf("") }
                 if (linkStatus != null) lastLinkStatus = linkStatus
-                val opaqueComposer = LocalAppSettings.current.opaqueComposer && composerShown && !centred && toFoot >= 1f
+                val atFoot by remember { derivedStateOf { toFoot >= 1f } }
+                val opaqueComposer = LocalAppSettings.current.opaqueComposer && composerShown && !centred && atFoot
                 val reconnectBanner: @Composable () -> Unit = {
                     androidx.compose.animation.AnimatedVisibility(visible = linkStatus != null, enter = fadeIn(), exit = fadeOut()) {
                         // On the opaque backing there's no transcript next to it to blur. It keeps the blur's room above
@@ -1925,7 +1945,7 @@ internal fun ChatView(
                 }
                 Column(
                     Modifier
-                        .then(if (isDesktop) Modifier.align(Alignment.TopCenter).offset { IntOffset(0, dockTop.roundToInt()) } else Modifier.align(Alignment.BottomCenter))
+                        .then(if (isDesktop) Modifier.align(Alignment.TopCenter).offset { IntOffset(0, dockTopPx().roundToInt()) } else Modifier.align(Alignment.BottomCenter))
                         .widthIn(max = READING_WIDTH)
                         .fillMaxWidth()
                         .onSizeChanged { dockHeight = it.height }
@@ -1987,12 +2007,14 @@ internal fun ChatView(
                         modifier = Modifier.align(Alignment.BottomEnd).padding(
                             // At the composer's end, which keeps to the reading width in a wide window.
                             end = 28.dp + with(LocalDensity.current) { ((paneWidth.toDp() - READING_WIDTH) / 2).coerceAtLeast(0.dp) },
-                            bottom = ((if (isDesktop) with(LocalDensity.current) { (paneHeight - dockTop).toDp() } else dockInset) - 6.dp).coerceAtLeast(0.dp),
-                        ),
+                        ).offset {
+                            val edge = if (isDesktop) (paneHeight - dockTopPx()).roundToInt() else controlsInsetPx()
+                            IntOffset(0, -(edge - 6.dp.roundToPx()).coerceAtLeast(0))
+                        },
                     )
                 }
                 // A video plays in a window over all of it, clear of the composer, while the chat goes on beneath.
-                VideoPopup(mediaPlayer, bottomInset = dockInset, starting = actions::mediaStarting, onNotice = onNotice, rows = clipRows)
+                videoOverlay()
             }
         }
         AnimatedVisibility(visible = voiceFull, enter = fadeIn(), exit = fadeOut()) {
@@ -2767,6 +2789,31 @@ internal fun List<ChatMessage>.lastReplyKey(): String? = lastOrNull {
 }?.key
 
 @Composable
+private fun TranscriptViewportHost(
+    collapse: TranscriptCollapseState,
+    clipRows: ClipRows,
+    controlsInsetPx: () -> Int,
+    content: @Composable () -> Unit,
+) {
+    // Folding can move the dock without moving the list. Observe both inputs to the readable bounds.
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    LaunchedEffect(collapse, clipRows, controlsInsetPx) {
+        snapshotFlow {
+            bounds?.let { Rect(it.left, it.top, it.right, (it.bottom - controlsInsetPx()).coerceAtLeast(it.top)) }
+        }.filterNotNull().collect { viewport ->
+            collapse.viewport = viewport
+            clipRows.viewport = viewport
+        }
+    }
+    TranscriptCollapseHost(
+        modifier = Modifier.onGloballyPositioned { bounds = Rect(it.positionInWindow(), it.size.toSize()) },
+        bottomInset = with(LocalDensity.current) { controlsInsetPx().toDp() },
+        state = collapse,
+        content = content,
+    )
+}
+
+@Composable
 internal fun Messages(
     messages: List<ChatMessage>,
     transcript: List<ChatMessage>,
@@ -2781,8 +2828,8 @@ internal fun Messages(
     bottomInset: Dp,
     /** How tall the bar floating over the list's top stands: the list starts below it and fades out under it. */
     topInset: Dp = 0.dp,
-    /** How high the dock really stands, for what floats just above it. */
-    controlsInset: Dp,
+    /** The live dock height in pixels, read by the controls rather than the message list. */
+    controlsInsetPx: () -> Int,
     controlHaze: HazeState?,
     /** Folds the composer by how near the reader is to the end. */
     fold: ComposerFold,
@@ -2905,7 +2952,12 @@ internal fun Messages(
     }
     DisposableEffect(listState, clipRows) {
         clipRows.scrollState = listState
-        onDispose { if (clipRows.scrollState === listState) clipRows.scrollState = null }
+        onDispose {
+            if (clipRows.scrollState === listState) {
+                clipRows.scrollState = null
+                clipRows.viewport = null
+            }
+        }
     }
     LaunchedEffect(listState, clipRows) {
         try {
@@ -3053,15 +3105,9 @@ internal fun Messages(
     }
     val unservable = remember(messages) { unservableEchoes(messages) }
     val unreadLine = remember(messages, unreadFrom, readUpTo) { unreadLineKey(messages, unreadFrom, readUpTo) }
-    val controlsPx = with(LocalDensity.current) { controlsInset.toPx() }
     // Deep in a long opened reasoning or activity section, a Close above the composer folds it and goes back to its top.
-    TranscriptCollapseHost(bottomInset = controlsInset, state = collapse) {
-    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
-        // What can be read of the list: not the part under the composer.
-        val top = coordinates.positionInWindow()
-        val size = coordinates.size
-        clipRows.viewport = Rect(top.x, top.y, top.x + size.width, (top.y + size.height - controlsPx).coerceAtLeast(top.y))
-    }.pointerInput(readUpTo) {
+    TranscriptViewportHost(collapse, clipRows, controlsInsetPx) {
+    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(readUpTo) {
         awaitPointerEventScope {
             var down: Offset? = null
             while (true) {
@@ -3084,7 +3130,8 @@ internal fun Messages(
         // The list spans the pane, so the wheel and the scrollbar work at its edges; what's read keeps to the
         // reading width in the middle. Desktop messages sit a little closer together, as a pointer's eye reads them.
         val side = 16.dp + ((maxWidth - READING_WIDTH) / 2).coerceAtLeast(0.dp)
-        val inlineBudget = transcriptInlineBudget(maxHeight - controlsInset)
+        val inlineBudget = transcriptInlineBudget(maxHeight - bottomInset)
+        val contentWidth = maxWidth.coerceAtMost(READING_WIDTH)
         fun anchor(index: Int, growth: Int = 0) {
             if (listState.isScrollInProgress) return
             if (pinned) {
@@ -3259,7 +3306,7 @@ internal fun Messages(
                             if (LocalAppSettings.current.showToolActivity) {
                                 LiveSteps(message.tools.filter { it.name != MESSAGE_AGENT_TOOL }, message.key)
                             }
-                        } else CompositionLocalProvider(LocalTranscriptInlineBudget provides inlineBudget) {
+                        } else CompositionLocalProvider(LocalTranscriptInlineBudget provides inlineBudget, LocalTranscriptContentWidth provides contentWidth) {
                             val reply = @Composable {
                                 AssistantReply(
                                     message,
@@ -3296,7 +3343,7 @@ internal fun Messages(
                             val to = message.repliedTo
                             if (to != null && !message.streaming) RepliedToFold(to, message.text, reply) else reply()
                         }
-                        is ChatMessage.Event -> CompositionLocalProvider(LocalTranscriptInlineBudget provides inlineBudget) {
+                        is ChatMessage.Event -> CompositionLocalProvider(LocalTranscriptInlineBudget provides inlineBudget, LocalTranscriptContentWidth provides contentWidth) {
                             TranscriptEventRow(message.event)
                         }
                         is ChatMessage.Command -> CommandOutput(message) { actions.dismissSideCard(message) }
@@ -3358,8 +3405,10 @@ internal fun Messages(
             visible = awayFromBottom && collapse.active == null,
             enter = if (reduceMotion) EnterTransition.None else fadeIn() + scaleIn(),
             exit = if (reduceMotion) ExitTransition.None else fadeOut() + scaleOut(),
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = 12.dp + controlsInset - if (controlHaze != null) TranscriptControlRim else 0.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).offset {
+                val rim = if (controlHaze != null) TranscriptControlRim.roundToPx() else 0
+                IntOffset(0, -(controlsInsetPx() + 12.dp.roundToPx() - rim).coerceAtLeast(0))
+            },
         ) {
             val shape = RoundedCornerShape(percent = 50)
             // A pointer-sized button on the desktop, named on a rest over it.
@@ -5164,7 +5213,15 @@ internal fun Reasoning(text: String, streaming: Boolean, messageKey: String? = n
     }
     if (LocalOpenTranscriptPreview.current != null && LocalTranscriptInlineBudget.current > 0.dp) {
         // Beside a details view a long section opens there; inline (the phone) it keeps the floating Close.
-        AdaptiveTranscriptDisclosure(icon = icon, label = label, disclosureKey = messageKey, content = body)
+        val budget = LocalTranscriptInlineBudget.current
+        val width = LocalTranscriptContentWidth.current
+        val density = LocalDensity.current
+        val style = Theme[typography][bodySmall]
+        val overBudget = remember(text, budget, width, style, density) {
+            obviouslyExceedsInlineBudget(text, budget, width, style.lineHeight, style.fontSize, density)
+        }
+        AdaptiveTranscriptDisclosure(icon = icon, label = label, disclosureKey = messageKey,
+            obviouslyOverBudget = overBudget, content = body)
         return
     }
     // Long and opened, it offers a floating Close once the reader is deep in it.
@@ -5487,11 +5544,13 @@ private fun Composer(
     val modelKnown = ModelSelection.of(state, picker.catalog).model != null
     // A tap on a picture draws on it before it goes (files/FilesMarkup.kt).
     val markup = dev.hermeskotlin.ui.files.rememberFilesMarkup(actions)
+    // ...after a look full size first: zoom, swipe, Mark up or Remove (chatfinish5/DraftViewer5.kt).
+    val draftViewer = dev.hermeskotlin.ui.chatfinish5.rememberChatFinish5DraftViewer(attachments, actions::removeAttachment, markup)
     Column(Modifier.fillMaxWidth()) {
         // What goes with the message waits above the capsule, as chips.
         if (attachments.isNotEmpty()) {
             Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp)) {
-                ComposerTray(attachments, onRemove = actions::removeAttachment, onOpen = markup, compact = true)
+                ComposerTray(attachments, onRemove = actions::removeAttachment, onOpen = draftViewer, compact = true)
             }
         }
         Layout(

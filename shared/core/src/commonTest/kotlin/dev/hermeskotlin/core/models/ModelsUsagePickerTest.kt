@@ -13,7 +13,7 @@ class ModelsUsagePickerTest {
     private val catalog = parse(
         """{"providers":[{"slug":"magpie","name":"Magpie","models":["big","small","plain"],"capabilities":{
             "big":{"reasoning":true,"can_disable_reasoning":true,"reasoning_efforts":["none","low","high"]},
-            "small":{"reasoning":true,"reasoning_efforts":["low","medium"]},
+            "small":{"reasoning":true,"can_disable_reasoning":false,"reasoning_efforts":["low","medium"]},
             "plain":{"reasoning":true}
         }}]}""",
     )
@@ -26,7 +26,7 @@ class ModelsUsagePickerTest {
 
     @Test
     fun aModelThatDeclaresNothingKeepsEveryLevel() {
-        assertEquals(ReasoningEffort.entries - ReasoningEffort.Off, ReasoningEffort.choicesFor(catalog.find("magpie", "plain")))
+        assertEquals(ReasoningEffort.entries, ReasoningEffort.choicesFor(catalog.find("magpie", "plain")))
         val odd = ModelOption("x", "p", reasoning = true, reasoningEfforts = listOf("turbo"))
         assertEquals(ReasoningEffort.entries - ReasoningEffort.Off, ReasoningEffort.choicesFor(odd))
     }

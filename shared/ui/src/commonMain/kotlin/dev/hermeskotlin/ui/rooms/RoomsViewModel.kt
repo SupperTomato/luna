@@ -41,6 +41,8 @@ import dev.hermeskotlin.ui.inbox.Words
 import dev.hermeskotlin.ui.inbox.words
 import dev.hermeskotlin.ui.inbox.wordsThen
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.core.media.GatewayFile
+import dev.hermeskotlin.ui.chat.mimeTypeOf
 import dev.hermeskotlin.ui.chat.withoutEmptyListItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -205,6 +207,7 @@ class RoomsViewModel(
 
     /** Counts the room's openings, so a read started before a close never lands in the next opening. */
     private var openGeneration = 0
+    private var gatewayGeneration = 0
 
     /** Counts deletes and renames that landed, so a list read from before one doesn't undo it. */
     private var listEdits = 0
@@ -261,6 +264,7 @@ class RoomsViewModel(
         val previous = gateway.value
         if (previous == url) return
         // Another gateway's rooms are other rooms, whatever their names.
+        gatewayGeneration++
         gateway.value = url
         _state.value = RoomsUiState()
         logLimit = PAGE
@@ -293,15 +297,21 @@ class RoomsViewModel(
     override suspend fun loadMedia(profile: String?, source: String): ByteArray? {
         val url = gateway.value ?: return null
         val owner = profile?.takeIf { it.isNotBlank() } ?: return null
+        val opening = openGeneration
+        val generation = gatewayGeneration
         val key = Triple(url, owner, source)
         mediaCache[key]?.let { return it }
+        val inline = source.startsWith("data:")
+        val web = source.startsWith("http://") || source.startsWith("https://")
         val bytes = when {
-            source.startsWith("data:") -> runCatching { Base64.decode(source.substringAfter("base64,")) }.getOrNull()
-            source.startsWith("http://") || source.startsWith("https://") -> (media.remote(source) as? ApiResult.Success)?.value
-            else -> (media.download(url, source.removePrefix("file://"), owner) as? ApiResult.Success)?.value
+            inline -> runCatching { Base64.decode(source.substringAfter("base64,")) }.getOrNull()
+            web -> (media.remote(source) as? ApiResult.Success)?.value
+            else -> (media.download(url, GatewayFile.mediaPath(source), owner) as? ApiResult.Success)?.value
         } ?: return null
         // A gateway switch while it loaded: the bytes are another gateway's file.
-        if (gateway.value != url) return null
+        if (gatewayGeneration != generation || openGeneration != opening) return null
+        // A bot can overwrite a report at the same path. Keep the existing cache for inline and web media.
+        if (!inline && !web && !mimeTypeOf(source.substringBefore('?')).startsWith("image/")) return bytes
         if (mediaCache.size >= MAX_CACHED_MEDIA) mediaCache.remove(mediaCache.keys.first())
         mediaCache[key] = bytes
         return bytes
@@ -365,6 +375,7 @@ class RoomsViewModel(
         readThrough = 0
         loadedFrom = null
         earlierWindow = null
+        mediaCache.clear()
         openGeneration++
         composer.clearText()
     }
@@ -801,13 +812,13 @@ class RoomsViewModel(
         composer.clearText()
         // Said in the room, where the user is: the sidebar's own "Making the room…" may be out of sight.
         _opened.update { it?.copy(notice = words(Res.string.rooms_making)) }
-        val url = gateway.value
+        val opening = openGeneration
+        fun stillHere() = openGeneration == opening && _opened.value?.room?.roomId == room.roomId
         makeRoom(room.name, roster, onFailed = { message ->
-            if (gateway.value == url) say(room.roomId, message)
+            say(room.roomId, message)
         }) { made ->
-            // Opened only from where it was asked: not after a switch of gateway, or with another room opened meanwhile.
-            val current = _opened.value?.room?.roomId
-            if (gateway.value == url && (current == null || current == room.roomId)) open(made)
+            // Leaving, even if we later reopen this same room, cancels automatic navigation.
+            if (stillHere()) open(made)
         }
     }
 
@@ -817,6 +828,7 @@ class RoomsViewModel(
      */
     private fun makeRoom(name: String, roster: List<RoomMemberInput>, onFailed: (Words) -> Unit, onCreated: (Room) -> Unit) {
         if (_state.value.busy != null) return
+        val generation = gatewayGeneration
         val ask = name to roster
         val roomId = unansweredCreate?.takeIf { it.first == ask }?.second ?: newId("room")
         unansweredCreate = ask to roomId
@@ -824,15 +836,16 @@ class RoomsViewModel(
         viewModelScope.launch {
             try {
                 val room = api.create(roomId = roomId, name = ask.first, members = roster)
+                if (gatewayGeneration != generation) return@launch
                 unansweredCreate = null
                 readRooms()
-                onCreated(room)
+                if (gatewayGeneration == generation) onCreated(room)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                onFailed(wordsThen(Res.string.rooms_create_failed, e.message))
+                if (gatewayGeneration == generation) onFailed(wordsThen(Res.string.rooms_create_failed, e.message))
             } finally {
-                _state.update { it.copy(busy = null) }
+                if (gatewayGeneration == generation) _state.update { it.copy(busy = null) }
             }
         }
     }

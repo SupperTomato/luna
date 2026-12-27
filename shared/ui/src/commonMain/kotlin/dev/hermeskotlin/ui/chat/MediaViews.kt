@@ -139,7 +139,12 @@ internal class ViewerImage(
     val bytes: ByteArray? = null,
     val fetch: (suspend () -> FileDownload)? = null,
     val gallery: ViewerGallery? = null,
+    /** A photo still in the composer: Mark up and Remove in the toolbar (chatfinish5/DraftViewer5.kt). */
+    val draft: ViewerDraftActions? = null,
 )
+
+/** What the viewer offers for a draft photo, by the shown picture's source. */
+internal class ViewerDraftActions(val markUp: (source: String) -> Unit, val remove: (source: String) -> Unit)
 
 /** The pictures and files a reply delivered, under its text. */
 @Composable
@@ -168,7 +173,7 @@ internal fun ReplyMediaList(
             val type = item.mediaType
             val playable = type != null && LocalChatMediaPlayer.current.available && LocalMediaSources.current != null
             when {
-                file != null && files != null -> InlineWidget(item, file, files, messageKey)
+                file != null && files != null -> InlineWidget(item.copy(name = file.name), file, files, messageKey)
                 item.isSvgDrawing() -> ReplySvg(item)
                 item.isImage && item.source in gallerySources -> {
                     if (showGallery && reveal != null && item.source == gallery.first().source) {
@@ -678,34 +683,39 @@ internal fun ImageViewer(request: ViewerImage, onDismiss: () -> Unit) = key(requ
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     )
                     val ready = selectedPicture?.data?.bytes?.takeIf { gallery == null || !selectedPicture.loading }
-                    IconButton(
-                        Lucide.Download,
-                        contentDescription = stringResource(Res.string.chat_save),
-                        onClick = { ready?.let { scope.launch { notice = actions.save(it, image.name.withImageExtension(it)) } } },
-                        enabled = ready != null,
-                        tint = Color.White,
-                    )
-                    IconButton(
-                        shareIcon,
-                        contentDescription = shareText(),
-                        onClick = {
-                            if (ready != null && !opening) {
-                                notice = null
-                                opening = true
-                                scope.launch {
-                                    try {
-                                        notice = actions.shareFailure(ready, image.name.withImageExtension(ready))
-                                    } finally {
-                                        opening = false
+                    // A draft photo: Mark up and Remove (chatfinish5/DraftViewer5.kt).
+                    request.draft?.let { dev.hermeskotlin.ui.chatfinish5.ChatFinish5DraftButtons(it, image.source) }
+                    // Saving and sharing are for what was sent; a draft photo is still on this device.
+                    if (request.draft == null) {
+                        IconButton(
+                            Lucide.Download,
+                            contentDescription = stringResource(Res.string.chat_save),
+                            onClick = { ready?.let { scope.launch { notice = actions.save(it, image.name.withImageExtension(it)) } } },
+                            enabled = ready != null,
+                            tint = Color.White,
+                        )
+                        IconButton(
+                            shareIcon,
+                            contentDescription = shareText(),
+                            onClick = {
+                                if (ready != null && !opening) {
+                                    notice = null
+                                    opening = true
+                                    scope.launch {
+                                        try {
+                                            notice = actions.shareFailure(ready, image.name.withImageExtension(ready))
+                                        } finally {
+                                            opening = false
+                                        }
                                     }
                                 }
-                            }
-                        },
-                        enabled = ready != null && !opening,
-                        tint = Color.White,
-                    )
+                            },
+                            enabled = ready != null && !opening,
+                            tint = Color.White,
+                        )
+                    }
                     // In a chat: ask the model to edit the picture (files/FilesImageEdit.kt).
-                    dev.hermeskotlin.ui.files.FilesImageEditButton(ready, image.name, onSent = onDismiss)
+                    if (request.draft == null) dev.hermeskotlin.ui.files.FilesImageEditButton(ready, image.name, onSent = onDismiss)
                 } else Spacer(Modifier.height(MinTouchTarget))
             }
         }

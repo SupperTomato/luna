@@ -58,6 +58,8 @@ fun proactiveTurns(chat: SessionSummary, profile: String?, messages: List<Sessio
         )
     }
     for (m in messages) {
+        // A plugin's card is stored as a user row, but it isn't a prompt: it neither ends a turn nor starts one.
+        if (m.displayKind == "plugin_card") continue
         when (m.role) {
             "user" -> {
                 if (m.text.startsWith("[Cronjob") && prompt == null && reply == null) {

@@ -805,6 +805,8 @@ class ChatViewModel(
     private fun bind(target: ChatTarget) {
         discardImagePastes()
         val chat = host.open(target.gateway.gatewayUrl, target.storedSessionId, target.title, target.profile, target.cwd)
+        // The files behind the last session's pictures may be rewritten before they show again; a `data:` URL can't change.
+        if (session.value !== chat) mediaCache = mediaCache.filterKeys { it.third.startsWith("data:") }.toMutableMap()
         session.value = chat
         widgetSession.value = chat?.let { it to target }
     }
@@ -882,10 +884,37 @@ class ChatViewModel(
 
     /** The screen tells whether it's on screen (started) or gone to the background (stopped). */
     fun onScreen(shown: Boolean) {
-        this.shown.value = shown
-        // Something else in the chat's place (a room, the background) isn't reading it.
-        if (!shown) releaseCaughtUp()
+        started = shown
+        this.shown.value = shown && !covered
+        // Something else in the chat's place (a room, the background, a cover) isn't reading it.
+        if (!this.shown.value) releaseCaughtUp()
     }
+
+    /** Started (the last [onScreen]), and covered by something drawn over it without stopping it ([onCovered]). */
+    private var started = true
+    private var covered = false
+
+    /**
+     * Something drawn over the chat without stopping or leaving it (a phone's Home and its Sessions list, Settings, a
+     * plugin page, the bot editor) takes it off screen as a stop does: a turn ending under it isn't read, and one
+     * still running is remembered as left running. Uncovered, it's shown again and catches up (ChatCover5.kt).
+     */
+    fun onCovered(covered: Boolean) {
+        if (this.covered == covered) return
+        this.covered = covered
+        onScreen(started)
+        if (covered) {
+            coveredOn = target
+            markLooked()
+        } else {
+            // Another chat picked from the list over it loads by its own open: only the same chat catches up.
+            if (started && coveredOn != null && coveredOn == target) resync()
+            coveredOn = null
+        }
+    }
+
+    /** The chat that was open when the cover came: the one a [resync] on uncovering is for. */
+    private var coveredOn: ChatTarget? = null
 
     /**
      * Starts a voice chat in [target] once the gateway is connected, as the Voice chat button can't be
@@ -1184,7 +1213,11 @@ class ChatViewModel(
         viewModelScope.launch { chat.setFast(on) }
     }
 
-    private val mediaCache = mutableMapOf<Triple<GatewayUrl?, String?, String>, ByteArray>()
+    /**
+     * What [loadMedia] keeps for the open chat. [bind] swaps in a new map rather than clearing this one, so a download
+     * still running from before lands in the old map, even when the same chat is open again by then.
+     */
+    private var mediaCache = mutableMapOf<Triple<GatewayUrl?, String?, String>, ByteArray>()
 
     private fun mediaKey(source: String) = Triple(target?.gateway?.gatewayUrl, target?.profile, source)
 
@@ -1194,22 +1227,27 @@ class ChatViewModel(
 
     /**
      * The bytes behind a picture or file the chat shows: a gateway path (`@image:` in a stored prompt,
-     * `MEDIA:` in a reply), a web URL or a `data:` URL. Cached per source; null when it can't be had.
+     * `MEDIA:` in a reply), a web URL or a `data:` URL; null when it can't be had. Cached per source while the
+     * chat is open, except a gateway file that isn't a picture, which is fetched each time.
      */
     @OptIn(ExperimentalEncodingApi::class)
     override suspend fun loadMedia(source: String): ByteArray? {
+        val cache = mediaCache
         val key = mediaKey(source)
-        mediaCache[key]?.let { return it }
+        cache[key]?.let { return it }
         val result = when {
             source.startsWith("data:") -> runCatching { Base64.decode(source.substringAfter("base64,")) }.getOrNull()
             source.startsWith("http://") || source.startsWith("https://") -> (media.remote(source) as? ApiResult.Success)?.value
             else -> {
                 val gateway = target?.gateway?.gatewayUrl ?: return null
-                (media.file(gateway, source.removePrefix("file://")) as? ApiResult.Success)?.value
+                val bytes = (media.file(gateway, GatewayFile.mediaPath(source)) as? ApiResult.Success)?.value
+                // Like [downloadFile]: a document or clip the agent has since rewritten comes back as it is now.
+                if (!mimeTypeOf(source.substringBefore('?')).startsWith("image/")) return bytes
+                bytes
             }
         } ?: return null
-        if (mediaCache.size >= MAX_CACHED_MEDIA) mediaCache.remove(mediaCache.keys.first())
-        mediaCache[key] = result
+        if (cache.size >= MAX_CACHED_MEDIA) cache.remove(cache.keys.first())
+        cache[key] = result
         return result
     }
 

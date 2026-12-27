@@ -293,17 +293,18 @@ class ChatNotificationsTest {
     }
 
     @Test
-    fun aWatchedTurnWhoseReplyWasntAtHandSaysItFinished() {
+    fun aWatchedTurnWhoseReplyWasntAtHandIsNotTold() {
         val end = WatchedTurnEnd("chat", "Bot chat", text = null, outcome = TurnOutcome.Complete, error = null)
-        notifications.postReply("chat", "Bot chat", end.replyText(notifications.finished), failed = false)
-
-        assertEquals(context.getString(R.string.notification_finished), preview())
+        assertEquals(null, end.replyText())
+        assertEquals("", end.copy(outcome = TurnOutcome.Error).replyText())
+        assertEquals("details", end.copy(outcome = TurnOutcome.Error, error = "details").replyText())
+        assertEquals("answer", end.copy(text = "answer").replyText())
     }
 
     @Test
     fun aWatchedTurnThatEndedInSilenceStaysUntold() {
         val end = WatchedTurnEnd("chat", "Bot chat", text = "", outcome = TurnOutcome.Complete, error = null)
-        notifications.postReply("chat", "Bot chat", end.replyText(notifications.finished), failed = false)
+        notifications.postReply("chat", "Bot chat", checkNotNull(end.replyText()), failed = false)
 
         assertEquals(0, posted.activeNotifications.size)
     }

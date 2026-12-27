@@ -299,6 +299,7 @@ internal fun FileViewer(
                 load = { linked -> load(linked).also { if (it is FileLoad.Ready) loaded[linked] = it } },
                 download = download,
                 preset = loaded[top],
+                onSaved = { loaded[top] = FileLoad.Ready(it) },
                 canGoBack = stack.size > 1,
                 onOpenFile = { linked ->
                     when {
@@ -351,6 +352,7 @@ internal fun FileViewerPage(
     load: suspend (GatewayFile) -> FileLoad,
     download: suspend (GatewayFile) -> FileDownload,
     preset: FileLoad? = null,
+    onSaved: (FileText) -> Unit = {},
     canGoBack: Boolean = false,
     onOpenFile: (GatewayFile) -> Unit = {},
     onOpenPicture: (ViewerImage) -> Unit = {},
@@ -414,6 +416,8 @@ internal fun FileViewerPage(
     var busy by remember(file) { mutableStateOf(false) }
     var notice by remember(file) { mutableStateOf<Notice?>(null) }
     val editor = rememberFileEditor(file, saver) { words, error -> notice = Notice(words, error) }
+    // Back from a linked page must show the last successful save, not the original download.
+    editor.saved?.let { saved -> androidx.compose.runtime.SideEffect { onSaved(saved) } }
     // After a save, the text as saved: what the gateway's file now holds.
     val ready = editor.saved ?: (result as? FileLoad.Ready)?.text?.takeUnless { it.binary }
     val clipboard = LocalClipboard.current

@@ -27,5 +27,8 @@
     <string name="cf5_cam_video_failed">The video couldn’t be recorded. Try again.</string>
     <string name="cf5_cam_setting">Luna’s own camera</string>
     <string name="cf5_cam_setting_detail">Camera and Record video in the composer’s + menu open Luna’s camera: photo and video on one screen, front or back camera, and Use or Retake for each shot. Luna asks for the camera when it first opens, and for the microphone before the first video. Off, the phone’s camera app opens, as before.</string>
+    <string name="cf5_draft_open">Open %1$s full size</string>
+    <string name="cf5_draft_markup">Mark up</string>
+    <string name="cf5_draft_remove">Remove from the message</string>
     <string name="cf5_ok">OK</string>
 </resources>

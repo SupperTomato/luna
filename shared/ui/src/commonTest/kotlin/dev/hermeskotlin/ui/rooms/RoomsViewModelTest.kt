@@ -37,6 +37,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -65,6 +66,41 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomsViewModelTest {
+
+    @Test
+    fun leavingDuringNewRoomCreationShowsFailureInTheSidebarWithoutReopening() = runTest(dispatcher) {
+        val made = CompletableDeferred<String>()
+        val socket = RoomsGateway(CoroutineScope(dispatcher)) { m, p ->
+            if (m == "groups.create") made.await() else twoMemberRoom(m, p) ?: "{}"
+        }
+        val vm = twoMemberVm(socket) { null }
+        try {
+            vm.composer.setTextAndPlaceCursorAtEnd("/new")
+            vm.send()
+            vm.close()
+            made.complete("!Too many rooms")
+            val after = vm.state.first { it.busy == null }
+            assertEquals(null, vm.opened.value)
+            assertTrue(after.actionNotice?.mentions("Too many rooms") == true)
+        } finally { vm.close(); vm.setVisible(false) }
+    }
+
+    @Test
+    fun roomDocumentsReloadAndPicturesDoNotOutliveTheirRoom() = runTest(dispatcher) {
+        var reads = 0
+        val media = mediaApi {
+            respond(byteArrayOf((++reads).toByte()), HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "application/octet-stream"))
+        }
+        val vm = viewModel(RoomsGateway(CoroutineScope(dispatcher)) { m, p -> attachmentReply(m, p) ?: "{}" }, media)
+        vm.bind(gateway.gatewayUrl)
+        assertEquals(1, vm.loadMedia("ops", "/out/plan.pdf")?.single()?.toInt())
+        assertEquals(2, vm.loadMedia("ops", "/out/plan.pdf")?.single()?.toInt())
+        assertEquals(3, vm.loadMedia("ops", "/out/plot.png")?.single()?.toInt())
+        assertEquals(3, vm.loadMedia("ops", "/out/plot.png")?.single()?.toInt())
+        vm.close()
+        assertEquals(4, vm.loadMedia("ops", "/out/plot.png")?.single()?.toInt())
+    }
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val gateway = SavedGateway("https://hermes.example.ts.net")
@@ -1384,6 +1420,56 @@ class RoomsViewModelTest {
             vm.send()
             val open = vm.opened.first { it?.notice?.mentions("Too many rooms") == true }!!
             assertEquals("a", open.room.roomId)
+        } finally { vm.close(); vm.setVisible(false) }
+    }
+
+    @Test
+    fun aNewRoomMadeAfterItsRoomWasLeftDoesntOpen() = runTest(dispatcher) {
+        val made = CompletableDeferred<String>()
+        val socket = RoomsGateway(CoroutineScope(dispatcher)) { m, p ->
+            if (m == "groups.create") made.await() else twoMemberRoom(m, p) ?: "{}"
+        }
+        val vm = twoMemberVm(socket) { null }
+        try {
+            vm.composer.setTextAndPlaceCursorAtEnd("/new"); vm.send()
+            // Back to the chat while the new room is still being made.
+            vm.close()
+            made.complete("""{"room":{"room_id":"made","name":"Room A"}}""")
+            vm.state.first { it.busy == null }
+            assertEquals(null, vm.opened.value?.room?.roomId)
+        } finally { vm.close(); vm.setVisible(false) }
+    }
+
+    @Test
+    fun aLateNewRoomFromThePreviousGatewayLeavesTheNewGatewaysCreateAlone() = runTest(dispatcher) {
+        val late = CompletableDeferred<String>()
+        val lost = CompletableDeferred<String>()
+        var creates = 0
+        val socket = RoomsGateway(CoroutineScope(dispatcher)) { m, p ->
+            when {
+                m != "groups.create" -> twoMemberRoom(m, p) ?: "{}"
+                creates++ == 0 -> late.await()
+                else -> lost.await()
+            }
+        }
+        val vm = twoMemberVm(socket) { null }
+        val bots = listOf(Bot(name = "ops"), Bot(name = "scribe"))
+        try {
+            vm.composer.setTextAndPlaceCursorAtEnd("/new"); vm.send()
+            vm.bind(SavedGateway("https://other.example").gatewayUrl)
+            vm.createRoom("Release", bots) {}
+            late.complete("""{"room":{"room_id":"made","name":"Room A"}}""")
+            // Virtual time: all that the late answer sets off has run by then.
+            delay(1)
+            assertNotNull(vm.state.value.busy, "The new gateway's room is still being made")
+
+            // That room's own answer is lost: a try again still asks for the same one.
+            lost.complete("!Connection lost")
+            vm.state.first { it.busy == null }
+            vm.createRoom("Release", bots) {}
+            vm.state.first { it.busy == null }
+            val ids = socket.sent("groups.create").map { it["room_id"] }
+            assertEquals(ids[1], ids[2])
         } finally { vm.close(); vm.setVisible(false) }
     }
 

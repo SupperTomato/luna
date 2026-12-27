@@ -142,7 +142,9 @@ private fun EffortSlider(
     choices: List<ReasoningEffort>, selected: ReasoningEffort?, onSelect: (ReasoningEffort) -> Unit,
 ) {
     val index = choices.indexOf(selected).takeIf { it >= 0 }
-        ?: choices.indexOf(ReasoningEffort.Default).coerceAtLeast(0)
+        ?: choices.indexOf(ReasoningEffort.Default).takeIf { it >= 0 }
+        // If Medium is missing, use an enabled level. Off must only appear when explicitly selected.
+        ?: choices.indexOfFirst { it != ReasoningEffort.Off }.coerceAtLeast(0)
     var value by remember(index, choices) { mutableFloatStateOf(index.toFloat()) }
     val active = value.roundToInt().coerceIn(0, choices.lastIndex)
     val label = stringResource(Res.string.chat_quick_model_effort)
