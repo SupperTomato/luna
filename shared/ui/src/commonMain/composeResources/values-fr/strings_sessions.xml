@@ -234,8 +234,8 @@
     <!-- Scheduled jobs and routines -->
     <string name="sessions_bot_routines">Routines de %1$s</string>
     <plurals name="sessions_jobs_count">
-        <item quantity="one">%1$d tâche · chaque exécution s’ouvre en conversation</item>
-        <item quantity="other">%1$d tâches · chaque exécution s’ouvre en conversation</item>
+        <item quantity="one">%1$d tâche</item>
+        <item quantity="other">%1$d tâches</item>
     </plurals>
     <plurals name="sessions_routines_count">
         <item quantity="one">%1$d routine · s’exécute en tant que %2$s</item>
@@ -259,7 +259,7 @@
     <string name="sessions_jobs_load_failed">Impossible de charger les tâches planifiées</string>
     <string name="sessions_routines_load_failed">Impossible de charger les routines</string>
     <string name="sessions_no_jobs">Aucune tâche planifiée</string>
-    <string name="sessions_no_jobs_detail">Faites faire quelque chose à l’agent selon un horaire, comme un briefing du matin. Chaque exécution s’ouvre ici en conversation.</string>
+    <string name="sessions_no_jobs_detail">Faites faire quelque chose à l’agent selon un horaire, comme un briefing du matin.</string>
     <string name="sessions_no_routines">Pas encore de routines</string>
     <string name="sessions_no_routines_detail">Faites faire quelque chose à %1$s selon un horaire, comme un briefing du matin. La routine s’exécute en tant que %1$s, avec sa mémoire et ses skills, et peut rendre compte dans sa conversation.</string>
     <string name="sessions_run_now">Exécuter</string>
@@ -267,7 +267,7 @@
     <string name="sessions_resume">Reprendre</string>
     <string name="sessions_runs">Exécutions</string>
     <string name="sessions_runs_load_failed">Impossible de charger les exécutions. %1$s</string>
-    <string name="sessions_no_runs">Aucune exécution pour l’instant. Chacune s’ouvre ici en conversation.</string>
+    <string name="sessions_no_runs">Aucune exécution pour l’instant.</string>
     <plurals name="sessions_run_messages">
         <item quantity="one">%1$d msg</item>
         <item quantity="other">%1$d msg</item>

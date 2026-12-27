@@ -143,8 +143,8 @@ import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.tintPeriwinkle
 
 /**
- * The sidebar's Scheduled page: the gateway's cron jobs, and inside a job its runs. A run is a chat,
- * so it opens like any other session, but only from its job. With an [owner] it is that bot's
+ * Scheduled lists jobs and their runs. Agent runs open as chats; script-only output stays here.
+ * With an [owner] it is that bot's
  * Routines: the jobs it runs as itself, each reporting to its chat if the user likes.
  */
 @Composable
@@ -797,6 +797,18 @@ private fun JobSummary(job: CronJob, deliversTo: String?, busy: Boolean, onRunNo
 }
 
 /** A run: a disc (a spinner while it runs), when, what it said, and how many messages. */
+// Some gateways prepend the saved Markdown document header to the short output preview.
+// Strip only a complete, recognizable wrapper. Preserve the execution status and the script's own text.
+private val scriptHeader = Regex(
+    """^([A-Z][A-Z ]* · )?# Cron Job: .+? \*\*Job ID:\*\* \S+ \*\*Run Time:\*\* .+? \*\*Mode:\*\* no_agent \(script\) --- (?=\S)""",
+)
+
+private fun SessionSummary.scriptSummary(): String {
+    val label = title?.takeIf { it.isNotBlank() } ?: preview?.takeIf { it.isNotBlank() } ?: displayTitle
+    val header = scriptHeader.find(label.take(256)) ?: return label
+    return header.groupValues[1] + label.substring(header.value.length)
+}
+
 @Composable
 private fun RunRow(run: SessionSummary, selected: Boolean, onOpen: () -> Unit, onPopOut: (() -> Unit)?) {
     val shape = RoundedCornerShape(Theme[radii][radiusMedium])
@@ -806,7 +818,7 @@ private fun RunRow(run: SessionSummary, selected: Boolean, onOpen: () -> Unit, o
             runAge(run.activityAt).takeIf { it.isNotBlank() }?.let {
                 Text(it, style = Theme[typography][caption], color = Theme[colors][textTertiary])
             }
-            Text(run.title?.takeIf { it.isNotBlank() } ?: run.preview ?: run.displayTitle,
+            Text(run.scriptSummary(),
                 style = Theme[typography][bodySmall], color = Theme[colors][text])
         }
         return

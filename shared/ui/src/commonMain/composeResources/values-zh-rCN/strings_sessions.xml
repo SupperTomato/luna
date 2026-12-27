@@ -225,7 +225,7 @@
     <!-- Scheduled jobs and routines -->
     <string name="sessions_bot_routines">%1$s 的例行任务</string>
     <plurals name="sessions_jobs_count">
-        <item quantity="other">%1$d 个任务 · 每次运行都会打开一个对话</item>
+        <item quantity="other">%1$d 个任务</item>
     </plurals>
     <plurals name="sessions_routines_count">
         <item quantity="other">%1$d 个例行任务 · 都以 %2$s 的身份运行</item>
@@ -248,7 +248,7 @@
     <string name="sessions_jobs_load_failed">无法加载定时任务</string>
     <string name="sessions_routines_load_failed">无法加载例行任务</string>
     <string name="sessions_no_jobs">没有定时任务</string>
-    <string name="sessions_no_jobs_detail">让智能体按计划做事，比如每天早上的简报。每次运行都会在这里打开一个对话。</string>
+    <string name="sessions_no_jobs_detail">让智能体按计划做事，比如每天早上的简报。</string>
     <string name="sessions_no_routines">还没有例行任务</string>
     <string name="sessions_no_routines_detail">让 %1$s 按计划做事，比如每天早上的简报。它以 %1$s 的身份运行，使用自己的记忆和技能，并可在自己的对话中汇报。</string>
     <string name="sessions_run_now">立即运行</string>
@@ -256,7 +256,7 @@
     <string name="sessions_resume">继续</string>
     <string name="sessions_runs">运行记录</string>
     <string name="sessions_runs_load_failed">无法加载运行记录。%1$s</string>
-    <string name="sessions_no_runs">还没有运行记录。每次运行都会在这里打开一个对话。</string>
+    <string name="sessions_no_runs">还没有运行记录。</string>
     <plurals name="sessions_run_messages">
         <item quantity="other">%1$d 条消息</item>
     </plurals>

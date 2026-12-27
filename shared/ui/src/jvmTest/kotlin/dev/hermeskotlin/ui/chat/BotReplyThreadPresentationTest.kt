@@ -379,6 +379,10 @@ class BotReplyThreadPresentationTest {
         var shown by mutableStateOf(state.copy(messages = state.messages + reply, running = true))
         setContent { DesktopChat { ThreadPane(shown) } }
 
+        // Streaming Markdown is prepared on Dispatchers.Default. Compose can be idle before
+        // the first paragraph arrives, just as it can before the tail below arrives.
+        val start = hasText(reply.text)
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(start).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText(reply.text).assertIsDisplayed()
         runOnIdle {
             val paragraphs = (1..65).joinToString("\n\n") { "Paragraph $it of the thread reply." }

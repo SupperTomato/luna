@@ -238,8 +238,8 @@
     <!-- Scheduled jobs and a bot’s routines -->
     <string name="sessions_bot_routines">%1$s’s routines</string>
     <plurals name="sessions_jobs_count">
-        <item quantity="one">%1$d job · each run opens as a chat</item>
-        <item quantity="other">%1$d jobs · each run opens as a chat</item>
+        <item quantity="one">%1$d job</item>
+        <item quantity="other">%1$d jobs</item>
     </plurals>
     <plurals name="sessions_routines_count">
         <item quantity="one">%1$d routine · each runs as %2$s</item>
@@ -263,7 +263,7 @@
     <string name="sessions_jobs_load_failed">Couldn’t load scheduled jobs</string>
     <string name="sessions_routines_load_failed">Couldn’t load routines</string>
     <string name="sessions_no_jobs">No scheduled jobs</string>
-    <string name="sessions_no_jobs_detail">Have the agent do something on a schedule, like a morning briefing. Each run opens as a chat here.</string>
+    <string name="sessions_no_jobs_detail">Have the agent do something on a schedule, like a morning briefing.</string>
     <string name="sessions_no_routines">No routines yet</string>
     <string name="sessions_no_routines_detail">Have %1$s do something on a schedule, like a morning briefing. It runs as %1$s, with its own memory and skills, and can report to its chat.</string>
     <string name="sessions_run_now">Run now</string>
@@ -271,7 +271,7 @@
     <string name="sessions_resume">Resume</string>
     <string name="sessions_runs">Runs</string>
     <string name="sessions_runs_load_failed">Couldn’t load runs. %1$s</string>
-    <string name="sessions_no_runs">No runs yet. Each run opens as a chat here.</string>
+    <string name="sessions_no_runs">No runs yet.</string>
     <plurals name="sessions_run_messages">
         <item quantity="one">%1$d msg</item>
         <item quantity="other">%1$d msgs</item>

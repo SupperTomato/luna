@@ -160,10 +160,14 @@ fun Bot.rosterPreview(): RosterPreview? {
     return RosterPreview(agent.body.takeUnless { cutMarker }.orEmpty().ifEmpty { "…" }, fromBot = agent.sender)
 }
 
+// Process single emphasis with code spans, before removing the backticks. Only standalone pairs
+// count: keep literal code, split_identifiers_here, products like a*b*c and previews cut mid-word.
+private val previewInline = Regex("""`([^`\n]*)`|(^|[\s(])([*_])(?=\S)([^*_`\n]*?[^\s*_`])\3(?=$|[\s.,!?;:)])""")
+
 /** The Bot Chat's latest line as a roster row shows it: Markdown marks taken out, one line (labels.ts `stripPreviewMarkdown`). */
 fun Bot.previewLine(): String? = (canonicalSession?.preview ?: lastSession?.preview ?: return null).let { text ->
     text.replace(Regex("```[\\s\\S]*?```"), " ")
-        .replace(Regex("`([^`\\n]*)`"), "$1")
+        .replace(previewInline) { it.groups[1]?.value ?: (it.groupValues[2] + it.groupValues[4]) }
         .replace(Regex("!\\[([^\\]]*)]\\([^)]*\\)"), "$1")
         .replace(Regex("\\[([^\\]]*)]\\([^)]*\\)"), "$1")
         .replace(Regex("(\\*\\*|__)(.*?)\\1"), "$2")

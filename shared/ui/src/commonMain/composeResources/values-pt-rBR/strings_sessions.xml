@@ -234,8 +234,8 @@
     <!-- Scheduled jobs and routines -->
     <string name="sessions_bot_routines">Rotinas de %1$s</string>
     <plurals name="sessions_jobs_count">
-        <item quantity="one">%1$d tarefa · cada execução abre como conversa</item>
-        <item quantity="other">%1$d tarefas · cada execução abre como conversa</item>
+        <item quantity="one">%1$d tarefa</item>
+        <item quantity="other">%1$d tarefas</item>
     </plurals>
     <plurals name="sessions_routines_count">
         <item quantity="one">%1$d rotina · roda como %2$s</item>
@@ -259,7 +259,7 @@
     <string name="sessions_jobs_load_failed">Não foi possível carregar as tarefas agendadas</string>
     <string name="sessions_routines_load_failed">Não foi possível carregar as rotinas</string>
     <string name="sessions_no_jobs">Nenhuma tarefa agendada</string>
-    <string name="sessions_no_jobs_detail">Faça o agente fazer algo em um horário, como um resumo matinal. Cada execução abre aqui como conversa.</string>
+    <string name="sessions_no_jobs_detail">Faça o agente fazer algo em um horário, como um resumo matinal.</string>
     <string name="sessions_no_routines">Nenhuma rotina ainda</string>
     <string name="sessions_no_routines_detail">Faça %1$s fazer algo em um horário, como um resumo matinal. Ela roda como %1$s, com a própria memória e skills, e pode informar na conversa dele.</string>
     <string name="sessions_run_now">Executar agora</string>
@@ -267,7 +267,7 @@
     <string name="sessions_resume">Retomar</string>
     <string name="sessions_runs">Execuções</string>
     <string name="sessions_runs_load_failed">Não foi possível carregar as execuções. %1$s</string>
-    <string name="sessions_no_runs">Nenhuma execução ainda. Cada uma abre aqui como conversa.</string>
+    <string name="sessions_no_runs">Nenhuma execução ainda.</string>
     <plurals name="sessions_run_messages">
         <item quantity="one">%1$d msg</item>
         <item quantity="other">%1$d msgs</item>

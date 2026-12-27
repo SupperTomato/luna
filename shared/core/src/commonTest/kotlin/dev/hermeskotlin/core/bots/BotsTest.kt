@@ -103,6 +103,17 @@ class BotsTest {
     }
 
     @Test
+    fun previewLeavesLiteralCodeAndOperatorsAloneWhileRemovingEmphasis() {
+        fun preview(text: String) = Bot("helper", lastSession = BotSession(preview = text)).previewLine()
+        assertEquals("Here is italic and code", preview("Here is *italic* and `code`"))
+        assertEquals("Mixed text, two words!", preview("**Mixed** _text_, *two words*!"))
+        assertEquals("job_id_now a*b*c 3 * 2 * 4", preview("job_id_now a*b*c 3 * 2 * 4"))
+        assertEquals("*keep* and _keep_", preview("`*keep*` and `_keep_`"))
+        assertEquals("*not finished...", preview("*not finished..."))
+    }
+
+
+    @Test
     fun previewDropsMarkdown() {
         assertEquals("Everything in one bundle", parseBotRoster(reply).bots[0].previewLine())
         assertNull(parseBotRoster(reply).bots[2].previewLine())

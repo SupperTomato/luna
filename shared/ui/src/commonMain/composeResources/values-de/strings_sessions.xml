@@ -234,8 +234,8 @@
     <!-- Scheduled jobs and routines -->
     <string name="sessions_bot_routines">Routinen von %1$s</string>
     <plurals name="sessions_jobs_count">
-        <item quantity="one">%1$d Job · jeder Lauf öffnet sich als Chat</item>
-        <item quantity="other">%1$d Jobs · jeder Lauf öffnet sich als Chat</item>
+        <item quantity="one">%1$d Job</item>
+        <item quantity="other">%1$d Jobs</item>
     </plurals>
     <plurals name="sessions_routines_count">
         <item quantity="one">%1$d Routine · läuft als %2$s</item>
@@ -259,7 +259,7 @@
     <string name="sessions_jobs_load_failed">Geplante Jobs konnten nicht geladen werden</string>
     <string name="sessions_routines_load_failed">Routinen konnten nicht geladen werden</string>
     <string name="sessions_no_jobs">Keine geplanten Jobs</string>
-    <string name="sessions_no_jobs_detail">Lass den Agenten etwas nach Zeitplan tun, etwa ein Morgenbriefing. Jeder Lauf öffnet sich hier als Chat.</string>
+    <string name="sessions_no_jobs_detail">Lass den Agenten etwas nach Zeitplan tun, etwa ein Morgenbriefing.</string>
     <string name="sessions_no_routines">Noch keine Routinen</string>
     <string name="sessions_no_routines_detail">Lass %1$s etwas nach Zeitplan tun, etwa ein Morgenbriefing. Es läuft als %1$s, mit eigenem Gedächtnis und eigenen Skills, und kann in seinen Chat berichten.</string>
     <string name="sessions_run_now">Jetzt ausführen</string>
@@ -267,7 +267,7 @@
     <string name="sessions_resume">Fortsetzen</string>
     <string name="sessions_runs">Läufe</string>
     <string name="sessions_runs_load_failed">Läufe konnten nicht geladen werden. %1$s</string>
-    <string name="sessions_no_runs">Noch keine Läufe. Jeder Lauf öffnet sich hier als Chat.</string>
+    <string name="sessions_no_runs">Noch keine Läufe.</string>
     <plurals name="sessions_run_messages">
         <item quantity="one">%1$d Nachr.</item>
         <item quantity="other">%1$d Nachr.</item>

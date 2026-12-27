@@ -509,7 +509,7 @@ fun LunaPreview(
                             EmptyState(
                                 Lucide.CalendarClock,
                                 "No scheduled jobs",
-                                "Have the agent do something on a schedule, like a morning briefing. Each run opens as a chat here.",
+                                "Have the agent do something on a schedule, like a morning briefing.",
                             ) { Button("New job", onClick = {}, leadingIcon = Lucide.Plus) }
                         }
                     }

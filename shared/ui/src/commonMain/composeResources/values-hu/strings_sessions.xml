@@ -234,8 +234,8 @@
     <!-- Scheduled jobs and routines -->
     <string name="sessions_bot_routines">%1$s rutinjai</string>
     <plurals name="sessions_jobs_count">
-        <item quantity="one">%1$d feladat · minden futás csevegésként nyílik meg</item>
-        <item quantity="other">%1$d feladat · minden futás csevegésként nyílik meg</item>
+        <item quantity="one">%1$d feladat</item>
+        <item quantity="other">%1$d feladat</item>
     </plurals>
     <plurals name="sessions_routines_count">
         <item quantity="one">%1$d rutin · %2$s nevében fut</item>
@@ -259,7 +259,7 @@
     <string name="sessions_jobs_load_failed">Nem sikerült betölteni az ütemezett feladatokat</string>
     <string name="sessions_routines_load_failed">Nem sikerült betölteni a rutinokat</string>
     <string name="sessions_no_jobs">Nincsenek ütemezett feladatok</string>
-    <string name="sessions_no_jobs_detail">Végeztess az ügynökkel valamit ütemezve, például reggeli összefoglalót. Minden futás itt nyílik meg csevegésként.</string>
+    <string name="sessions_no_jobs_detail">Végeztess az ügynökkel valamit ütemezve, például reggeli összefoglalót.</string>
     <string name="sessions_no_routines">Még nincsenek rutinok</string>
     <string name="sessions_no_routines_detail">Végeztess %1$s bottal valamit ütemezve, például reggeli összefoglalót. %1$s nevében fut, saját memóriával és képességekkel, és a csevegésébe jelenthet.</string>
     <string name="sessions_run_now">Futtatás most</string>
@@ -267,7 +267,7 @@
     <string name="sessions_resume">Folytatás</string>
     <string name="sessions_runs">Futások</string>
     <string name="sessions_runs_load_failed">Nem sikerült betölteni a futásokat. %1$s</string>
-    <string name="sessions_no_runs">Még nincs futás. Mindegyik itt nyílik meg csevegésként.</string>
+    <string name="sessions_no_runs">Még nincs futás.</string>
     <plurals name="sessions_run_messages">
         <item quantity="one">%1$d üz.</item>
         <item quantity="other">%1$d üz.</item>

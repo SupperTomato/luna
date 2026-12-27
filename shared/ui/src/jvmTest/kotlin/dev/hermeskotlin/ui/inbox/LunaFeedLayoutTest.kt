@@ -73,6 +73,32 @@ class LunaFeedLayoutTest {
 
 
     @Test
+    fun scriptPreviewShowsTheStatusAndPayloadInsteadOfTheCronHeader() = runComposeUiTest {
+        val script = dev.hermeskotlin.core.sessions.SessionSummary(
+            id = "cron_output:abc:latest", source = "cron_output",
+            title = "COMPLETED · # Cron Job: Patch check **Job ID:** abc **Run Time:** 2026-12-27 11:38:13 **Mode:** no_agent (script) --- Patch verified: 12ab",
+        )
+        val jobs = PageSamples.scheduled(open = true).copy(runs = listOf(script))
+        setContent {
+            Phone {
+                ScheduledView(jobs, JobActions { _, _ -> }, selectedId = null, onBack = {}, onOpenRun = { error("No session") })
+            }
+        }
+        onNodeWithText("COMPLETED · Patch verified: 12ab").assertIsDisplayed().assertHasNoClickAction()
+    }
+
+    @Test
+    fun scheduledHeaderDoesNotPromiseAChatForEveryRun() = runComposeUiTest {
+        val jobs = PageSamples.scheduled(open = false).let { it.copy(jobs = it.jobs.take(1)) }
+        setContent {
+            Phone {
+                ScheduledView(jobs, JobActions { _, _ -> }, selectedId = null, onBack = {}, onOpenRun = {})
+            }
+        }
+        onNodeWithText("1 job").assertIsDisplayed()
+    }
+
+    @Test
     fun scheduledNamesFitAtDefaultScale() = scheduledNamesFit(1f)
 
     @Test
