@@ -78,15 +78,11 @@ internal class ForMeNotices(
             tasks.tasks.map { it.openCount() }.distinctUntilChanged().collect { if (it == 0) cancelBatches() }
         }
         scope.launch {
-            // In sight, the app takes every notification down (ChatNotifications.cancelAttention); out of sight again,
-            // the count goes back up.
+            // The aggregate belongs to this notifier; individual conversations clear separately.
             combine(forMeBadgeCount(settings, tasks), visibility.visible) { count, visible -> count to visible }
                 .distinctUntilChanged()
                 .collect { (count, visible) ->
-                    when {
-                        count == 0 -> manager.cancel(null, COUNT_ID)
-                        !visible -> postCount(count)
-                    }
+                    if (count == 0 || visible) manager.cancel(null, COUNT_ID) else postCount(count)
                 }
         }
     }

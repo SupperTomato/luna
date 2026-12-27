@@ -2,14 +2,18 @@ package dev.hermeskotlin.ui.bots
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.hermeskotlin.core.bots.BotSession
 import dev.hermeskotlin.core.chat.LastChatStore
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.errorMessage
+import dev.hermeskotlin.core.sessions.MACHINE_SOURCES
 import dev.hermeskotlin.core.sessions.SessionListFilter
+import dev.hermeskotlin.core.sessions.SessionPage
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.sessions.SessionsApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,19 +23,41 @@ import kotlinx.coroutines.launch
 /**
  * A bot's other chats: the user's own conversations in one bot's profile, newest first, apart from its Bot Chat.
  * [bot] is the profile shown, null until a bot's chat is opened or its chats are asked for. [total] counts them all,
- * so "Show more" knows when it's done.
+ * including rows hidden locally. [nextOffset] counts the server window, not visible or appended pinned rows.
  */
 data class SideChatsState(
     val bot: String? = null,
     val sessions: List<SessionSummary> = emptyList(),
     val total: Int = 0,
+    val nextOffset: Int = 0,
+    val retryOffset: Int = 0,
     val loading: Boolean = false,
     /** Why the list couldn't be read. */
     val error: String? = null,
     /** Why a rename, pin, archive or delete didn't go through. */
     val notice: String? = null,
+    /** A changed title or archive flag also invalidates the on-demand Runs / All snapshot. */
+    val revision: Long = 0,
 ) {
-    val canLoadMore: Boolean get() = sessions.size < total
+    val canLoadMore: Boolean get() = nextOffset < total
+
+    internal fun page(page: SessionPage, offset: Int, requested: Int, keep: (SessionSummary) -> Boolean): SideChatsState {
+        val next = if (page.sessions.isEmpty()) page.total else offset + (page.limit.takeIf { it > 0 } ?: requested)
+        val previous = if (offset == 0) emptyList() else sessions
+        return copy(
+            sessions = (previous + page.sessions.filter(keep)).distinctBy { it.id },
+            total = page.total, nextOffset = next, loading = false, error = null,
+        )
+    }
+}
+
+internal val SessionSummary.botOrigin: String
+    get() = (createdSource?.takeIf { it.isNotBlank() } ?: source).orEmpty().trim().lowercase()
+
+/** Keep the permanent chat behind its own card even if it moved after compression. */
+internal fun List<SessionSummary>.botHistoryRows(permanent: BotSession?, runsOnly: Boolean) = filter { row ->
+    (permanent == null || (!permanent.isChat(row.id) && !permanent.isChat(row.lineageRootId) &&
+        row.lineageIds.orEmpty().none(permanent::isChat))) && (!runsOnly || row.botOrigin in MACHINE_SOURCES)
 }
 
 /**
@@ -94,6 +120,13 @@ class SideChatsViewModel(
     /** Reads the newest page again, as the sidebar opens: a chat may have started or moved on meanwhile. */
     fun refresh() = load(reset = true)
 
+    fun retry() = load(reset = _state.value.retryOffset == 0)
+
+    internal suspend fun history(url: GatewayUrl, bot: String, offset: Int): ApiResult<SessionPage> {
+        if (url != gateway || bot != _state.value.bot) return ApiResult.Unavailable("No longer selected")
+        return api.botHistory(url, bot, offset)
+    }
+
     fun loadMore() {
         if (_state.value.canLoadMore && !_state.value.loading) load(reset = false)
     }
@@ -129,21 +162,16 @@ class SideChatsViewModel(
     private fun load(reset: Boolean) {
         val url = gateway ?: return
         val bot = _state.value.bot ?: return
-        val offset = if (reset) 0 else _state.value.sessions.size
+        val offset = if (reset) 0 else _state.value.nextOffset
         loading?.cancel()
-        _state.update { it.copy(loading = true, error = null) }
+        _state.update { it.copy(loading = true, error = null, retryOffset = offset) }
         loading = viewModelScope.launch {
             val result = api.list(url, limit = PAGE, offset = offset, filter = SessionListFilter.Recent, profile = bot)
+            ensureActive()
             _state.update { state ->
-                if (state.bot != bot) return@update state
+                if (state.bot != bot || gateway != url) return@update state
                 when (result) {
-                    is ApiResult.Success -> {
-                        val page = result.value.sessions.filter(::isSideChat)
-                        // The server appends pinned rows past the page, so a later page can repeat one.
-                        val rows = if (reset) page else (state.sessions + page).distinctBy { it.id }
-                        val dropped = result.value.sessions.size - page.size
-                        state.copy(sessions = rows, total = maxOf(result.value.total - dropped, rows.size), loading = false)
-                    }
+                    is ApiResult.Success -> state.page(result.value, offset, PAGE, ::isSideChat)
                     else -> state.copy(loading = false, error = result.errorMessage ?: "")
                 }
             }
@@ -158,15 +186,21 @@ class SideChatsViewModel(
         val url = gateway ?: return
         val bot = _state.value.bot ?: return
         val before = _state.value
-        _state.update { it.copy(sessions = apply(it.sessions), total = if (removes) it.total - 1 else it.total, notice = null) }
+        loading?.cancel() // A pending page used the pre-mutation offset.
+        val removed = if (removes) 1 else 0
+        _state.update {
+            it.copy(sessions = apply(it.sessions), total = (it.total - removed).coerceAtLeast(0),
+                nextOffset = (it.nextOffset - removed).coerceAtLeast(0), loading = false, notice = null)
+        }
         viewModelScope.launch {
             val result = call(url, bot)
-            if (result !is ApiResult.Success) {
-                _state.update { state ->
-                    if (state.bot != bot) state
-                    else state.copy(sessions = before.sessions, total = before.total, notice = result.errorMessage ?: "")
-                }
+            if (_state.value.bot != bot || gateway != url) return@launch
+            if (result is ApiResult.Success) {
+                _state.update { it.copy(revision = it.revision + 1) }
+            } else {
+                _state.update { it.copy(sessions = before.sessions, total = before.total, nextOffset = before.nextOffset, notice = result.errorMessage ?: "") }
             }
+            if (before.loading || _state.value.loading) load(reset = true)
         }
     }
 

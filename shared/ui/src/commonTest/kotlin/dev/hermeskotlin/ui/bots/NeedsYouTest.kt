@@ -57,6 +57,14 @@ class NeedsYouTest {
     }
 
     @Test
+    fun aBusySideChatIsNotTheIdleBotChat() {
+        val bot = Bot(name = "writer", canonicalSession = BotSession(id = "main", resolvedId = "tip"), lastSession = BotSession(id = "side"))
+        assertEquals(emptySet(), runningBots(listOf(bot), mapOf("side" to true)))
+        assertEquals(setOf("writer"), runningBots(listOf(bot), mapOf("main" to true)))
+        assertEquals(setOf("writer"), runningBots(listOf(bot), mapOf("tip" to true)))
+    }
+
+    @Test
     fun runningBotsMatchesEveryBotsActiveChatNotJustTheOpenOne() {
         val scribe = bot("scribe", chat = "root", resolved = "tip")
         val ops = bot("ops", chat = "c2")

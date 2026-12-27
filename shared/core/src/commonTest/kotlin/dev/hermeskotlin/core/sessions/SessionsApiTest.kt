@@ -45,6 +45,23 @@ class SessionsApiTest {
     private fun HttpRequestData.bodyText() = (body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
 
     @Test
+    fun botHistoryIncludesArchivedAndKeepsTheCreationSourceAfterAResume() = runTest {
+        var query: String? = null
+        val api = api { request ->
+            query = request.url.encodedQuery
+            respond(
+                """{"sessions":[{"id":"s","archived":1,"source":"desktop","created_source":"cron"}],"limit":50,"total":51}""",
+                HttpStatusCode.OK, json,
+            )
+        }
+        val page = assertIs<ApiResult.Success<SessionPage>>(api.botHistory(url, "writer", offset = 50)).value
+        assertEquals("profile=writer&limit=50&offset=50&archived=include&order=recent", query)
+        assertEquals("cron", page.sessions.single().createdSource)
+        assertTrue(page.sessions.single().archived)
+    }
+
+
+    @Test
     fun listParsesRowsAndSendsRecentOrder() = runTest {
         var query: String? = null
         val api = api { request ->

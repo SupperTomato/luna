@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import dev.hermeskotlin.ui.JvmOnly
+import dev.hermeskotlin.ui.ResourceTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -57,7 +57,7 @@ import dev.hermeskotlin.ui.resources.voice_error_ended_elsewhere
 import dev.hermeskotlin.ui.resources.voice_error_nothing_heard
 import org.jetbrains.compose.resources.getString
 
-class VoiceControllerTest {
+class VoiceControllerTest : ResourceTest() {
 
     private val gateway = GatewayUrl.parse("https://hermes.example.ts.net")
     private val json = headersOf(HttpHeaders.ContentType, "application/json")
@@ -258,7 +258,6 @@ class VoiceControllerTest {
     }
 
     @Test
-    @JvmOnly
     fun finishingBeforeTheMicrophoneOpensDoesntRecord() = runTest {
         val recorder = StartingRecorder()
         val voice = VoiceController(audio("unused", Requests()), recorder, FakePlayer(), backgroundScope, backgroundScope)
@@ -271,7 +270,6 @@ class VoiceControllerTest {
     }
 
     @Test
-    @JvmOnly
     fun finishingWhileTheMicrophoneStartsEndsTheRecording() = runTest {
         val recorder = StartingRecorder()
         val voice = VoiceController(audio("unused", Requests()), recorder, FakePlayer(), backgroundScope, backgroundScope)
@@ -284,7 +282,6 @@ class VoiceControllerTest {
     }
 
     @Test
-    @JvmOnly
     fun stoppingWhileTheRecognizersAreTriedDoesntStartAGatewayRecording() = runTest {
         val recorder = FakeRecorder()
         val trying = CompletableDeferred<Unit>()
@@ -354,7 +351,6 @@ class VoiceControllerTest {
     }
 
     @Test
-    @JvmOnly
     fun aDeviceDictationThatHeardNothingSaysSo() = runTest {
         val voice = VoiceController(
             audio("unused", Requests()), FakeRecorder(), FakePlayer(), backgroundScope, backgroundScope,
@@ -912,7 +908,6 @@ class VoiceControllerTest {
     }
 
     /** Another screen's chat has the microphone: dictation doesn't start under it, and says why. */
-    @JvmOnly
     @Test
     fun dictationWaitsOutAnotherScreensChat() = runTest {
         val listening = ScriptedRecorder()
@@ -1133,7 +1128,6 @@ class VoiceControllerTest {
     }
 
     /** A chat ended by one started on another screen says so, rather than looking hung up. */
-    @JvmOnly
     @Test
     fun aChatEndedByAnotherScreensSaysWhy() = runTest {
         val first = ScriptedRecorder()

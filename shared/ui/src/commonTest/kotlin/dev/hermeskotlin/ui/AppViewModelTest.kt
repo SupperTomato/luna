@@ -1272,6 +1272,19 @@ class AppViewModelTest {
     }
 
     @Test
+    fun openingALaunchProfileDecisionFromAnotherProfileDoesNotGuessDefault() = runTest {
+        gateways.save(home)
+        signedIn(home)
+        val app = viewModel()
+        app.awaitChat(home)
+        assertTrue(app.openReportChat(ReportChat(home.gatewayUrl.value, "work", "Run", "r1"), launch = "personal"))
+        assertEquals("work", assertIs<Route.Chat>(app.route.value).target.profile)
+        assertTrue(app.openReportChat(ReportChat(home.gatewayUrl.value, null, "Answer", "r1"), launch = "personal"))
+        assertNull(assertIs<Route.Chat>(app.route.value).target.profile)
+    }
+
+
+    @Test
     fun aReportChatOpensInTheProfileWhoseJobRan() = runTest {
         gateways.save(home)
         signedIn(home)

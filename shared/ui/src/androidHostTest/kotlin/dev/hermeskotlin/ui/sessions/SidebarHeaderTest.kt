@@ -8,6 +8,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.bots.Bot
+import dev.hermeskotlin.core.bots.BotSession
+import dev.hermeskotlin.core.network.ApiResult
+import dev.hermeskotlin.core.sessions.SessionPage
+import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.chat.Waiting
 import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.core.gateway.SavedGateway
@@ -196,6 +200,65 @@ class SidebarHeaderTest {
         composeRule.onNodeWithText("homelab").assertIsDisplayed()
         composeRule.onNodeWithText("· A research assistant for the whole household").assertIsDisplayed()
     }
+
+    @Test
+    fun aFilteredFirstPageStillOffersTheNextPage() {
+        var more = 0
+        composeRule.setContent {
+            HermesTheme(ColorScheme.Dark) {
+                BotChatsSheet(
+                    visible = true, label = "Writer", state = dev.hermeskotlin.ui.bots.SideChatsState(bot = "writer", total = 4),
+                    selectedId = null, statuses = emptyMap(), onDismiss = {}, onOpen = {}, onActions = {},
+                    onLoadMore = { more++ }, onRetry = {}, permanent = null, loadHistory = { error("not opened") },
+                )
+            }
+        }
+        settle()
+        composeRule.onNodeWithText("Show more").assertIsDisplayed().performClick()
+        assertEquals(1, more)
+        composeRule.onNodeWithText("Runs").assertIsDisplayed()
+    }
+
+
+    @Test
+    fun botRunHistoryLoadsOnDemandRetriesTheFailedPageAndKeepsItsOtherTab() {
+        val offsets = mutableListOf<Int>()
+        var opened: String? = null
+        composeRule.setContent {
+            HermesTheme(ColorScheme.Dark) {
+                BotChatsSheet(
+                    visible = true, label = "Writer", state = dev.hermeskotlin.ui.bots.SideChatsState(bot = "writer"),
+                    selectedId = null, statuses = emptyMap(), onDismiss = {}, onOpen = { opened = it.id }, onActions = {},
+                    onLoadMore = {}, onRetry = {}, permanent = BotSession(id = "permanent"),
+                    loadHistory = { offset ->
+                        offsets.add(offset)
+                        when (offsets.size) {
+                            1 -> ApiResult.Success(SessionPage(listOf(SessionSummary("permanent"), SessionSummary("x", "Our trip")), total = 3, limit = 2))
+                            2 -> ApiResult.Unavailable("offline")
+                            else -> ApiResult.Success(SessionPage(listOf(SessionSummary("job", "Morning digest", source = "cron", archived = true)), total = 3, limit = 2))
+                        }
+                    },
+                )
+            }
+        }
+        settle()
+        assertTrue(offsets.isEmpty())
+        fun tap(label: String) {
+            composeRule.onNodeWithText(label).assertIsDisplayed().performClick()
+            settle()
+        }
+        tap("Runs")
+        composeRule.onNodeWithText("Our trip").assertDoesNotExist()
+        tap("Show more")
+        tap("Try again")
+        tap("All")
+        composeRule.onNodeWithText("Our trip").assertIsDisplayed()
+        tap("Runs")
+        tap("Morning digest")
+        assertEquals("job", opened)
+        assertEquals(listOf(0, 2, 2), offsets)
+    }
+
 
     @Test
     fun theRosterDrawsItsTopAboveTheBots() {

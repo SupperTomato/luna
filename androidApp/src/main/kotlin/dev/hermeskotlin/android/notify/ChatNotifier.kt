@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,7 @@ import kotlin.reflect.KClass
 /**
  * Turns the open chat's state into Android notifications: the foreground [ChatService] (with its one quiet
  * line) while a turn runs, a heads-up for every question the agent asks, and the reply when a turn ends. Requests and
- * replies are only posted while the app is out of sight, and cleared when it comes back.
+ * replies are posted while the app is out of sight. Showing a conversation acknowledges just its replies.
  *
  * Runs on the main thread, so its own starts and stops of the service and its notification can't race. Android's start of
  * the service can: [ChatServiceKeeper] never stops one that isn't in the foreground yet, which would be a crash.
@@ -45,12 +46,18 @@ class ChatNotifier(
     private val replies: ReplyNotices,
     /** Something outside the open chat needs the connection now: the watch's turn ([WatchRelay.busy]). */
     private val outsideWork: StateFlow<Boolean> = MutableStateFlow(false),
+    private val gateways: dev.hermeskotlin.core.gateway.GatewayRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val service get() = keeper.hold
 
     fun start() {
         liveUpdates.start(scope)
+        scope.launch {
+            gateways.list.map { it.currentUrl }.distinctUntilChanged().collect { url ->
+                if (url != null) notifications.gatewayChanged(url)
+            }
+        }
         scope.launch {
             combine(host.session, settings.settings, outsideWork) { session, prefs, outside -> Triple(session, prefs?.keepsProcessUp == true, outside) }
                 .distinctUntilChanged()
@@ -64,13 +71,11 @@ class ChatNotifier(
                     }
                 }
         }
-        scope.launch {
-            visibility.visible.collect { visible -> if (visible) notifications.cancelAttention() }
-        }
     }
 
     private suspend fun follow(session: ChatSession) = coroutineScope {
         val notified = mutableSetOf<String>()
+        var wasVisible = false
         var previous: ChatState? = null
         // The chat when the turn now running began: what a finished reply is new against.
         var turnStart: ChatState? = null
@@ -98,10 +103,10 @@ class ChatNotifier(
                 }
 
                 // Only what was actually posted counts: a question that came in while Luna was in sight
-                // still needs its notification once Luna isn't. In sight, cancelAttention took them down.
-                if (visible) {
-                    notified.clear()
-                } else if (prefs.notifyRequests) {
+                // still needs its notification once Luna isn't. A posted decision stays until resolved.
+                if (wasVisible && !visible) notifications.retainPosted(notified)
+                wasVisible = visible
+                if (!visible && prefs.notifyRequests) {
                     for (request in state.inputRequests) {
                         if (request.id !in notified && notifications.postRequest(state.storedSessionId, state.title, request, prefs.ringsForAnswers, prefs.phoneRingsTalk, profile = session.profile)) {
                             notified.add(request.id)

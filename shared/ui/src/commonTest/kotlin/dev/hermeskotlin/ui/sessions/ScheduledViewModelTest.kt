@@ -171,6 +171,38 @@ class ScheduledViewModelTest {
     }
 
     @Test
+    fun aJobOpenedBeforeItsListingReloadsRunsUnderTheResolvedProfile() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val vm = viewModel { gate.await(); routinesBody }
+        vm.bind(gateway)
+        vm.openJob("r2")
+        testScheduler.runCurrent()
+        gate.complete(Unit)
+        vm.awaitLoaded()
+        testScheduler.runCurrent()
+        val page = vm.state.value
+        assertFalse(page.runsLoading)
+        assertEquals("default", page.runsProfile)
+        assertEquals("run2", page.runs.single().id)
+    }
+
+
+    @Test
+    fun oldStyleBotRunOpensInTheStoreThatReturnedItNotTheBotsProfile() = runTest(dispatcher) {
+        jobsBody = routinesBody
+        val vm = viewModel()
+        vm.bind(gateway, RoutineOwner("scribe", "Scribe"))
+        vm.awaitLoaded()
+        vm.openJob("r2")
+        val page = vm.state.first { it.runs.isNotEmpty() }
+        val run = page.runChat(gateway, page.runs.single())
+        assertEquals("default", run.profile)
+        assertEquals("run2", run.storedSessionId)
+        assertEquals(gateway.gatewayUrl.value, run.gatewayUrl)
+    }
+
+
+    @Test
     fun aBotsPageListsOnlyItsRoutines() = runTest(dispatcher) {
         jobsBody = routinesBody
         val vm = viewModel()

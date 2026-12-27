@@ -779,6 +779,15 @@ fun SessionsSidebar(
     // A chat a window of its own shows comes forward there, so no chat runs in two windows at once.
     val windowed by chatHost.sideChats.collectAsStateWithLifecycle()
     val open: (SessionSummary) -> Unit = { s -> if (isDesktop && s.id in windowed) popOut(s) else openHere(s) }
+    // Use the run's owner, not the profile displaying the jobs page, including when raising its window.
+    val popOutRun: (ReportChat) -> Unit = { report ->
+        val target = ChatTarget(gateway, report.storedSessionId, report.title, profile = report.profile)
+        if (!shortcutBus.fire(Shortcut.PopOut(target))) onOpenReportChat(report)
+        else if (report.storedSessionId == selectedId && report.profile == profile) onNewChat(null)
+    }
+    val openRun: (ReportChat) -> Unit = { report ->
+        if (isDesktop && report.storedSessionId in windowed) popOutRun(report) else onOpenReportChat(report)
+    }
     // Opens a chat of any profile from this port's pages and search (chats3/ChatsPages.kt).
     val chats3Opener = dev.hermeskotlin.ui.chats3.Chats3Opener(roster?.active(profile)?.name ?: profile, openHere = { s -> open(s) }, openInProfile = onOpenBotSession)
     // A chat open here (even under a page) or in a window of its own is being read, so it can't be marked unread.
@@ -992,17 +1001,16 @@ fun SessionsSidebar(
                 visible = pageVisible,
                 selectedId = selectedId,
                 onBack = ::backFromPage,
-                onOpenRun = open,
+                onOpenRun = openRun,
                 onSessionExpired = onSessionExpired,
-                onPopOutRun = popOut.takeIf { isDesktop },
+                onPopOutRun = if (isDesktop) popOutRun else null,
             )
             bot != null -> ScheduledPage(
                 gateway = gateway,
                 visible = pageVisible,
                 selectedId = selectedId,
                 onBack = ::backFromPage,
-                // A run is a session of the bot's own profile.
-                onOpenRun = { run -> onOpenBotSession(bot, run.id, run.title?.takeIf { it.isNotBlank() } ?: bot.label) },
+                onOpenRun = openRun,
                 onSessionExpired = onSessionExpired,
                 owner = RoutineOwner(bot.name, bot.label),
             )

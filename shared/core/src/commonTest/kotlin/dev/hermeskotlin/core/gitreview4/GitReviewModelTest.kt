@@ -3,16 +3,15 @@ package dev.hermeskotlin.core.gitreview4
 import dev.hermeskotlin.core.gateway.*
 import dev.hermeskotlin.core.network.createHttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -40,24 +39,23 @@ class GitReviewModelTest {
 
     /** A fake gateway answering by route; [answers] maps a path to (status, body). */
     private fun TestScope.model(seen: MutableList<Seen>, answers: Map<String, Pair<HttpStatusCode, String>>): GitReviewModel {
-        val client = createHttpClient(MockEngine { request ->
-            seen += Seen(request.method, request.url.encodedPath, request.url.encodedQuery, request.body.toByteArray().decodeToString())
-            val (status, body) = answers[request.url.encodedPath] ?: (HttpStatusCode.OK to """{"ok":true}""")
-            respond(body, status, json)
-        })
+        // Several diff requests can run concurrently. Keep the fake's mutable request log on the test thread.
+        val client = createHttpClient(MockEngine(MockEngineConfig().apply {
+            dispatcher = StandardTestDispatcher(testScheduler)
+            addHandler { request ->
+                seen += Seen(request.method, request.url.encodedPath, request.url.encodedQuery, request.body.toByteArray().decodeToString())
+                val (status, body) = answers[request.url.encodedPath] ?: (HttpStatusCode.OK to """{"ok":true}""")
+                respond(body, status, json)
+            }
+        }))
         return GitReviewModel(GitReviewApi(client), this).also { models += it }
     }
 
     private val models = mutableListOf<GitReviewModel>()
 
-    /** The mock engine answers on its own threads: let it, until every model has nothing left to do. */
-    private suspend fun TestScope.settle() {
-        repeat(400) {
-            advanceUntilIdle()
-            if (models.all { it.idle }) return
-            withContext(Dispatchers.Default) { delay(5) }
-        }
+    private fun TestScope.settle() {
         advanceUntilIdle()
+        assertTrue(models.all { it.idle })
     }
 
     private val stockStatus = """{"branch":"feature","defaultBranch":"main","detached":false,"ahead":2,"behind":0,
@@ -278,8 +276,8 @@ class GitReviewModelTest {
         model.loadDiff("src/a.kt", staged = true)
         settle()
         assertEquals(2, seen.size)
-        assertTrue("staged=true" in seen[1].query)
-        assertFalse("staged" in seen[0].query)
+        assertEquals(1, seen.count { "staged=true" in it.query })
+        assertEquals(1, seen.count { "staged" !in it.query })
         assertEquals("@@ -1 +1 @@\n-a\n+b\n", model.state.value.diffs[GitReviewModel.diffKey("src/a.kt", false)]?.text)
     }
 

@@ -54,6 +54,8 @@ data class SessionSummary(
     @Serializable(with = LenientBooleanSerializer::class) val unread: Boolean = false,
     /** Shared read watermark; null on untracked chats, zero for explicit mark-unread. */
     @SerialName("last_read_at") val lastReadAt: Double? = null,
+    /** How the session began, even after another client resumed it. Older gateways omit this. */
+    @SerialName("created_source") val createdSource: String? = null,
 ) {
     /** What a list shows as the name: the title, else the first prompt, else a placeholder. */
     val displayTitle: String

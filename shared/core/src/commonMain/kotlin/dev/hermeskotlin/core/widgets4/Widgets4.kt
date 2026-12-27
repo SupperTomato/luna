@@ -1,6 +1,7 @@
 package dev.hermeskotlin.core.widgets4
 
 import dev.hermeskotlin.core.cron.CronJob
+import dev.hermeskotlin.core.cron.problem
 import dev.hermeskotlin.core.kanban4.Kanban4BoardView
 import dev.hermeskotlin.core.kanban4.Kanban4Task
 import dev.hermeskotlin.core.sessions.SessionSummary
@@ -126,7 +127,7 @@ fun widgets4Tasks(view: Kanban4BoardView?, savedAt: Long): Widgets4Snapshot {
 
 /** Whether [job]'s last run went wrong (failed, couldn't deliver, or didn't fire). */
 fun widgets4JobFailed(job: CronJob): Boolean =
-    job.lastStatus.equals("error", true) || job.lastStatus.equals("failed", true) || !job.lastError.isNullOrBlank() ||
+    job.problem != null || job.lastStatus.equals("error", true) || job.lastStatus.equals("failed", true) || !job.lastError.isNullOrBlank() ||
         !job.lastDeliveryError.isNullOrBlank() || job.state.equals("error", true)
 
 /** Scheduled: failed jobs first, then the enabled ones soonest first, then paused ones. */

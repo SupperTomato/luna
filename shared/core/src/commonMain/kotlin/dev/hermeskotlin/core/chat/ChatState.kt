@@ -102,15 +102,17 @@ internal class UnsettledPrompt(
     val images: List<Pair<StagedImage, ShownAttachment>> = emptyList(),
     val keepRejected: Boolean = false,
     /**
-     * For a [keepRejected] prompt, whose text can repeat word for word: how many prompts holding it the transcript
-     * showed when it went, or null without a baseline. One more there later means it arrived.
+     * Matching prompts present before this send, for reactions and older gateways without row ids.
+     * Null when the transcript was unavailable; a refresh alone cannot then prove delivery.
      */
-    val copiesBefore: Int? = 0,
+    val copiesBefore: Int? = null,
     /** Went by `session.steer`: the agent reads it into the turn, so no user row of the transcript shows it. */
     val steer: Boolean = false,
     val hidden: Boolean = false,
     /** The owner relay may still be holding this send even when the local gateway is idle. */
     val forwardingUnconfirmed: Boolean = false,
+    /** Latest stored user row before this send. Loading older pages cannot count as delivery. */
+    val afterPromptRow: Long? = null,
 )
 
 internal fun ChatMessage?.isLiveNotice(text: String): Boolean =

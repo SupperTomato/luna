@@ -42,6 +42,8 @@ import dev.hermeskotlin.core.phone.CallOpenerPrefetch
 import dev.hermeskotlin.core.phone.CallOpeners
 import dev.hermeskotlin.core.phone.CallOutcome
 import dev.hermeskotlin.core.phone.CallReason
+import dev.hermeskotlin.android.sync5.Sync5Notices
+import dev.hermeskotlin.ui.ViewedConversation
 import dev.hermeskotlin.ui.calls.agentCallReason
 import dev.hermeskotlin.ui.calls.callReason
 import dev.hermeskotlin.wearlink.WatchScope
@@ -64,6 +66,8 @@ class ChatNotifications(
     private val context: Context,
     /** Why the agent called, for a call picked up on the watch to open with. */
     private val openers: CallOpeners = CallOpeners(),
+    private val currentGateway: () -> String? = { null },
+    private val gatewayGroup: (String) -> String? = { null },
 ) : InboxNotices {
 
     private val manager = NotificationManagerCompat.from(context)
@@ -463,6 +467,7 @@ class ChatNotifications(
         val rings = ring && !voiceOn() && !quietNow() && (request is InputRequest.Approval || request is InputRequest.Clarify) && synchronized(rang) { request.id !in rang }
         if (rings) return postCall(Ringing(request.id, storedSessionId, title, request, talk, requestProfile = profile))
         val builder = base(CHANNEL_REQUESTS, storedSessionId, title, profile)
+            .setAutoCancel(false)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setSubText(title)
@@ -529,6 +534,13 @@ class ChatNotifications(
                 )
         }
         return post(request.id, REQUEST_ID, builder.build())
+    }
+
+    /** Returning to the background after dismissing a ring may leave an unanswered question without a notice. */
+    internal fun retainPosted(ids: MutableSet<String>) {
+        if (ids.isEmpty()) return
+        val active = manager.activeNotifications.filter { it.id == REQUEST_ID || it.id == CALL_ID }
+        ids.retainAll(active.mapNotNullTo(mutableSetOf()) { it.tag })
     }
 
     fun cancelRequest(id: String) {
@@ -879,6 +891,7 @@ class ChatNotifications(
                     0,
                     str(R.string.notification_reply),
                     action(NotificationActionReceiver.ACTION_REPLY, storedSessionId, mutable = true) {
+                        putExtra(EXTRA_OPEN_PROFILE, profile)
                         putExtra(NotificationActionReceiver.EXTRA_SESSION_ID, storedSessionId)
                     },
                 ).addRemoteInput(input).setAllowGeneratedReplies(true).setAuthenticationRequired(true).let(Car4Notices::replyAction).build(),
@@ -923,7 +936,8 @@ class ChatNotifications(
         // The same words twice from one path are two messages (a bot repeating itself) and both notify.
         val now = System.currentTimeMillis()
         // Every picture says "Finished.": its own Markdown tells two pictures apart.
-        val key = bot.name + "\u0000" + (if (preview == finished) text.trim() else preview).take(DEDUPE_PREFIX)
+        val owner = stackOwner(storedSessionId)
+        val key = owner + bot.name + "\u0000" + (if (preview == finished) text.trim() else preview).take(DEDUPE_PREFIX)
         synchronized(recentBotMessages) {
             recentBotMessages.values.removeAll { now - it.second > DEDUPE_WINDOW_MS }
             val earlier = recentBotMessages[key]
@@ -939,15 +953,15 @@ class ChatNotifications(
         // Messages stack like a messaging app's until the bot's notification is opened or cleared. MessagingStyle shows
         // one text collapsed and expanded: the result leads, the rest follows (ReplyLead.kt).
         val message = text.leadFirst(preview, MAX_PREVIEW)
-        val history = (unreadBotMessages[bot.name].orEmpty() + (message to System.currentTimeMillis())).takeLast(MAX_STACKED)
-        unreadBotMessages[bot.name] = history
+        val history = unreadBotMessages.append(bot.name, owner, listOf(message to System.currentTimeMillis()))
         val input = RemoteInput.Builder(NotificationActionReceiver.KEY_TEXT).setLabel(str(R.string.notification_message_bot, bot.label)).build()
         val notification = NotificationCompat.Builder(context, CHANNEL_BOTS)
+            .addExtras(conversationExtras(storedSessionId, bot.name))
             // The bot's own silhouette in the status bar, not Luna's.
             .setSmallIcon(BotIcons.statusIcon(bot))
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
             .setContentIntent(openBot(bot, storedSessionId))
-            .setAutoCancel(true)
+            .setAutoCancel(false)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setShortcutId(shortcut)
             .setLargeIcon(BotIcons.icon(bot, picture).toIcon(context))
@@ -985,11 +999,11 @@ class ChatNotifications(
     fun postRoomMessages(roomId: String, name: String, lines: List<RoomNotice>) {
         val fresh = lines.mapNotNull { line -> line.text.toPlainText().take(MAX_PREVIEW).ifBlank { null }?.let { line.copy(text = it) } }
         if (fresh.isEmpty()) return
-        val history = (unreadRoomLines[roomId].orEmpty() + fresh).takeLast(MAX_STACKED)
-        unreadRoomLines[roomId] = history
+        val history = unreadRoomLines.append(roomId, stackOwner(roomId), fresh)
         val me = Person.Builder().setName(str(R.string.notification_you)).build()
         val notification = base(CHANNEL_BOTS)
             .setContentIntent(openRoom(roomId, name))
+            .setAutoCancel(false)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setStyle(
                 NotificationCompat.MessagingStyle(me).setConversationTitle(name).setGroupConversation(true).also { style ->
@@ -1008,7 +1022,19 @@ class ChatNotifications(
     }
 
     /** Each room's lines shown in its notification, oldest first. */
-    private val unreadRoomLines = mutableMapOf<String, List<RoomNotice>>()
+    private val unreadRoomLines = mutableMapOf<String, Stack<RoomNotice>>()
+
+    private class Stack<T>(val owner: String, val lines: List<T>)
+
+    private fun stackOwner(id: String) = "${currentGateway()?.let(::gatewayKey)}:$id"
+
+    // Android replaces a same-tag notification. Do not carry its text into a different conversation.
+    private fun <T> MutableMap<String, Stack<T>>.append(tag: String, owner: String, fresh: List<T>): List<T> {
+        val previous = get(tag)?.takeIf { it.owner == owner }?.lines.orEmpty()
+        val lines = (previous + fresh).takeLast(MAX_STACKED)
+        put(tag, Stack(owner, lines))
+        return lines
+    }
 
     /**
      * Opens Luna like its launcher icon does. Named by the activity, not the launch intent, which names the
@@ -1020,7 +1046,7 @@ class ChatNotifications(
         .addCategory(Intent.CATEGORY_LAUNCHER)
 
     private fun openRoom(roomId: String, name: String): PendingIntent {
-        val intent = appIntent()
+        val intent = appIntent().inConversation("room:$roomId")
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_OPEN_ROOM, roomId)
             .putExtra(EXTRA_OPEN_TITLE, name)
@@ -1038,7 +1064,7 @@ class ChatNotifications(
     }
 
     /** Each bot's messages shown in its notification, oldest first, with when they came. */
-    private val unreadBotMessages = mutableMapOf<String, List<Pair<String, Long>>>()
+    private val unreadBotMessages = mutableMapOf<String, Stack<Pair<String, Long>>>()
 
     /** Bot messages posted lately: bot and opening words → (came through push, when). */
     private val recentBotMessages = LinkedHashMap<String, Pair<Boolean, Long>>()
@@ -1128,7 +1154,7 @@ class ChatNotifications(
     )
 
     private fun openBot(bot: Bot, storedSessionId: String): PendingIntent {
-        val intent = appIntent()
+        val intent = appIntent().inConversation("bot:${bot.name}:$storedSessionId")
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_OPEN_BOT, bot.name)
             .putExtra(EXTRA_OPEN_SESSION, storedSessionId)
@@ -1146,15 +1172,65 @@ class ChatNotifications(
     /** [postFailure] with one of the app's own lines. */
     fun postFailure(tag: String?, id: Int, message: Int) = postFailure(tag, id, str(message))
 
-    /** Everything except the ongoing notification, once the user is looking at the app. */
-    fun cancelAttention() {
-        unreadBotMessages.clear()
-        unreadRoomLines.clear()
-        // A call stays: Luna starting behind its full screen isn't the user looking ([hangUp] is).
-        manager.activeNotifications.filter { it.id != WORKING_ID && it.id != VOICE_ID && it.id != READ_ALOUD_ID && it.id != CALL_ID }
-            // A bubble open over the app is its notification: taking that down would close it (Notify3Gate.kt).
-            .filterNot { Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && it.notification.bubbleMetadata != null }
-            .forEach { manager.cancel(it.tag, it.id) }
+    /** App visibility alone is not a read receipt. Decisions, reports, calls and open bubbles stay. */
+    fun viewed(view: ViewedConversation) {
+        if (view.gateway != currentGateway()) return
+        val scope = gatewayKey(view.gateway)
+        for (item in manager.activeNotifications) {
+            val tag = item.tag ?: continue
+            val notice = item.notification
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && notice.bubbleMetadata != null) continue
+            val extras = notice.extras ?: continue
+            if (extras.getString(EXTRA_CONVERSATION_SCOPE) != scope) continue
+            when (view) {
+                is ViewedConversation.Room -> if (item.id == ROOM_ID && tag == view.roomId) {
+                    forgetRoom(tag)
+                    manager.cancel(tag, ROOM_ID)
+                }
+                is ViewedConversation.Chat -> {
+                    if (Sync5Notices.session(extras) != view.sessionId || Sync5Notices.profile(extras) != view.profile) continue
+                    when (item.id) {
+                        REPLY_ID -> cancelReply(tag)
+                        BOT_ID -> cancelBot(tag)
+                    }
+                }
+            }
+        }
+    }
+
+    // Keep the server address out of notification extras. Unknown ownership never matches.
+    private fun gatewayKey(url: String): String {
+        val owner = gatewayGroup(url)?.let { "group:$it" } ?: url
+        return UUID.nameUUIDFromBytes(owner.encodeToByteArray()).toString()
+    }
+
+    private fun Intent.inConversation(key: String): Intent = apply {
+        val scope = currentGateway()?.let(::gatewayKey)
+        if (scope != null) putExtra(EXTRA_CONVERSATION_SCOPE, scope)
+        // Intent extras are not part of PendingIntent identity. Bind the action to this exact owner.
+        val token = UUID.nameUUIDFromBytes("$scope:$key".encodeToByteArray())
+        addCategory("${context.packageName}.chat.$token")
+    }
+
+    internal fun owns(intent: Intent, url: String? = currentGateway()): Boolean {
+        val scope = intent.getStringExtra(EXTRA_CONVERSATION_SCOPE) ?: return false
+        return url?.let(::gatewayKey) == scope
+    }
+
+    /** Retire stale chat actions on an account switch, not unrelated reports, calls or ongoing service notices. */
+    internal fun gatewayChanged(url: String) {
+        val scope = gatewayKey(url)
+        for (item in manager.activeNotifications) {
+            if (item.id != REPLY_ID && item.id != REQUEST_ID && item.id != BOT_ID && item.id != ROOM_ID) continue
+            val owner = item.notification.extras?.getString(EXTRA_CONVERSATION_SCOPE) ?: continue
+            if (owner != scope) manager.cancel(item.tag, item.id)
+        }
+        unreadRoomLines.values.removeAll { !it.owner.startsWith("$scope:") }
+        unreadBotMessages.values.removeAll { !it.owner.startsWith("$scope:") }
+    }
+
+    private fun conversationExtras(session: String?, profile: String?) = Sync5Notices.extras(session, profile).apply {
+        currentGateway()?.let { putString(EXTRA_CONVERSATION_SCOPE, gatewayKey(it)) }
     }
 
     /** Luna is in front: every call ringing is answered by looking, and posts no notification later. */
@@ -1172,7 +1248,7 @@ class ChatNotifications(
         .setContentIntent(openApp(storedSessionId, title, if (channel == CHANNEL_REPLIES || channel == CHANNEL_REQUESTS) profile.orEmpty() else profile))
         .setAutoCancel(true)
         // sync5: its chat and profile, for clearing it once read on another device (sync5/Sync5Android.kt).
-        .addExtras(dev.hermeskotlin.android.sync5.Sync5Notices.extras(storedSessionId, profile))
+        .addExtras(conversationExtras(storedSessionId, profile))
 
     @SuppressLint("MissingPermission") // canPost checks it.
     private fun post(tag: String?, id: Int, notification: Notification): Boolean {
@@ -1203,18 +1279,28 @@ class ChatNotifications(
             // Extras are ignored when Android matches PendingIntents, and 32-bit request codes can
             // collide. Include a stable opaque category for this exact profile + chat on all API levels.
             val key = "${profile?.length ?: -1}:${profile.orEmpty()}$storedSessionId"
-            intent.addCategory("${context.packageName}.chat.${UUID.nameUUIDFromBytes(key.encodeToByteArray())}")
+            intent.inConversation(key)
         }
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     private fun action(name: String, key: String, mutable: Boolean = false, data: Uri? = null, extras: Intent.() -> Unit = {}): PendingIntent {
         val intent = Intent(context, NotificationActionReceiver::class.java).setAction(name).setData(data).apply(extras)
+        when (name) {
+            NotificationActionReceiver.ACTION_REPLY, NotificationActionReceiver.ACTION_BOT_REPLY,
+            NotificationActionReceiver.ACTION_BOT_CLEARED, NotificationActionReceiver.ACTION_ROOM_CLEARED,
+            NotificationActionReceiver.ACTION_APPROVE, NotificationActionReceiver.ACTION_CLARIFY -> {
+                val profile = intent.getStringExtra(EXTRA_OPEN_PROFILE)
+                val session = intent.getStringExtra(NotificationActionReceiver.EXTRA_SESSION_ID)
+                intent.inConversation("${profile?.length ?: -1}:${profile.orEmpty()}${key.length}:$key:$session")
+            }
+        }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
         return PendingIntent.getBroadcast(context, (name + key).hashCode(), intent, flags)
     }
 
     companion object {
+        internal const val EXTRA_CONVERSATION_SCOPE = "luna.conversation_scope"
         const val WORKING_ID = 1
         const val REPLY_ID = 2
         const val REQUEST_ID = 3

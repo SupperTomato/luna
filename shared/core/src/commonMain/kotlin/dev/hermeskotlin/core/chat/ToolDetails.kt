@@ -29,17 +29,14 @@ internal object ToolDetails {
      * A stored tool row is JSON text, so text is parsed first.
      */
     fun output(result: JsonElement?, resultText: String? = null): String? {
-        resultText?.trim()?.takeIf { it.isNotEmpty() }?.let { return clip(unwrapUntrusted(it)) }
+        val exit = ((result as? JsonObject)?.get("exit_code") as? JsonPrimitive)?.intOrNull
+        resultText?.trim()?.takeIf { it.isNotEmpty() }?.let { return clipOutput(unwrapUntrusted(it), exit) }
         return when (result) {
             null, JsonNull -> null
             is JsonPrimitive -> result.contentOrNull?.let { fromJsonText(unwrapUntrusted(it)) { parsed -> output(parsed) } }
             is JsonObject -> MAIN_TEXT
                 .firstNotNullOfOrNull { key -> (result[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.takeIf { it.isNotEmpty() } }
-                ?.let { text ->
-                    // Keep an error or exit code next to the output they explain.
-                    val code = (result["exit_code"] as? JsonPrimitive)?.intOrNull?.takeIf { it != 0 }
-                    clip(if (code != null) "$text\n\nExit code $code" else text)
-                }
+                ?.let { text -> clipOutput(text, exit) }
                 ?: clip(pretty.encodeToString(JsonElement.serializer(), result))
             else -> clip(pretty.encodeToString(JsonElement.serializer(), result))
         }
@@ -77,9 +74,24 @@ internal object ToolDetails {
 
     private val UNTRUSTED_FRAME = Regex("""^<untrusted_tool_result source="[^"]*">\n[^\n]*\n\n([\s\S]*)\n</untrusted_tool_result>$""")
 
-    /** Huge outputs would stall the list; the agent has the rest. */
-    private fun clip(text: String): String =
-        if (text.length <= MAX_CHARS) text else text.take(MAX_CHARS).trimEnd() + "\n… (${text.length - MAX_CHARS} more characters)"
+    /** Command results need both ends: the command context, then the diagnostic and its exit code. */
+    private fun clipOutput(text: String, exit: Int?): String {
+        if (exit == null) return clip(text)
+        val suffix = if (exit == 0 || text.endsWith("\nExit code $exit")) "" else "\n\nExit code $exit"
+        if (text.length <= MAX_CHARS) return text + suffix
+        val head = text.safeCut(MAX_CHARS / 2)
+        val tail = text.safeCut(text.length - MAX_CHARS / 2)
+        return text.take(head) + "\n… (${tail - head} characters omitted) …\n" + text.substring(tail) + suffix
+    }
+
+    private fun String.safeCut(index: Int) = if (this[index - 1].isHighSurrogate()) index - 1 else index
+
+    /** Keep the prefix format for structured output and arguments. */
+    private fun clip(text: String): String {
+        if (text.length <= MAX_CHARS) return text
+        val end = text.safeCut(MAX_CHARS)
+        return text.take(end).trimEnd() + "\n… (${text.length - end} more characters)"
+    }
 
     private val MAIN_TEXT = listOf("output", "content", "result", "text", "stdout", "message", "error")
 

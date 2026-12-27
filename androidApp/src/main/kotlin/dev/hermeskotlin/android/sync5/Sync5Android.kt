@@ -43,8 +43,7 @@ import org.koin.core.Koin
  *   stock Hermes) and the requests still waiting in the chats this phone follows;
  * - at once, from herald-push's clear message (ids only), while the app sleeps;
  * - and the chats read here are told to herald-push, for the other devices ([Sync5ReadReporter]).
- * In sight, Luna takes every notification down already (ChatNotifier's cancelAttention). The watch shows the phone's
- * notifications through Android's bridge, so they leave the watch with the phone's.
+ * Android bridges these notifications to the watch, so they leave the watch with the phone’s.
  */
 class Sync5NotificationClear(
     private val context: Context,

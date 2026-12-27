@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -20,7 +21,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** What the sidebar holds of a bot's other chats: the list's state, the bot it's for, and what's being asked. */
 @Stable
-internal class SideChatsHost(val model: SideChatsViewModel) {
+internal class SideChatsHost(val model: SideChatsViewModel, val gateway: GatewayUrl) {
     var state by mutableStateOf(SideChatsState())
     var bot by mutableStateOf<Bot?>(null)
     var sheetOpen by mutableStateOf(false)
@@ -47,11 +48,11 @@ internal fun rememberSideChats(
     visible: Boolean,
     model: SideChatsViewModel = koinViewModel(),
 ): SideChatsHost {
-    val host = remember(model) { SideChatsHost(model) }
+    val host = remember(model, gateway) { SideChatsHost(model, gateway) }
     host.state = model.state.collectAsStateWithLifecycle().value
     LaunchedEffect(gateway) { model.bind(gateway) }
     val names = remember(bots) { bots.map { it.name }.toSet() }
-    LaunchedEffect(openProfile, names) { model.follow(openProfile, names) }
+    LaunchedEffect(gateway, openProfile, names) { model.follow(openProfile, names) }
     // A chat may have started or moved on since the list was read: read it again as the sidebar opens.
     LaunchedEffect(visible) { if (visible) model.refresh() }
     host.bot = host.state.bot?.let { name -> bots.firstOrNull { it.name == name } }
@@ -85,7 +86,7 @@ internal fun sideChatsSection(
             onOpen = { session -> if (session.id != selectedId) onOpenBotSession(bot, session.id, session.displayTitle) },
             onActions = { host.actionTarget = it },
             onLoadMore = host.model::loadMore,
-            onRetry = host.model::refresh,
+            onRetry = host.model::retry,
             onDismissNotice = host.model::dismissNotice,
         )
     }
@@ -103,21 +104,25 @@ internal fun SideChatsDialogs(
     onDeleted: (SessionSummary) -> Unit,
 ) {
     val bot = host.bot
-    BotChatsSheet(
-        visible = host.sheetOpen && bot != null,
-        label = bot?.label.orEmpty(),
-        state = host.state,
-        selectedId = selectedId,
-        statuses = statuses,
-        onDismiss = { host.sheetOpen = false },
-        onOpen = { session ->
-            host.sheetOpen = false
-            if (bot != null && session.id != selectedId) onOpenBotSession(bot, session.id, session.displayTitle)
-        },
-        onActions = { host.actionTarget = it },
-        onLoadMore = host.model::loadMore,
-        onRetry = host.model::refresh,
-    )
+    key(host, bot?.name) {
+        BotChatsSheet(
+            visible = host.sheetOpen && bot != null,
+            label = bot?.label.orEmpty(),
+            state = host.state,
+            selectedId = selectedId,
+            statuses = statuses,
+            onDismiss = { host.sheetOpen = false },
+            onOpen = { session ->
+                host.sheetOpen = false
+                if (bot != null) onOpenBotSession(bot, session.id, session.displayTitle)
+            },
+            onActions = { host.actionTarget = it },
+            onLoadMore = host.model::loadMore,
+            onRetry = host.model::retry,
+            permanent = bot?.canonicalSession,
+            loadHistory = { offset -> host.model.history(host.gateway, requireNotNull(bot).name, offset) },
+        )
+    }
     SessionActionsSheet(
         session = host.actionTarget,
         onDismiss = { host.actionTarget = null },

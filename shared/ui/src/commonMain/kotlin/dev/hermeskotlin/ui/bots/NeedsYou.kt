@@ -79,11 +79,7 @@ fun runningBots(
     bots: List<Bot>,
     running: Map<String, Boolean>,
 ): Set<String> = bots.mapNotNull { bot ->
-    val ids = listOfNotNull(
-        bot.canonicalSession?.openId,
-        bot.canonicalSession?.id,
-        bot.lastSession?.openId,
-        bot.lastSession?.id,
-    )
-    bot.name.takeIf { ids.any { id -> running[id] == true } }
+    // The latest side conversation can be busy even when the permanent chat is idle.
+    val chat = bot.canonicalSession ?: bot.lastSession ?: return@mapNotNull null
+    bot.name.takeIf { chat.openId?.let(running::get) == true || chat.id?.let(running::get) == true }
 }.toSet()

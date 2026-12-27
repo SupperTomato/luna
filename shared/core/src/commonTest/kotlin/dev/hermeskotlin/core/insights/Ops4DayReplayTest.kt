@@ -29,6 +29,19 @@ class Ops4DayReplayTest {
         SessionSummary(id = id, title = "Chat $id", source = source, startedAt = started, lastActive = last)
 
     @Test
+    fun aMissedStartBelongsToItsOwnHourNotThePriorSuccessfulRun() {
+        val missed = json.decodeFromString<CronJob>(
+            """{"id":"job","name":"Digest","last_status":"ok","last_run_at":"2099-12-30T20:00:00Z",
+               "last_fire_error":{"detail":"runner unavailable","at":"2099-12-31T23:30:00Z"}}""",
+        )
+        val replay = Ops4DayReplayBuilder.build(now, emptyList(), listOf(missed), null, null)
+        assertEquals(1, replay.digest.failures)
+        assertEquals(1, replay.hours.last().failures)
+        assertEquals(now - hour / 2, replay.itemsIn(23).single().atEpochSeconds)
+        assertEquals(0, replay.digest.cronRuns)
+    }
+
+    @Test
     fun hoursCountActiveChatsRunsAndFailuresAndTheDigestSumsThem() {
         val sessions = listOf(
             session("a", now - 3 * hour + 60, now - 1 * hour + 30),   // active over three hours, started in the window

@@ -833,6 +833,25 @@ private fun Home(
     dev.hermeskotlin.ui.shell.LunaHomeBackHandler(shell, chatShown, onShowContent = ::closeDrawer)
     // Home over the chat on a phone: the list says it all there, so the banner waits until the chat shows.
     val drawerOver by remember { derivedStateOf { shell.listOver } }
+    LocalConversationViewed.current?.let { notify ->
+        // A resumed Activity can still be showing Home, a settings page or the last target's
+        // transcript while its replacement loads. None of those exposes the requested chat.
+        val transcript by chat.transcript.collectAsStateWithLifecycle()
+        val owner = transcript.owner
+        val readPosition by chat.readPosition.collectAsStateWithLifecycle()
+        val room = openRoom
+        val viewed = when {
+            !lifecycleState.isAtLeast(Lifecycle.State.RESUMED) || drawerOver || settingsOpen || pluginUrl != null ||
+                editing != null || pageShown || crossRoom != null || desktopRoom != null || roomFile != null -> null
+            room != null -> if (!room.loading && room.error == null) ViewedConversation.Room(route.gateway.url, room.room.roomId) else null
+            owner != null && owner.copy(readUpTo = null) == route.target.copy(readUpTo = null) &&
+                readPosition != null && transcript.state.historyLoaded && transcript.state.historyRead &&
+                openSessionId != null && openSessionId == transcript.state.storedSessionId ->
+                ViewedConversation.Chat(route.gateway.url, owner.profile, openSessionId)
+            else -> null
+        }
+        LaunchedEffect(notify, viewed) { if (viewed != null) notify(viewed) }
+    }
     // A notification, a link or a shortcut asked for a chat: a phone on Home shows it.
     val chatAsked by app.chatAsked.collectAsStateWithLifecycle()
     LaunchedEffect(chatAsked) {

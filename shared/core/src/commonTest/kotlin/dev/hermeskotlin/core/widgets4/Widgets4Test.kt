@@ -46,6 +46,17 @@ class Widgets4Test {
     }
 
     @Test
+    fun missedStartsReachScheduledAndNowButNotAfterTheJobStops() {
+        val missed = CronJob(id = "miss", name = "Morning", fireError = kotlinx.serialization.json.JsonPrimitive("offline"))
+        val paused = missed.copy(id = "idle", state = "paused", enabled = false)
+        val snapshot = widgets4Scheduled(listOf(paused, missed), 1)
+        assertEquals(1, snapshot.counts[Widgets4Counts.FAILED])
+        assertEquals(Widgets4Mark.Failed, snapshot.rows.first().mark)
+        assertEquals(Widgets4Mark.Plain, snapshot.rows.last().mark)
+        assertEquals(Widgets4Mark.Failed, widgets4Now(null, null, snapshot, 1).rows.single().mark)
+    }
+
+    @Test
     fun scheduledPutsFailuresFirstThenSoonest() {
         val jobs = listOf(
             CronJob(id = "1", name = "Later", nextRunAt = "2026-12-19T09:00:00Z"),

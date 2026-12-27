@@ -3246,6 +3246,21 @@ class ChatSessionTest {
     }
 
     @Test
+    fun anOpenApprovalCarriesItsOwnProfileIntoInbox() = runTest {
+        val (connection, transport) = setup(backgroundScope, mapOf("session.resume" to """{"session_id":"rt1","running":true}"""))
+        val host = ChatHost(connection, SessionsApi(client()), backgroundScope)
+        val chat = host.open(url, "stored-1", "Review", "work")
+        chat.state.first { it.runtimeSessionId == "rt1" }
+        transport.push("""{"jsonrpc":"2.0","id":"srq-1","method":"approval","params":{"session_id":"rt1","command":"ls"}}""")
+        chat.state.first { it.inputRequests.isNotEmpty() }
+        val waiting = dev.hermeskotlin.core.approvals3.Approvals3Requests(host, null).waiting().single()
+        assertEquals("stored-1", waiting.chatId)
+        assertEquals("work", waiting.profile)
+        host.close()
+    }
+
+
+    @Test
     fun approvalRequestIsShownAnsweredAndWithdrawn() = runTest {
         val (connection, transport) = setup(backgroundScope, mapOf("session.resume" to """{"session_id":"rt1","running":true}"""))
         val chat = ChatSession(url, "stored-1", "Greeting", connection, SessionsApi(client()), backgroundScope)
@@ -4528,6 +4543,103 @@ class ChatSessionTest {
 
         assertEquals(SendCheck.Unknown, (chat.state.value.messages.last() as ChatMessage.User).check)
         assertTrue(chat.state.value.error!!.contains("check"))
+    }
+
+    @Test
+    fun checkingAfterTheFirstSuccessfulLoadCannotManufactureANegativeReceipt() = runTest {
+        historyFails = true
+        val (chat, transport) = resumedChat(backgroundScope, mapOf("prompt.submit" to SILENT))
+        val sending = backgroundScope.async { chat.submit("pay once") }
+        transport.awaitSent { it.isCall("prompt.submit") }
+        transport.serverClose(1006)
+        assertEquals(SendOutcome.Unsettled, sending.await())
+        val key = chat.state.value.messages.last().key
+        historyFails = false
+        history = history.replace("]}", """,{"id":3,"role":"user","content":"pay once"}]}""")
+        chat.checkDelivery(key)
+        assertEquals(SendCheck.Unknown, assertIs<ChatMessage.User>(chat.state.value.messages.single { it.key == key }).check)
+    }
+
+    @Test
+    fun aLateRowFromAnAcceptedLiveTurnCannotSettleItsMissingRepeat() = runTest {
+        val answers = mutableMapOf("session.resume" to """{"session_id":"rt1","running":false}""", "prompt.submit" to """{"status":"streaming"}""")
+        val (connection, transport) = setup(backgroundScope, answers)
+        val chat = ChatSession(url, "stored-1", "Greeting", connection, SessionsApi(client()), backgroundScope)
+        chat.start()
+        chat.state.first { it.runtimeSessionId == "rt1" && it.historyLoaded }
+        assertTrue(chat.send("continue"))
+        transport.push(event("message.start", "rt1"))
+        transport.push(event("message.complete", "rt1", """{"text":"Done.","status":"complete"}"""))
+        chat.state.first { !it.running }
+        answers["prompt.submit"] = SILENT
+        historyFails = true
+        val sending = backgroundScope.async { chat.submit("continue") }
+        transport.sent.first { sent -> sent.count { it.isCall("prompt.submit") } == 2 }
+        transport.serverClose(1006)
+        assertEquals(SendOutcome.Unsettled, sending.await())
+        val key = chat.state.value.messages.last().key
+        historyFails = false
+        history = history.replace("]}", """,{"id":3,"role":"user","content":"continue"},{"id":4,"role":"assistant","content":"Done."}]}""")
+        chat.reloadStoredHistory()
+        chat.state.first { s -> s.messages.any { it.key == "row-3" } }
+        assertTrue(chat.state.value.messages.any { it.key == key })
+        chat.checkDelivery(key)
+        assertEquals(SendCheck.NotReceived, assertIs<ChatMessage.User>(chat.state.value.messages.last()).check)
+    }
+
+    @Test
+    fun aDifferentFileWithNoCaptionCannotProveDelivery() = runTest {
+        val (chat, transport) = resumedChat(backgroundScope, mapOf(
+            "file.attach" to """{"attached":true,"ref_text":"@file:attachments/report.pdf"}""", "prompt.submit" to SILENT,
+        ))
+        val sending = backgroundScope.async {
+            chat.send("", listOf(OutgoingAttachment("pdf", "report.pdf", "application/pdf", byteArrayOf(4))))
+        }
+        transport.awaitSent { it.isCall("prompt.submit") }
+        history = history.replace("]}", """,{"id":3,"role":"user","content":"@file:attachments/other.pdf"}]}""")
+        transport.serverClose(1006)
+        assertFalse(sending.await())
+    }
+
+    @Test
+    fun checkingDeliveryUsesTheSubmittedTextNotJustItsShortLabel() = runTest {
+        val (chat, transport) = resumedChat(backgroundScope, mapOf("prompt.submit" to SILENT))
+        val sending = backgroundScope.async { chat.send("Read only: why?", display = "why?") }
+        transport.awaitSent { it.isCall("prompt.submit") }
+        history = history.replace("]}", """,{"id":3,"role":"user","content":"Read only: why?"}]}""")
+        transport.serverClose(1006)
+        assertTrue(sending.await())
+    }
+
+
+    @Test
+    fun refreshingHistoryDoesNotAcceptAnOlderCopyAsProofOfDelivery() = runTest {
+        val chat = unsettledSend(backgroundScope, "hello")
+        val key = chat.state.value.messages.last().key
+        chat.reloadStoredHistory()
+        testScheduler.advanceUntilIdle()
+        testScheduler.runCurrent()
+        val missing = assertIs<ChatMessage.User>(chat.state.value.messages.last())
+        assertEquals(key, missing.key)
+        assertEquals(SendCheck.Unknown, missing.check)
+        chat.checkDelivery(key)
+        assertEquals(SendCheck.NotReceived, (chat.state.value.messages.last() as ChatMessage.User).check)
+    }
+
+    @Test
+    fun refreshingHistoryOnlySettlesTheNewMatchingPrompt() = runTest {
+        val chat = unsettledSend(backgroundScope, "hello")
+        val key = chat.state.value.messages.last().key
+        history = """{"session_id":"stored-1","messages":[
+            {"id":1,"role":"user","content":"hello"},{"id":2,"role":"assistant","content":"Hi! What next?"},
+            {"id":3,"role":"user","content":"hello again"}]}"""
+        chat.reloadStoredHistory()
+        chat.state.first { s -> s.messages.any { it.key == "row-3" } }
+        assertTrue(chat.state.value.messages.any { it.key == key })
+        history = history.replace("hello again", "hello")
+        chat.reloadStoredHistory()
+        chat.state.first { s -> s.messages.any { it.key == "row-3" && it.textOf() == "hello" } }
+        assertTrue(chat.state.value.messages.none { it.key == key })
     }
 
     @Test

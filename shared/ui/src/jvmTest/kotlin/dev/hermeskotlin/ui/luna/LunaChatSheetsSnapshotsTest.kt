@@ -59,13 +59,14 @@ class LunaChatSheetsSnapshotsTest {
         scheme: ColorScheme,
         readyToCapture: ((Image) -> Boolean)? = null,
         content: @Composable () -> Unit,
-    ): File {
+    ): File = runBlocking(Dispatchers.Main.immediate) {
+        // Scroll effects may resume on the AWT thread. Render and dispose on that same thread.
         val scale = 2f
         val out = File("build/magpie-snapshots/$name.png").absoluteFile
         out.parentFile.mkdirs()
         val errors = mutableListOf<Throwable>()
         val handler = CoroutineExceptionHandler { _, e -> errors += e }
-        ImageComposeScene((360 * scale).toInt(), (880 * scale).toInt(), Density(scale), coroutineContext = Dispatchers.Unconfined + handler) {
+        ImageComposeScene((360 * scale).toInt(), (880 * scale).toInt(), Density(scale), coroutineContext = Dispatchers.Main.immediate + handler) {
             hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
                 val settings = AppSettings(showPet = false, starredModels = PageSamples.starredModels, recentModels = PageSamples.recentModels)
                 CompositionLocalProvider(
@@ -87,13 +88,13 @@ class LunaChatSheetsSnapshotsTest {
                 }
                 if (captured) break
                 assertTrue(started.elapsedNow().inWholeMilliseconds < 12_000, "$name did not draw its expected content within 12 seconds")
-                Thread.sleep(90)
+                delay(90)
                 frame++
             }
         }
-        errors.firstOrNull { "during measure layout" !in it.message.orEmpty() }?.let { throw it }
+        errors.firstOrNull()?.let { throw it }
         assertTrue(out.length() > 1000, "nothing drawn to $out")
-        return out
+        out
     }
 
     private val modes = listOf("night" to MoonlightNight, "dawn" to MoonlightDawn)

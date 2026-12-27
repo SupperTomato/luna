@@ -3,6 +3,7 @@ package dev.hermeskotlin.core.insights
 import dev.hermeskotlin.core.admin.KanbanFleetApi
 import dev.hermeskotlin.core.cron.CronApi
 import dev.hermeskotlin.core.cron.CronJob
+import dev.hermeskotlin.core.cron.missedLastFire
 import dev.hermeskotlin.core.cron.problem
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
@@ -76,7 +77,13 @@ object Ops4DayReplayBuilder {
         val inWindow = sessions.filter { (it.activityAt ?: 0.0) >= start }.distinctBy { it.id }
         val chats = inWindow.filter { it.source != CRON_SOURCE }
         val runs = inWindow.filter { it.source == CRON_SOURCE }
-        val failed = jobs.filter { job -> job.problem != null && (job.lastRunEpochSeconds ?: job.missedFireEpochSeconds ?: 0.0) >= start }
+        // A missed fire never ran. Its previous successful run can be days older than the incident.
+        val failed = jobs.mapNotNull { job ->
+            if (job.problem == null) return@mapNotNull null
+            val at = if (job.missedLastFire) job.missedFireEpochSeconds else job.lastRunEpochSeconds
+            if (at == null || at !in start..<now) return@mapNotNull null
+            Ops4ReplayItem(at, job.displayName, Ops4ReplayKind.Failure)
+        }
         val items = buildList {
             for (chat in chats) {
                 val started = chat.startedAt
@@ -85,7 +92,7 @@ object Ops4DayReplayBuilder {
                 if (active != null && active >= start && (started == null || active - started >= 60)) add(Ops4ReplayItem(active, chat.displayTitle, Ops4ReplayKind.ChatActive, chat.id))
             }
             for (run in runs) add(Ops4ReplayItem(run.startedAt ?: run.activityAt ?: now, run.displayTitle, Ops4ReplayKind.CronRun, run.id))
-            for (job in failed) add(Ops4ReplayItem(job.lastRunEpochSeconds ?: job.missedFireEpochSeconds ?: now, job.displayName, Ops4ReplayKind.Failure))
+            addAll(failed)
         }
         val hours = (0 until HOURS).map { i ->
             val from = start + i * HOUR
@@ -95,7 +102,7 @@ object Ops4DayReplayBuilder {
                 active = chats.count { overlaps(it, from, to) },
                 started = chats.count { (it.startedAt ?: -1.0) in from..<to },
                 cronRuns = runs.count { (it.startedAt ?: it.activityAt ?: -1.0) in from..<to },
-                failures = failed.count { (it.lastRunEpochSeconds ?: it.missedFireEpochSeconds ?: -1.0) in from..<to },
+                failures = failed.count { it.atEpochSeconds in from..<to },
             )
         }
         val today = usage?.daily?.lastOrNull()

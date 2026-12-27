@@ -127,6 +127,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import dev.hermeskotlin.ui.inbox.ReportChat
 import dev.hermeskotlin.ui.inbox.LunaFeedEdge
 import dev.hermeskotlin.ui.inbox.LunaFeedEmpty
 import dev.hermeskotlin.ui.inbox.LunaFeedLabel
@@ -152,11 +153,11 @@ internal fun ScheduledPage(
     visible: Boolean,
     selectedId: String?,
     onBack: () -> Unit,
-    onOpenRun: (SessionSummary) -> Unit,
+    onOpenRun: (ReportChat) -> Unit,
     onSessionExpired: () -> Unit,
     owner: RoutineOwner? = null,
     /** Opens a run in a window of its own (a desktop's Ctrl+click or menu), where one can open. */
-    onPopOutRun: ((SessionSummary) -> Unit)? = null,
+    onPopOutRun: ((ReportChat) -> Unit)? = null,
     // Each bot's routines keep their own page state, apart from the full list's.
     viewModel: ScheduledViewModel = koinViewModel(key = owner?.let { "routines-${it.profile}" }),
 ) {
@@ -242,7 +243,7 @@ internal fun ScheduledPage(
                 onBack = onBack,
                 onOpenRun = { run ->
                     viewModel.lastOpenedRun = run.id
-                    onOpenRun(run)
+                    onOpenRun(state.runChat(gateway, run))
                 },
                 owner = owner,
                 editorPane = editorPane,
@@ -250,7 +251,7 @@ internal fun ScheduledPage(
                 onPopOutRun = onPopOutRun?.let { popOut ->
                     { run: SessionSummary ->
                         viewModel.lastOpenedRun = run.id
-                        popOut(run)
+                        popOut(state.runChat(gateway, run))
                     }
                 },
                 onBlueprints = { blueprintsOpen = true }.takeIf { owner == null },
@@ -799,6 +800,17 @@ private fun JobSummary(job: CronJob, deliversTo: String?, busy: Boolean, onRunNo
 @Composable
 private fun RunRow(run: SessionSummary, selected: Boolean, onOpen: () -> Unit, onPopOut: (() -> Unit)?) {
     val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    // Script-only fires are output documents (or just a last-status record). They have no chat to resume.
+    if (run.source == "cron_output" || run.id.startsWith("cron_output:")) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).glass(shape, color = Theme[colors][surface]).padding(12.dp)) {
+            runAge(run.activityAt).takeIf { it.isNotBlank() }?.let {
+                Text(it, style = Theme[typography][caption], color = Theme[colors][textTertiary])
+            }
+            Text(run.title?.takeIf { it.isNotBlank() } ?: run.preview ?: run.displayTitle,
+                style = Theme[typography][bodySmall], color = Theme[colors][text])
+        }
+        return
+    }
     var menuOpen by remember { mutableStateOf(false) }
     if (isDesktop) {
         val openWord = stringResource(Res.string.sessions_open)
@@ -868,7 +880,7 @@ private fun RunRow(run: SessionSummary, selected: Boolean, onOpen: () -> Unit, o
 
 /** When a run was: "Just now", or "5 minutes ago". */
 @Composable
-private fun runAge(activityAt: Double?): String {
+internal fun runAge(activityAt: Double?): String {
     val age = ageOf(activityAt) ?: return ""
     return if (age.now) stringResource(Res.string.sessions_just_now_alone) else agoPhrase(age)
 }

@@ -74,16 +74,28 @@ class SessionsApi(private val client: HttpClient) {
         offset: Int = 0,
         filter: SessionListFilter = SessionListFilter.Recent,
         profile: String? = null,
+    ): ApiResult<SessionPage> = sessionPage(url, limit, offset, filter, profile)
+
+    /** A bot's complete history is opt-in: do not change the sidebar or its offline caches. */
+    suspend fun botHistory(url: GatewayUrl, profile: String, offset: Int): ApiResult<SessionPage> =
+        sessionPage(url, PAGE_SIZE, offset, filter = null, profile = profile)
+
+    private suspend fun sessionPage(
+        url: GatewayUrl,
+        limit: Int,
+        offset: Int,
+        filter: SessionListFilter?,
+        profile: String?,
     ): ApiResult<SessionPage> = apiCall {
         client.get(url.resolve("api/sessions")) {
             profile?.let { parameter("profile", it) }
             parameter("limit", limit.coerceIn(1, 100))
             parameter("offset", offset)
-            if (filter.minMessages > 0) parameter("min_messages", filter.minMessages)
-            parameter("archived", filter.archived.wire)
+            filter?.minMessages?.takeIf { it > 0 }?.let { parameter("min_messages", it) }
+            parameter("archived", (filter?.archived ?: ArchiveFilter.Include).wire)
             parameter("order", "recent")
-            filter.source?.let { parameter("source", it) }
-            if (filter.excludeSources.isNotEmpty()) parameter("exclude_sources", filter.excludeSources.joinToString(","))
+            filter?.source?.let { parameter("source", it) }
+            filter?.excludeSources?.takeIf { it.isNotEmpty() }?.let { parameter("exclude_sources", it.joinToString(",")) }
         }
     }.map { it.body<SessionPage>() }
 

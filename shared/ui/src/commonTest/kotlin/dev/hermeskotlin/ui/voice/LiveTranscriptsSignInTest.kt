@@ -34,7 +34,7 @@ import dev.hermeskotlin.core.voice.VoiceActivity
 import dev.hermeskotlin.core.voice.VoiceRecorder
 import dev.hermeskotlin.core.wear.WatchOutbox
 import dev.hermeskotlin.core.wear.WatchRelay
-import dev.hermeskotlin.ui.JvmOnly
+import dev.hermeskotlin.ui.ResourceTest
 import dev.hermeskotlin.wearlink.CallPhase
 import dev.hermeskotlin.wearlink.CallStart
 import dev.hermeskotlin.wearlink.CallUpdate
@@ -79,7 +79,7 @@ import kotlin.test.assertTrue
  * gateway only.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class LiveTranscriptsSignInTest {
+class LiveTranscriptsSignInTest : ResourceTest() {
     private val gateway = GatewayUrl.parse("https://hermes.example.ts.net")
 
     /** Account A as `/api/auth/me` names it (provider, user id). */
@@ -278,9 +278,8 @@ class LiveTranscriptsSignInTest {
         voice.stopChat()
     }
 
-    /** The same on a watch's call, which the phone opens for it. JVM only: the watch's call runs on its own threads. */
+    /** The same on a watch's call, which the phone opens for it. */
     @Test
-    @JvmOnly
     fun aWatchCallWithASignInAsBBeforeItsRequestSendsNoneOfAsCall() = runTest {
         val phone = signedInAsA()
         val dao = MemoryDao().withAsEarlierCall()

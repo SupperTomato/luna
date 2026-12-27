@@ -17,7 +17,7 @@ import dev.hermeskotlin.core.voice.SpeechPlayer
 import dev.hermeskotlin.core.voice.SpokenAudio
 import dev.hermeskotlin.core.voice.VoiceActivity
 import dev.hermeskotlin.core.voice.VoiceRecorder
-import dev.hermeskotlin.ui.JvmOnly
+import dev.hermeskotlin.ui.ResourceTest
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -46,7 +46,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A live call's greeting, the session's release at hang-up, a credential fallback's notice and the silence hang-up. */
-class LiveCallsPortConversationTest {
+class LiveCallsPortConversationTest : ResourceTest() {
     private val gateway = GatewayUrl.parse("https://hermes.example.ts.net")
     private val json = headersOf(HttpHeaders.ContentType, "application/json")
 
@@ -171,7 +171,6 @@ class LiveCallsPortConversationTest {
         assertNull(g.posts.value["/api/audio/voice-live/release"])
     }
 
-    @JvmOnly
     @Test
     fun aCallMovedOffTheSignInSaysSo() = runTest {
         val g = Gateway(""""auth_fallback":{"from":"subscription","to":"api_key","reason":"quota"},""")
@@ -182,7 +181,6 @@ class LiveCallsPortConversationTest {
         voice.stopChat()
     }
 
-    @JvmOnly
     @Test
     fun aSilentCallHangsUpAfterTheSetSecondsAndSaysWhy() = runTest {
         val g = Gateway("")

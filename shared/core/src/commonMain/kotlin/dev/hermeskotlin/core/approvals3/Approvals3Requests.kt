@@ -25,10 +25,11 @@ open class Approvals3Requests(private val host: ChatHost?, private val watcher: 
     open fun waiting(): List<Approvals3Waiting> {
         val seen = HashSet<String>()
         val out = mutableListOf<Approvals3Waiting>()
-        host?.session?.value?.state?.value?.let { open ->
+        host?.session?.value?.let { session ->
+            val open = session.state.value
             for (request in open.inputRequests) {
                 if (request.answerableAway && seen.add(request.id)) {
-                    out += Approvals3Waiting(open.storedSessionId, open.title.orEmpty(), request)
+                    out += Approvals3Waiting(open.storedSessionId, open.title.orEmpty(), request, session.profile)
                 }
             }
         }

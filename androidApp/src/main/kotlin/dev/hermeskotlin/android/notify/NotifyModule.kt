@@ -44,7 +44,10 @@ val notifyModule = module {
         val koin = getKoin()
         // A voice chat or a call already on, here or from the watch, has you: a question there is asked on it, and
         // one elsewhere waits as a notification, not rung over it.
-        ChatNotifications(androidContext(), get()).apply {
+        val gateways = get<dev.hermeskotlin.core.gateway.GatewayRepository>()
+        ChatNotifications(androidContext(), get(), currentGateway = { gateways.list.value.currentUrl },
+            gatewayGroup = { url -> gateways.list.value.find(url)?.group },
+        ).apply {
             managedCalls = koin.get<VoiceCallKeeper>().telecom
             openerPrefetch = CallOpenerPrefetch(get(), get(), get(), get())
             voiceOn = { koin.get<VoiceCallKeeper>().holding || koin.get<WatchRelay>().onCall }
@@ -64,7 +67,7 @@ val notifyModule = module {
     single { ChatServiceKeeper(androidContext()) }
     single { SignInKeeper(androidContext(), get()) } bind SignInKeepAlive::class
     single { LiveUpdateNotifier(get(), get(), get(), get(), get(), get()) }
-    single { ChatNotifier(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get<WatchRelay>().busy) }
+    single { ChatNotifier(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get<WatchRelay>().busy, get()) }
     single { WatchNotifier(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single { ReplyNotices(get(), get(), get(), get(), get()) }
     single { BotNotifier(androidContext(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }

@@ -22,6 +22,7 @@ import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.errorMessage
 import dev.hermeskotlin.core.sessions.SessionSummary
+import dev.hermeskotlin.ui.inbox.ReportChat
 import dev.hermeskotlin.ui.chat.ModelPickerState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
@@ -47,6 +48,7 @@ data class ScheduledUiState(
     /** The job whose page is open; null shows the job list. */
     val openJobId: String? = null,
     val runs: List<SessionSummary> = emptyList(),
+    val runsProfile: String? = null,
     val runsLoading: Boolean = false,
     val runsError: String? = null,
     /** A pause, resume or run-now request is in flight. */
@@ -60,6 +62,10 @@ data class ScheduledUiState(
     val confirmingDelete: Boolean = false,
 ) {
     val openJob: CronJob? get() = jobs.firstOrNull { it.id == openJobId }
+
+    // Legacy bot jobs can be stored in a different profile from their delivery target.
+    fun runChat(gateway: SavedGateway, run: SessionSummary) =
+        ReportChat(gateway.gatewayUrl.value, runsProfile, run.displayTitle, storedSessionId = run.id)
 }
 
 /** The job form's state outside its three text fields, which live on the view model. */
@@ -127,6 +133,7 @@ class ScheduledViewModel(
 
     fun bind(gateway: SavedGateway, owner: RoutineOwner? = null) {
         if (this.gateway == gateway && this.owner == owner) return
+        runsJob?.cancel()
         this.gateway = gateway
         this.owner = owner
         editorGeneration++
@@ -143,6 +150,7 @@ class ScheduledViewModel(
         viewModelScope.launch {
             val result = api.jobs(url)
             if (gateway?.gatewayUrl != url || this@ScheduledViewModel.owner != owner) return@launch
+            val previousProfile = _state.value.openJob?.profile
             _state.update { state ->
                 when (result) {
                     is ApiResult.Success -> state.copy(
@@ -157,6 +165,9 @@ class ScheduledViewModel(
                     )
                 }
             }
+            // A just-created job can open before the listing reveals its owning profile.
+            val page = _state.value
+            if (page.openJob?.profile != previousProfile) page.openJobId?.let(::loadRuns)
         }
         _state.value.openJobId?.let(::loadRuns)
     }
@@ -507,13 +518,16 @@ class ScheduledViewModel(
         val url = gateway?.gatewayUrl ?: return
         val profile = _state.value.jobs.firstOrNull { it.id == jobId }?.profile
         runsJob?.cancel()
-        _state.update { it.copy(runsLoading = it.runs.isEmpty()) }
+        _state.update { state ->
+            if (state.runsProfile != profile) state.copy(runs = emptyList(), runsProfile = profile, runsLoading = true, runsError = null)
+            else state.copy(runsLoading = state.runs.isEmpty())
+        }
         runsJob = viewModelScope.launch {
             val result = api.runs(url, jobId, profile = profile)
             _state.update { state ->
-                if (state.openJobId != jobId) return@update state
+                if (gateway?.gatewayUrl != url || state.openJobId != jobId || state.openJob?.profile != profile) return@update state
                 when (result) {
-                    is ApiResult.Success -> state.copy(runs = result.value, runsLoading = false, runsError = null)
+                    is ApiResult.Success -> state.copy(runs = result.value, runsProfile = profile, runsLoading = false, runsError = null)
                     else -> state.copy(
                         runsLoading = false,
                         runsError = result.errorMessage.takeIf { state.runs.isEmpty() },

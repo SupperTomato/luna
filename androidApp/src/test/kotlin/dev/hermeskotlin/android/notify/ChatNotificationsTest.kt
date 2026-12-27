@@ -13,6 +13,7 @@ import dev.hermeskotlin.core.chat.TurnOutcome
 import dev.hermeskotlin.core.chat.WatchedTurnEnd
 import dev.hermeskotlin.core.phone.CallOutcome
 import dev.hermeskotlin.core.phone.CallReason
+import dev.hermeskotlin.ui.ViewedConversation
 import dev.hermeskotlin.wearlink.WatchScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +44,112 @@ import kotlin.test.assertFailsWith
 class ChatNotificationsTest {
     private val context = RuntimeEnvironment.getApplication()
     private val posted = context.getSystemService(NotificationManager::class.java)
-    private val notifications = ChatNotifications(context)
+    private val gateway = "https://gateway.test"
+    private val notifications = ChatNotifications(context, currentGateway = { gateway })
+
+    @Test
+    fun theSameBotAndRoomAtADifferentGatewayStartNewStacks() {
+        var url = gateway
+        val notices = ChatNotifications(context, currentGateway = { url })
+        fun incoming() {
+            notices.postBotMessage(Bot("writer"), null, "canonical", "Draft ready.")
+            notices.postRoomMessages("r1", "Meeting", listOf(RoomNotice(Bot("writer"), null, "Minutes", 123L)))
+        }
+        incoming()
+        incoming()
+        assertEquals(listOf(2, 2), posted.activeNotifications.map { it.notification.number })
+        url = "https://other.test"
+        incoming()
+        assertEquals(listOf(1, 1), posted.activeNotifications.map { it.notification.number })
+    }
+
+    @Test
+    fun anInlineReplyActionIsNotRetargetedWhenItsSessionIdIsReused() {
+        var url = gateway
+        val notices = ChatNotifications(context, currentGateway = { url })
+        fun reply(profile: String?) = run {
+            notices.postReply("same", "Chat", "Ready.", failed = false, profile = profile)
+            posted.activeNotifications.single().notification.actions.first().actionIntent
+        }
+        val launch = reply(null)
+        val named = reply("default")
+        assertFalse(launch == named)
+        assertTrue(notices.owns(shadowOf(named).savedIntent))
+        url = "https://other.test"
+        assertFalse(notices.owns(shadowOf(named).savedIntent))
+        notices.gatewayChanged(url)
+        assertTrue(posted.activeNotifications.isEmpty())
+        assertFalse(named == reply("default"))
+    }
+
+    @Test
+    fun tappingAQuestionOrStackIsNotEvidenceThatTheUserFinishedWithIt() {
+        val request = InputRequest.Clarify("pending", listOf(ClarifyQuestion(null, "Which?", listOf("A", "B"))))
+        assertTrue(notifications.postRequest("b", "Here", request, profile = "work"))
+        notifications.postBotMessage(Bot("writer"), null, "canonical", "Draft ready.")
+        notifications.postRoomMessages("r1", "Meeting", listOf(RoomNotice(Bot("writer"), null, "Minutes", 123L)))
+        assertEquals(3, posted.activeNotifications.size)
+        for (item in posted.activeNotifications) assertEquals(0, item.notification.flags and android.app.Notification.FLAG_AUTO_CANCEL)
+    }
+
+
+    @Test
+    fun bringingOneChatToTheFrontDoesNotDismissOtherConversationsOrReports() {
+        notifications.postReply("a", "Open", "Ready.", failed = false, profile = "work")
+        notifications.postReply("b", "Elsewhere", "Review this.", failed = false, profile = "work")
+        notifications.postBotMessage(Bot("writer"), null, "canonical", "Draft ready.")
+        notifications.postCronRun("https://gateway.test", "night", "writer", "summary", "Digest", "Finished.", false)
+        val request = InputRequest.Clarify("pending", listOf(ClarifyQuestion(null, "Which?", listOf("A", "B"))))
+        assertTrue(notifications.postRequest("b", "Elsewhere", request, profile = "work"))
+        val before = posted.activeNotifications.map { it.id to it.tag }.toSet()
+        assertEquals(5, before.size)
+        notifications.viewed(ViewedConversation.Chat(gateway, "work", "a"))
+        assertEquals(before - (ChatNotifications.REPLY_ID to "a"), posted.activeNotifications.map { it.id to it.tag }.toSet())
+    }
+
+    @Test
+    fun aLinkedFailoverAddressCanStillAcknowledgeTheSameChat() {
+        var url = gateway
+        val notices = ChatNotifications(context, currentGateway = { url }, gatewayGroup = { "same-machine" })
+        notices.postReply("s", "Open", "Done", false)
+        url = "https://backup.test"
+        notices.gatewayChanged(url)
+        assertEquals(1, posted.activeNotifications.size)
+        notices.viewed(ViewedConversation.Chat(url, null, "s"))
+        assertTrue(posted.activeNotifications.isEmpty())
+    }
+
+
+    @Test
+    fun openingTheWrongOwnerOrAnUnrelatedRoomKeepsTheNotice() {
+        notifications.postReply("same", "Chat", "Done", failed = false, profile = null)
+        notifications.postBotMessage(Bot("writer"), null, "bot-chat", "Draft ready.")
+        notifications.postRoomMessages("r1", "Meeting", listOf(RoomNotice(Bot("writer"), null, "Minutes", 123L)))
+        val other = "https://other.test"
+        notifications.viewed(ViewedConversation.Chat(other, null, "same"))
+        notifications.viewed(ViewedConversation.Chat(gateway, "default", "same"))
+        notifications.viewed(ViewedConversation.Chat(gateway, "writer", "a-side-chat"))
+        notifications.viewed(ViewedConversation.Room(other, "r1"))
+        notifications.viewed(ViewedConversation.Room(gateway, "r2"))
+        assertEquals(3, posted.activeNotifications.size)
+        notifications.viewed(ViewedConversation.Room(gateway, "r1"))
+        assertEquals(setOf("writer", "same"), posted.activeNotifications.map { it.tag }.toSet())
+        notifications.viewed(ViewedConversation.Chat(gateway, "writer", "bot-chat"))
+        assertEquals("same", posted.activeNotifications.single().tag)
+        notifications.viewed(ViewedConversation.Chat(gateway, null, "same"))
+        assertTrue(posted.activeNotifications.isEmpty())
+    }
+
+    @Test
+    fun aQuestionIsNotAnsweredByLookingAtItsChat() {
+        val request = InputRequest.Clarify("outstanding", listOf(ClarifyQuestion(null, "Which?", listOf("A", "B"))))
+        assertTrue(notifications.postRequest("q", "Open", request, profile = null))
+        notifications.viewed(ViewedConversation.Chat(gateway, null, "q"))
+        assertEquals(ChatNotifications.REQUEST_ID, posted.activeNotifications.single().id)
+        notifications.cancelRequest(request.id)
+        assertTrue(posted.activeNotifications.isEmpty())
+    }
+
 
     @Test
     fun noLiveUpdateChannelBeforeAndroid16() {

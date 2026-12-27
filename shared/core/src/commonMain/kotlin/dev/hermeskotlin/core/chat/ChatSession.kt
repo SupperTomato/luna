@@ -864,19 +864,7 @@ class ChatSession(
         } ?: if (!hidden && display == null && voiceLive == null && visible.isNotEmpty() && !visible.startsWith("/")) {
             _state.value.mainChatPrompt("")
         } else null
-        val copiesBefore = when {
-            hidden && !_state.value.historyRead -> null
-            hidden -> rows.hiddenPromptCount(visible) + _state.value.messages.count { message ->
-                // The latest accepted reaction can still be ahead of the saved history.
-                message is ChatMessage.User && message.hidden && message.text == visible &&
-                    !message.pending && message.check == null &&
-                    (message.rowId == null || rows.none { it.id == message.rowId })
-            }
-            keepRejected -> _state.value.messages.count {
-                it is ChatMessage.User && !it.pending && it.check == null && !it.hidden && it.text.contains(visible)
-            }
-            else -> 0
-        }
+
         val protectThread = replyThreadRunning
         val key = "local-${_state.value.keySeq}"
         _state.update {
@@ -916,9 +904,21 @@ class ChatSession(
         // Only a prompt that starts a turn is written to the transcript at once; a correction or a
         // queued one isn't, so for those the transcript can't say whether it arrived.
         val startsTurn = !queued && !_state.value.running
-        // The prompts shown, which the transcript has too; not countable when the transcript failed to load.
-        val promptsBefore = _state.value.takeIf { it.historyRead }
-            ?.messages?.count { it is ChatMessage.User && !it.pending && it.check == null && !it.hidden }
+        // Take the boundary after waiting for earlier sends; the first history read may still be in flight.
+        val baseline = _state.value.takeIf { it.historyRead && (it.historyLoaded || !rowExists) }
+        val afterPromptRow = baseline?.let { maxOf(rows.lastPlainPromptId(), it.lastPromptRow()).takeIf { id -> id > 0 } }
+        val copiesBefore = baseline?.let { state ->
+            if (hidden) rows.hiddenPromptCount(visible) + state.messages.count { message ->
+                message is ChatMessage.User && message.hidden && message.text == visible &&
+                    !message.pending && message.check == null &&
+                    (message.rowId == null || rows.none { it.id == message.rowId })
+            } else state.messages.count { message ->
+                // An accepted turn can still be ahead of the saved history and have no row id yet.
+                message is ChatMessage.User && !message.pending && message.check == null && !message.hidden &&
+                    (afterPromptRow == null || message.agentReactionRowId == null) &&
+                    (message.text == visible || message.text == display)
+            }
+        }
         var submitted = false
         var standaloneThread = false
         var threadSubmission: String? = null
@@ -1097,13 +1097,14 @@ class ChatSession(
             val forwardingUnconfirmed = hidden && (e as? RpcException)?.reason == "SESSION_OWNER_UNCONFIRMED"
             if (submitted && (e !is RpcException || forwardingUnconfirmed)) {
                 if (standaloneThread) showStandaloneThreadInline(key)
-                val arrived = if (!standaloneThread && !forwardingUnconfirmed && (startsTurn || threadSubmission != null)) {
-                    findInTranscript(visible, key, promptsBefore, threadSubmission, copiesBefore.takeIf { hidden })
-                } else null
                 val prompt = UnsettledPrompt(
                     text, display, startsTurn, files.toList(), stagedImages.toList(), keepRejected, copiesBefore,
-                    hidden = hidden, forwardingUnconfirmed = forwardingUnconfirmed,
+                    hidden = hidden, forwardingUnconfirmed = forwardingUnconfirmed, afterPromptRow = afterPromptRow,
                 )
+                val arrived = if (!standaloneThread && !forwardingUnconfirmed && (startsTurn || threadSubmission != null)) {
+                    val bubble = _state.value.messages.firstOrNull { it.key == key } as? ChatMessage.User
+                    findInTranscript(key, prompt, bubble?.submissionId ?: threadSubmission)
+                } else null
                 val unknownCheck = if (standaloneThread) SendCheck.UnconfirmedThread else SendCheck.Unknown
                 return settleUnanswered(key, arrived, prompt, unknownCheck = unknownCheck) {
                     detach(uploadClient, uploadRuntimeId, queuedImages)
@@ -1118,7 +1119,9 @@ class ChatSession(
             val error = if (e is StaleResume) "The connection changed before the message could be sent."
             else e.message ?: "Couldn't send the message."
             if (keepRejected) {
-                unsettled[key] = UnsettledPrompt(text, display, startsTurn, keepRejected = true, copiesBefore = copiesBefore, hidden = hidden)
+                unsettled[key] = UnsettledPrompt(
+                    text, display, startsTurn, keepRejected = true, copiesBefore = copiesBefore, hidden = hidden, afterPromptRow = afterPromptRow,
+                )
                 retainRejectedPrompt(key, error, refused)
             } else {
                 _state.update { state ->
@@ -1207,15 +1210,9 @@ class ChatSession(
     suspend fun checkDelivery(key: String) {
         val bubble = _state.value.messages.firstOrNull { it.key == key } as? ChatMessage.User ?: return
         if (bubble.check != SendCheck.Unknown && bubble.check != SendCheck.NotReceived) return
-        // Reloaded first only when it never loaded, since the count below needs it: a reload settles any
-        // prompt whose text the transcript has anywhere, an earlier one alike, so it can't be the check.
+        // Reload first only if the transcript was unavailable when this prompt went out.
         if (!_state.value.historyRead) loadHistory()
-        val messages = _state.value.messages
-        val index = messages.indexOfFirst { it.key == key }
-        if (index < 0) return run { unsettled.remove(key) }
-        val before = _state.value.takeIf { it.historyRead }?.let {
-            messages.take(index).count { m -> m is ChatMessage.User && !m.pending && m.check == null && !m.hidden }
-        }
+        if (_state.value.messages.none { it.key == key }) return run { unsettled.remove(key) }
         val prompt = unsettled[key]
         // On the session authority a prompt it admitted has a receipt, which says what the transcript can't yet:
         // waiting or running, or lost across an owner restart (then resolved, so the queue behind it goes on).
@@ -1229,13 +1226,9 @@ class ChatSession(
             }
             return
         }
-        val arrived = receipt ?: if (bubble.hidden && prompt?.copiesBefore == null) null else findInTranscript(
-            bubble.text, key, before,
-            submission = bubble.submissionId.takeIf { bubble.replyThreadRoot != null },
-            hiddenCopiesBefore = prompt?.takeIf { it.hidden }?.copiesBefore,
-        )
-        // A steer the agent read is kept in no user row, so a miss can't say it's safe to send again, mid-turn or after.
-        val steerUnseen = arrived == false && prompt?.steer == true
+        val arrived = receipt ?: prompt?.let { findInTranscript(key, it, bubble.submissionId) }
+        // A steer can be consumed without being recorded in the transcript.
+        val steerUnseen = arrived != true && prompt?.steer == true
         // A correction or a queued prompt is written only once the turn takes it in, so mid-turn a miss proves nothing.
         val mayBeWaiting = arrived == false && !steerUnseen &&
             (prompt?.forwardingUnconfirmed == true || prompt?.startsTurn == false && _state.value.running)
@@ -1538,17 +1531,11 @@ class ChatSession(
     private fun List<SessionMessage>.hiddenPromptCount(text: String): Int =
         count { it.storedText == text && it.isHiddenReactionPrompt() }
 
-    /**
-     * Whether the transcript has a prompt more than the [before] shown ahead of the send, the latest being
-     * [visible], while bubble [key] says it's being checked. Counted, not matched by key: an own prompt's
-     * bubble keeps its local key, so its stored row always looks new. The gateway writes the prompt as the
-     * turn starts, so a few looks a moment apart cover a slow start. Null when the transcript couldn't be read.
-     */
-    private suspend fun findInTranscript(
-        visible: String, key: String, before: Int?, submission: String? = null, hiddenCopiesBefore: Int? = null,
-    ): Boolean? {
+    /** A positive receipt can prove delivery even without history. A missing row cannot refute a receipt,
+     * or establish non-delivery without knowing what the conversation contained at send time. */
+    private suspend fun findInTranscript(key: String, prompt: UnsettledPrompt, submission: String?): Boolean? {
         _state.update { it.copy(messages = it.messages.updateUser(key) { u -> u.copy(pending = false, check = SendCheck.Checking) }) }
-        if (before == null && submission == null) return null
+        if (prompt.copiesBefore == null && submission == null) return null
         val id = _state.value.storedSessionId ?: return null
         var read = false
         repeat(DELIVERY_LOOKS) { look ->
@@ -1563,14 +1550,13 @@ class ChatSession(
                     // Counted over the same stretch as the prompts shown: the loaded rows, brought up to date.
                     val stored = rows.afterNewestPage(result.value.messages) ?: return@repeat
                     read = true
-                    if (hiddenCopiesBefore != null) {
-                        if (stored.hiddenPromptCount(visible) > hiddenCopiesBefore) return true
-                        return@repeat
+                    if (prompt.hidden) {
+                        if (stored.hiddenPromptCount(prompt.text.trim()) > (prompt.copiesBefore ?: return null)) return true
+                    } else when (prompt.probe(historyToMessages(stored))) {
+                        true -> return true
+                        null -> return null
+                        false -> Unit
                     }
-                    val prompts = historyToMessages(stored).filterIsInstance<ChatMessage.User>().filterNot { it.hidden }
-                    // Any prompt past the ones shown before it: later prompts may follow it by a later check.
-                    // A file sent with no words: every text contains "", so only a prompt with attachments of its own counts.
-                    if (prompts.drop(before ?: 0).any { it.text.contains(visible) && (visible.isNotEmpty() || it.attachments.isNotEmpty()) }) return true
                 }
                 // A new chat's stored row only appears with its first prompt.
                 is ApiResult.Failed -> if (result.status == 404 && !rowExists) read = true
@@ -5122,8 +5108,6 @@ class ChatSession(
             .withToolTimings(cachedTimings + state.messages.observedToolTimings())
             .keepWatchedTimings(state.messages).withTurnStats(turnStats)
             .keepShownAgentReactions(state.messages, freshRows, shownBeforeRead.orEmpty())
-        // A prompt sent without a reply that the transcript now has arrived after all.
-        val storedPrompts = stored.filterIsInstance<ChatMessage.User>().filterNot { it.hidden }.map { it.text }
         // Only the gateway's transcript says a prompt arrived; the saved copy is from before it.
         val unsettled = if (savedCopyAt != null) live else {
             live.filterNot { message ->
@@ -5134,14 +5118,15 @@ class ChatSession(
                 if (message.replyThreadRoot != null && submission != null) {
                     return@filterNot rows.any { it.threadSubmissionId() == submission }
                 }
-                val prompt = unsettled[message.key]
-                // A reaction's follow-up can repeat an earlier one word for word: it arrived once the transcript
-                // holds one more copy than when it went.
-                val copies = if (prompt?.hidden == true) rows.hiddenPromptCount(message.text) else {
-                    storedPrompts.count { it.contains(message.text) }
+                val prompt = unsettled[message.key] ?: return@filterNot false
+                if (prompt.hidden) {
+                    val prior = prompt.copiesBefore ?: return@filterNot false
+                    return@filterNot rows.hiddenPromptCount(message.text) > prior
                 }
-                if (prompt?.keepRejected == true) prompt.copiesBefore != null && copies > prompt.copiesBefore
-                else copies > 0
+                // Another device can submit the same words. Prefer a matching receipt over any text heuristic.
+
+                if (submission != null) return@filterNot rows.any { it.threadSubmissionId() == submission }
+                prompt.probe(stored) == true
             }
         }
         // A read already in flight when input arrived can bring the previous prompt for the first time.
@@ -6224,6 +6209,36 @@ private fun List<ChatMessage>.withToolTimings(timings: Map<String, ToolTiming>):
 }
 
 private const val BEFORE_HISTORY = -1L
+
+/** Return null rather than recommend resending when the stored text or attachment identity is ambiguous. */
+private fun UnsettledPrompt.probe(stored: List<ChatMessage>): Boolean? {
+    val before = copiesBefore ?: return null
+    val body = text.trim()
+    val refs = files.flatMap { splitAttachmentRefs(it.first, "").first }
+    var matches = 0
+    var ambiguous = false
+    for (row in stored) {
+        if (row !is ChatMessage.User || row.hidden) continue
+        if (afterPromptRow != null && (row.agentReactionRowId ?: 0L) <= afterPromptRow) continue
+        if (row.text != body && row.text != display) {
+            if (body.isNotEmpty() && row.text.contains(body)) ambiguous = true
+            continue
+        }
+        // Identical captions (especially empty ones) do not identify an upload.
+        if (images.isNotEmpty() || files.size != refs.size || row.attachments.size != refs.size ||
+            refs.indices.any { i ->
+                val a = refs[i]
+                val b = row.attachments[i]
+                a.kind != b.kind || (a.refPath ?: a.gatewayPath) != (b.refPath ?: b.gatewayPath)
+            }
+        ) {
+            ambiguous = true
+            continue
+        }
+        if (++matches > before) return true
+    }
+    return if (ambiguous) null else false
+}
 
 private fun List<SessionMessage>.lastPlainPromptId(): Long =
     lastOrNull { it.role == "user" && it.displayKind.isNullOrEmpty() && it.id != null }?.id ?: 0L

@@ -31,6 +31,7 @@ import org.koin.core.component.inject
 class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
 
     private val host: ChatHost by inject()
+    private val gateways: dev.hermeskotlin.core.gateway.GatewayRepository by inject()
     private val notifications: ChatNotifications by inject()
     private val scope: CoroutineScope by inject()
     private val bots: BotsApi by inject()
@@ -53,6 +54,10 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
     }
 
     private suspend fun handle(intent: Intent) {
+        if (intent.hasExtra(ChatNotifications.EXTRA_CONVERSATION_SCOPE) || intent.action == ACTION_REPLY || intent.action == ACTION_BOT_REPLY) {
+            gateways.all() // Also on a cold start, before any UI has read the saved connection.
+            if (!notifications.owns(intent)) return
+        }
         val session = host.session.value
         val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_TEXT)?.toString()?.trim()
         // A reply typed into a notification: the voice falls quiet rather than talking over it (TypedInputs).
@@ -98,7 +103,7 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                 if (dev.hermeskotlin.android.push5.Push5OfflineReplies.replied(bot, storedId, text)) return
                 awaitConnection()
                 // The bot's answer comes back as its next notification.
-                val sent = scope.async { runCatching { bots.sendToBot(bot, storedId, text) }.isSuccess }
+                val sent = scope.async { notifications.owns(intent) && runCatching { bots.sendToBot(bot, storedId, text) }.isSuccess }
                 if (withTimeoutOrNull(RECEIVER_BUDGET_MS) { sent.await() } == false) {
                     notifications.postFailure(bot, ChatNotifications.BOT_ID, R.string.notification_bot_send_failed)
                 }
@@ -111,15 +116,21 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                 // Clears the inline reply's spinner; a failure posts in its place.
                 notifications.cancelReply(storedId)
                 // The open chat's, else the watch's chat's.
-                val chat = listOfNotNull(session, relay.session.value).firstOrNull { it.state.value.storedSessionId == storedId }
+                val profile = intent.getStringExtra(ChatNotifications.EXTRA_OPEN_PROFILE)
+                val chat = listOfNotNull(session, relay.session.value).firstOrNull {
+                    it.state.value.storedSessionId == storedId && it.profile == profile && notifications.owns(intent, it.gateway.value)
+                }
                 if (chat == null) {
                     // A chat followed without being open takes the reply straight to its live session.
-                    if (storedId !in watcher.chats.value) {
+                    if (watcher.chats.value[storedId]?.let { it.profile == profile } != true) {
                         notifications.postFailure(storedId, ChatNotifications.REPLY_ID, R.string.notification_chat_closed)
                         return
                     }
                     awaitConnection()
-                    val sent = scope.async { watcher.reply(storedId, text) }
+                    val sent = scope.async {
+                        notifications.owns(intent) && watcher.chats.value[storedId]?.let { it.profile == profile } == true &&
+                            watcher.reply(storedId, text)
+                    }
                     if (withTimeoutOrNull(RECEIVER_BUDGET_MS) { sent.await() } == false) {
                         notifications.postFailure(storedId, ChatNotifications.REPLY_ID, R.string.notification_reply_send_failed)
                     }
@@ -130,7 +141,7 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                 if (watchChat) relay.phoneTurnStarts(storedId)
                 awaitConnection()
                 // The send itself outlives this receiver's few seconds; only the verdict is waited for.
-                val sent = scope.async { chat.send(text) }
+                val sent = scope.async { notifications.owns(intent) && chat.send(text) }
                 if (watchChat) scope.launch { tellWatchChat(chat, storedId, sent.await()) }
                 if (withTimeoutOrNull(RECEIVER_BUDGET_MS) { sent.await() } == false) {
                     val error = chat.state.value.error

@@ -81,6 +81,7 @@ open class LunaActivity : FragmentActivity() {
     private val appScope: CoroutineScope by inject()
     private val bots: BotNotifier by inject()
     private val notifications: ChatNotifications by inject()
+    private val noticeGateways: dev.hermeskotlin.core.gateway.GatewayRepository by inject()
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     private val app get() = application as HermesApplication
@@ -144,7 +145,11 @@ open class LunaActivity : FragmentActivity() {
                 )
             }
             // An update's APK is checked against its release's SHA-256 before Android's installer gets it (ApkUpdateInstaller.kt).
-            CompositionLocalProvider(LocalUriHandler provides remember { browser }, dev.hermeskotlin.ui.update.LocalUpdateInstaller provides remember { ApkUpdateInstaller(applicationContext, settings) }) {
+            CompositionLocalProvider(
+                LocalUriHandler provides remember { browser },
+                dev.hermeskotlin.ui.update.LocalUpdateInstaller provides remember { ApkUpdateInstaller(applicationContext, settings) },
+                dev.hermeskotlin.ui.LocalConversationViewed provides remember { notifications::viewed },
+            ) {
                 App(
                     appVersion = BuildConfig.VERSION_NAME,
                     releasesRepo = BuildConfig.RELEASES_REPO,
@@ -198,6 +203,14 @@ open class LunaActivity : FragmentActivity() {
         }
         if (appLock.locked.value) {
             app.heldIntent = intent
+            return
+        }
+        if (intent.hasExtra(ChatNotifications.EXTRA_CONVERSATION_SCOPE)) {
+            // A retained alert is never a link to a same-named chat on a different gateway.
+            lifecycleScope.launch {
+                noticeGateways.all()
+                if (!appLock.locked.value && notifications.owns(intent)) openLinkedChat(intent)
+            }
             return
         }
         // The widget's Camera and Photos, the car's voice chat (entry3/Entry3WidgetButtons.kt).

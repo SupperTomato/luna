@@ -1,7 +1,7 @@
 package dev.hermeskotlin.ui.voice
 
 import dev.hermeskotlin.core.auth.VerifiedAccounts
-import dev.hermeskotlin.ui.JvmOnly
+import dev.hermeskotlin.ui.ResourceTest
 import dev.hermeskotlin.core.auth.AuthApi
 import dev.hermeskotlin.core.auth.NativeSession
 import dev.hermeskotlin.core.auth.NativeTokens
@@ -82,7 +82,7 @@ private object TestSealer : Sealer {
 }
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class LiveTranscriptsCallTest {
+class LiveTranscriptsCallTest : ResourceTest() {
     private val gateway = GatewayUrl.parse("https://hermes.example.ts.net")
 
     /** A live call records and plays nothing itself; these stand in for the voice chat's recorder and player. */
@@ -273,10 +273,9 @@ class LiveTranscriptsCallTest {
 
     /**
      * The watch's call, as the watch sends it to the phone, is kept with the phone's and opens the phone's next call.
-     * JVM only: the watch hanging up reaches the stock "call dropped" line, read from the string catalogue.
+     * The watch hanging up reaches the stock "call dropped" line, read from the string catalogue.
      */
     @Test
-    @JvmOnly
     fun aWatchCallIsKeptAndThePhonesNextCallInTheSessionOpensWithIt() = runTest {
         val dao = MemoryDao()
         val clock = mutableListOf(1_000_000L)

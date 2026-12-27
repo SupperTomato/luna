@@ -35,6 +35,24 @@ class ToolDetailsTest {
     }
 
     @Test
+    fun aLongCommandRetainsItsFinalDiagnosticAndExitCodeWithoutSplittingEmoji() {
+        val text = "START" + "🚀".repeat(5400) + "FAIL: missing file"
+        val result = buildJsonObject { put("output", text); put("exit_code", 2) }
+        val shown = requireNotNull(ToolDetails.output(result))
+        assertTrue(shown.startsWith("START"))
+        assertTrue(shown.endsWith("FAIL: missing file\n\nExit code 2"))
+        assertTrue(shown.length < 8100 && "omitted" in shown)
+        assertEquals(shown, shown.encodeToByteArray().decodeToString())
+        assertEquals(shown, ToolDetails.output(JsonPrimitive(result.toString())))
+        assertEquals(shown, ToolDetails.output(result, text))
+        val plain = requireNotNull(ToolDetails.output(JsonPrimitive(text)))
+        assertEquals(plain, plain.encodeToByteArray().decodeToString())
+        assertTrue(plain.endsWith("more characters)"))
+        assertTrue(requireNotNull(ToolDetails.output(buildJsonObject { put("output", text); put("exit_code", 0) })).endsWith("FAIL: missing file"))
+    }
+
+
+    @Test
     fun liveEventsFillTheCard() {
         val state = ChatState(running = true)
             .reduce(GatewayEvent("tool.start", json("""{"tool_id":"t1","name":"terminal","context":"ls","args":{"command":"ls"}}"""), "rt", null))

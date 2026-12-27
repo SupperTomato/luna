@@ -271,7 +271,7 @@ internal fun InboxPage(
                     runsList = runsList,
                     onRetryReports = viewModel::refresh,
                     onOpenNeedsYou = { id, title, profile ->
-                        openChat(ReportChat(gateway.gatewayUrl.value, profile ?: NEEDS_YOU_DEFAULT_PROFILE, title, storedSessionId = id))
+                        openChat(ReportChat(gateway.gatewayUrl.value, profile, title, storedSessionId = id))
                     },
                 )
             }
@@ -1271,6 +1271,3 @@ private suspend fun LazyListState.restore(place: ListPlace) {
     if (firstVisibleItemIndex == place.index && firstVisibleItemScrollOffset == place.offset) return
     scrollToItem(place.index, place.offset)
 }
-
-/** The profile a Needs-you card's chat opens in when the request didn't say (the chat open now). */
-private const val NEEDS_YOU_DEFAULT_PROFILE = "default"

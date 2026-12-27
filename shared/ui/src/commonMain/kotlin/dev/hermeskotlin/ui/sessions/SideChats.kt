@@ -2,6 +2,7 @@ package dev.hermeskotlin.ui.sessions
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,6 +13,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,7 +35,13 @@ import com.composables.icons.lucide.Plus
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.bots.BotSession
+import dev.hermeskotlin.core.network.ApiResult
+import dev.hermeskotlin.core.network.errorMessage
+import dev.hermeskotlin.core.sessions.SessionPage
 import dev.hermeskotlin.core.sessions.SessionSummary
+import dev.hermeskotlin.core.sessions.SessionsApi
+import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.BottomSheet
 import dev.hermeskotlin.designsystem.components.Button
@@ -36,17 +49,26 @@ import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.SegmentedControl
 import dev.hermeskotlin.designsystem.components.SheetHeader
 import dev.hermeskotlin.designsystem.eyebrow
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.bots.SideChatsState
+import dev.hermeskotlin.ui.bots.botHistoryRows
+import dev.hermeskotlin.ui.bots.botOrigin
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.app_collapsed
 import dev.hermeskotlin.ui.resources.app_expanded
 import dev.hermeskotlin.ui.resources.bots_try_again
+import dev.hermeskotlin.ui.resources.sessions_filter_all
+import dev.hermeskotlin.ui.resources.sessions_mode_chats
+import dev.hermeskotlin.ui.resources.sessions_nav_archived
+import dev.hermeskotlin.ui.resources.sessions_no_runs
+import dev.hermeskotlin.ui.resources.sessions_runs
 import dev.hermeskotlin.ui.resources.port_side_chats
 import dev.hermeskotlin.ui.resources.port_side_chats_detail
 import dev.hermeskotlin.ui.resources.port_side_chats_empty
@@ -101,19 +123,22 @@ internal fun LazyListScope.sideChats(
 }
 
 /** What follows the rows: Show more, a spinner, why they couldn't be read, or that there are none. */
-private fun LazyListScope.sideChatsTail(state: SideChatsState, label: String, onLoadMore: () -> Unit, onRetry: () -> Unit) {
+private fun LazyListScope.sideChatsTail(
+    state: SideChatsState, label: String, onLoadMore: () -> Unit, onRetry: () -> Unit, runsOnly: Boolean = false,
+) {
     when {
-        state.sessions.isNotEmpty() -> if (state.canLoadMore) item(key = "side-chats-more") {
-            if (state.loading) ListSpinner()
-            else Row(Modifier.fillMaxWidth().padding(start = 4.dp)) {
-                Button(stringResource(Res.string.port_side_chats_more), onClick = onLoadMore, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            }
-        }
         state.loading -> item(key = "side-chats-loading") { ListSpinner() }
         state.error != null -> item(key = "side-chats-error") {
             ListNotice(stringResource(Res.string.port_side_chats_failed, label, state.error), action = stringResource(Res.string.bots_try_again), onAction = onRetry)
         }
-        else -> item(key = "side-chats-empty") { ListNotice(stringResource(Res.string.port_side_chats_empty, label)) }
+        state.canLoadMore -> item(key = "side-chats-more") {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp)) {
+                Button(stringResource(Res.string.port_side_chats_more), onClick = onLoadMore, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            }
+        }
+        state.sessions.isEmpty() -> item(key = "side-chats-empty") {
+            ListNotice(if (runsOnly) stringResource(Res.string.sessions_no_runs) else stringResource(Res.string.port_side_chats_empty, label))
+        }
     }
 }
 
@@ -171,21 +196,68 @@ internal fun BotChatsSheet(
     onActions: (SessionSummary) -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
+    permanent: BotSession?,
+    loadHistory: suspend (Int) -> ApiResult<SessionPage>,
 ) {
     BottomSheet(visible = visible, onDismiss = onDismiss) {
-        SheetHeader(stringResource(Res.string.port_side_chats, label), stringResource(Res.string.port_side_chats_detail, label))
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp).padding(horizontal = 8.dp)) {
-            items(state.sessions, key = { "sheet:${it.id}" }) { session ->
-                SessionRow(
-                    session,
-                    selected = session.id == selectedId,
-                    showSnippet = false,
-                    status = statuses[session.id],
-                    onClick = { onOpen(session) },
-                    onActions = { onActions(session) },
-                )
+        var tab by remember(visible) { mutableStateOf(HistoryTab.Chats) }
+        var history by remember(visible, state.revision) { mutableStateOf(SideChatsState()) }
+        var fetch by remember(visible, state.revision) { mutableStateOf(visible && tab != HistoryTab.Chats) }
+        // Runs and All share one on-demand, read-only snapshot. Nothing extra is polled on Home.
+        LaunchedEffect(fetch, state.revision) {
+            if (!fetch) return@LaunchedEffect
+            val offset = history.nextOffset
+            history = history.copy(loading = true, error = null)
+            history = when (val result = loadHistory(offset)) {
+                is ApiResult.Success -> history.page(result.value, offset, SessionsApi.PAGE_SIZE) { true }
+                else -> history.copy(error = result.errorMessage.orEmpty(), loading = false)
             }
-            sideChatsTail(state, label, onLoadMore, onRetry)
+            fetch = false
         }
+        SheetHeader(stringResource(Res.string.port_side_chats, label), stringResource(Res.string.port_side_chats_detail, label))
+        val options = listOf(stringResource(Res.string.sessions_mode_chats), stringResource(Res.string.sessions_runs), stringResource(Res.string.sessions_filter_all))
+        SegmentedControl(
+            options = HistoryTab.entries,
+            selected = tab,
+            onSelect = { next ->
+                tab = next
+                if (next != HistoryTab.Chats && history.nextOffset == 0 && history.sessions.isEmpty() && history.error == null) fetch = true
+            },
+            optionLabel = { options[it.ordinal] },
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        val runs = tab == HistoryTab.Runs
+        val rows = remember(history.sessions, permanent, runs) { history.sessions.botHistoryRows(permanent, runs) }
+        key(tab) {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp).padding(horizontal = 8.dp)) {
+                if (tab == HistoryTab.Chats) {
+                    items(state.sessions, key = { "sheet:${it.id}" }) { session ->
+                        SessionRow(
+                            session, selected = session.id == selectedId, showSnippet = false, status = statuses[session.id],
+                            onClick = { onOpen(session) }, onActions = { onActions(session) },
+                        )
+                    }
+                    sideChatsTail(state, label, onLoadMore, onRetry)
+                } else {
+                    items(rows, key = { it.id }) { session -> HistoryRow(session) { onOpen(session) } }
+                    sideChatsTail(history.copy(sessions = rows), label, { fetch = true }, { fetch = true }, runsOnly = runs)
+                }
+            }
+        }
+    }
+}
+
+private enum class HistoryTab { Chats, Runs, All }
+
+@Composable
+private fun HistoryRow(session: SessionSummary, onOpen: () -> Unit) {
+    Column(Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).clickable(role = Role.Button, onClick = onOpen).padding(12.dp)) {
+        Text(session.displayTitle, style = Theme[typography][body], color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val labels = listOfNotNull(
+            runAge(session.activityAt).takeIf { it.isNotBlank() },
+            session.botOrigin.takeIf { it.isNotBlank() },
+            if (session.archived) stringResource(Res.string.sessions_nav_archived) else null,
+        )
+        if (labels.isNotEmpty()) Text(labels.joinToString(" · "), style = Theme[typography][eyebrow], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

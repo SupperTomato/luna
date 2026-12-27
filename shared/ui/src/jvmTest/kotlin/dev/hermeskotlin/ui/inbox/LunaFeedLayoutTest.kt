@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -56,6 +57,21 @@ import kotlin.time.Clock
 
 @OptIn(ExperimentalTestApi::class)
 class LunaFeedLayoutTest {
+    @Test
+    fun aScriptOnlyFireShowsItsStatusWithoutOfferingAMissingChat() = runComposeUiTest {
+        val script = dev.hermeskotlin.core.sessions.SessionSummary(
+            id = "cron_output:night:latest", source = "cron_output", title = "FAILED: no output file",
+        )
+        val jobs = PageSamples.scheduled(open = true).copy(runs = listOf(script))
+        setContent {
+            Phone {
+                ScheduledView(jobs, JobActions { _, _ -> }, selectedId = null, onBack = {}, onOpenRun = { error("No session") })
+            }
+        }
+        onNodeWithText("FAILED: no output file").assertIsDisplayed().assertHasNoClickAction()
+    }
+
+
     @Test
     fun scheduledNamesFitAtDefaultScale() = scheduledNamesFit(1f)
 

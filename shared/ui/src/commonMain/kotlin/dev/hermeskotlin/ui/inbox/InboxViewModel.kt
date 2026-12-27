@@ -182,7 +182,8 @@ fun List<InboxRun>.filtered(filter: InboxFilter, groups: InboxGroups = InboxGrou
  */
 data class ReportChat(
     val gatewayUrl: String,
-    val profile: String,
+    /** Null explicitly targets the launch profile, which may not be named "default". */
+    val profile: String?,
     val title: String,
     val storedSessionId: String? = null,
     val draft: ComposeDraft? = null,
