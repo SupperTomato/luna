@@ -19,8 +19,18 @@ class BotReplyThreads private constructor(
 ) {
     private fun readThrough(root: Long) = (reads[root.toString()] as? JsonPrimitive)?.longOrNull ?: 0L
 
-    fun unreadAnswer(root: Long): Long? =
-        threads[root]?.values?.filterNotNull()?.maxOrNull()?.takeIf { it > readThrough(root) }
+    // The header can check every member of the same thread on each streaming update. A turn or a
+    // read receipt creates a new snapshot, so compute the badges at most once for this one.
+    private val unreadByRoot by lazy {
+        buildMap {
+            for ((root, turns) in threads) {
+                val newest = turns.values.asSequence().filterNotNull().maxOrNull() ?: continue
+                if (newest > readThrough(root)) put(root, newest)
+            }
+        }
+    }
+
+    fun unreadAnswer(root: Long): Long? = unreadByRoot[root]
 
     internal fun withRead(root: Long, answer: Long): BotReplyThreads {
         if (answer <= readThrough(root) || answer !in threads[root].orEmpty().values) return this

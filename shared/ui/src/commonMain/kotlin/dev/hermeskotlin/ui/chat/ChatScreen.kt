@@ -3631,10 +3631,11 @@ internal fun List<ChatMessage>.replyArrivedWithPage(previous: List<ChatMessage>,
  * with no new prompt, reply or command text arriving in the same update.
  */
 internal fun List<ChatMessage>.onlyDismissedSideCardsFrom(previous: List<ChatMessage>): Boolean {
+    // A streaming update usually changes only the last row. A dismissal alone always shrinks the list.
+    if (size >= previous.size) return false
     val keptKeys = mapTo(HashSet()) { it.key }
     val withoutDismissed = previous.filterNot { it is ChatMessage.Command && it.canDismiss && it.key !in keptKeys }
-    return withoutDismissed.size < previous.size &&
-        withoutDismissed.size == size &&
+    return withoutDismissed.size == size &&
         withoutDismissed.zip(this).all { (before, after) -> before.key == after.key } &&
         withoutDismissed.replyMark() == replyMark()
 }
