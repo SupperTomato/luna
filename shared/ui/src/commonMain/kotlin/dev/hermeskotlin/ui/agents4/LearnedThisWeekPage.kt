@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,16 +18,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.GraduationCap
-import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sparkles
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.ChevronRight
+import dev.hermeskotlin.designsystem.icons.GraduationCap
+import dev.hermeskotlin.designsystem.icons.Info
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Sparkles
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -41,18 +42,21 @@ import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.admin.AdminHint
 import dev.hermeskotlin.ui.admin.AdminLoadError
-import dev.hermeskotlin.ui.admin.AdminLoading
 import dev.hermeskotlin.ui.admin.AdminNotice
 import dev.hermeskotlin.ui.admin.AdminScaffold
+import dev.hermeskotlin.ui.admin.LunaHermesInset
 import dev.hermeskotlin.ui.admin.LunaHermesNotice
 import dev.hermeskotlin.ui.admin.LunaHermesStat
 import dev.hermeskotlin.ui.admin.LunaHermesTone
 import dev.hermeskotlin.ui.chat.DiffText
-import dev.hermeskotlin.ui.chat.Well
 import dev.hermeskotlin.ui.components.relativeTime
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaIconTile
+import dev.hermeskotlin.ui.settings.LunaMarkGap
+import dev.hermeskotlin.ui.settings.lunaMirrored
+import dev.hermeskotlin.ui.settings.lunaRowWords
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
@@ -90,89 +94,94 @@ internal fun LearnedThisWeekPage(gateway: GatewayUrl, profile: String?, onBack: 
 internal fun LearnedThisWeekView(load: LearnedLoad, profile: String?, onBack: () -> Unit, onRefresh: () -> Unit, open: String? = null) {
     AdminScaffold(stringResource(Res.string.ag4_learned_title), onBack, subtitle = profile, loading = load is LearnedLoad.Loading, onRefresh = onRefresh) {
         when (load) {
-            LearnedLoad.Loading -> AdminLoading()
+            LearnedLoad.Loading -> PageRowsLoading(rows = 5)
             is LearnedLoad.Failed -> AdminLoadError(AdminNotice(raw = load.why, error = true), onRefresh)
             is LearnedLoad.Ready -> LearnedBody(load.learned, open)
         }
     }
 }
 
+/** How many skills it was, as the page's one large figure, then the skills by name, one of them open at a time. */
 @Composable
 private fun LearnedBody(learned: LearnedSkills, open: String?) {
     var expanded by remember { mutableStateOf(open) }
+    val toggle = { skill: String -> expanded = if (expanded == skill) null else skill }
     LunaHermesStat(
         value = learned.count.toString(),
         caption = stringResource(Res.string.ag4_learned_headline),
+        modifier = Modifier.padding(horizontal = LunaHermesInset),
         big = true,
-        modifier = Modifier.padding(horizontal = 14.dp),
     )
     if (!learned.fromPlugin) {
-        LunaHermesNotice(Lucide.Info, stringResource(Res.string.ag4_learned_needs_plugin), LunaHermesTone.Info)
+        LunaHermesNotice(Glyphs.Info, stringResource(Res.string.ag4_learned_needs_plugin), LunaHermesTone.Info)
     } else if (learned.ledgerOff) {
-        LunaHermesNotice(Lucide.Info, stringResource(Res.string.ag4_learned_ledger_off), LunaHermesTone.Info)
+        LunaHermesNotice(Glyphs.Info, stringResource(Res.string.ag4_learned_ledger_off), LunaHermesTone.Info)
     }
     if (learned.count == 0) {
         AdminHint(stringResource(Res.string.ag4_learned_none))
         return
     }
-    if (learned.created.isNotEmpty()) {
-        Section(stringResource(Res.string.ag4_learned_new)) {
-            learned.created.forEachIndexed { i, skill ->
-                if (i > 0) Divider()
-                SkillRow(skill, learned.changesOf(skill.name), expanded == skill.name, onToggle = { expanded = if (expanded == skill.name) null else skill.name })
-            }
-        }
-    }
-    if (learned.improved.isNotEmpty()) {
-        Section(stringResource(if (learned.fromPlugin) Res.string.ag4_learned_improved else Res.string.ag4_learned_active)) {
-            learned.improved.forEachIndexed { i, skill ->
-                if (i > 0) Divider()
-                SkillRow(skill, learned.changesOf(skill.name), expanded == skill.name, onToggle = { expanded = if (expanded == skill.name) null else skill.name })
-            }
-        }
-    }
+    SkillGroup(stringResource(Res.string.ag4_learned_new), learned.created, learned, expanded, toggle)
+    SkillGroup(
+        stringResource(if (learned.fromPlugin) Res.string.ag4_learned_improved else Res.string.ag4_learned_active),
+        learned.improved, learned, expanded, toggle,
+    )
 }
 
 @Composable
-private fun SkillRow(skill: LearnedSkill, changes: List<LearnedSkillChange>, expanded: Boolean, onToggle: () -> Unit) {
-    val opens = changes.any { it.diff.isNotBlank() }
+private fun SkillGroup(name: String, skills: List<LearnedSkill>, learned: LearnedSkills, expanded: String?, onToggle: (String) -> Unit) {
+    if (skills.isEmpty()) return
+    LunaGroup(name, flat = true) {
+        for (skill in skills) SkillRow(skill, learned, expanded == skill.name) { onToggle(skill.name) }
+    }
+}
+
+/** One skill on the page itself. One whose changes are known opens to them, and only that one has an arrow. */
+@Composable
+private fun SkillRow(skill: LearnedSkill, learned: LearnedSkills, expanded: Boolean, onToggle: () -> Unit) {
+    val changes = remember(learned, skill.name) { learned.changesOf(skill.name).filter { it.diff.isNotBlank() } }
+    val opens = changes.isNotEmpty()
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = if (LocalDesktopLayout.current) 52.dp else 62.dp)
+                .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
                 .then(if (opens) Modifier.handCursor().clickable(role = Role.Button, onClick = onToggle) else Modifier)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = LunaHermesInset, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TintedIcon(if (skill.new) Lucide.Sparkles else Lucide.GraduationCap, Theme[colors][if (skill.new) tintMint else tintLilac], size = TintedIconSize.Small)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(skill.name, style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(skillFacts(skill), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            LunaIconTile(if (skill.new) Glyphs.Sparkles else Glyphs.GraduationCap)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(skill.name, style = lunaRowWords, color = Theme[colors][text])
+                Text(skillFacts(skill), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
             }
             if (opens) {
                 UnstyledIcon(
-                    if (expanded) Lucide.ChevronDown else Lucide.ChevronRight,
+                    if (expanded) Glyphs.ChevronDown else Glyphs.ChevronRight,
                     contentDescription = stringResource(if (expanded) Res.string.ag4_learned_hide_changes else Res.string.ag4_learned_show_changes),
                     tint = Theme[colors][textTertiary],
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(16.dp).lunaMirrored(),
                 )
             }
         }
-        if (expanded && opens) {
-            changes.filter { it.diff.isNotBlank() }.forEach { change ->
+        if (expanded) {
+            for (change in changes) {
+                // Under the skill's own words; the diff has the width of a pane, as code needs it.
                 Text(
                     changeLine(change),
-                    style = Theme[typography][caption],
+                    style = Theme[typography][bodySmall],
                     color = Theme[colors][textSecondary],
-                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 4.dp),
+                    modifier = Modifier.padding(start = RowWordsStart, end = LunaHermesInset, top = 4.dp, bottom = 8.dp),
                 )
-                Well { DiffText(CheckpointDiff(diff = change.diff)) }
+                DiffWell(Modifier.padding(bottom = 12.dp)) { DiffText(CheckpointDiff(diff = change.diff)) }
             }
         }
     }
 }
 
+/** How a skill came about, how often it was changed and used: "Made by Hermes, 2d, used 2×". */
 @Composable
 private fun skillFacts(skill: LearnedSkill): String {
     val parts = mutableListOf<String>()
@@ -185,20 +194,38 @@ private fun skillFacts(skill: LearnedSkill): String {
         if (!skill.new) learnedEpochSeconds(skill.lastPatchedAt)?.let { parts += relativeTime(it.toDouble()) }
     }
     parts += stringResource(Res.string.ag4_learned_used, skill.useCount)
-    return parts.filter { it.isNotBlank() }.joinToString(" · ")
+    return parts.asFacts()
 }
 
+/** What was done to a skill, by whom and when: "Changed, by Hermes, 2d". */
 @Composable
 private fun changeLine(change: LearnedSkillChange): String {
+    val done = skillChangeWords(change.action)
     val who = when (change.actor) {
         "agent" -> stringResource(Res.string.ag4_learned_by_hermes)
         "curator" -> stringResource(Res.string.ag4_learned_by_curator)
         "user" -> stringResource(Res.string.ag4_learned_by_you)
         else -> change.actor.orEmpty()
     }
-    val time = learnedEpochSeconds(change.ts)?.let { relativeTime(it.toDouble()) }.orEmpty()
-    return listOf(change.action.orEmpty(), who, time).filter { it.isNotBlank() }.joinToString(" · ") +
-        if (change.truncated) " · " + stringResource(Res.string.ag4_learned_cut) else ""
+    return listOf(
+        if (done != null) stringResource(done) else change.action.orEmpty().replace('_', ' '),
+        who,
+        learnedEpochSeconds(change.ts)?.let { relativeTime(it.toDouble()) }.orEmpty(),
+        if (change.truncated) stringResource(Res.string.ag4_learned_cut) else "",
+    ).asFacts()
+}
+
+private fun List<String>.asFacts(): String = filter { it.isNotBlank() }.joinToString(", ").replaceFirstChar { it.uppercase() }
+
+/** The ledger's word for a change to a skill in plain words; null for one Luna doesn't know, which is shown as it came. */
+internal fun skillChangeWords(action: String?): StringResource? = when (action) {
+    "create" -> Res.string.moon_work_skill_created
+    "patch", "edit" -> Res.string.moon_work_skill_changed
+    "write_file" -> Res.string.moon_work_skill_file
+    "archive" -> Res.string.moon_work_skill_archived
+    "delete" -> Res.string.moon_work_skill_deleted
+    "rollback" -> Res.string.moon_work_skill_restored
+    else -> null
 }
 
 /** "Learned this week" beside Teach and Bundles on the Skills page: opens the page. */
@@ -209,6 +236,6 @@ fun LearnedThisWeekButton(gateway: GatewayUrl, profile: String?) {
         onClick = { Agents4Pages.open(Agents4Page.Learned(gateway, profile)) },
         variant = ButtonVariant.Secondary,
         size = ButtonSize.Small,
-        leadingIcon = Lucide.GraduationCap,
+        leadingIcon = Glyphs.GraduationCap,
     )
 }

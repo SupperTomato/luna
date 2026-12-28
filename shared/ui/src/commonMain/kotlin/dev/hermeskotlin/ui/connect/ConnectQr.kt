@@ -2,26 +2,33 @@ package dev.hermeskotlin.ui.connect
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusSmall
 
 /** [text] as a QR code's modules, row by row (true is dark), without the quiet zone; null when it can't be one. */
 expect fun connectQrModules(text: String): List<BooleanArray>?
 
 /**
- * [text] as a QR code, dark on white with its quiet zone whatever the theme (a scanner reads dark on light), square.
+ * [text] as a QR code, dark on white with its quiet zone whatever the theme (a scanner reads dark on light), square: a
+ * tile of its own, needing no card round it. Its rounded corners take only from the quiet zone, never from the code.
  * [description] is what a screen reader says for it.
  */
 @Composable
 internal fun ConnectQrCode(text: String, description: String, modifier: Modifier = Modifier) {
     val modules = remember(text) { connectQrModules(text) } ?: return
-    Canvas(modifier.aspectRatio(1f).semantics { contentDescription = description }) {
+    val tile = RoundedCornerShape(Theme[radii][radiusSmall])
+    Canvas(modifier.aspectRatio(1f).clip(tile).semantics { contentDescription = description }) {
         val count = modules.size + 2 * CONNECT_QR_QUIET
         val cell = size.minDimension / count
         drawRect(Color.White)

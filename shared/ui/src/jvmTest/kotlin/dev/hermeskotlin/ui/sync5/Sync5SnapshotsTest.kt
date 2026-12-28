@@ -16,8 +16,6 @@ import dev.hermeskotlin.ui.chatnav4.COVER_H
 import dev.hermeskotlin.ui.chatnav4.COVER_W
 import dev.hermeskotlin.ui.chatnav4.chatNav4Modes
 import dev.hermeskotlin.ui.chatnav4.chatNav4Snapshot
-import dev.hermeskotlin.ui.sessions.ChatListSortChips
-import dev.hermeskotlin.ui.sessions.ChatSort
 import dev.hermeskotlin.ui.sessions.RowStatus
 import kotlin.test.Test
 
@@ -65,7 +63,6 @@ class Sync5SnapshotsTest {
         for ((mode, scheme) in chatNav4Modes) {
             chatNav4Snapshot("sync5-done-chip-$mode", scheme, widthDp = 480, heightDp = 80) {
                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ChatListSortChips(ChatSort.Recent, changed = false, onClick = {}, catchUp = 3, onCatchUp = {})
                     Sync5DoneTodayEntry(rows, statuses) {}
                 }
             }

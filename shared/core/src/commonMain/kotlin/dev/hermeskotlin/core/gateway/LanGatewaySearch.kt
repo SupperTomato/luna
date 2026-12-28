@@ -65,7 +65,7 @@ class LanGatewaySearch(
         }
         val json = response.contentType()?.match(ContentType.Application.Json) == true
         if (!response.status.isSuccess() || !json) null
-        else response.body<GatewayStatus>().takeIf { it.version != null }?.let { LanGateway(url.value, it.version, it.authRequired) }
+        else response.body<GatewayStatus>().takeIf { it.version != null }?.let { LanGateway(url.value, it.displayVersion, it.authRequired) }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {

@@ -13,7 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.accentSoft
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonVariant
@@ -21,6 +20,7 @@ import dev.hermeskotlin.designsystem.components.Dialog
 import dev.hermeskotlin.designsystem.components.LocalReplyLinkRouter
 import dev.hermeskotlin.designsystem.components.LocalReplyMarkdownOptions
 import dev.hermeskotlin.designsystem.components.ReplyCommandLinks
+import dev.hermeskotlin.ui.composer3.SheetSubject
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -68,7 +68,8 @@ internal fun ChatExtras4CommandEffects(chat: ChatExtras4Chat) {
 internal fun CommandAskDialog(chat: ChatExtras4Chat) {
     val extras = chat.extras ?: return
     val ask by extras.commandAsk.collectAsStateWithLifecycle()
-    val shown = ask ?: return
+    // Kept while the dialog fades away, so it doesn't lose its words as it goes. Until a command raises one there is none.
+    val shown = remember { SheetSubject<CommandAsk>() }.follow(ask).now ?: return
     val (title, body, yes) = when (shown) {
         is CommandAsk.ReplaceDraft -> Triple(
             stringResource(Res.string.cx4_cmd_replace_title),
@@ -83,7 +84,7 @@ internal fun CommandAskDialog(chat: ChatExtras4Chat) {
         )
     }
     Dialog(
-        visible = true,
+        visible = ask != null,
         onDismissRequest = { extras.answerCommand(false) },
         title = title,
         message = body,
@@ -99,7 +100,7 @@ internal fun CommandAskDialog(chat: ChatExtras4Chat) {
 }
 
 /**
- * The composer's styling with a known leading command marked (accent, bold, on a soft badge): [base] (the Markdown
+ * The composer's styling with a known leading command marked by its weight and the ink of a link: [base] (the Markdown
  * styling, or null) first. Display only; the text is unchanged.
  */
 @Composable
@@ -109,20 +110,18 @@ fun chatextras4ComposerStyle(base: OutputTransformation?): OutputTransformation?
     val catalog by extras.commands.collectAsStateWithLifecycle()
     val read = catalog ?: return base
     val ink = Theme[colors][accentText]
-    val badge = Theme[colors][accentSoft]
-    return remember(base, read, ink, badge) { CommandStyle(base, commandNamesOf(read), ink, badge) }
+    return remember(base, read, ink) { CommandStyle(base, commandNamesOf(read), ink) }
 }
 
 internal class CommandStyle(
     private val base: OutputTransformation?,
     private val names: Set<String>,
     private val ink: Color,
-    private val badge: Color,
 ) : OutputTransformation {
     override fun TextFieldBuffer.transformOutput() {
         base?.run { transformOutput() }
         val range = commandToken(asCharSequence(), names) ?: return
-        addStyle(SpanStyle(color = ink, fontWeight = FontWeight.SemiBold, background = badge), range.first, range.last + 1)
+        addStyle(SpanStyle(color = ink, fontWeight = FontWeight.SemiBold), range.first, range.last + 1)
     }
 }
 

@@ -1,28 +1,17 @@
 package dev.hermeskotlin.ui.rooms
 
-import dev.hermeskotlin.designsystem.fade
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
-import dev.hermeskotlin.designsystem.components.FindMarks
-import dev.hermeskotlin.designsystem.components.LocalFindMarks
-import dev.hermeskotlin.designsystem.components.withFindMarks
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -33,10 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
@@ -45,11 +36,20 @@ import dev.hermeskotlin.core.rooms.RoomLine
 import dev.hermeskotlin.core.rooms.RoomMember
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.Chip
-import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.FindMarks
+import dev.hermeskotlin.designsystem.components.LocalFindMarks
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.sidewaysScroll
+import dev.hermeskotlin.designsystem.components.withFindMarks
+import dev.hermeskotlin.designsystem.fade
 import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.Shortcut
 import dev.hermeskotlin.ui.ShortcutHandler
 import dev.hermeskotlin.ui.chat.FindBar
+import dev.hermeskotlin.ui.chat.READING_WIDTH
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.stepChat
@@ -185,7 +185,7 @@ internal fun RoomFind5Panel(
         onLoadEarlier()
     }
     val index = matches.indexOf(find.foundSeq)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.widthIn(max = READING_WIDTH).fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FindBar(
             query = find.query,
             current = index.coerceAtLeast(0),
@@ -201,11 +201,13 @@ internal fun RoomFind5Panel(
                 }
             },
             onClose = find::close,
+            modifier = Modifier.padding(horizontal = PageCardSide),
         )
         val speakers = remember(lines, members) { roomFindSpeakers(lines, members) }
+        // Runs out under both edges of the page, so names cut by one are seen to go on.
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxWidth().sidewaysScroll().padding(horizontal = PageCardSide),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val counting = words.isNotBlank()
@@ -220,8 +222,8 @@ internal fun RoomFind5Panel(
                 )
             }
             if (loadingEarlier && wantsOlder) {
-                Spinner(Modifier.size(14.dp))
-                Text(stringResource(Res.string.projects5_room_find_older), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+                PhaseMark(0.5f, Modifier.padding(start = 4.dp), tone = PhaseTone.Working)
+                Text(stringResource(Res.string.projects5_room_find_older), style = Theme[typography][caption], color = Theme[colors][earthshine])
             }
         }
     }
@@ -255,28 +257,29 @@ internal data class RoomFind5Words(val words: String, val speaker: String?) {
 internal fun RoomFind5State.marks(): RoomFind5Words? =
     query.text.toString().takeIf { open && it.isNotBlank() }?.let { RoomFind5Words(it, speaker) }
 
-/** The line Find is on: a soft accent ground and ring around it, drawn from the theme's tokens. */
+/** A line of the transcript with Find's [words] marked in it, strongly and on a soft pane when it is the one Find is on ([found]). */
 @Composable
 internal fun RoomFind5Mark(found: Boolean, words: String? = null, content: @Composable () -> Unit) {
-    // Find's words marked in the line, strongly in the one Find is on (FindMarks5.kt).
-    CompositionLocalProvider(LocalFindMarks provides words?.let { FindMarks(it, strong = found) }) { RoomFind5Ring(found, content) }
+    CompositionLocalProvider(LocalFindMarks provides words?.let { FindMarks(it, strong = found) }) {
+        if (found) FoundLine(content) else content()
+    }
 }
 
-/** [words] with Find's marks on a bubble whose text is [ink]. */
+/** [words], drawn in [ink], with Find's marks under them. */
 @Composable
 internal fun roomFind5Marked(words: String, ink: Color): AnnotatedString =
     AnnotatedString(words).withFindMarks(LocalFindMarks.current, ink.fade(0.28f), ink.fade(0.5f))
 
+/** The pane under the line Find is on, drawn as far out as a page's panes reach past its words: the line keeps its place. */
 @Composable
-private fun RoomFind5Ring(found: Boolean, content: @Composable () -> Unit) {
-    if (!found) return content()
-    // Drawn around the line, not around a padded box: the line keeps its place, as the others do.
-    val ground = Theme[colors][accent].fade(0.12f)
+private fun FoundLine(content: @Composable () -> Unit) {
+    val ground = Theme[colors][surface2]
     val corner = Theme[radii][radiusMedium]
     Box(
         Modifier.fillMaxWidth().drawBehind {
-            val out = 6.dp.toPx()
-            drawRoundRect(ground, topLeft = Offset(-out, -out), size = Size(size.width + 2 * out, size.height + 2 * out), cornerRadius = CornerRadius(corner.toPx()))
+            val aside = (PageGutter - PageCardSide).toPx()
+            val over = 8.dp.toPx()
+            drawRoundRect(ground, topLeft = Offset(-aside, -over), size = Size(size.width + 2 * aside, size.height + 2 * over), cornerRadius = CornerRadius(corner.toPx()))
         },
     ) { content() }
 }

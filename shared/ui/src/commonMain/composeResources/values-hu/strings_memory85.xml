@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem85_check_failed">Nem sikerült ellenőrizni a legújabb szöveget. Semmi sem lett mentve.</string>
+    <string name="mem85_delete_changed">A szöveg megváltozott. Semmit sem távolítottunk el. Ellenőrzéshez nyisd meg újra a bejegyzést.</string>
+    <string name="mem85_merge">Módosítások egyesítése</string>
+    <string name="mem85_partial">Ez a verzió hiányos, ezért nem állítható vissza.</string>
+    <string name="mem85_chars">%1$s karakter</string>
+    <string name="mem85_history_failed">Nem érhetők el a verzióelőzmények ezen az eszközön.</string>
+    <string name="mem85_unconfirmed">Az átjáró nem erősítette meg a módosítást. Újrapróbálkozás előtt ellenőrizd a legújabb verziót.</string>
+</resources>

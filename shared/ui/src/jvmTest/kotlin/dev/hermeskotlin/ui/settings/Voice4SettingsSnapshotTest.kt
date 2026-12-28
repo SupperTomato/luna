@@ -28,7 +28,7 @@ class Voice4SettingsSnapshotTest {
     fun drawsTheVoiceChatRows() {
         for (dark in listOf(true, false)) {
             val mode = if (dark) "night" else "dawn"
-            val file = magpieLunaSnapshot("voice4-chat-settings-$mode", widthDp = 360, heightDp = 1500, dark = dark) {
+            val file = magpieLunaSnapshot("voice4-chat-settings-$mode", widthDp = 360, heightDp = 2600, dark = dark) {
                 LunaStack {
                     LunaGroup("Voice chat, as it comes") { Voice4ChatRowsBody(AppSettings(), onUpdate = {}) }
                     LunaGroup("Voice chat, all on") { Voice4ChatRowsBody(on, onUpdate = {}) }

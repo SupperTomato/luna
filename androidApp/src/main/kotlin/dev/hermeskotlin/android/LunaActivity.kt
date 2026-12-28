@@ -31,6 +31,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import dev.hermeskotlin.android.notify.BotNotifier
 import dev.hermeskotlin.android.notify.BotShortcuts
 import dev.hermeskotlin.android.notify.ChatNotifications
+import dev.hermeskotlin.android.notify.Notify3BubbleActivity
 import dev.hermeskotlin.android.widget.HomeWidget
 import dev.hermeskotlin.android.phone.PhoneConfirmations
 import dev.hermeskotlin.ui.settings.AppIconRestart
@@ -84,6 +85,7 @@ open class LunaActivity : FragmentActivity() {
     private val noticeGateways: dev.hermeskotlin.core.gateway.GatewayRepository by inject()
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
+    private val bubble get() = this as? Notify3BubbleActivity
     private val app get() = application as HermesApplication
     private val appLock get() = app.appLock
     private val lockGate by lazy {
@@ -116,7 +118,7 @@ open class LunaActivity : FragmentActivity() {
         promptOnResume = appLock.locked.value
         followAppLockSetting()
         askForNotificationsOnFirstTurn()
-        if (savedInstanceState == null) handleIntent(intent)
+        if (savedInstanceState == null || bubble != null) handleIntent(intent)
         val browser = InAppBrowser(
             this,
             dark = { windowPrefs.getBoolean(KEY_DARK, false) },
@@ -160,6 +162,7 @@ open class LunaActivity : FragmentActivity() {
                     locked = locked,
                     onUnlock = lockGate::ask,
                     phoneQuestion = question,
+                    bubble = bubble,
                 )
             }
         }
@@ -188,6 +191,8 @@ open class LunaActivity : FragmentActivity() {
     /** A link, shortcut, notification or share, opened now or once App lock lets the user in. */
     private fun handleIntent(intent: Intent?) {
         intent ?: return
+        // A bubble waits for unlock in its own task, never in the main window's held-intent slot.
+        bubble?.let { return it.openBubble(intent, appLock, noticeGateways, notifications) }
         // The voice chat's ongoing notification: back to its screen.
         if (intent.getBooleanExtra(VoiceCallService.EXTRA_OPEN_VOICE, false)) {
             intent.removeExtra(VoiceCallService.EXTRA_OPEN_VOICE)
@@ -209,7 +214,7 @@ open class LunaActivity : FragmentActivity() {
             // A retained alert is never a link to a same-named chat on a different gateway.
             lifecycleScope.launch {
                 noticeGateways.all()
-                if (!appLock.locked.value && notifications.owns(intent)) openLinkedChat(intent)
+                if (notifications.canOpen(intent) && !appLock.locked.value) openLinkedChat(intent)
             }
             return
         }
@@ -227,6 +232,7 @@ open class LunaActivity : FragmentActivity() {
             ?.takeIf { it.isNotBlank() }
 
     private fun openHeldIntent() {
+        if (bubble != null) return
         val intent = app.heldIntent
         app.heldIntent = null
         if (intent != null) {
@@ -237,6 +243,7 @@ open class LunaActivity : FragmentActivity() {
 
     /** Drops a held assistant fresh-voice launch if unlock is cancelled or the user leaves while locked. */
     private fun clearCancelledFreshVoiceIntent() {
+        if (bubble != null) return
         app.pendingAssistantFreshVoice = false
         if (app.heldIntent?.getBooleanExtra(EXTRA_ASSISTANT_FRESH_VOICE, false) == true) {
             app.heldIntent = null
@@ -245,7 +252,7 @@ open class LunaActivity : FragmentActivity() {
 
     /** Consumes the in-process fresh-voice handoff flag once the activity is unlocked and foregrounded. */
     private fun consumePendingAssistantFreshVoice() {
-        if (!appLock.locked.value && app.pendingAssistantFreshVoice) {
+        if (bubble == null && !appLock.locked.value && app.pendingAssistantFreshVoice) {
             app.pendingAssistantFreshVoice = false
             startFreshVoiceAfterUnlock()
         }

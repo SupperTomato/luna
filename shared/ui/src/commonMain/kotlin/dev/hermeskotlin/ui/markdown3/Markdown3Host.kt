@@ -95,11 +95,14 @@ internal fun rememberMarkdown3LinkRouter(): (String) -> Unit {
 @Composable
 internal fun Markdown3Notices() {
     val app = Markdown3Notice.missingApp
+    // The note goes on naming it while it fades away.
+    var named by remember { mutableStateOf("") }
+    if (app != null) named = app
     Dialog(
         visible = app != null,
         onDismissRequest = { Markdown3Notice.missingApp = null },
-        title = stringResource(Res.string.markdown3_app_missing_title, app.orEmpty()),
-        message = stringResource(Res.string.markdown3_app_missing_detail, app.orEmpty()),
+        title = stringResource(Res.string.markdown3_app_missing_title, named),
+        message = stringResource(Res.string.markdown3_app_missing_detail, named),
         actions = { Button(stringResource(Res.string.markdown3_ok), onClick = { Markdown3Notice.missingApp = null }) },
     )
 }

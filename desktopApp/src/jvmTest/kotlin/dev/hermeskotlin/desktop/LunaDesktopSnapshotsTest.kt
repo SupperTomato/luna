@@ -1,7 +1,6 @@
 package dev.hermeskotlin.desktop
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,13 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.composeunstyled.theme.ColorScheme
-import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -29,7 +26,7 @@ import kotlin.test.assertTrue
 
 /**
  * Luna's desktop chrome drawn to `desktopApp/build/magpie-snapshots/luna-desktop-*.png` (2x) in Night and Dawn, to compare
- * with the mockup (luna-moonlight.html): a chat window's title bar, the quick entry over the desktop, and About.
+ * with the approved design: a window's buttons, the quick entry over the desktop, and About.
  */
 class LunaDesktopSnapshotsTest {
 
@@ -45,7 +42,7 @@ class LunaDesktopSnapshotsTest {
         Locale.setDefault(Locale.ENGLISH)
         try {
             ImageComposeScene((widthDp * scale).toInt(), (heightDp * scale).toInt(), Density(scale), coroutineContext = Dispatchers.Unconfined + handler) {
-                hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
+                hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
                     // Still: one frame of each animation, the same every run.
                     CompositionLocalProvider(LocalLunaMotion provides false, LocalDesktopLayout provides true) { content() }
                 }
@@ -66,19 +63,17 @@ class LunaDesktopSnapshotsTest {
     }
 
     @Test
-    fun aChatWindowsTitleBar() = modes.forEach { (mode, scheme) ->
-        snapshot("luna-desktop-titlebar-$mode", scheme, 720, 40) {
-            val dark = Theme[colors][background].luminance() < 0.5f
-            Column(Modifier.fillMaxSize().skyBackground()) {
-                // The system's window buttons take 76dp at the left on a Mac; the strip starts after them.
-                LunaTitleStrip(rememberVectorPainter(lunaCrescent(dark)), "Weekend in Kyoto", start = 76.dp)
+    fun aWindowsButtons() = modes.forEach { (mode, scheme) ->
+        snapshot("luna-desktop-window-buttons-$mode", scheme, 360, 60) {
+            Box(Modifier.fillMaxSize().skyBackground()) {
+                WindowButtons(filled = false, onMinimize = {}, onFill = {}, onClose = {})
             }
         }
     }
 
     @Test
     fun theQuickEntryOverTheDesktop() = modes.forEach { (mode, scheme) ->
-        snapshot("luna-desktop-quick-entry-$mode", scheme, 708, 220) {
+        snapshot("luna-desktop-quick-entry-$mode", scheme, 808, 210) {
             Box(Modifier.fillMaxSize().skyBackground().padding(24.dp)) {
                 QuickEntryContent(
                     text = TextFieldState("Plan a quiet Sunday"),
@@ -86,6 +81,24 @@ class LunaDesktopSnapshotsTest {
                     onTargetChange = {},
                     onSend = { _, _ -> },
                     modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    /** What is typed names chats there are already: they stand under the line. */
+    @Test
+    fun theQuickEntryWithChatsFound() = modes.forEach { (mode, scheme) ->
+        snapshot("luna-desktop-quick-entry-found-$mode", scheme, 808, 330) {
+            Box(Modifier.fillMaxSize().skyBackground().padding(24.dp)) {
+                QuickEntryContent(
+                    text = TextFieldState("kyoto"),
+                    target = QuickTarget.OpenChat,
+                    onTargetChange = {},
+                    onSend = { _, _ -> },
+                    chats = listOf("Weekend in Kyoto", "Kyoto on a budget", "Trains from Kyoto to Nara").mapIndexed { i, title ->
+                        QuickChat("chat-$i", title, 1_757_000_000.0 - i * 200_000, "chat-$i", GatewayUrl.parse("http://hermes.example"), null)
+                    },
                 )
             }
         }

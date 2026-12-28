@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pink's summit at dawn, with hearts in its sky (AppIcons). -->
+<!-- The Moon in the shadow of the Earth, with the last of the light on it. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_bg_hearts" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground_pink" />
+    <background android:drawable="@drawable/launcher_ground_eclipse" />
+    <foreground android:drawable="@drawable/launcher_eclipse" />
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>

@@ -1,23 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 72 72">
-  <!-- Luna's mark: the crescent and its sparkle in moonlit gold on a night-blue tile (designsystem LunaMark.kt). -->
+  <!-- The desktop tile matches LunaMark.kt. Regenerate the package icons with desktopApp/icons/generate.py. -->
   <defs>
-    <clipPath id="tile"><rect x="0" y="0" width="72" height="72" rx="21"/></clipPath>
-    <radialGradient id="sky" gradientUnits="userSpaceOnUse" cx="50.4" cy="15.84" r="75.5">
-      <stop offset="0" stop-color="#2A3A66"/><stop offset="0.58" stop-color="#0E1426"/><stop offset="1" stop-color="#070A14"/>
-    </radialGradient>
-    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="36" cy="37" r="30">
-      <stop offset="0" stop-color="#F2CE86" stop-opacity="0.3"/><stop offset="1" stop-color="#F2CE86" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="6" y1="8" x2="40" y2="42">
-      <stop offset="0" stop-color="#FFF4D6"/><stop offset="0.5" stop-color="#F2CE86"/><stop offset="1" stop-color="#C2913F"/>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="11" y1="6" x2="31" y2="42">
+      <stop offset="0" stop-color="#FFF1CF"/>
+      <stop offset="0.5" stop-color="#F0D195"/>
+      <stop offset="0.83" stop-color="#D3A65F"/>
+      <stop offset="1" stop-color="#F4D9A3"/>
     </linearGradient>
   </defs>
-  <g clip-path="url(#tile)">
-    <rect width="72" height="72" fill="url(#sky)"/>
-    <circle cx="36" cy="37" r="30" fill="url(#glow)"/>
-    <g transform="translate(11.25 11.25) scale(1.03125)">
-      <path d="M21.871,8.038A17,17 0,1 0,39.690,28.232A13.5,13.5 0,0 1,21.871,8.038Z" fill="url(#gold)"/>
-      <path d="M37,6.5l1.3,3.4 3.4,1.3 -3.4,1.3L37,15.9l-1.3,-3.4 -3.4,-1.3 3.4,-1.3Z" fill="#FFF1CF"/>
-    </g>
+  <rect width="72" height="72" rx="21" fill="#000000"/>
+  <g transform="translate(6 6) scale(1.25)">
+    <path d="M24,4C13.95,4.52 6,12.83 6,23C6,33.49 14.51,42 25,42C35.17,42 43.48,34.05 44,24C41.4,28.35 36.76,31 31.5,31C23.49,31 17,24.51 17,16.5C17,11.24 19.65,6.6 24,4Z" fill="url(#gold)"/>
+    <path d="M33.5,5C35.1,11 36.75,12.9 42,14.5C36.75,16.1 35.1,18 33.5,24C31.9,18 30.25,16.1 25,14.5C30.25,12.9 31.9,11 33.5,5Z" fill="#FFE8B7"/>
   </g>
 </svg>

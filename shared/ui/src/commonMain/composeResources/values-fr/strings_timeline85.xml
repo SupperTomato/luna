@@ -1,0 +1,11 @@
+<resources>
+    <string name="timeline85_title">Chronologie du chat</string>
+    <string name="timeline85_history">Messages précédents</string>
+    <string name="timeline85_more">Charger plus de demandes · %1$d/%2$d</string>
+    <string name="timeline85_empty">Aucune demande pour le moment.</string>
+    <string name="timeline85_unsupported">Cette passerelle ne peut afficher que les demandes déjà chargées.</string>
+    <string name="timeline85_missing">Ce chat ou cette demande n’est plus disponible.</string>
+    <string name="timeline85_invalid">La passerelle a renvoyé une page d’historique inattendue.</string>
+    <string name="timeline85_refused">Vous n’avez pas l’autorisation de lire cet historique.</string>
+    <string name="timeline85_newer">D’autres messages suivent. Revenez en arrière pour choisir une autre demande ou passez au message le plus récent.</string>
+</resources>

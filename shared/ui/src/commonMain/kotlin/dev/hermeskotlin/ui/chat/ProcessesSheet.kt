@@ -1,38 +1,23 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import com.composables.icons.lucide.Circle
-import com.composables.icons.lucide.Activity
-import dev.hermeskotlin.designsystem.components.ScrollbarBox
-import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.ui.isDesktop
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.runtime.snapshotFlow
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,12 +26,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -55,58 +38,45 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.Terminal
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.rememberHoverIndication
 import dev.hermeskotlin.core.chat.BackgroundProcess
 import dev.hermeskotlin.core.chat.ChatSession
 import dev.hermeskotlin.core.chat.SubagentRow
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
-import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.BottomSheet
 import dev.hermeskotlin.designsystem.components.CopyButton
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.ScrollbarBox
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.sectionInk
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.dangerSoft
-import dev.hermeskotlin.designsystem.eyebrow
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Terminal
 import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
+import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.successSoft
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surface3
+import dev.hermeskotlin.designsystem.rememberHoverIndication
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textMuted
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.title
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.ui.home.reach
+import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.groupNameStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -118,7 +88,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -226,7 +195,10 @@ fun ProcessesSheet(
     ProcessesSheetView(visible, controller.state.collectAsStateWithLifecycle().value, onKill, onDismiss)
 }
 
-/** The processes sheet's layout, apart from its controller, so previews can draw it from sample data. */
+/**
+ * The processes sheet's layout, apart from its controller, so previews can draw it from sample data. What runs and what
+ * ended stand on the sheet itself, each with its moon; one at a time opens to its output.
+ */
 @Composable
 internal fun ProcessesSheetView(
     visible: Boolean,
@@ -245,71 +217,67 @@ internal fun ProcessesSheetView(
         // A first answer is still out, and what has come is empty: no claim yet that nothing runs.
         val waiting = ((processes == null && !state.unavailable) || (state.subagents == null && !state.subagentsUnavailable)) &&
             processes.isNullOrEmpty() && subagents.isEmpty()
-        Header(
-            when {
-                active > 0 -> pluralStringResource(Res.plurals.chat_processes_running, active, active)
+        val row = @Composable { process: BackgroundProcess ->
+            ProcessRow(
+                process,
+                expanded = expanded == process.id,
+                stopping = process.id in state.stopping,
+                onToggle = { expanded = if (expanded == process.id) null else process.id },
+                onKill = { onKill(process) },
+            )
+        }
+        LunaSheetTitle(
+            stringResource(Res.string.chat_processes_title),
+            subtitle = when {
+                active > 0 -> null
                 processes != null && state.subagents != null -> stringResource(Res.string.chat_processes_none_running)
                 else -> stringResource(Res.string.chat_processes_subtitle)
             },
-            live = active > 0,
+            badge = if (active > 0) ({ RunningNow(active) }) else null,
         )
         when {
             waiting -> LunaSheetSkeleton(rows = 3, modifier = Modifier.padding(bottom = 8.dp))
             else -> ScrollbarBox(Modifier.weight(1f, fill = false)) { listState -> LazyColumn(
                 Modifier.fillMaxWidth().heightIn(max = 560.dp),
                 state = listState,
-                contentPadding = PaddingValues(horizontal = LunaSheetCardEdge, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = LunaSheetCardEdge, end = LunaSheetCardEdge, bottom = 8.dp),
             ) {
-                // Holding back new subagents gateway-wide, and the limits (GatewayEvents3Delegation.kt).
-                item("gev-delegation") { GevDelegationControls() }
                 if (subagents.isNotEmpty()) {
-                    item("subagents") { SectionLabel(stringResource(Res.string.chat_processes_subagents), count = subagents.sumOf { it.count() }) }
+                    item("subagents") { PartName(stringResource(Res.string.chat_processes_subagents), subagents.sumOf { it.count() }) }
                     items(subagents, key = { "subagent:${it.key}" }) { SubagentCard(it) }
                 }
                 // A chat that isn't attached yet gets neither list, and the one note below says why.
                 if (state.subagentsUnavailable && processes != null) {
-                    item("subagents-unavailable") { Note(stringResource(Res.string.chat_processes_subagents_unavailable)) }
+                    item("subagents-unavailable") { Note(stringResource(Res.string.chat_processes_subagents_unavailable), inset = LunaSheetRowEdge) }
                 }
-                // Finished ones have their own label.
+                // Finished ones have their own name.
                 if (subagents.isNotEmpty() && running.isNotEmpty()) {
-                    item("shell-processes") { SectionLabel(stringResource(Res.string.chat_processes_shell), count = running.size, divider = true) }
+                    item("shell-processes") { PartName(stringResource(Res.string.chat_processes_shell), running.size) }
                 }
                 when {
                     processes == null -> if (state.unavailable) {
-                        item("processes-unavailable") { Note(stringResource(Res.string.chat_available_after_first_reply)) }
+                        item("processes-unavailable") { Note(stringResource(Res.string.chat_available_after_first_reply), inset = LunaSheetRowEdge) }
                     }
                     processes.isNotEmpty() -> Unit
                     state.subagents?.isEmpty() == true -> item("empty") {
-                        LunaSheetEmpty(Lucide.Terminal, stringResource(Res.string.chat_processes_empty), tint = Theme[colors][tintMint])
+                        // It keeps to the sheet's gutter by itself.
+                        LunaSheetEmpty(
+                            Glyphs.Terminal,
+                            stringResource(Res.string.moon_work_nothing_running),
+                            stringResource(Res.string.moon_work_nothing_running_body),
+                            Modifier.reach(LunaSheetCardEdge, LunaSheetCardEdge),
+                        )
                     }
-                    else -> item("empty-processes") { Note(stringResource(Res.string.chat_processes_shell_empty)) }
+                    else -> item("empty-processes") { Note(stringResource(Res.string.chat_processes_shell_empty), inset = LunaSheetRowEdge) }
                 }
-                items(running, key = { it.id }) { process ->
-                    RunningCard(
-                        process,
-                        expanded = expanded == process.id,
-                        stopping = process.id in state.stopping,
-                        onToggle = { expanded = if (expanded == process.id) null else process.id },
-                        onKill = { onKill(process) },
-                    )
-                }
+                items(running, key = { it.id }) { row(it) }
                 if (finished.isNotEmpty()) {
-                    item(key = "finished") {
-                        SectionLabel(
-                            stringResource(Res.string.chat_processes_finished),
-                            count = finished.size,
-                            divider = running.isNotEmpty() || subagents.isNotEmpty(),
-                        )
-                    }
-                    items(finished, key = { it.id }) { process ->
-                        FinishedRow(
-                            process,
-                            expanded = expanded == process.id,
-                            onToggle = { expanded = if (expanded == process.id) null else process.id },
-                        )
-                    }
+                    item(key = "finished") { PartName(stringResource(Res.string.chat_processes_finished), finished.size) }
+                    items(finished, key = { it.id }) { row(it) }
                 }
+                // Holding back new subagents gateway-wide, and the limits (GatewayEvents3Delegation.kt). Last, since it's a
+                // setting and comes a moment after the rest, which stays where it is.
+                item("gev-delegation") { GevDelegationControls() }
             } }
         }
         state.message?.let { Note(it) }
@@ -319,280 +287,157 @@ internal fun ProcessesSheetView(
 /** A subagent and those it started in turn. */
 private fun SubagentRow.count(): Int = 1 + children.sumOf { it.count() }
 
+/** How many are at work, under the sheet's title. Theirs is the one moon here that breathes. */
 @Composable
-private fun SectionLabel(label: String, count: Int? = null, divider: Boolean = false) {
-    // Sentence case over its cards, a little more room above when it starts a new group.
-    Column(Modifier.fillMaxWidth().padding(top = if (divider) 12.dp else 4.dp, bottom = 0.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = LunaSheetEdge - LunaSheetCardEdge)
-                .semantics(mergeDescendants = true) {
-                    heading()
-                    contentDescription = if (count != null) "$label, $count" else label
-                },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                label,
-                style = Theme[typography][dev.hermeskotlin.designsystem.label],
-                color = Theme[colors][textTertiary],
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (count != null) {
-                Text(
-                    count.toString(),
-                    style = Theme[typography][dev.hermeskotlin.designsystem.label],
-                    color = Theme[colors][accentText],
-                    singleLine = true,
-                )
-            }
-        }
+private fun RunningNow(count: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        WorkMoon(WorkState.UnderWay, size = 12.dp)
+        Text(
+            pluralStringResource(Res.plurals.chat_processes_running, count, count),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textSecondary],
+        )
     }
 }
 
-/** The sheet's title, matching SheetHeader's desktop scale, with a semantic live status pill. */
+/** A part of the sheet's name in the serif, whole however long it is, with how many it holds after it. */
 @Composable
-private fun Header(status: String, live: Boolean) {
-    // Live, the count is a green pill by the title; otherwise a quiet line under it.
-    LunaSheetTitle(
-        stringResource(Res.string.chat_processes_title),
-        subtitle = status.takeUnless { live },
-        leading = { TintedIcon(Lucide.Activity, Theme[colors][tintMint], size = TintedIconSize.Medium) },
-        badge = if (live) ({ LunaStatusPill(status, Theme[colors][success], Modifier.padding(top = 4.dp)) }) else null,
-    )
+private fun PartName(words: String, count: Int) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = LunaSheetRowEdge, end = LunaSheetRowEdge, top = 14.dp, bottom = 4.dp)
+            .semantics(mergeDescendants = true) {
+                heading()
+                contentDescription = "$words, $count"
+            },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(words, Modifier.weight(1f, fill = false).alignByBaseline(), style = groupNameStyle, color = sectionInk)
+        Text("$count", Modifier.alignByBaseline(), style = Theme[typography][caption], color = Theme[colors][textMuted], maxLines = 1)
+    }
 }
 
 /**
- * A running process on a ringed card: a live dot, its command in mono with the program in the accent
- * color, structured uptime/pid/directory metadata, a red Stop pill, and a disclosure chevron. Tapping
- * expands its output underneath in a recessed terminal well.
+ * A process as a row on its sheet: its moon, the command it runs, and under that how it stands and where. Stop ends the
+ * command's line while it runs. The row opens in place to the last of the output.
  */
 @Composable
-private fun RunningCard(process: BackgroundProcess, expanded: Boolean, stopping: Boolean, onToggle: () -> Unit, onKill: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .glass(shape)
-            .then(if (expanded) Modifier.border(1.dp, Theme[colors][strokeStrong], shape) else Modifier),
-    ) {
+private fun ProcessRow(process: BackgroundProcess, expanded: Boolean, stopping: Boolean, onToggle: () -> Unit, onKill: () -> Unit) {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val line = Theme[typography][code].lineHeightDp()
+    Column {
         Row(
             Modifier
                 .fillMaxWidth()
+                .clip(shape)
                 .handCursor()
-                .clickable(role = Role.Button, onClickLabel = outputLabel(expanded), onClick = onToggle)
-                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .clickable(
+                    interactionSource = null, indication = rememberHoverIndication(Theme[colors][text], shape),
+                    onClickLabel = outputLabel(expanded), role = Role.Button, onClick = onToggle,
+                )
+                .heightIn(min = 58.dp)
+                .padding(horizontal = LunaSheetRowEdge, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(SubagentWorldGap),
         ) {
-            TintedIcon(Lucide.Terminal, Theme[colors][success], size = TintedIconSize.Small)
-            Column(Modifier.weight(1f).padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Command(process, maxLines = if (expanded) 6 else 2, color = Theme[colors][text])
-                ProcessMetadata(process, running = true, failed = false)
+            // Under the subagents' worlds, level with the command's first line.
+            Box(Modifier.size(SubagentWorldSize, line), contentAlignment = Alignment.Center) {
+                WorkMoon(process.workState(), size = PROCESS_MOON, breathes = false)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        process.command.trim().ifEmpty { process.id },
+                        style = Theme[typography][code],
+                        color = Theme[colors][if (process.running) text else textSecondary],
+                        maxLines = if (expanded) Int.MAX_VALUE else if (process.running) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (process.running) StopButton(stopping, line, onKill)
+                }
+                Text(
+                    processFacts(process, stopping),
+                    style = Theme[typography][caption],
+                    color = Theme[colors][textTertiary],
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 ProcessWakeNote(process)
             }
-            StopButton(stopping, onKill)
-            UnstyledIcon(
-                if (expanded) Lucide.ChevronDown else Lucide.ChevronRight,
-                contentDescription = null,
-                tint = Theme[colors][if (expanded) textSecondary else textMuted],
-                modifier = Modifier.size(16.dp),
-            )
         }
         if (expanded) Output(process)
     }
 }
 
-/** Stop, a red pill in a full-height touch target; a spinner while it stops. */
-@Composable
-private fun StopButton(stopping: Boolean, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val tint = Theme[colors][danger]
-    // Stays clickable while stopping so a tap on "Stopping" is swallowed here instead of toggling the card;
-    // it does nothing then, and says so as disabled.
-    Box(
-        Modifier
-            .sizeIn(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
-            .semantics { if (stopping) disabled() }
-            .handCursor(!stopping)
-            .clickable(interaction, indication = null, role = Role.Button) { if (!stopping) onClick() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .heightIn(min = 32.dp)
-                .clip(CircleShape)
-                .background(Theme[colors][dangerSoft])
-                .indication(interaction, rememberHoverIndication(tint))
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (stopping) Spinner(Modifier.size(10.dp), color = tint)
-            else UnstyledIcon(Lucide.Square, contentDescription = null, tint = tint, modifier = Modifier.size(10.dp))
-            Text(
-                stringResource(if (stopping) Res.string.chat_process_stopping else Res.string.chat_stop),
-                style = Theme[typography][dev.hermeskotlin.designsystem.label].copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                color = tint,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 88.dp),
-            )
-        }
-    }
-}
+/** The moon of a process: a mark of its own, larger than a step's. */
+private val PROCESS_MOON = 18.dp
+
+/** Ended by itself, and not well. */
+private val BackgroundProcess.failed: Boolean get() = !running && (exitCode ?: 0) > 0
 
 /**
- * A process that ended on a subtle card: a semantic status disc (green check for exit 0, red cross for
- * non-zero, neutral square when stopped), its command and structured exit metadata, and a chevron that
- * expands its output seamlessly inside the same card.
+ * How a process stands, for its moon. One that was stopped or went wrong never got there; one whose end nobody saw can't
+ * claim that it did.
  */
-@Composable
-private fun FinishedRow(process: BackgroundProcess, expanded: Boolean, onToggle: () -> Unit) {
-    val failed = !process.stopped && process.exitCode != null && process.exitCode != 0
-    val succeeded = !process.stopped && process.exitCode == 0
-    // No exit code and not stopped: how it ended isn't known, so the disc claims neither success nor failure.
-    val unknown = !process.stopped && process.exitCode == null
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .glass(shape)
-            .then(if (expanded) Modifier.border(1.dp, Theme[colors][strokeStrong], shape) else Modifier),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .handCursor()
-                .clickable(role = Role.Button, onClickLabel = outputLabel(expanded), onClick = onToggle)
-                .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // How it ended, as a tinted circle: green for exit 0, red for a failure, silver for stopped or unknown.
-            TintedIcon(
-                when {
-                    unknown -> Lucide.Circle
-                    process.stopped -> Lucide.Square
-                    failed -> Lucide.X
-                    else -> Lucide.Check
-                },
-                when {
-                    failed -> Theme[colors][danger]
-                    succeeded -> Theme[colors][success]
-                    else -> Theme[colors][tintSilver]
-                },
-                size = TintedIconSize.Small,
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Command(process, maxLines = if (expanded) 6 else 1, color = Theme[colors][textSecondary])
-                ProcessMetadata(process, running = false, failed = failed)
-            }
-            UnstyledIcon(
-                if (expanded) Lucide.ChevronDown else Lucide.ChevronRight,
-                contentDescription = null,
-                tint = Theme[colors][if (expanded) textSecondary else textMuted],
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        if (expanded) Output(process)
-    }
+internal fun BackgroundProcess.workState(): WorkState = when {
+    running -> WorkState.UnderWay
+    stopped || failed -> WorkState.Failed
+    exitCode == null -> WorkState.Unknown
+    else -> WorkState.Done
 }
 
-/** Structured metadata row: semantic uptime/exit status, quiet monospace pid pill, and working directory. */
+/** "Running for 12m, pid 48211, /opt/backup": how it stands, in the colour of an error if it went wrong, and what else is known. */
 @Composable
-private fun ProcessMetadata(process: BackgroundProcess, running: Boolean, failed: Boolean) {
-    val statusText = when {
-        running -> process.uptimeSeconds?.let { duration(it) } ?: stringResource(Res.string.chat_process_running)
+private fun processFacts(process: BackgroundProcess, stopping: Boolean): AnnotatedString {
+    val uptime = process.uptimeSeconds
+    val exit = process.exitCode
+    val stands = when {
+        process.running && stopping -> stringResource(Res.string.chat_process_stopping)
+        process.running && uptime != null -> stringResource(Res.string.moon_work_running_for, duration(uptime))
+        process.running -> stringResource(Res.string.chat_process_running)
         process.stopped -> stringResource(Res.string.chat_process_stopped)
-        process.exitCode != null -> stringResource(Res.string.chat_process_exited, process.exitCode ?: 0)
+        exit != null -> stringResource(Res.string.chat_process_exited, exit)
         else -> stringResource(Res.string.chat_process_ended)
     }
-    val pidText = process.pid?.let { stringResource(Res.string.chat_process_pid, it) }
-    val cwdText = process.cwd?.takeIf { it.isNotBlank() }
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (running) {
-            Text(
-                statusText,
-                style = Theme[typography][code].copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                color = Theme[colors][success],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .background(Theme[colors][successSoft], CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 1.dp),
-            )
-        } else {
-            Text(
-                statusText,
-                style = Theme[typography][caption].copy(fontSize = 12.sp, fontWeight = if (failed) FontWeight.Medium else FontWeight.Normal),
-                color = Theme[colors][if (failed) danger else textSecondary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (pidText != null) {
-            Text(
-                pidText,
-                style = Theme[typography][code].copy(fontSize = 12.sp),
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .background(Theme[colors][surface2], CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 1.dp),
-            )
-        }
-        if (cwdText != null) {
-            Text(
-                cwdText,
-                style = Theme[typography][code].copy(fontSize = 12.sp),
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    val rest = listOfNotNull(process.pid?.let { stringResource(Res.string.chat_process_pid, it) }, process.cwd?.takeIf { it.isNotBlank() })
+    val trouble = Theme[colors][danger]
+    return buildAnnotatedString {
+        if (process.failed) withStyle(SpanStyle(color = trouble)) { append(stands) } else append(stands)
+        rest.forEach { append(", $it") }
     }
 }
 
-/** The command in mono, its program (past any `NAME=value` prefixes) in the accent text color. */
+/**
+ * Stop, in a plain word at the end of the command's [line], over a full target. While the process stops the word goes dim
+ * and stays where it is: a tap on it is swallowed here instead of folding the row, and it says that it's disabled.
+ */
 @Composable
-private fun Command(process: BackgroundProcess, maxLines: Int, color: Color) {
-    val accent = Theme[colors][accentText]
-    val command = process.command.trim()
-    val program = PROGRAM.find(command)?.groups?.get(2)
-    Text(
-        buildAnnotatedString {
-            if (command.isEmpty()) {
-                append(process.id)
-            } else if (program == null) {
-                append(command)
-            } else {
-                append(command.substring(0, program.range.first))
-                withStyle(SpanStyle(color = accent)) { append(program.value) }
-                append(command.substring(program.range.last + 1))
-            }
-        },
-        style = Theme[typography][code].copy(fontSize = 12.5.sp, lineHeight = 19.sp),
-        color = color,
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
-    )
+private fun StopButton(stopping: Boolean, line: Dp, onClick: () -> Unit) {
+    val ink = Theme[colors][if (stopping) textMuted else text]
+    val shape = RoundedCornerShape(Theme[radii][radiusSmall])
+    Box(
+        Modifier
+            .lunaReachOver((MinTouchTarget - line) / 2)
+            // The word ends on the margin, its light a little past it.
+            .offset(x = STOP_AIR)
+            .sizeIn(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
+            .clip(shape)
+            .semantics { if (stopping) disabled() }
+            .handCursor(!stopping)
+            .clickable(interactionSource = null, indication = rememberHoverIndication(ink, shape), role = Role.Button) { if (!stopping) onClick() }
+            .padding(horizontal = STOP_AIR),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Text(stringResource(Res.string.chat_stop), style = Theme[typography][label], color = ink, maxLines = 1)
+    }
 }
 
+private val STOP_AIR = 8.dp
+
 /**
- * The last of the output, in a recessed well under a hairline with a compact terminal utility bar
- * and copy button; the newest line is brightest. Reverse scrolling starts at the bottom and stays
- * there as lines arrive, like a terminal.
+ * The last of the output, in a well under its row, with a way to copy it; the newest line is brightest. Reverse scrolling
+ * starts at the bottom and stays there as lines arrive, like a terminal.
  */
 @Composable
 private fun Output(process: BackgroundProcess) {
@@ -600,16 +445,15 @@ private fun Output(process: BackgroundProcess) {
     val lines = remember(trimmed) {
         trimmed.lines().takeLast(OUTPUT_LINES).takeUnless { it.singleOrNull()?.isEmpty() == true }
     }
-    val line = Theme[colors][stroke]
     val dim = Theme[colors][textSecondary]
     val bright = Theme[colors][text]
     val desktop = LocalDesktopLayout.current
-    val logText = remember(lines, bright, dim) {
+    val log = remember(lines, bright, dim) {
         lines?.let {
             buildAnnotatedString {
-                it.forEachIndexed { index, text ->
+                it.forEachIndexed { index, printed ->
                     if (index > 0) append("\n")
-                    withStyle(SpanStyle(color = if (index == it.lastIndex) bright else dim)) { append(text) }
+                    withStyle(SpanStyle(color = if (index == it.lastIndex) bright else dim)) { append(printed) }
                 }
             }
         }
@@ -632,30 +476,19 @@ private fun Output(process: BackgroundProcess) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Theme[colors][well])
-            .drawBehind { drawLine(line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) },
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .background(Theme[colors][well]),
     ) {
-        if (lines != null) {
+        if (log != null) {
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = 12.dp,
-                        end = if (desktop) 6.dp else 2.dp,
-                        top = if (desktop) 4.dp else 0.dp,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().padding(start = LunaSheetRowEdge, end = if (desktop) 5.dp else 0.dp, top = if (desktop) 4.dp else 0.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                UnstyledIcon(
-                    Lucide.Terminal,
-                    contentDescription = null,
-                    tint = Theme[colors][textTertiary],
-                    modifier = Modifier.size(12.dp),
-                )
                 Text(
                     process.id,
-                    style = Theme[typography][code].copy(fontSize = 12.sp),
+                    style = Theme[typography][code],
                     color = Theme[colors][textTertiary],
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -668,42 +501,35 @@ private fun Output(process: BackgroundProcess) {
                 )
             }
         }
-        val log = @Composable {
+        val printed = @Composable {
             Text(
-                logText ?: AnnotatedString(stringResource(Res.string.chat_process_no_output)),
-                style = Theme[typography][code].copy(fontSize = 12.sp, lineHeight = 18.sp),
+                log ?: AnnotatedString(stringResource(Res.string.chat_process_no_output)),
+                style = Theme[typography][if (log == null) bodySmall else code],
                 color = dim,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 240.dp)
                     .verticalScroll(scroll, reverseScrolling = !isDesktop)
-                    .padding(
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = when {
-                            lines == null -> 10.dp
-                            desktop -> 2.dp
-                            else -> 0.dp
-                        },
-                        bottom = 10.dp,
-                    ),
+                    .padding(start = LunaSheetRowEdge, end = LunaSheetRowEdge, top = if (log == null) 12.dp else 0.dp, bottom = 12.dp),
             )
         }
-        if (isDesktop) ScrollbarBox(scroll) { SelectionContainer { log() } } else log()
+        if (isDesktop) ScrollbarBox(scroll) { SelectionContainer { printed() } } else printed()
     }
 }
 
 /** How near the end a scrolled log still counts as at it, so it goes on following. */
 private const val FOLLOW_SLACK_PX = 4
 
-/** A line of text across a chat sheet, for its empty, off and error states. */
+private const val OUTPUT_LINES = 40
+
+/** A line of text across a chat sheet, for its empty, off and error states. [inset] is how far in it starts and ends. */
 @Composable
-internal fun Note(text: String, error: Boolean = false) {
+internal fun Note(text: String, error: Boolean = false, inset: Dp = LunaSheetEdge) {
     Text(
         text,
         style = Theme[typography][body],
-        color = if (error) Theme[colors][danger] else Theme[colors][textSecondary],
-        modifier = Modifier.fillMaxWidth().padding(horizontal = LunaSheetEdge + 4.dp, vertical = 16.dp),
+        color = Theme[colors][if (error) danger else textSecondary],
+        modifier = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 14.dp),
     )
 }
 
@@ -714,11 +540,6 @@ internal fun duration(seconds: Long): String = when {
     else -> "${seconds / 3600}h ${(seconds % 3600) / 60}m"
 }
 
-private const val OUTPUT_LINES = 40
-
 @Composable
 private fun outputLabel(expanded: Boolean): String =
     stringResource(if (expanded) Res.string.chat_process_hide_output else Res.string.chat_process_show_output)
-
-/** Leading `NAME=value` assignments (group 1), then the program word (group 2). */
-private val PROGRAM = Regex("""^((?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*)(\S+)""")

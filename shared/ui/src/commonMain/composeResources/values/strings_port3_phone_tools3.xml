@@ -20,7 +20,7 @@
     <string name="pt3_intent_allow_remove">Remove %1$s</string>
     <string name="pt3_tiles_section">Actions in replies</string>
     <string name="pt3_tiles_title">Tap-to-run phone actions</string>
-    <string name="pt3_tiles_detail">When the agent writes ⟦kyllene:do|timer|10m|tea⟧ and the like, a tile shows under its reply: a link, a call or text to fill in, an email, an event, an alarm or timer, directions, a search, music, an app, a copy, the flashlight or sharing. Nothing runs until you tap it, and calls, texts and emails still wait for you to send. Works on any Hermes: only a skill teaches the agent the markers.</string>
+    <string name="pt3_tiles_detail">When the agent proposes something your phone can do, a tile shows under its reply: a link, a call or text to fill in, an email, an event, an alarm or timer, directions, a search, music, an app, a copy, the flashlight or sharing. Nothing runs until you tap it, and calls, texts and emails still wait for you to send. Works on any Hermes: a skill teaches the agent how to propose them.</string>
     <string name="pt3_tile_url">Open %1$s</string>
     <string name="pt3_tile_dial">Call %1$s</string>
     <string name="pt3_tile_sms">Text %1$s</string>

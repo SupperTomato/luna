@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files, pictures, sound and film: a clip that can't be played, a diff in words, folders, a chat's files, the camera. -->
+<resources>
+    <string name="moon_media_cant_play_here">Lecture impossible ici</string>
+    <plurals name="moon_media_lines_added">
+        <item quantity="one">%1$d ajoutée</item>
+        <item quantity="other">%1$d ajoutées</item>
+    </plurals>
+    <plurals name="moon_media_lines_removed">
+        <item quantity="one">%1$d supprimée</item>
+        <item quantity="other">%1$d supprimées</item>
+    </plurals>
+    <plurals name="moon_media_items">
+        <item quantity="one">%1$d élément</item>
+        <item quantity="other">%1$d éléments</item>
+    </plurals>
+    <string name="moon_media_no_folders_detail">Vous pouvez quand même utiliser celui-ci.</string>
+    <string name="moon_media_files_hold">Maintenez le doigt sur un nom pour le renommer, le déplacer ou le supprimer.</string>
+    <string name="moon_media_files_right_click">Faites un clic droit sur un nom pour le renommer, le déplacer ou le supprimer.</string>
+    <string name="moon_media_camera_shot">%1$s, %2$s Mo</string>
+</resources>

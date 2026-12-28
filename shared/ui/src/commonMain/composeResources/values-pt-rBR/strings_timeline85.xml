@@ -1,0 +1,11 @@
+<resources>
+    <string name="timeline85_title">Linha do tempo da conversa</string>
+    <string name="timeline85_history">Mensagens anteriores</string>
+    <string name="timeline85_more">Carregar mais pedidos · %1$d/%2$d</string>
+    <string name="timeline85_empty">Ainda não há pedidos.</string>
+    <string name="timeline85_unsupported">Este gateway só pode mostrar os pedidos já carregados.</string>
+    <string name="timeline85_missing">Esta conversa ou este pedido não está mais disponível.</string>
+    <string name="timeline85_invalid">O gateway retornou uma página de histórico inesperada.</string>
+    <string name="timeline85_refused">Você não tem permissão para ler este histórico.</string>
+    <string name="timeline85_newer">Há mais mensagens. Volte para escolher outro pedido ou vá para a mensagem mais recente.</string>
+</resources>

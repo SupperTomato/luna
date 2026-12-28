@@ -1,20 +1,25 @@
 package dev.hermeskotlin.ui.assistant
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,36 +29,46 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.LocalAccentPalette
-import dev.hermeskotlin.ui.resources.*
-import org.jetbrains.compose.resources.stringResource
+import dev.hermeskotlin.designsystem.background as groundColor
+import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.components.SheetGutter
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
+import dev.hermeskotlin.designsystem.fade
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.scrim
+import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.chat.rememberImageBitmap
+import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
- * Luna's circle to search: the screen as it was when the assistant was called up, frozen and dimmed,
- * to circle (or tap) the part to ask about. The stroke is drawn in the edge's light; once the finger
- * lifts, what was picked lights up for a moment and goes to [onCircled].
+ * Luna's circle to search: the screen as it was when the assistant was called up, frozen and dimmed, to circle (or tap)
+ * the part to ask about. The stroke is drawn in the edge's light; once the finger lifts, what was picked lights up for a
+ * moment and goes to [onCircled]. What to do stands at the top, in the page's own dark, and leaves with the first touch:
+ * a stroke can start and pass under the words.
  */
 @Composable
 internal fun CircleOverlay(screen: ScreenCapture, onCircled: (ScreenRegion) -> Unit, onCancel: () -> Unit) {
@@ -64,8 +79,10 @@ internal fun CircleOverlay(screen: ScreenCapture, onCircled: (ScreenRegion) -> U
     val capture by rememberUpdatedState(screen)
     val circled by rememberUpdatedState(onCircled)
     val edge = LocalAccentPalette.current.edge
+    val ground = Theme[colors][groundColor]
+    val veil = Theme[colors][scrim].copy(alpha = FROZEN_DIM)
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(ground)) {
         shot?.let { Image(it, contentDescription = stringResource(Res.string.assistant_your_screen), contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize()) }
         Canvas(
             Modifier
@@ -111,7 +128,7 @@ internal fun CircleOverlay(screen: ScreenCapture, onCircled: (ScreenRegion) -> U
                 },
         ) {
             // Dimmed a little, so it reads as a frozen picture and the stroke stands out.
-            drawRect(Color.Black.copy(alpha = 0.32f))
+            drawRect(veil)
             picked?.let { region ->
                 val corner = CornerRadius(12.dp.toPx())
                 for ((width, alpha) in GLOW) {
@@ -142,19 +159,25 @@ internal fun CircleOverlay(screen: ScreenCapture, onCircled: (ScreenRegion) -> U
                 drawPath(path, edge.head, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
+        // Derived, so that a stroke's every point doesn't compose this again.
+        val untouched by remember { derivedStateOf { stroke.isEmpty() } }
+        val told = animateFloatAsState(if (untouched) 1f else 0f, if (lunaMotionAllowed()) tween(HINT_MS) else snap(), label = "hint")
         Row(
             Modifier
                 .align(Alignment.TopCenter)
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 12.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Color.Black.copy(alpha = 0.7f))
-                .padding(start = 18.dp, end = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .fillMaxWidth()
+                .graphicsLayer { alpha = told.value }
+                .background(Brush.verticalGradient(0f to ground.fade(0.94f), 0.56f to ground.fade(0.72f), 1f to ground.copy(alpha = 0f)))
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(start = SheetGutter, end = 10.dp, top = 8.dp, bottom = 40.dp),
         ) {
-            Text(stringResource(Res.string.assistant_circle_hint), style = Theme[typography][label], color = Color.White)
-            IconButton(Lucide.X, contentDescription = stringResource(Res.string.assistant_stop_circling), onClick = onCancel, tint = Color.White)
+            Text(
+                stringResource(Res.string.assistant_circle_hint),
+                style = Theme[typography][headingStyle],
+                color = Theme[colors][textColor],
+                modifier = Modifier.weight(1f).padding(top = 10.dp).semantics { heading() },
+            )
+            IconButton(Glyphs.X, contentDescription = stringResource(Res.string.assistant_stop_circling), onClick = onCancel)
         }
     }
 }
@@ -163,4 +186,6 @@ private val TAP_SLOP = 24.dp
 private val PAD = 16.dp
 private val TAP_BOX = 180.dp
 private const val HIGHLIGHT_MS = 350L
+private const val HINT_MS = 160
+private const val FROZEN_DIM = 0.32f
 private val GLOW = listOf(22.dp to 0.18f, 10.dp to 0.4f)

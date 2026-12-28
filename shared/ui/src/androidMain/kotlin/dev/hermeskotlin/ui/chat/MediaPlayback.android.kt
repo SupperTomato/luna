@@ -5,19 +5,16 @@ import android.content.Context
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.Modifier
-import dev.hermeskotlin.ui.resources.*
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
@@ -40,6 +37,11 @@ import dev.hermeskotlin.core.media.MediaType
 import dev.hermeskotlin.core.media.PlaySource
 import dev.hermeskotlin.core.media.isNotPublicAddress
 import dev.hermeskotlin.core.media.publicOnly
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Pause
+import dev.hermeskotlin.designsystem.icons.Play
+import dev.hermeskotlin.ui.resources.*
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +55,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
-import java.util.concurrent.TimeUnit
+import org.jetbrains.compose.resources.stringResource
 
 /** Decoder display geometry, not the encoded Format rotation (which may already have been applied). */
 internal fun decodedVideoAspect(size: VideoSize): Float? {
@@ -69,9 +71,7 @@ internal actual fun rememberChatMediaPlayer(): ChatMediaPlayer {
 }
 
 @Composable
-internal actual fun videoPlayIcon(playing: Boolean): ImageVector = ImageVector.vectorResource(
-    if (playing) androidx.media3.ui.R.drawable.exo_styled_controls_pause else androidx.media3.ui.R.drawable.exo_styled_controls_play,
-)
+internal actual fun videoPlayIcon(playing: Boolean): ImageVector = if (playing) Glyphs.Pause else Glyphs.Play
 
 @Composable
 internal actual fun rememberVideoTouchExploration(): Boolean {

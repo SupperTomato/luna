@@ -61,7 +61,14 @@ data class Room(
     @SerialName("updated_at") val updatedAt: Double? = null,
     @SerialName("disbanded_at") val disbandedAt: Double? = null,
     val revision: Int = 0,
+    /** Set only by a verified browser read or an explicitly routed RPC, never by decoding an ordinary Room. */
+    @kotlinx.serialization.Transient val route: RoomRoute? = null,
+    @SerialName("authority_gateway_id") val authorityGatewayId: String? = null,
+    @SerialName("created_at") val createdAt: Double? = null,
 ) {
+    /** For local state on one gateway, never sent on the wire. Keep the old key for ordinary rooms. */
+    val localKey: String get() = route?.let { "${it.profile.orEmpty()}|$roomId" } ?: roomId
+
     fun member(memberId: String?): RoomMember? = members.firstOrNull { it.memberId == memberId }
 }
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach85_missing">Hermes couldn’t find this chat to resume it. Check the chat list.</string>
+    <string name="attach85_denied">You don’t have permission to resume this chat.</string>
+    <string name="attach85_profile">This chat belongs to a different profile. Switch profiles to resume it.</string>
+</resources>

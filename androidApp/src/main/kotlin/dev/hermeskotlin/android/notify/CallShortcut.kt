@@ -44,15 +44,16 @@ internal object CallShortcut {
             ?: return null
         val bitmap = createBitmap(216, 216)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(Color.rgb(24, 24, 27))
+        canvas.drawColor(Color.rgb(0x1D, 0x1B, 0x18))
         val side = minOf(photo.width, photo.height)
         val left = (photo.width - side) / 2
         val top = (photo.height - side) / 2
         canvas.drawBitmap(photo, android.graphics.Rect(left, top, left + side, top + side),
             RectF(43f, 43f, 173f, 173f), Paint(Paint.FILTER_BITMAP_FLAG))
         // Upper left, inside the adaptive safe zone: the launcher owns the app badge at lower right.
-        canvas.drawCircle(78f, 78f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(0x3B, 0x82, 0xF6) })
-        ContextCompat.getDrawable(context, R.drawable.ic_shortcut_call_foreground)?.apply {
+        canvas.drawCircle(78f, 78f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(0xF5, 0xEA, 0xD3) })
+        ContextCompat.getDrawable(context, R.drawable.ic_shortcut_call_foreground)?.mutate()?.apply {
+            setTint(Color.rgb(0x1D, 0x1B, 0x18))
             setBounds(28, 28, 128, 128)
             draw(canvas)
         }

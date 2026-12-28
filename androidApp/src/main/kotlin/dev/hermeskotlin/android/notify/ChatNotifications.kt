@@ -25,9 +25,11 @@ import androidx.core.app.RemoteInput
 import dev.hermeskotlin.android.car4.Car4Notices
 import dev.hermeskotlin.core.bots.Bot
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import dev.hermeskotlin.android.LunaActivity
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.push4.Push4Actions
 import dev.hermeskotlin.core.chat.replyTextOrNull
 import dev.hermeskotlin.core.voice.VoiceCallNotice
 import dev.hermeskotlin.core.voice.voiceCallSubText
@@ -68,6 +70,7 @@ class ChatNotifications(
     private val openers: CallOpeners = CallOpeners(),
     private val currentGateway: () -> String? = { null },
     private val gatewayGroup: (String) -> String? = { null },
+    private val pushRegistration: (String) -> String? = { null },
 ) : InboxNotices {
 
     private val manager = NotificationManagerCompat.from(context)
@@ -159,8 +162,12 @@ class ChatNotifications(
         val talk: Boolean = false,
         val agent: AgentCall? = null,
         val scope: WatchScope? = null,
-        /** Preserved when a ringing question falls back to a notification. */
+        /** Preserved when a ringing question is answered or falls back to a notification. */
         val requestProfile: String? = null,
+        /** The owner at ring time, not whichever gateway is selected when the call screen answers. */
+        internal val requestScope: String? = null,
+        /** For taps only: null leaves a legacy watched chat on the selected profile; empty selects launch. */
+        internal val requestTapProfile: String? = requestProfile.orEmpty(),
     ) {
         /** The ring-out's token: Android matches it by identity, and request ids come back as copies from intents. */
         internal val timer = Any()
@@ -275,9 +282,11 @@ class ChatNotifications(
             state.needsYou -> R.string.notification_live_waiting
             else -> R.string.notification_live_working
         })
+        // The chat by name and how it stands in words; how many are at work beside it, when it isn't alone.
         val builder = base(CHANNEL_LIVE_UPDATE, chat, title)
-            .setContentTitle(str(R.string.app_name))
-            .setContentText(title?.let { "$it · $status" } ?: status)
+            .setContentTitle(title ?: str(R.string.app_name))
+            .setContentText(status)
+            .setSubText(state?.count?.takeIf { it > 1 }?.let { context.resources.getQuantityString(R.plurals.moon_widgets_live_at_work, it, it) })
             .setOnlyAlertOnce(true)
             .setAutoCancel(false)
             .setOngoing(state != null)
@@ -288,17 +297,18 @@ class ChatNotifications(
             })
         if (chat != null) {
             val destination = bots.botWithChat(chat)?.let { openBot(it, chat) } ?: openApp(chat, title)
-            val actionLabel = str(if (state?.needsYou == true) R.string.notification_live_review else R.string.notification_live_open)
+            val waits = state?.needsYou == true
+            val actionLabel = str(if (waits) R.string.notification_live_review else R.string.notification_live_open)
             builder.setContentIntent(destination)
-                .addAction(0, actionLabel, destination)
-            if (state != null && !state.needsYou) turnActions?.invoke(builder, chat)
+                // A phone shows the words alone; a watch has the glyph beside them.
+                .addAction(if (waits) R.drawable.ic_live_needs_you else 0, actionLabel, destination)
+            if (state != null && !waits) turnActions?.invoke(builder, chat)
         }
         if (state != null) {
-            val count = "%d".format(state.count)
-            builder.setLargeIcon(liveUpdateIcon(context, state.icons, count, state.needsYou, bots))
-                .setShortCriticalText(if (state.needsYou) "⚠" else count)
+            builder.setLargeIcon(liveUpdateIcon(context, state.icons, working = true, needsYou = state.needsYou, bots = bots))
+                .setShortCriticalText(str(if (state.needsYou) R.string.notification_live_waiting else R.string.notification_live_working))
         } else if (chat != null) {
-            builder.setLargeIcon(liveUpdateIcon(context, listOf(chat), null, false, bots))
+            builder.setLargeIcon(liveUpdateIcon(context, listOf(chat), working = false, needsYou = false, bots = bots))
         }
         liveUpdateVisible = post(null, LIVE_UPDATE_ID, builder.build())
         liveUpdatePosted = liveUpdatePosted || liveUpdateVisible
@@ -399,11 +409,17 @@ class ChatNotifications(
             if (mute != null && notice.canMute) builder.addAction(0, notice.muteAction, mute)
         }
         if (telecomName != null) {
-            builder.setStyle(NotificationCompat.CallStyle.forOngoingCall(Person.Builder().setName(telecomName).build(), end))
+            builder.setStyle(NotificationCompat.CallStyle.forOngoingCall(caller(telecomName).build(), end))
             return builder.build()
         }
         return builder.addAction(0, str(R.string.notification_voice_end), end).build()
     }
+
+    /** The full Moon, which stands for Hermes in a call; drawn once, as a call's notification is posted again with every line. */
+    private val moon by lazy { IconCompat.createWithBitmap(WorldIcons.moon(context)) }
+
+    /** Who a call is with, by [name], with a face where Android would put a letter. */
+    private fun caller(name: String): Person.Builder = Person.Builder().setName(name).setIcon(moon)
 
     /** Replaces the voice chat's ongoing notification ([voiceCall]) while its service is up. */
     fun updateVoiceCall(notification: Notification) {
@@ -427,14 +443,14 @@ class ChatNotifications(
             .setOnlyAlertOnce(true)
             .addAction(
                 Notification.Action.Builder(
-                    Icon.createWithResource(context, if (paused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause),
+                    Icon.createWithResource(context, if (paused) R.drawable.ic_read_aloud_play else R.drawable.ic_read_aloud_pause),
                     str(if (paused) R.string.notification_read_aloud_resume else R.string.notification_read_aloud_pause),
                     toggle,
                 ).build(),
             )
             .addAction(
                 Notification.Action.Builder(
-                    Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel),
+                    Icon.createWithResource(context, R.drawable.ic_read_aloud_stop),
                     str(R.string.notification_read_aloud_stop),
                     stop,
                 ).build(),
@@ -463,14 +479,21 @@ class ChatNotifications(
         quiet: Boolean = false,
         /** The profile the chat lives in, when it isn't the one the app shows: a tap opens it there. */
         profile: String? = null,
+        /** A null profile is explicit for an open chat, but not for a legacy watched chat. */
+        launchScope: Boolean = true,
     ): Boolean {
         val rings = ring && !voiceOn() && !quietNow() && (request is InputRequest.Approval || request is InputRequest.Clarify) && synchronized(rang) { request.id !in rang }
-        if (rings) return postCall(Ringing(request.id, storedSessionId, title, request, talk, requestProfile = profile))
+        if (rings) return postCall(Ringing(
+            request.id, storedSessionId, title, request, talk, requestProfile = profile, requestScope = conversationScope(),
+            requestTapProfile = if (launchScope) profile.orEmpty() else profile,
+        ))
         val builder = base(CHANNEL_REQUESTS, storedSessionId, title, profile)
             .setAutoCancel(false)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setSubText(title)
+            // The Moon in eclipse, as everywhere in the app while something waits for the user.
+            .setLargeIcon(WorldIcons.eclipse(context))
         // [quiet]: asked on a call from the watch. It waits here in case that call doesn't get it answered,
         // without a sound, and without showing on the watch over the call.
         if (quiet) builder.setSilent(true).setLocalOnly(true)
@@ -486,7 +509,8 @@ class ChatNotifications(
                         NotificationCompat.Action.Builder(
                             0,
                             str(choice.label),
-                            action(NotificationActionReceiver.ACTION_APPROVE, request.id + choice.wire) {
+                            action(NotificationActionReceiver.ACTION_APPROVE, request.actionId + choice.wire) {
+                                putExtra(NotificationActionReceiver.EXTRA_APPROVAL_ACTION, request.actionId)
                                 putExtra(NotificationActionReceiver.EXTRA_REQUEST_ID, request.id)
                                 putExtra(NotificationActionReceiver.EXTRA_CHOICE, choice.wire)
                             },
@@ -665,7 +689,8 @@ class ChatNotifications(
     }
 
     private fun callBuilder(call: Ringing, localOnly: Boolean, again: Boolean, why: String): NotificationCompat.Builder {
-        val caller = Person.Builder().setName(call.title?.takeIf { it.isNotBlank() } ?: "Hermes").setImportant(true).build()
+        val caller = caller(call.title?.takeIf { it.isNotBlank() } ?: "Hermes").setImportant(true).build()
+        val accent = ContextCompat.getColor(context, R.color.notification_accent)
         val answer = PendingIntent.getActivity(
             context,
             (ACTION_ANSWER + call.id).hashCode(),
@@ -679,6 +704,7 @@ class ChatNotifications(
             context,
             (ACTION_RING + call.id).hashCode(),
             Intent(context, IncomingCallActivity::class.java)
+                .inConversation("ring:${call.id}", call.requestScope)
                 .putExtra(NotificationActionReceiver.EXTRA_REQUEST_ID, call.id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -687,8 +713,9 @@ class ChatNotifications(
         return NotificationCompat.Builder(context, approvals3?.callChannel(call) ?: CHANNEL_CALLS)
             .also { approvals3?.callExtras(it, call) }
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(ContextCompat.getColor(context, R.color.notification_accent))
-            .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, decline, answer))
+            .setColor(accent)
+            // Answer is the one lit key here too.
+            .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, decline, answer).setAnswerButtonColorHint(accent))
             .setContentText(why)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -823,18 +850,13 @@ class ChatNotifications(
         // A call from the agent always talks: there's no question to open the chat on.
         if (call.agent != null || (call.talk && call.storedSessionId != null)) {
             return Intent(context, PhoneCallActivity::class.java)
+                .inConversation("answer:${call.id}", call.requestScope)
                 .putExtra(NotificationActionReceiver.EXTRA_REQUEST_ID, call.id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return context.packageManager.getLaunchIntentForPackage(context.packageName)!!
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        return chatIntent(call.storedSessionId, call.title, call.requestTapProfile, call.requestScope)
+            .inConversation("answer:${call.id}", call.requestScope)
             .putExtra(EXTRA_ANSWERED_CALL, call.id)
-            .apply {
-                if (call.storedSessionId != null) {
-                    putExtra(EXTRA_OPEN_SESSION, call.storedSessionId).putExtra(EXTRA_OPEN_TITLE, call.title)
-                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                }
-            }
     }
 
     /** The call screen's Answer: the same as the notification's. */
@@ -927,7 +949,8 @@ class ChatNotifications(
      */
     fun postBotMessage(bot: Bot, picture: ByteArray?, storedSessionId: String, text: String, viaPush: Boolean = false) {
         // push4: a profile kept off this phone doesn't notify (Push4Android.kt).
-        if (push4?.blocks(bot.name) == true) return
+        val pushGateway = if (viaPush) currentGateway() else null
+        if (push4?.blocks(bot.name, pushGateway) == true) return
         val preview = text.replyTextOrNull()?.toPlainText()?.take(MAX_PREVIEW)
             // As in postReply: a reply that is only a picture is still a reply.
             ?.ifBlank { if (MARKDOWN_IMAGE.containsMatchIn(text)) finished else "" }
@@ -936,7 +959,8 @@ class ChatNotifications(
         // The same words twice from one path are two messages (a bot repeating itself) and both notify.
         val now = System.currentTimeMillis()
         // Every picture says "Finished.": its own Markdown tells two pictures apart.
-        val owner = stackOwner(storedSessionId)
+        val registration = currentGateway()?.let(pushRegistration)
+        val owner = "${stackOwner(storedSessionId)}:$registration:"
         val key = owner + bot.name + "\u0000" + (if (preview == finished) text.trim() else preview).take(DEDUPE_PREFIX)
         synchronized(recentBotMessages) {
             recentBotMessages.values.removeAll { now - it.second > DEDUPE_WINDOW_MS }
@@ -948,7 +972,7 @@ class ChatNotifications(
             recentBotMessages[key] = viaPush to now
         }
         val shortcut = BotShortcuts.push(context, bot, picture)
-        val person = BotShortcuts.person(bot, picture)
+        val person = BotShortcuts.person(context, bot, picture)
         val me = Person.Builder().setName(str(R.string.notification_you)).build()
         // Messages stack like a messaging app's until the bot's notification is opened or cleared. MessagingStyle shows
         // one text collapsed and expanded: the result leads, the rest follows (ReplyLead.kt).
@@ -956,15 +980,17 @@ class ChatNotifications(
         val history = unreadBotMessages.append(bot.name, owner, listOf(message to System.currentTimeMillis()))
         val input = RemoteInput.Builder(NotificationActionReceiver.KEY_TEXT).setLabel(str(R.string.notification_message_bot, bot.label)).build()
         val notification = NotificationCompat.Builder(context, CHANNEL_BOTS)
-            .addExtras(conversationExtras(storedSessionId, bot.name))
-            // The bot's own silhouette in the status bar, not Luna's.
+            .addExtras(conversationExtras(storedSessionId, bot.name).apply {
+                registration?.let { putString(EXTRA_PUSH_REGISTRATION, it) }
+            })
+            // The bot's own outline in the status bar, not Luna's.
             .setSmallIcon(BotIcons.statusIcon(bot))
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
-            .setContentIntent(openBot(bot, storedSessionId))
+            .setContentIntent(openBot(bot, storedSessionId, registration))
             .setAutoCancel(false)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setShortcutId(shortcut)
-            .setLargeIcon(BotIcons.icon(bot, picture).toIcon(context))
+            .setLargeIcon(BotIcons.icon(context, bot, picture).toIcon(context))
             // One-to-one: the conversation is the bot, its face and name the notification's own.
             .setStyle(
                 NotificationCompat.MessagingStyle(me).setGroupConversation(false).also { style ->
@@ -972,12 +998,16 @@ class ChatNotifications(
                 },
             )
             .setNumber(history.size)
-            .setDeleteIntent(action(NotificationActionReceiver.ACTION_BOT_CLEARED, bot.name) { putExtra(NotificationActionReceiver.EXTRA_BOT, bot.name) })
+            .setDeleteIntent(action(NotificationActionReceiver.ACTION_BOT_CLEARED, bot.name) {
+                bindRegistration(registration)
+                putExtra(NotificationActionReceiver.EXTRA_BOT, bot.name)
+            })
             .addAction(
                 NotificationCompat.Action.Builder(
                     0,
                     str(R.string.notification_reply),
                     action(NotificationActionReceiver.ACTION_BOT_REPLY, bot.name, mutable = true) {
+                        bindRegistration(registration)
                         putExtra(NotificationActionReceiver.EXTRA_BOT, bot.name)
                         putExtra(NotificationActionReceiver.EXTRA_SESSION_ID, storedSessionId)
                     },
@@ -986,7 +1016,7 @@ class ChatNotifications(
             )
             .also { Car4Notices.markRead(context, it, bot.name, BOT_ID) }
             // push4: Approve and Deny for a [proposal:N] marker in the message (Push4Android.kt).
-            .also { push4?.botMessage(it, bot.name, storedSessionId, text, BOT_ID) }
+            .also { push4?.botMessage(it, bot.name, storedSessionId, text, BOT_ID, pushGateway) }
             .build()
         post(bot.name, BOT_ID, notification)
     }
@@ -1007,7 +1037,7 @@ class ChatNotifications(
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setStyle(
                 NotificationCompat.MessagingStyle(me).setConversationTitle(name).setGroupConversation(true).also { style ->
-                    history.forEach { style.addMessage(it.text, it.at, BotShortcuts.person(it.bot, it.picture)) }
+                    history.forEach { style.addMessage(it.text, it.at, BotShortcuts.person(context, it.bot, it.picture)) }
                 },
             )
             .setNumber(history.size)
@@ -1081,7 +1111,7 @@ class ChatNotifications(
             .setContentText(body.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(if (failed) NotificationCompat.CATEGORY_ERROR else NotificationCompat.CATEGORY_MESSAGE)
-            .setContentIntent(openInbox(key))
+            .setContentIntent(openInbox(gatewayUrl, key))
             // Marks the run this notification shows, which the job's next run replaces: one per run, not per job,
             // so an older run's extras can't stand in for the newer one's.
             .addAction(
@@ -1135,8 +1165,9 @@ class ChatNotifications(
         InboxNotices.toCancel(shown, gatewayUrl, keys).forEach { manager.cancel(it, INBOX_ID) }
     }
 
-    private fun openInbox(key: String): PendingIntent {
-        val intent = appIntent()
+    private fun openInbox(gatewayUrl: String, key: String): PendingIntent {
+        val intent = appIntent().inConversation("inbox:$key", conversationScope(gatewayUrl))
+            .bindRegistration(pushRegistration(gatewayUrl))
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_OPEN_INBOX, key)
         return PendingIntent.getActivity(context, "inbox:$key".hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -1153,8 +1184,8 @@ class ChatNotifications(
             .build(),
     )
 
-    private fun openBot(bot: Bot, storedSessionId: String): PendingIntent {
-        val intent = appIntent().inConversation("bot:${bot.name}:$storedSessionId")
+    private fun openBot(bot: Bot, storedSessionId: String, registration: String? = null): PendingIntent {
+        val intent = appIntent().inConversation("bot:${bot.name}:$storedSessionId").bindRegistration(registration)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_OPEN_BOT, bot.name)
             .putExtra(EXTRA_OPEN_SESSION, storedSessionId)
@@ -1204,24 +1235,49 @@ class ChatNotifications(
         return UUID.nameUUIDFromBytes(owner.encodeToByteArray()).toString()
     }
 
-    private fun Intent.inConversation(key: String): Intent = apply {
-        val scope = currentGateway()?.let(::gatewayKey)
+    /** Capture a chat's opaque gateway owner before a delayed notice or widget is posted. */
+    internal fun conversationScope(gateway: String? = null): String? = (gateway ?: currentGateway())?.let(::gatewayKey)
+
+    private fun Intent.inConversation(key: String, scope: String? = conversationScope()): Intent = apply {
         if (scope != null) putExtra(EXTRA_CONVERSATION_SCOPE, scope)
         // Intent extras are not part of PendingIntent identity. Bind the action to this exact owner.
         val token = UUID.nameUUIDFromBytes("$scope:$key".encodeToByteArray())
         addCategory("${context.packageName}.chat.$token")
     }
 
+    // The gateway may be the same after signing in again, but not the push registration or its actions.
+    private fun Intent.bindRegistration(registration: String?) = apply {
+        if (registration != null) {
+            putExtra(EXTRA_PUSH_REGISTRATION, registration)
+            addCategory("${context.packageName}.push.$registration")
+        }
+    }
+
+    /** A sealed chat link also belongs to the connector installation, not just the gateway address. */
+    internal suspend fun canOpen(intent: Intent): Boolean {
+        if (!owns(intent)) return false
+        if (!intent.hasExtra(Push4Actions.EXTRA_INSTALL)) return true
+        val install = intent.getStringExtra(Push4Actions.EXTRA_INSTALL) ?: return false
+        val profile = intent.getStringExtra(EXTRA_OPEN_PROFILE) ?: return false
+        return push4?.relay?.paired(install, profile) == true && owns(intent)
+    }
+
     internal fun owns(intent: Intent, url: String? = currentGateway()): Boolean {
         val scope = intent.getStringExtra(EXTRA_CONVERSATION_SCOPE) ?: return false
-        return url?.let(::gatewayKey) == scope
+        if (url == null || gatewayKey(url) != scope) return false
+        val registration = intent.getStringExtra(EXTRA_PUSH_REGISTRATION) ?: return true
+        return pushRegistration(url) == registration
     }
 
     /** Retire stale chat actions on an account switch, not unrelated reports, calls or ongoing service notices. */
     internal fun gatewayChanged(url: String) {
         val scope = gatewayKey(url)
         for (item in manager.activeNotifications) {
-            if (item.id != REPLY_ID && item.id != REQUEST_ID && item.id != BOT_ID && item.id != ROOM_ID) continue
+            when (item.id) {
+                REPLY_ID, REQUEST_ID, BOT_ID, ROOM_ID, dev.hermeskotlin.android.push4.Push4Push.APPROVAL_ID,
+                dev.hermeskotlin.android.push4.Push4ConnectorReceiver.ID, dev.hermeskotlin.android.push5.Push5Notices.ID -> Unit
+                else -> continue
+            }
             val owner = item.notification.extras?.getString(EXTRA_CONVERSATION_SCOPE) ?: continue
             if (owner != scope) manager.cancel(item.tag, item.id)
         }
@@ -1267,7 +1323,20 @@ class ChatNotifications(
     /** Adds Stop and Steer to the notification of a running turn, [chat]'s or the open chat's (null) ([Notify3TurnActions]). */
     internal var turnActions: ((NotificationCompat.Builder, String?) -> Unit)? = null
 
-    private fun openApp(storedSessionId: String?, title: String?, profile: String? = null): PendingIntent {
+    internal fun openApp(
+        storedSessionId: String?, title: String?, profile: String? = null, scope: String? = conversationScope(), noticeKey: String? = null,
+        registration: String? = null, install: String? = null,
+    ): PendingIntent {
+        val intent = chatIntent(storedSessionId, title, profile, scope).bindRegistration(registration)
+        if (install != null) {
+            intent.putExtra(Push4Actions.EXTRA_INSTALL, install)
+            intent.addCategory("${context.packageName}.connector.$install")
+        }
+        if (noticeKey != null) intent.inConversation(noticeKey, scope)
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun chatIntent(storedSessionId: String?, title: String?, profile: String?, scope: String?): Intent {
         val intent = appIntent()
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         if (storedSessionId != null) {
@@ -1279,9 +1348,9 @@ class ChatNotifications(
             // Extras are ignored when Android matches PendingIntents, and 32-bit request codes can
             // collide. Include a stable opaque category for this exact profile + chat on all API levels.
             val key = "${profile?.length ?: -1}:${profile.orEmpty()}$storedSessionId"
-            intent.inConversation(key)
+            intent.inConversation(key, scope)
         }
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return intent
     }
 
     private fun action(name: String, key: String, mutable: Boolean = false, data: Uri? = null, extras: Intent.() -> Unit = {}): PendingIntent {
@@ -1301,6 +1370,7 @@ class ChatNotifications(
 
     companion object {
         internal const val EXTRA_CONVERSATION_SCOPE = "luna.conversation_scope"
+        internal const val EXTRA_PUSH_REGISTRATION = "luna.push_registration"
         const val WORKING_ID = 1
         const val REPLY_ID = 2
         const val REQUEST_ID = 3

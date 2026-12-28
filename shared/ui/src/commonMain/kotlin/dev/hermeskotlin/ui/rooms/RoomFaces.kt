@@ -1,26 +1,26 @@
 package dev.hermeskotlin.ui.rooms
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.bots.Bot
-import dev.hermeskotlin.core.bots.botLook
 import dev.hermeskotlin.core.rooms.DesktopRoom
 import dev.hermeskotlin.core.rooms.RoomMember
-import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.ui.bots.BotAvatar
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.TintedIconSize
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.UsersRound
+import dev.hermeskotlin.ui.bots.BotFace
 import dev.hermeskotlin.ui.bots.BotFaces
 import dev.hermeskotlin.ui.inbox.Words
 import dev.hermeskotlin.ui.inbox.words
@@ -28,43 +28,53 @@ import dev.hermeskotlin.ui.resources.*
 
 /**
  * The bot behind a room member's [profile]: the gateway's own when it still has it, so its picture and
- * chosen look show, else one made up from the profile so the stock face and color stay the same.
+ * chosen look show, else one made up from the profile so its world stays the same.
  */
 internal fun BotFaces.roomBot(profile: String?): Bot {
     val name = profile?.takeIf { it.isNotBlank() } ?: "member"
     return find(name) ?: Bot(name = name)
 }
 
-/** A bot's own color, the one its stock face is drawn in: what tints its lines in a room. */
-internal fun Bot.roomColor(): Color = Color(0xFF000000 or botLook(this).color.toLong())
-
 /** One member's face. */
 @Composable
 internal fun RoomMemberFace(bot: Bot, faces: BotFaces, size: Dp, modifier: Modifier = Modifier) {
-    BotAvatar(bot, faces.picture(bot), modifier = modifier, size = size)
+    BotFace(bot, faces.picture(bot), size, modifier)
+}
+
+/** Where one world of a conjunction stands: how wide it is and where its middle is, as parts of the square they share. */
+internal data class ConjunctionPlace(val size: Float, val x: Float, val y: Float)
+
+/**
+ * The places of a room's worlds for this many [members]: one fills the square, two or three just touch, each smaller than
+ * the one before as if it stood further off. More than three are told by the names beside them.
+ */
+internal fun conjunction(members: Int): List<ConjunctionPlace> = when {
+    members <= 0 -> emptyList()
+    members == 1 -> listOf(ConjunctionPlace(1f, 0.5f, 0.5f))
+    members == 2 -> listOf(ConjunctionPlace(0.65f, 0.325f, 0.325f), ConjunctionPlace(0.522f, 0.739f, 0.739f))
+    else -> listOf(ConjunctionPlace(0.56f, 0.324f, 0.31f), ConjunctionPlace(0.46f, 0.726f, 0.624f), ConjunctionPlace(0.38f, 0.336f, 0.78f))
 }
 
 /**
- * Everyone in a room as overlapping faces, the first on top, each ringed in [ring], the color under
- * them, so the stack reads as separate heads. Past [max], the rest are left out.
+ * Who is in a room, as a small conjunction of their worlds in a square of [size], as wide as a bot's face, so rooms' names
+ * line up with bots' in a list. Silent: what's beside it says who they are.
  */
 @Composable
-internal fun RoomFaces(members: List<RoomMember>, faces: BotFaces, size: Dp, max: Int = 4, ring: Color = Theme[colors][background]) {
-    val shown = members.take(max)
-    if (shown.isEmpty()) return
-    val width = 1.5.dp
-    val overlap = size * 0.35f
-    Row(horizontalArrangement = Arrangement.spacedBy(-overlap)) {
-        shown.forEachIndexed { index, member ->
-            Box(
-                Modifier
-                    .zIndex((shown.size - index).toFloat())
-                    .clip(RoundedCornerShape((size + width * 2) * 0.32f))
-                    .background(ring)
-                    .padding(width),
-            ) {
-                RoomMemberFace(faces.roomBot(member.profile ?: member.memberId), faces, size)
-            }
+internal fun RoomConjunction(members: List<RoomMember>, faces: BotFaces, size: Dp, modifier: Modifier = Modifier) {
+    val places = remember(members.size) { conjunction(members.size) }
+    val shown = remember(members, faces) { members.take(places.size).map { faces.roomBot(it.profile ?: it.memberId) } }
+    Box(modifier.size(size).clearAndSetSemantics {}) {
+        if (places.isEmpty()) {
+            TintedIcon(
+                Glyphs.UsersRound,
+                Theme[colors][accentText],
+                Modifier.align(Alignment.Center),
+                size = if (size >= 40.dp) TintedIconSize.Row else TintedIconSize.Small,
+            )
+        }
+        places.forEachIndexed { i, place ->
+            val face = size * place.size
+            RoomMemberFace(shown[i], faces, face, Modifier.offset(size * place.x - face / 2, size * place.y - face / 2))
         }
     }
 }

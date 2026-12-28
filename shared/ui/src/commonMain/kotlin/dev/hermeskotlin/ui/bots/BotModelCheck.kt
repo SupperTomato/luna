@@ -1,11 +1,10 @@
 package dev.hermeskotlin.ui.bots
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,11 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.BadgeAlert
-import com.composables.icons.lucide.BadgeCheck
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
@@ -31,19 +26,32 @@ import dev.hermeskotlin.core.models.modelCheckKey
 import dev.hermeskotlin.core.settings.ModelCheckResult
 import dev.hermeskotlin.core.settings.ModelCheckStatus
 import dev.hermeskotlin.core.settings.SettingsStore
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.admin.LunaHermesDivider
+import dev.hermeskotlin.ui.admin.LunaHermesFittedRow
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaRowInset
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 import kotlin.time.Clock
 
 /**
- * The bot editor's model test: one short hidden turn on the bot's profile with its saved model ("Reply with exactly:
- * OK"), after a yes, since it costs a turn. It shows Working with the time it took, Failed with a plain reason, or
- * Untested when the link dropped, and keeps the result per gateway, provider and model. Hidden without the app's
- * objects (previews, tests).
+ * The bot page's model test: one short hidden turn on the bot's profile with its saved model ("Reply with exactly: OK"),
+ * after a yes, since it costs a turn. Under its name stands what the last one said, kept per gateway, provider and model.
+ * Hidden without the app's objects (previews, tests).
  */
 @Composable
 internal fun BotModelCheckRow(profile: String, model: String?, provider: String?) {
@@ -59,12 +67,10 @@ internal fun BotModelCheckRow(profile: String, model: String?, provider: String?
     val last = key?.let { stored?.modelsUsage?.modelChecks?.get(it) }
     var asking by remember { mutableStateOf(false) }
     var running by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.models_usage_check_title), style = Theme[typography][body], color = Theme[colors][text])
-                ModelCheckLine(last, running)
-            }
+    LunaHermesDivider()
+    LunaHermesFittedRow(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = LunaRowInset, vertical = 11.dp),
+        controls = {
             Button(
                 stringResource(Res.string.models_usage_check_run),
                 onClick = { asking = true },
@@ -72,7 +78,10 @@ internal fun BotModelCheckRow(profile: String, model: String?, provider: String?
                 variant = ButtonVariant.Secondary,
                 size = ButtonSize.Small,
             )
-        }
+        },
+    ) {
+        Text(stringResource(Res.string.models_usage_check_title), style = lunaRowWords, color = Theme[colors][text])
+        ModelCheckLine(last, running)
     }
     Dialog(
         visible = asking,
@@ -101,25 +110,32 @@ internal fun BotModelCheckRow(profile: String, model: String?, provider: String?
     )
 }
 
-/** "Working · 1.2 s", "Failed · billing", "Untested", or nothing yet. */
+/** What the last test said, after a small moon: full once the model has answered, half lit while it is asked, dark until then. */
 @Composable
 internal fun ModelCheckLine(check: ModelCheckResult?, running: Boolean = false) {
-    if (running) {
-        Text(stringResource(Res.string.models_usage_check_running), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-        return
+    val status = check?.status.takeUnless { running }
+    val words = when {
+        running -> stringResource(Res.string.models_usage_check_running)
+        check == null -> stringResource(Res.string.models_usage_check_never)
+        check.status == ModelCheckStatus.Working -> stringResource(Res.string.moon_people_check_answered, ((check.latencyMs ?: 0) / 100 / 10.0).toString())
+        check.status == ModelCheckStatus.Failed -> stringResource(Res.string.moon_people_check_failed, checkReason(check.reason))
+        else -> stringResource(Res.string.models_usage_check_untested)
     }
-    if (check == null) {
-        Text(stringResource(Res.string.models_usage_check_never), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        return
-    }
-    val (icon, tint, words) = when (check.status) {
-        ModelCheckStatus.Working -> Triple(Lucide.BadgeCheck, Theme[colors][success], stringResource(Res.string.models_usage_check_working, ((check.latencyMs ?: 0) / 100 / 10.0).toString()))
-        ModelCheckStatus.Failed -> Triple(Lucide.BadgeAlert, Theme[colors][danger], stringResource(Res.string.models_usage_check_failed, checkReason(check.reason)))
-        ModelCheckStatus.Untested -> Triple(Lucide.BadgeAlert, Theme[colors][textTertiary], stringResource(Res.string.models_usage_check_untested))
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        UnstyledIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-        Text(words, style = Theme[typography][bodySmall], color = tint)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PhaseMark(
+            lit = when {
+                running -> 0.5f
+                status == ModelCheckStatus.Working -> 1f
+                else -> 0f
+            },
+            size = 10.dp,
+            tone = when {
+                running -> PhaseTone.Working
+                status == ModelCheckStatus.Working -> PhaseTone.Lit
+                else -> PhaseTone.Quiet
+            },
+        )
+        Text(words, style = Theme[typography][bodySmall], color = Theme[colors][if (status == ModelCheckStatus.Failed) danger else textTertiary])
     }
 }
 

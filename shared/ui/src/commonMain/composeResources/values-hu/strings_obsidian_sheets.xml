@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="obsidian_sheets_attach_media">Fotók és fájlok</string>
+    <string name="obsidian_sheets_attach_tools">Eszközök ehhez az üzenethez</string>
+    <string name="obsidian_sheets_reply_react">Reagálás</string>
+    <string name="obsidian_sheets_reply_respond">Válasz vagy újrapróbálás</string>
+    <string name="obsidian_sheets_reply_read">Olvasás és összevetés</string>
+    <string name="obsidian_sheets_reply_keep">Megőrzés és megosztás</string>
+    <string name="obsidian_sheets_reply_export">Exportálás és szerkesztés</string>
+    <string name="obsidian_sheets_route_rules">Válassz modellt ehhez</string>
+    <string name="obsidian_sheets_transfer_gateway">Az átjárón</string>
+</resources>

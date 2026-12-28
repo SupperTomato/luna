@@ -1,6 +1,6 @@
 package dev.hermeskotlin.ui.chatextras4
 
-import com.composables.icons.lucide.CircleCheck
+import dev.hermeskotlin.designsystem.icons.CircleCheck
 import dev.hermeskotlin.core.chat.ToolReceipt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,11 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.AlarmClock
-import com.composables.icons.lucide.Brain
-import com.composables.icons.lucide.ListChecks
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SquareKanban
+import dev.hermeskotlin.designsystem.icons.AlarmClock
+import dev.hermeskotlin.designsystem.icons.Brain
+import dev.hermeskotlin.designsystem.icons.ListChecks
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.SquareKanban
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ToolActivity
@@ -23,10 +23,13 @@ import dev.hermeskotlin.core.chatextras4.ChatReplays
 import dev.hermeskotlin.core.chatextras4.CutShort
 import dev.hermeskotlin.core.chatextras4.ForMeTask
 import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.skyBottom
 import dev.hermeskotlin.designsystem.skyTop
 import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.title
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.magpie.magpieLunaSnapshot
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -47,13 +50,13 @@ class ChatExtras4SnapshotsTest {
                 ReceiptCard(ToolReceipt.Job("create", "j1", "Morning brief", "0 7 * * *", "2026-12-19T07:00:00+00:00", listOf("origin"), paused = false, offline = false))
                 ReceiptCard(ToolReceipt.Task("t_9", null, "Book the fixture venue", "ops", "todo", "t_8"))
                 ReceiptCard(ToolReceipt.Memory(user = false, actions = mapOf("add" to 1, "patch" to 2), pending = true, unchanged = false))
-                ReceiptCardView(Lucide.ListChecks, "Hermes needs you to do 2 things", listOf("Sign the fixture form", "Call the bank"), null, null, null)
+                ReceiptCardView(Glyphs.ListChecks, "Hermes needs you to do 2 things", listOf("Sign the fixture form", "Call the bank"), null, null, null)
                 CutShortCardView(CutShort.Truncated) {}
                 CutShortCardView(CutShort.OutOfSteps) {}
             }
             PullOfferView(PullState.Offer("desktop"), {}, {})
             PullOfferView(PullState.Unsupported, {}, {})
-            NoteRow("The gateway is back.", Lucide.CircleCheck, Theme[colors][dev.hermeskotlin.designsystem.success]) {}
+            NoteRow("The gateway is back.", Glyphs.CircleCheck, Theme[colors][dev.hermeskotlin.designsystem.success]) {}
         }
     }
 
@@ -68,7 +71,7 @@ class ChatExtras4SnapshotsTest {
                 Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { CutShortCardView(CutShort.Truncated) {} }
                     PullOfferView(PullState.Offer("desktop"), {}, {})
-                    NoteRow("The gateway is back.", Lucide.CircleCheck, Theme[colors][dev.hermeskotlin.designsystem.success]) {}
+                    NoteRow("The gateway is back.", Glyphs.CircleCheck, Theme[colors][dev.hermeskotlin.designsystem.success]) {}
                 }
             }.length() > 0)
         }
@@ -100,7 +103,11 @@ class ChatExtras4SnapshotsTest {
                 val replay = remember { ChatReplays.build("Quarterly report for the fixture team", null, "fixture-model", messages) }
                 val measurer = rememberTextMeasurer()
                 val colors = ReplayCardColors(Theme[colors][skyTop], Theme[colors][skyBottom], Theme[colors][accentText], Theme[colors][dev.hermeskotlin.designsystem.text], Theme[colors][textSecondary])
-                val card = remember(colors) { drawReplayCard(replay, measurer, colors, ReplayCardWords("Hermes replay", "Prompts 1 · Replies 1 · Tool calls 1", "Shared with Luna’s Safe Share")) }
+                val serif = Theme[typography][title]
+                val sans = Theme[typography][body]
+                val card = remember(colors, serif, sans) {
+                    drawReplayCard(replay, measurer, colors, ReplayCardWords("Hermes replay", "Prompts 1, replies 1, tool calls 1", "Shared with Luna’s Safe Share"), serif, sans)
+                }
                 Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     ReplaySheetView(true, {}, replay, card, null, {}, {}, {}, {})
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -11,10 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
 import dev.hermeskotlin.core.pet.PetChoice
+import dev.hermeskotlin.designsystem.components.SheetGutter
 import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Search
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.port_pet_search
 import org.jetbrains.compose.resources.stringResource
@@ -41,11 +42,11 @@ internal fun PetGallerySearchField(search: TextFieldState) {
     TextField(
         state = search,
         placeholder = stringResource(Res.string.port_pet_search),
-        leadingIcon = Lucide.Search,
+        leadingIcon = Glyphs.Search,
         clearable = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         // The grid already shows the matches; Search puts the keyboard away to see them.
         onKeyboardAction = { focus.clearFocus() },
-        modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+        modifier = Modifier.padding(start = SheetGutter, end = SheetGutter, bottom = 12.dp),
     )
 }

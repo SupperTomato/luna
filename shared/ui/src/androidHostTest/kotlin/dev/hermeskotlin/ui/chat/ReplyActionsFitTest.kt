@@ -37,8 +37,8 @@ import kotlin.test.assertTrue
 
 /**
  * The row under a finished reply on a narrow screen at the largest text: the app's Largest (1.3) on Android's
- * font scale 2.0. The token count used to take the row and leave Copy no width, and its end trim then laid it
- * out at a negative width, which crashed the chat.
+ * font scale 2.0. A token count that takes the row for itself leaves Copy no width, and that has crashed the chat: it
+ * gets what the actions leave, or a line of its own under them.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w320dp-h700dp-xxhdpi")
@@ -95,8 +95,12 @@ class ReplyActionsFitTest {
             val node = composeRule.onNodeWithContentDescription(action).fetchSemanticsNode()
             assertTrue(node.boundsInRoot.width >= touch - 1, "$action is ${node.boundsInRoot.width}px wide, expected the full ${touch}px touch target")
         }
-        val usage = composeRule.onNodeWithText("184k ↓ · 61.2k ↑").fetchSemanticsNode()
-        assertTrue(usage.boundsInRoot.width >= touch, "The token count should have room beside the actions")
+        val usage = composeRule.onNodeWithText("61.2k", substring = true).fetchSemanticsNode().boundsInRoot
+        assertTrue(usage.width >= touch, "The token count should have room by the actions")
+        // At this size the line has no room beside them: it goes under them, all of it.
+        val keys = composeRule.onNodeWithContentDescription(more).fetchSemanticsNode().boundsInRoot
+        assertTrue(usage.top >= keys.bottom - 1, "The token count runs into the actions: $usage, $keys")
+        assertTrue(usage.right <= with(composeRule.density) { 300.dp.toPx() } + 1, "The token count leaves the reply: $usage")
     }
 
     @Test

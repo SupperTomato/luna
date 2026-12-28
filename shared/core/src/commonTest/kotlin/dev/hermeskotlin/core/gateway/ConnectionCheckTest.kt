@@ -49,6 +49,17 @@ class ConnectionCheckTest {
     }
 
     @Test
+    fun buildPlaceholdersStillConnectButAreNotShownAsReleases() = runTest {
+        for (version in listOf("unknown", "", "0.0.0", "0.0.0+commit.20261125T001913Z")) {
+            val detail = assertIs<StageResult.Passed>(check(version = version).server(url)).detail
+            assertEquals(listOf(url.toString()), detail.args, version)
+        }
+        val release = assertIs<StageResult.Passed>(check(version = "0.23.4+abc").server(url)).detail
+        assertEquals(CheckNote.Kind.ServerAnswers, release.kind)
+        assertEquals(listOf("0.23.4+abc", url.toString()), release.args)
+    }
+
+    @Test
     fun aWorkingGatewayPassesEveryStage() = runTest {
         val report = check().run(url)
 

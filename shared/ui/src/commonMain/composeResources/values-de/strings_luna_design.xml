@@ -5,7 +5,7 @@
     <string name="luna_sky_stars">Sterne auf dem Startbildschirm</string>
     <string name="luna_sky_stars_detail">Sie funkeln langsam; im Energiesparmodus aus</string>
     <string name="luna_sky_glow">Mondlicht-Schein</string>
-    <string name="luna_sky_glow_detail">Sanftes Licht hinter dem oberen Rand jedes Bildschirms</string>
+    <string name="luna_sky_glow_detail">Warme Sterne bei Nacht und sanftes Licht am Morgen.</string>
     <string name="luna_real_moon">Dem echten Mond folgen</string>
     <string name="luna_real_moon_detail">Der Mond von Hermes zeigt die Phase von heute Nacht (%1$s)</string>
     <string name="luna_moon_new">Neumond</string>
@@ -16,7 +16,6 @@
     <string name="luna_moon_waning_gibbous">Abnehmender Mond</string>
     <string name="luna_moon_last_quarter">Letztes Viertel</string>
     <string name="luna_moon_waning_crescent">Abnehmende Sichel</string>
-    <string name="luna_accent_gold">Gold</string>
     <string name="luna_accent_silver">Silber</string>
     <string name="luna_accent_rose">Rosé</string>
     <string name="luna_accent_aurora">Polarlicht</string>

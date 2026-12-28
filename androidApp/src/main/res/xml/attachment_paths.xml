@@ -2,6 +2,8 @@
 <paths>
     <!-- Camera captures for the composer; deleted once read. -->
     <cache-path name="camera" path="camera/" />
+    <!-- Pages photographed when the document scanner is unavailable. -->
+    <cache-path name="scans" path="composer4-scans/" />
     <!-- Pictures and files from the chat handed to the share sheet. -->
     <cache-path name="shared" path="shared/" />
     <!-- The same for a file tapped open in another app (MediaActions.open). -->

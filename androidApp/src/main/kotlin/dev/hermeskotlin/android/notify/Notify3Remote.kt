@@ -116,6 +116,7 @@ class Notify3KanbanWatch(
             .setCategory(if (alert == Notify3CardAlert.Asks) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_STATUS)
             .setContentIntent(openChat(context, card.sessionId, card.title))
         if (alert == Notify3CardAlert.Asks) {
+            builder.setLargeIcon(WorldIcons.eclipse(context))
             val input = RemoteInput.Builder(NotificationActionReceiver.KEY_TEXT).setLabel(context.getString(R.string.notify3_kanban_answer_label)).build()
             builder.addAction(
                 NotificationCompat.Action.Builder(
@@ -228,6 +229,7 @@ class Notify3HookListener(
                 val notification = NotificationCompat.Builder(context, Notify3Gate.CHANNEL_HOOKS)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setColor(ContextCompat.getColor(context, R.color.notification_accent))
+                    .setLargeIcon(WorldIcons.eclipse(context))
                     .setContentTitle(context.getString(if (event.kind == Notify3HookEvent.Kind.Approval) R.string.notification_approve_title else R.string.notification_question_title))
                     .setContentText(context.getString(R.string.notify3_hook_open_to_answer))
                     .setAutoCancel(true)

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Round 4, messages4: texts, notifications, codes and replies for Hermes, with privacy filters (Settings › Phone › Messages and notifications). -->
 <resources>
-    <string name="m4ui_title">Messages and notifications</string>
+    <string name="m4ui_title">Messages &amp; notifications</string>
     <string name="m4ui_entry_detail">Texts, other apps’ notifications, codes and replies for Hermes. All off</string>
     <string name="m4ui_entry_detail_on">%1$d on</string>
     <string name="m4ui_note">Everything here is off until you turn it on. What a part shares goes only to Hermes on your gateway (and from there to its AI model), never anywhere else. Turn a switch off and it stops at once. One-time codes are hidden before anything leaves the phone.</string>

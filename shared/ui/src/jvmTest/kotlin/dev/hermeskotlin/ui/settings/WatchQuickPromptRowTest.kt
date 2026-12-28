@@ -6,6 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
@@ -35,10 +39,13 @@ class WatchQuickPromptRowTest {
         assertTrue(AppSettings().watchQuickPrompts.isEmpty())
         var settings by mutableStateOf(base)
         setContent { HermesTheme(ColorScheme.Light) { LunaStack { LunaGroup("Talk on the watch") { WatchQuickPromptRow(settings) { settings = it(settings) } } } } }
-        onNodeWithText("Shopping list").performClick()
-        onNodeWithText("Weather").performClick()
+        // Picked in the list the row opens; the row itself names those picked.
+        fun prompt(name: String) = onNode(hasText(name) and isToggleable())
+        onNodeWithText("Quick prompts on the watch").performClick()
+        prompt("Shopping list").assertIsOff().performClick()
+        prompt("Weather").assertIsOff().performClick()
         assertEquals(listOf("todo", "weather"), settings.watchQuickPrompts)
-        onNodeWithText("Shopping list").performClick()
+        prompt("Shopping list").assertIsOn().performClick()
         assertEquals(listOf("weather"), settings.watchQuickPrompts)
     }
 

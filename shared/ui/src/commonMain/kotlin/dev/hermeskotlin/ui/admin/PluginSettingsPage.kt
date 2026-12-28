@@ -1,6 +1,5 @@
 package dev.hermeskotlin.ui.admin
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,8 +15,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Save
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.PluginSettingField
@@ -29,12 +26,18 @@ import dev.hermeskotlin.core.admin.PluginSettingsSave
 import dev.hermeskotlin.core.admin.ProvidersApi
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
-import dev.hermeskotlin.core.network.*
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.core.network.ApiResult
+import dev.hermeskotlin.core.network.errorMessage
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.SegmentedControl
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.Field
+import dev.hermeskotlin.ui.settings.LunaGroup
 import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,9 +61,9 @@ data class PluginSettingsUiState(
 private data class PluginSettingsWritten(val written: List<String>, val stored: List<String>, val stoppedAt: String? = null)
 
 /**
- * Settings forms for the installed plugins (ported from Conduit's plugin settings, against the stock gateway's
- * `plugins.manage` `list`/`settings`): each plugin whose manifest declares a `config_schema` gets its fields;
- * a save sends only what changed, secrets first to the profile's `.env`, then the rest to `config.yaml`.
+ * Settings forms for the installed plugins, over the stock gateway's `plugins.manage` `list`/`settings`: each plugin
+ * whose manifest declares a `config_schema` gets its fields; a save sends only what changed, secrets first to the
+ * profile's `.env`, then the rest to `config.yaml`.
  */
 class PluginSettingsViewModel(
     private val api: PluginSettingsApi,
@@ -143,7 +146,7 @@ private fun PluginSettingProblem.words(): StringResource = when (this) {
 }
 
 /**
- * One plugin's settings form: a field per declared setting (text, number, switch, choice, JSON, secret), and
+ * One plugin's settings: a field per declared setting (text, number, switch, choice, JSON, secret) on one pane, and
  * Save, which asks first since it writes the profile's config on the gateway.
  */
 @Composable
@@ -153,11 +156,13 @@ internal fun PluginSettingsPage(model: PluginSettingsViewModel, pluginKey: Strin
     val notice by model.notice.collectAsStateWithLifecycle()
     val confirm = rememberAdminConfirm()
     val entry = state.entries?.firstOrNull { it.key == pluginKey || it.name == pluginKey }
-    AdminScaffold(
-        stringResource(Res.string.af2_plugin_settings_named, entry?.name ?: pluginKey),
+    AdminPage(
+        entry?.name ?: pluginKey,
         onBack,
+        subtitle = stringResource(Res.string.af2_plugin_settings),
         loading = state.loading,
         onRefresh = model::refresh,
+        actions = { AdminHeadWorld(pluginKey) },
     ) {
         if (entry == null) {
             val error = state.loadError
@@ -166,15 +171,14 @@ internal fun PluginSettingsPage(model: PluginSettingsViewModel, pluginKey: Strin
                 state.entries == null -> AdminLoading()
                 else -> AdminHint(stringResource(Res.string.af2_plugin_settings_none))
             }
-            return@AdminScaffold
+            return@AdminPage
         }
-        AdminHint(stringResource(Res.string.af2_plugin_settings_intro))
-        AdminNoticeLine(notice)
+        AdminNews(notice)
         // Text per field, from what the gateway holds; again after each save.
         val texts = remember(entry, state.saves) { mutableStateMapOf<String, String>() }
         val fields = remember(entry, state.saves) { entry.fields.associate { it.key to TextFieldState(PluginSettingValues.initialText(it)) } }
         LaunchedEffect(entry, state.saves) { entry.fields.forEach { texts[it.key] = PluginSettingValues.initialText(it) } }
-        Section(entry.name) {
+        LunaGroup(title = null) {
             entry.fields.forEachIndexed { i, field ->
                 if (i > 0) Divider()
                 PluginSettingRow(
@@ -187,25 +191,22 @@ internal fun PluginSettingsPage(model: PluginSettingsViewModel, pluginKey: Strin
                 )
             }
         }
-        AdminButtons {
-            val save = stringResource(Res.string.af2_plugin_settings_save)
-            val detail = stringResource(Res.string.af2_plugin_settings_save_detail, entry.name)
-            Button(
-                save,
-                onClick = {
-                    val typed = entry.fields.associate { field ->
-                        field.key to if (field.type == "boolean" || field.type == "enum") texts[field.key].orEmpty() else fields.getValue(field.key).text.toString()
-                    }
-                    model.plan(entry, typed)?.let { plan -> confirm.ask(AdminAsk(save, detail, save) { model.save(entry, plan) }) }
-                },
-                size = ButtonSize.Small,
-                leadingIcon = Lucide.Save,
-                enabled = busy == null,
-                loading = busy == "settings:${entry.key}",
-            )
-        }
+        val save = stringResource(Res.string.af2_plugin_settings_save)
+        val detail = stringResource(Res.string.af2_plugin_settings_save_detail, entry.name)
+        AdminPageKey(
+            save,
+            onClick = {
+                val typed = entry.fields.associate { field ->
+                    field.key to if (field.type == "boolean" || field.type == "enum") texts[field.key].orEmpty() else fields.getValue(field.key).text.toString()
+                }
+                model.plan(entry, typed)?.let { plan -> confirm.ask(AdminAsk(save, detail, save) { model.save(entry, plan) }) }
+            },
+            enabled = busy == null,
+            loading = busy == "settings:${entry.key}",
+        )
+        AdminHint(stringResource(Res.string.af2_plugin_settings_intro))
     }
-    AdminConfirmDialog(confirm)
+    AdminConfirmSheet(confirm)
 }
 
 @Composable
@@ -220,9 +221,7 @@ private fun PluginSettingRow(
     val detail = field.description.takeIf { it.isNotBlank() }
     when (field.type) {
         "boolean" -> SwitchRow(field.label, detail, text.equals("true", ignoreCase = true), { onText(it.toString()) }, enabled = enabled)
-        "enum" -> Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(field.label, style = Theme[typography][body], color = Theme[colors][dev.hermeskotlin.designsystem.text])
-            detail?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) }
+        "enum" -> Field(field.label, detail) {
             SegmentedControl(
                 options = field.choices,
                 selected = text,
@@ -231,9 +230,9 @@ private fun PluginSettingRow(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = enabled,
             )
-            problem?.let { Text(stringResource(it.words()), style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
+            problem?.let { Text(stringResource(it.words()), style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(top = 8.dp)) }
         }
-        else -> Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+        else -> Column(Modifier.fillMaxWidth().padding(horizontal = LunaHermesInset, vertical = 14.dp)) {
             val secretNote = if (field.secret) {
                 stringResource(if (field.hasValue) Res.string.af2_plugin_secret_set else Res.string.af2_plugin_secret_unset)
             } else {

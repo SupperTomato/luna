@@ -1,68 +1,107 @@
 package dev.hermeskotlin.ui
 
-import com.composables.icons.lucide.Bird
+import dev.hermeskotlin.designsystem.icons.Bird
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
 import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Archive
-import com.composables.icons.lucide.AudioLines
-import com.composables.icons.lucide.House
-import com.composables.icons.lucide.LayoutGrid
-import com.composables.icons.lucide.ListOrdered
-import com.composables.icons.lucide.AppWindow
-import com.composables.icons.lucide.Blocks
-import com.composables.icons.lucide.Bot
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.ChartColumn
-import com.composables.icons.lucide.ChartPie
-import com.composables.icons.lucide.Ellipsis
-import com.composables.icons.lucide.Gauge
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Inbox
-import com.composables.icons.lucide.Keyboard
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.Moon
-import com.composables.icons.lucide.Pin
-import com.composables.icons.lucide.Puzzle
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Settings
-import com.composables.icons.lucide.SlidersHorizontal
-import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.SquarePen
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.Sun
-import com.composables.icons.lucide.SunMoon
-import com.composables.icons.lucide.TextSearch
-import com.composables.icons.lucide.Wrench
+import dev.hermeskotlin.designsystem.icons.Archive
+import dev.hermeskotlin.designsystem.icons.AudioLines
+import dev.hermeskotlin.designsystem.icons.House
+import dev.hermeskotlin.designsystem.icons.LayoutGrid
+import dev.hermeskotlin.designsystem.icons.ListOrdered
+import dev.hermeskotlin.designsystem.icons.AppWindow
+import dev.hermeskotlin.designsystem.icons.Blocks
+import dev.hermeskotlin.designsystem.icons.Bot
+import dev.hermeskotlin.designsystem.icons.CalendarClock
+import dev.hermeskotlin.designsystem.icons.ChartColumn
+import dev.hermeskotlin.designsystem.icons.ChartPie
+import dev.hermeskotlin.designsystem.icons.Ellipsis
+import dev.hermeskotlin.designsystem.icons.Gauge
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.History
+import dev.hermeskotlin.designsystem.icons.Inbox
+import dev.hermeskotlin.designsystem.icons.Keyboard
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessageSquare
+import dev.hermeskotlin.designsystem.icons.MessagesSquare
+import dev.hermeskotlin.designsystem.icons.Moon
+import dev.hermeskotlin.designsystem.icons.Pin
+import dev.hermeskotlin.designsystem.icons.Puzzle
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.Settings
+import dev.hermeskotlin.designsystem.icons.SlidersHorizontal
+import dev.hermeskotlin.designsystem.icons.Sparkles
+import dev.hermeskotlin.designsystem.icons.SquarePen
+import dev.hermeskotlin.designsystem.icons.SquareTerminal
+import dev.hermeskotlin.designsystem.icons.Sun
+import dev.hermeskotlin.designsystem.icons.SunMoon
+import dev.hermeskotlin.designsystem.icons.TextSearch
+import dev.hermeskotlin.designsystem.icons.Wrench
+import dev.hermeskotlin.designsystem.icons.X
+import com.composeunstyled.DialogPanel
+import com.composeunstyled.Scrim
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledDialog
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.push.PushSetup
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.settings.ThemeMode
-import dev.hermeskotlin.designsystem.body
-import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.Beside
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.OpenModals
+import dev.hermeskotlin.designsystem.components.SectionLabel
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.components.panelFill
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusXLarge
+import dev.hermeskotlin.designsystem.scrim
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.title
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.chat.LunaSheetEmpty
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.components.PaletteItem
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.navPages
 import org.jetbrains.compose.resources.stringResource
+import dev.hermeskotlin.ui.settings.LunaSettingsLinks
+import dev.hermeskotlin.ui.settings.LunaSettingsPage
 import dev.hermeskotlin.ui.settings.icon
+import dev.hermeskotlin.ui.settings.lunaSettingsPageShown
 import dev.hermeskotlin.ui.settings.titleRes
 import org.koin.compose.koinInject
 
@@ -109,10 +148,14 @@ internal fun paletteItems(
     val searchChats = stringResource(Res.string.app_search_chats)
     val pages = PAGE_ICONS.map { (page, icon) -> Triple(page, icon, stringResource(page.label)) }
     val settings = stringResource(Res.string.common_settings)
-    // Each page of Settings, straight from the palette (settings/LunaSettingsTree.kt).
-    val settingsPages = dev.hermeskotlin.ui.settings.LunaSettingsPage.categories
-        .filter { dev.hermeskotlin.ui.settings.lunaSettingsPageShown(it) }
-        .map { it to stringResource(it.titleRes) }
+    // Use the same translated titles and eligibility as Settings. Never index an overlay without its owner.
+    val settingsPages = LunaSettingsPage.categories.filter(::lunaSettingsPageShown).flatMap { category ->
+        val parentTitle = stringResource(category.titleRes)
+        val children = LunaSettingsPage.drawn.filter { it.parent == category && lunaSettingsPageShown(it) }
+        listOf(Triple(category, parentTitle, null)) + children.map { child ->
+            Triple(child, stringResource(child.titleRes), parentTitle)
+        }
+    }
     val gateways = stringResource(Res.string.gateways_title)
     val pickModel = stringResource(Res.string.app_pick_model)
     val findInChat = stringResource(Res.string.app_find_in_chat)
@@ -139,67 +182,78 @@ internal fun paletteItems(
     // Only a desktop takes these keys, so a phone's rows name none.
     fun keys(combo: String): String? = if (isDesktop) keysLabel(combo) else null
     return buildList {
-        add(PaletteItem(go, newChat, Lucide.SquarePen, keys("Ctrl+N"), "start", commands.newChat))
-        add(PaletteItem(go, searchChats, Lucide.Search, keys("Ctrl+Shift+F"), "find history") { commands.fire(Shortcut.SearchChats) })
-        commands.talk?.let { add(PaletteItem(go, talk, Lucide.AudioLines, keywords = "voice call speak moon", run = it)) }
-        add(PaletteItem(go, home, Lucide.House, keywords = "chats list start") { commands.fire(Shortcut.Go(SidebarPage.Chats)) })
-        add(PaletteItem(go, menu, Lucide.LayoutGrid, keywords = "pages navigation") { commands.fire(Shortcut.LunaMenu) })
-        add(PaletteItem(go, editMenu, Lucide.ListOrdered, keywords = "reorder hide pages sidebar") { commands.fire(Shortcut.LunaEditMenu) })
+        add(PaletteItem(go, newChat, Glyphs.SquarePen, keys("Ctrl+N"), "start", commands.newChat))
+        add(PaletteItem(go, searchChats, Glyphs.Search, keys("Ctrl+Shift+F"), "find history") { commands.fire(Shortcut.SearchChats) })
+        commands.talk?.let { add(PaletteItem(go, talk, Glyphs.AudioLines, keywords = "voice call speak moon", run = it)) }
+        add(PaletteItem(go, home, Glyphs.House, keywords = "chats list start") { commands.fire(Shortcut.Go(SidebarPage.Chats)) })
+        add(PaletteItem(go, menu, Glyphs.LayoutGrid, keywords = "pages navigation") { commands.fire(Shortcut.LunaMenu) })
+        add(PaletteItem(go, editMenu, Glyphs.ListOrdered, keywords = "reorder hide pages sidebar") { commands.fire(Shortcut.LunaEditMenu) })
         for ((page, icon, label) in pages) {
             if (page == SidebarPage.Inbox && !inboxAvailable) continue
             // Without the switch the sidebar stays on the view picked in Settings, so neither side is a place to go.
             if (!modeSwitch && (page == SidebarPage.Chats || page == SidebarPage.Bots)) continue
             add(PaletteItem(go, lunaNames[page] ?: label, icon, keywords = "sidebar page $label") { commands.fire(Shortcut.Go(page)) })
         }
-        add(PaletteItem(go, settings, Lucide.Settings, keys("Ctrl+,"), "preferences options", commands.settings))
-        for ((page, label) in settingsPages) {
-            add(PaletteItem(go, "$settings › $label", page.icon, keywords = "settings preferences") {
-                dev.hermeskotlin.ui.settings.LunaSettingsLinks.open(page)
+        add(PaletteItem(go, settings, Glyphs.Settings, keys("Ctrl+,"), "preferences options", commands.settings))
+        add(PaletteItem(go, gateways, Glyphs.Globe, keywords = "connection server switch", run = commands.gateways))
+
+        if (chatAvailable) {
+            add(PaletteItem(chat, pickModel, Glyphs.Sparkles, keys("Ctrl+Shift+M"), "model reasoning effort") { commands.fire(Shortcut.ModelPicker) })
+            // A new chat has nothing to find and nothing to pop out yet.
+            if (commands.chatMenu != null) {
+                add(PaletteItem(chat, findInChat, Glyphs.TextSearch, keys("Ctrl+F"), "search messages") { commands.fire(Shortcut.FindInChat) })
+                // A phone has no second window to put it in.
+                if (isDesktop) add(PaletteItem(chat, newWindow, Glyphs.AppWindow, keysLabel("Ctrl+Shift+N"), "pop out") { commands.fire(Shortcut.NewWindow) })
+            }
+            commands.chatMenu?.let { add(PaletteItem(chat, chatOptions, Glyphs.Ellipsis, keywords = "rename delete export share menu", run = it)) }
+            commands.usage?.let { add(PaletteItem(chat, usage, Glyphs.Gauge, keywords = "tokens cost context", run = it)) }
+            commands.processes?.let { add(PaletteItem(chat, processes, Glyphs.SquareTerminal, keywords = "background jobs", run = it)) }
+            commands.checkpoints?.let { add(PaletteItem(chat, checkpoints, Glyphs.History, keywords = "rollback restore files", run = it)) }
+        }
+
+        for ((page, label, parentTitle) in settingsPages) {
+            val trail = parentTitle?.let { "$settings › $it" }
+            val aliases = when (page) {
+                LunaSettingsPage.Appearance -> "theme display amoled oled black dark light colors colours font tint"
+                LunaSettingsPage.ChatsModels -> "models tokens cost usage spend budget"
+                LunaSettingsPage.ChatsComposer -> "input keyboard send"
+                LunaSettingsPage.VoiceDictation -> "microphone speech to text stt"
+                LunaSettingsPage.VoiceReadAloud -> "speaker text to speech tts"
+                LunaSettingsPage.VoiceWake -> "wake word hands free"
+                else -> ""
+            }
+            add(PaletteItem(settings, "${trail ?: settings} › $label", page.icon, null, "settings preferences $aliases", trail) {
+                LunaSettingsLinks.open(page)
                 commands.settings()
             })
         }
-        add(PaletteItem(go, gateways, Lucide.Globe, keywords = "connection server switch", run = commands.gateways))
-
-        if (chatAvailable) {
-            add(PaletteItem(chat, pickModel, Lucide.Sparkles, keys("Ctrl+Shift+M"), "model reasoning effort") { commands.fire(Shortcut.ModelPicker) })
-            // A new chat has nothing to find and nothing to pop out yet.
-            if (commands.chatMenu != null) {
-                add(PaletteItem(chat, findInChat, Lucide.TextSearch, keys("Ctrl+F"), "search messages") { commands.fire(Shortcut.FindInChat) })
-                // A phone has no second window to put it in.
-                if (isDesktop) add(PaletteItem(chat, newWindow, Lucide.AppWindow, keysLabel("Ctrl+Shift+N"), "pop out") { commands.fire(Shortcut.NewWindow) })
-            }
-            commands.chatMenu?.let { add(PaletteItem(chat, chatOptions, Lucide.Ellipsis, keywords = "rename delete export share menu", run = it)) }
-            commands.usage?.let { add(PaletteItem(chat, usage, Lucide.Gauge, keywords = "tokens cost context", run = it)) }
-            commands.processes?.let { add(PaletteItem(chat, processes, Lucide.SquareTerminal, keywords = "background jobs", run = it)) }
-            commands.checkpoints?.let { add(PaletteItem(chat, checkpoints, Lucide.History, keywords = "rollback restore files", run = it)) }
-        }
 
         val pinned = chats.filter { it.pinned }
-        pinned.forEach { add(PaletteItem(pinnedGroup, it.displayTitle, Lucide.Pin, keywords = "chat") { commands.openChat(it) }) }
-        chats.filterNot { it.pinned }.forEach { add(PaletteItem(chatsGroup, it.displayTitle, Lucide.MessageSquare, keywords = "chat") { commands.openChat(it) }) }
-        bots.filterNot { it.meta.hidden }.forEach { add(PaletteItem(botsGroup, it.label, Lucide.Bot, keywords = "bot ${it.name}") { commands.openBot(it) }) }
+        pinned.forEach { add(PaletteItem(pinnedGroup, it.displayTitle, Glyphs.Pin, keywords = "chat") { commands.openChat(it) }) }
+        chats.filterNot { it.pinned }.forEach { add(PaletteItem(chatsGroup, it.displayTitle, Glyphs.MessageSquare, keywords = "chat") { commands.openChat(it) }) }
+        bots.filterNot { it.meta.hidden }.forEach { add(PaletteItem(botsGroup, it.label, Glyphs.Bot, keywords = "bot ${it.name}") { commands.openBot(it) }) }
 
-        add(PaletteItem(look, light, Lucide.Sun, keywords = "mode") { commands.theme(ThemeMode.Light) })
-        add(PaletteItem(look, dark, Lucide.Moon, keywords = "mode") { commands.theme(ThemeMode.Dark) })
-        add(PaletteItem(look, system, Lucide.SunMoon, keywords = "mode auto") { commands.theme(ThemeMode.System) })
+        add(PaletteItem(look, light, Glyphs.Sun, keywords = "mode") { commands.theme(ThemeMode.Light) })
+        add(PaletteItem(look, dark, Glyphs.Moon, keywords = "mode") { commands.theme(ThemeMode.Dark) })
+        add(PaletteItem(look, system, Glyphs.SunMoon, keywords = "mode auto") { commands.theme(ThemeMode.System) })
 
-        if (isDesktop) add(PaletteItem(help, shortcuts, Lucide.Keyboard, keysLabel("Ctrl+/"), "keys hotkeys") { commands.fire(Shortcut.ShortcutsHelp) })
+        if (isDesktop) add(PaletteItem(help, shortcuts, Glyphs.Keyboard, keysLabel("Ctrl+/"), "keys hotkeys") { commands.fire(Shortcut.ShortcutsHelp) })
     }
 }
 
 private val PAGE_ICONS = listOf(
-    SidebarPage.Chats to Lucide.MessagesSquare,
-    SidebarPage.Bots to Lucide.Bot,
-    SidebarPage.Inbox to Lucide.Inbox,
-    SidebarPage.Scheduled to Lucide.CalendarClock,
-    SidebarPage.Archived to Lucide.Archive,
-    SidebarPage.Capabilities to Lucide.Wrench,
-    SidebarPage.Config to Lucide.SlidersHorizontal,
-    SidebarPage.Plugins to Lucide.Puzzle,
-    SidebarPage.Insights to Lucide.ChartColumn,
-    SidebarPage.SubscriptionUsage to Lucide.ChartPie,
-    SidebarPage.Magpie to Lucide.Bird,
-    SidebarPage.Today to Lucide.Sun,
+    SidebarPage.Chats to Glyphs.MessagesSquare,
+    SidebarPage.Bots to Glyphs.Bot,
+    SidebarPage.Inbox to Glyphs.Inbox,
+    SidebarPage.Scheduled to Glyphs.CalendarClock,
+    SidebarPage.Archived to Glyphs.Archive,
+    SidebarPage.Capabilities to Glyphs.Wrench,
+    SidebarPage.Config to Glyphs.SlidersHorizontal,
+    SidebarPage.Plugins to Glyphs.Puzzle,
+    SidebarPage.Insights to Glyphs.ChartColumn,
+    SidebarPage.SubscriptionUsage to Glyphs.ChartPie,
+    SidebarPage.Magpie to Glyphs.Bird,
+    SidebarPage.Today to Glyphs.Sun,
 )
 
 internal fun quickEntryKeys(keys: String, enabled: Boolean, mac: Boolean, taken: Boolean, status: QuickEntryHotkey.Status?): String? =
@@ -210,33 +264,143 @@ internal fun quickEntryKeys(keys: String, enabled: Boolean, mac: Boolean, taken:
         else -> null
     }
 
-/** Ctrl+/: every shortcut, by what it's for. */
+/**
+ * A line of the shortcuts overview: [what] it does and the [keys] that do it, or, when [said], words for them ("chosen by
+ * your desktop").
+ */
+@Immutable
+internal data class ShortcutLine(val what: String, val keys: String, val said: Boolean = false)
+
+/** The lines of the overview that are for one thing, under its [name]. */
+@Immutable
+internal data class ShortcutPart(val name: String, val lines: List<ShortcutLine>)
+
+/**
+ * What of [parts] holds every word [typed], in what a line does, in its keys or in its part's name; a part left without
+ * a line goes too. Keys are found as they are written and as they are said: "Ctrl+K" and "ctrl k" are the same. A letter
+ * that is on a key means that key, or "ctrl n" would find every line with an n in it.
+ */
+internal fun shortcutsFound(typed: String, parts: List<ShortcutPart>): List<ShortcutPart> {
+    val words = typed.lowercase().split(' ', '+').filter { it.isNotBlank() }
+    if (words.isEmpty()) return parts
+    fun keysOf(line: ShortcutLine) = keyCombinations(line.keys.lowercase()).flatten()
+    val letters = parts.flatMap { it.lines }.flatMap(::keysOf).filter { it.length == 1 }.toSet()
+    return parts.mapNotNull { part ->
+        val lines = part.lines.filter { line ->
+            val text = "${part.name} ${line.what} ${line.keys}".lowercase()
+            val keys = keysOf(line)
+            words.all { word -> if (word in letters) word in keys else word in text }
+        }
+        if (lines.isEmpty()) null else part.copy(lines = lines)
+    }
+}
+
+/** [parts] over [count] columns that end about level: each goes, whole and in its turn, to the one that is shortest so far. */
+internal fun shortcutColumns(parts: List<ShortcutPart>, count: Int): List<List<ShortcutPart>> {
+    val columns = List(count) { mutableListOf<ShortcutPart>() }
+    // A part's name takes about the room of two lines.
+    for (part in parts) columns.minBy { column -> column.sumOf { it.lines.size + 2 } }.add(part)
+    return columns
+}
+
+/** [SHORTCUT_GROUPS] in the app's language, as this computer writes the keys, without what doesn't work on it. */
+@Composable
+private fun shortcutParts(quickEntry: Boolean): List<ShortcutPart> {
+    val byDesktop = stringResource(Res.string.settings_quick_entry_desktop_choice)
+    return SHORTCUT_GROUPS.map { (group, keys) ->
+        val name = stringResource(group)
+        val lines = mutableListOf<ShortcutLine>()
+        for ((what, combo) in keys) {
+            // A Mac keeps ⌥↑ / ⌥↓ for the caret, so the chats don't take them there.
+            if (macKeys && combo.startsWith("Alt+Up")) continue
+            val label = if (what == Res.string.app_keys_quick_entry) {
+                val status = QuickEntryHotkey.status
+                quickEntryKeys(if (status == null) combo else byDesktop, quickEntry, macKeys, QuickEntryHotkey.taken, status) ?: continue
+            } else {
+                keysLabel(combo)
+            }
+            lines += ShortcutLine(stringResource(what), label, said = label == byDesktop)
+        }
+        ShortcutPart(name, lines)
+    }
+}
+
+/**
+ * Ctrl+/: every shortcut, by what it's for, with a field that finds one. The panel hangs from the window's top rather than
+ * standing in its middle, so the field stays where it is while the lines under it get fewer.
+ */
 @Composable
 internal fun ShortcutsDialog(visible: Boolean, quickEntry: Boolean, onDismiss: () -> Unit) {
-    Dialog(
+    OpenModals.Count(visible)
+    UnstyledDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        title = stringResource(Res.string.app_keyboard_shortcuts),
-        actions = { Button(stringResource(Res.string.app_done), onClick = onDismiss, variant = ButtonVariant.Secondary) },
+        overlay = { Scrim(scrimColor = Theme[colors][scrim], enter = fadeIn(), exit = fadeOut()) },
     ) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScrollWithBar(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            for ((group, keys) in SHORTCUT_GROUPS) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(group), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                    for ((what, combo) in keys) {
-                        // A Mac keeps ⌥↑ / ⌥↓ for the caret, so the chats don't take them there.
-                        if (macKeys && combo.startsWith("Alt+Up")) continue
-                        val label = if (what == Res.string.app_keys_quick_entry) {
-                            val status = QuickEntryHotkey.status
-                            val fallback = if (status == null) combo else stringResource(Res.string.settings_quick_entry_desktop_choice)
-                            quickEntryKeys(fallback, quickEntry, macKeys, QuickEntryHotkey.taken, status) ?: continue
-                        } else keysLabel(combo)
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(stringResource(what), style = Theme[typography][body], color = Theme[colors][textColor], modifier = Modifier.weight(1f))
-                            Text(label, style = Theme[typography][body], color = Theme[colors][textTertiary])
+        Box(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp), contentAlignment = Alignment.TopCenter) {
+            DialogPanel(
+                paneTitle = stringResource(Res.string.app_keyboard_shortcuts),
+                enter = fadeIn() + scaleIn(initialScale = 0.97f),
+                exit = fadeOut() + scaleOut(targetScale = 0.97f),
+                modifier = Modifier
+                    .widthIn(max = SHORTCUTS_WIDTH)
+                    .fillMaxWidth()
+                    .onKeyEvent { event ->
+                        val escape = event.type == KeyEventType.KeyDown && event.key == Key.Escape
+                        if (escape) onDismiss()
+                        escape
+                    },
+            ) {
+                Box(Modifier.fillMaxWidth().glass(RoundedCornerShape(Theme[radii][radiusXLarge]), panelFill(), floating = true)) {
+                    ShortcutsOverview(shortcutParts(quickEntry), onClose = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * What the shortcuts overview holds: its title, the field, and the [parts] under their names, in two columns where the
+ * window has the width.
+ */
+@Composable
+internal fun ShortcutsOverview(parts: List<ShortcutPart>, onClose: () -> Unit) {
+    val find = remember { TextFieldState() }
+    val typed = find.text.toString()
+    val found = remember(typed, parts) { shortcutsFound(typed, parts) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= TWO_COLUMNS_FROM * LocalDensity.current.fontScale.coerceAtLeast(1f)) 2 else 1
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(start = PageGutter, end = PageCardSide, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(Res.string.app_keyboard_shortcuts),
+                    style = Theme[typography][title],
+                    color = Theme[colors][textColor],
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_close), onClick = onClose)
+            }
+            TextField(
+                find,
+                Modifier.fillMaxWidth().padding(start = PageCardSide, end = PageCardSide, top = 12.dp, bottom = 4.dp),
+                placeholder = stringResource(Res.string.moon_desktop_keys_find),
+                leadingIcon = Glyphs.Search,
+                clearable = true,
+                autofocus = true,
+            )
+            if (found.isEmpty()) {
+                LunaSheetEmpty(Glyphs.Keyboard, stringResource(Res.string.app_palette_nothing), stringResource(Res.string.moon_desktop_keys_none))
+            } else {
+                Row(
+                    Modifier.weight(1f, fill = false).verticalScrollWithBar().padding(start = PageGutter, end = PageGutter, bottom = 22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(48.dp),
+                ) {
+                    for (column in shortcutColumns(found, columns)) {
+                        Column(Modifier.weight(1f)) {
+                            for (part in column) {
+                                SectionLabel(part.name, Modifier.padding(top = 18.dp, bottom = 4.dp))
+                                for (line in part.lines) ShortcutRow(line)
+                            }
                         }
                     }
                 }
@@ -244,3 +408,20 @@ internal fun ShortcutsDialog(visible: Boolean, quickEntry: Boolean, onDismiss: (
         }
     }
 }
+
+/** What a shortcut does, and at the line's end its keys; under it where both don't fit on one line. */
+@Composable
+private fun ShortcutRow(line: ShortcutLine) {
+    Beside(
+        start = { Text(line.what, style = Theme[typography][bodySmall], color = Theme[colors][textColor], modifier = Modifier.padding(vertical = 2.dp)) },
+        end = {
+            if (line.said) Text(line.keys, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary]) else KeyCaps(line.keys)
+        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp).semantics(mergeDescendants = true) { }.padding(vertical = 4.dp),
+        onBaseline = false,
+    )
+}
+
+/** The widest the shortcuts overview gets, and how wide it is before its parts stand in two columns, at the usual text size. */
+private val SHORTCUTS_WIDTH = 880.dp
+private val TWO_COLUMNS_FROM = 660.dp

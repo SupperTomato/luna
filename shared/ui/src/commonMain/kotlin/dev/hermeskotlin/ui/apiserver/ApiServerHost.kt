@@ -1,5 +1,7 @@
 package dev.hermeskotlin.ui.apiserver
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -10,16 +12,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import dev.hermeskotlin.core.apiserver.ApiServerChatState
 import dev.hermeskotlin.core.apiserver.ApiServerJob
 import dev.hermeskotlin.core.apiserver.ApiServerJobAction
 import dev.hermeskotlin.core.apiserver.ApiServerProbe
 import dev.hermeskotlin.core.apiserver.ApiServerSession
 import dev.hermeskotlin.core.apiserver.apiServerTransport
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Dialog
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.admin.AdminAsk
+import dev.hermeskotlin.ui.admin.AdminAskSheet
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -120,37 +123,35 @@ internal fun ApiServerOverlay(reopen: Boolean) {
         }
     }
     val ready = (probe as? ApiServerLoad.Ready)?.value as? ApiServerProbe.Ok
-    ApiServerPageView(
-        ui = ApiServerPageUi(
-            title = entry.label,
-            address = entry.url.substringAfter("://"),
-            probe = probe,
-            transport = ready?.let { apiServerTransport(it.features) },
-            chat = chatState,
-            composer = model.composer,
-            sessions = sessions,
-            jobs = jobs,
-            busyJob = busyJob,
-        ),
-        actions = actions,
-        tab = tab,
-        onTab = { tab = it },
-        voice = apiServerVoiceSlots(model),
-    )
-    Dialog(
-        visible = removing,
-        onDismissRequest = { removing = false },
-        title = stringResource(Res.string.port4_endpoints4_api_remove_title, entry.label),
-        message = stringResource(Res.string.port4_endpoints4_api_remove_detail),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = { removing = false }, variant = ButtonVariant.Ghost)
-            Button(stringResource(Res.string.common_remove), onClick = {
-                removing = false
-                scope.launch { deps.store.remove(entry.id) }
-                ApiServerPages.close()
-            })
-        },
-    )
+    // The page it was opened from is still under it: a tap beside the keys doesn't reach that.
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { }) {
+        ApiServerPageView(
+            ui = ApiServerPageUi(
+                title = entry.label,
+                address = entry.url.substringAfter("://"),
+                probe = probe,
+                transport = ready?.let { apiServerTransport(it.features) },
+                chat = chatState,
+                composer = model.composer,
+                sessions = sessions,
+                jobs = jobs,
+                busyJob = busyJob,
+            ),
+            actions = actions,
+            tab = tab,
+            onTab = { tab = it },
+            voice = apiServerVoiceSlots(model),
+        )
+    }
+    val remove = AdminAsk(
+        stringResource(Res.string.port4_endpoints4_api_remove_title, entry.label), stringResource(Res.string.port4_endpoints4_api_remove_detail), stringResource(Res.string.common_remove),
+        destructive = true,
+    ) {
+        removing = false
+        scope.launch { deps.store.remove(entry.id) }
+        ApiServerPages.close()
+    }
+    AdminAskSheet(remove.takeIf { removing }, onDismiss = { removing = false }, onConfirm = { it.run() })
 }
 
 /** Gateway voice on this page; none until the voice item hooks in here. */

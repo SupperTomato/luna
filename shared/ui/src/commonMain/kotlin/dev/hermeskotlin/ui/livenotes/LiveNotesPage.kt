@@ -1,46 +1,43 @@
 package dev.hermeskotlin.ui.livenotes
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Brush
-import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.CircleHelp
-import com.composables.icons.lucide.FlaskConical
-import com.composables.icons.lucide.Lightbulb
-import com.composables.icons.lucide.ListTree
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Star
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,19 +47,31 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog as WindowDialog
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.MessageSquarePlus
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.NotebookPen
-import com.composables.icons.lucide.Share2
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatLinks
 import dev.hermeskotlin.core.chat.ComposeDraft
@@ -72,32 +81,73 @@ import dev.hermeskotlin.core.livenotes.LIVE_NOTES_CARD_SECONDS
 import dev.hermeskotlin.core.livenotes.LiveNotes
 import dev.hermeskotlin.core.livenotes.LiveNotesBackend
 import dev.hermeskotlin.core.livenotes.LiveNotesCard
-import dev.hermeskotlin.core.livenotes.LiveNotesCardType
-import dev.hermeskotlin.core.livenotes.LiveNotesProblem
 import dev.hermeskotlin.core.livenotes.LiveNotesState
 import dev.hermeskotlin.core.settings.SettingsStore
+import dev.hermeskotlin.designsystem.accent
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.FadingColumn
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.MarkdownText
+import dev.hermeskotlin.designsystem.components.SectionLabel
+import dev.hermeskotlin.designsystem.components.SegmentedControl
+import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.SkyBackground
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.ledgerTimeWidth
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Download
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Mic
+import dev.hermeskotlin.designsystem.icons.Share2
+import dev.hermeskotlin.designsystem.icons.Square
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.section
+import dev.hermeskotlin.designsystem.stroke
 import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textMuted
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.PlatformBackHandler
-import dev.hermeskotlin.ui.chat.FolderPageFrame
+import dev.hermeskotlin.ui.automation.HorizonFoot
 import dev.hermeskotlin.ui.chat.rememberMediaActions
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.fullScreenDialogProperties
+import dev.hermeskotlin.ui.home.ledgerTime
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
+import dev.hermeskotlin.ui.voice.VoiceSign
+import dev.hermeskotlin.ui.voice.lunaVoiceLevel
 import dev.hermeskotlin.ui.voice.rememberMicrophonePermission
+import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
-/** Which part of the notes the page shows. */
-internal enum class LiveNotesTab { Insights, Outline, Transcript }
+/** How much of the notes is open: the notes with the transcript folded away under them, or the transcript too. */
+internal enum class LiveNotesTab { Insights, Transcript }
 
 /**
  * Live notes: a lecture or meeting listener. Start listens (nothing goes to the gateway before), with what the session is
- * about as context; the transcript, the insight cards and the running outline grow as it goes, also with the page closed
+ * about as context; the transcript, the insights and the running outline grow as it goes, also with the page closed
  * (the phone's notification says it's listening). The notes export as Markdown, or open in a new chat's composer.
  */
 @Composable
@@ -148,39 +198,42 @@ internal fun LiveNotesPage(
 
     WindowDialog(onDismissRequest = onDismiss, properties = fullScreenDialogProperties()) {
         PlatformBackHandler(enabled = !confirmClear, onBack = onDismiss)
-        FolderPageFrame {
-            LiveNotesView(
-                state = state,
-                now = now,
-                context = context,
-                cardSeconds = cardSeconds,
-                problem = when {
-                    noGateway -> stringResource(Res.string.port2_live_notes_no_gateway)
-                    micDenied -> stringResource(Res.string.port2_live_notes_problem_microphone)
-                    // A voice chat has the microphone: Live notes carries on after it (FU-1).
-                    state.pausedForCall -> stringResource(Res.string.lc3_notes_paused)
-                    else -> state.problem?.let { liveNotesProblemText(it) }
-                },
-                tab = tab,
-                onTab = { tab = it },
-                onBack = onDismiss,
-                onStart = ::start,
-                onStop = notes::stop,
-                onCardSeconds = { seconds -> settings?.update { it.copy(liveNotesCardSeconds = seconds) } },
-                onExport = {
-                    val (name, bytes) = liveNotesFile(state, texts)
-                    if (isDesktop) scope.launch { media.saveOutcome(bytes, name) } else media.share(bytes, name)
-                },
-                onCopy = { clipboard.setText(AnnotatedString(liveNotesFile(state, texts).second.decodeToString())) },
-                onNewChat = links?.let { chats ->
-                    {
+        SkyBackground(Modifier.fillMaxSize()) {
+            // The sides and the foot are the page's own: its horizon goes to the edges of the screen.
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+                LiveNotesView(
+                    state = state,
+                    now = now,
+                    context = context,
+                    cardSeconds = cardSeconds,
+                    problem = when {
+                        noGateway -> stringResource(Res.string.port2_live_notes_no_gateway)
+                        micDenied -> stringResource(Res.string.port2_live_notes_problem_microphone)
+                        // A voice chat has the microphone: Live notes carries on after it (FU-1).
+                        state.pausedForCall -> stringResource(Res.string.lc3_notes_paused)
+                        else -> state.problem?.let { liveNotesProblemText(it) }
+                    },
+                    tab = tab,
+                    onTab = { tab = it },
+                    onBack = onDismiss,
+                    onStart = { start() },
+                    onStop = notes::stop,
+                    onCardSeconds = { seconds -> settings?.update { it.copy(liveNotesCardSeconds = seconds) } },
+                    onExport = {
                         val (name, bytes) = liveNotesFile(state, texts)
-                        chats.newChat(ComposeDraft(attachments = listOf(OutgoingAttachment("live-notes-${state.begunAt ?: 0}", name, "text/markdown", bytes))))
-                        onDismiss()
-                    }
-                },
-                onClear = { confirmClear = true },
-            )
+                        if (isDesktop) scope.launch { media.saveOutcome(bytes, name) } else media.share(bytes, name)
+                    },
+                    onCopy = { clipboard.setText(AnnotatedString(liveNotesFile(state, texts).second.decodeToString())) },
+                    onNewChat = links?.let { chats ->
+                        {
+                            val (name, bytes) = liveNotesFile(state, texts)
+                            chats.newChat(ComposeDraft(attachments = listOf(OutgoingAttachment("live-notes-${state.begunAt ?: 0}", name, "text/markdown", bytes))))
+                            onDismiss()
+                        }
+                    },
+                    onClear = { confirmClear = true },
+                )
+            }
         }
         Dialog(
             visible = confirmClear,
@@ -198,8 +251,11 @@ internal fun LiveNotesPage(
     }
 }
 
-/** The page itself, drawn from [state]: the header and its actions, the context, Start or Stop, and the notes. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/**
+ * The page itself, drawn from [state], to be read in a meeting: named after what the session is about, the notes one under
+ * the other in plain text ([liveNotesLines]), and at its foot what is being heard, with the one thing to do next. Before a
+ * session it holds what there is to set up. On a phone on its side the foot stands beside the notes instead.
+ */
 @Composable
 internal fun ColumnScope.LiveNotesView(
     state: LiveNotesState,
@@ -218,227 +274,334 @@ internal fun ColumnScope.LiveNotesView(
     onNewChat: (() -> Unit)?,
     onClear: () -> Unit,
 ) {
-    val empty = state.doc.empty
-    SubpageHeader(
-        stringResource(Res.string.port2_live_notes_title),
-        onBack = onBack,
-        subtitle = liveNotesStatus(state, now),
-        actions = {
-            IconButton(
-                if (isDesktop) Lucide.Download else Lucide.Share2,
-                stringResource(if (isDesktop) Res.string.port2_live_notes_save else Res.string.port2_live_notes_share),
-                onClick = onExport,
-                enabled = !empty,
-            )
-            IconButton(Lucide.Trash2, stringResource(Res.string.port2_live_notes_clear), onClick = onClear, enabled = !empty && !state.busy)
-        },
-    )
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextField(
-            context,
-            label = stringResource(Res.string.port2_live_notes_context_label),
-            placeholder = stringResource(Res.string.port2_live_notes_context_placeholder),
-            modifier = Modifier.fillMaxWidth(),
-            leadingIcon = Lucide.BookOpen,
-        )
-        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(Res.string.port2_live_notes_cards_every), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            val labels = LIVE_NOTES_CARD_CHOICES.associateWith { stringResource(Res.string.port2_live_notes_seconds, it) }
-            SegmentedControl(
-                options = LIVE_NOTES_CARD_CHOICES,
-                selected = cardSeconds.takeIf { it in LIVE_NOTES_CARD_CHOICES } ?: LIVE_NOTES_CARD_SECONDS,
-                onSelect = onCardSeconds,
-                optionLabel = { labels.getValue(it) },
-                modifier = Modifier.weight(1f),
-                enabled = !state.busy,
-            )
-        }
-        ListenBar(state = state, onStart = onStart, onStop = onStop)
-        // Copy and a new chat beside the notes once there are some: the page's bar keeps only Share and Clear, so its
-        // title has room.
-        if (!empty) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SuggestionChip(stringResource(Res.string.port2_live_notes_copy), onClick = onCopy, icon = Lucide.Copy)
-                if (onNewChat != null && !state.busy) {
-                    SuggestionChip(stringResource(Res.string.port2_live_notes_new_chat), onClick = onNewChat, icon = Lucide.MessageSquarePlus)
-                }
-            }
-        }
-        if (problem != null) Text(problem, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(horizontal = 12.dp))
-        if (empty && !state.busy) {
-            Text(
-                stringResource(Res.string.port2_live_notes_privacy),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-                modifier = Modifier.padding(horizontal = 12.dp),
-            )
-        }
-        val insights = stringResource(Res.string.port2_live_notes_tab_insights)
-        val outline = stringResource(Res.string.port2_live_notes_tab_outline)
-        val transcript = stringResource(Res.string.port2_live_notes_tab_transcript)
-        SegmentedControl(
-            options = LiveNotesTab.entries,
-            selected = tab,
-            onSelect = onTab,
-            optionLabel = {
-                when (it) {
-                    LiveNotesTab.Insights -> insights
-                    LiveNotesTab.Outline -> outline
-                    LiveNotesTab.Transcript -> transcript
-                }
-            },
-            optionIcon = {
-                when (it) {
-                    LiveNotesTab.Insights -> Lucide.Lightbulb
-                    LiveNotesTab.Outline -> Lucide.ListTree
-                    LiveNotesTab.Transcript -> Lucide.NotebookPen
-                }
-            },
-            optionBadge = { if (it == LiveNotesTab.Insights && state.doc.cards.isNotEmpty()) state.doc.cards.size.toString() else null },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
-        when (tab) {
-            LiveNotesTab.Insights -> InsightCards(state.doc.cards)
-            LiveNotesTab.Outline -> Outline(state.doc.outline)
-            LiveNotesTab.Transcript -> Transcript(state.doc.sentences, state.pending)
-        }
-    }
-}
+    val fresh = state.doc.empty && !state.busy
+    var setupOpen by rememberSaveable { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val lines = remember(state.doc, state.busy, tab) { liveNotesLines(state.doc, state.busy, transcriptOpen = tab == LiveNotesTab.Transcript) }
+    FollowTheTranscript(list, lines)
+    val name = stringResource(Res.string.port2_live_notes_title)
+    val about = liveNotesTitle(context.text.toString()).takeIf { !fresh }
 
-/** Start or Stop on a glass card, with the moon listening and the microphone's level while it does. */
-@Composable
-private fun ListenBar(state: LiveNotesState, onStart: () -> Unit, onStop: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        MoonOrb(
-            36.dp,
-            when {
-                state.listening -> MoonOrbState.Listening(dev.hermeskotlin.ui.voice.lunaVoiceLevel(state.level))
-                state.finishing -> MoonOrbState.Thinking
-                else -> MoonOrbState.Idle
-            },
-            Modifier.padding(4.dp),
-        )
-        when {
-            state.listening -> Button(
-                stringResource(Res.string.port2_live_notes_stop),
-                onClick = onStop,
-                variant = ButtonVariant.Danger,
-                leadingIcon = Lucide.Square,
-            )
-            state.finishing -> Button(stringResource(Res.string.port2_live_notes_stop), onClick = {}, loading = true, variant = ButtonVariant.Secondary)
-            else -> Button(
-                stringResource(if (state.doc.empty) Res.string.port2_live_notes_start else Res.string.port2_live_notes_resume),
-                onClick = onStart,
-                leadingIcon = Lucide.Mic,
-                // The page's one gold action, across the card.
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (state.listening) LevelMeter(state.level, Modifier.weight(1f)) else if (state.finishing) Spacer(Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun LevelMeter(level: Float, modifier: Modifier) {
-    val track = Theme[colors][surface3]
-    // The slider's gold: from the deep gold to the gold, as Luna's fills run.
-    val fill = Brush.horizontalGradient(listOf(Theme[colors][accentLow], Theme[colors][accent]))
-    Box(modifier.height(6.dp).clip(CircleShape).background(track)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(dev.hermeskotlin.ui.voice.lunaVoiceLevel(level)).clip(CircleShape).background(fill))
-    }
-}
-
-@Composable
-private fun InsightCards(cards: List<LiveNotesCard>) {
-    if (cards.isEmpty()) return Empty(stringResource(Res.string.port2_live_notes_insights_empty))
-    // The newest first: what was just said is at hand.
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(cards.asReversed(), key = { "${it.atMs}:${it.text.hashCode()}" }) { card ->
-            Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val (icon, tint) = liveNotesCardLook(card.type)
-                    TintedIcon(icon, tint, size = TintedIconSize.Medium)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            liveNotesTypeLabel(card.type),
-                            style = Theme[typography][label],
-                            color = Theme[colors][textSecondary],
+    val page: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(max = PAGE_MOST).fillMaxWidth()) {
+                LunaPageHead(
+                    about ?: name,
+                    onBack = onBack,
+                    subtitle = liveNotesStatus(state, now),
+                    over = name.takeIf { about != null },
+                    actions = {
+                        // At rest without a chat to open them in, copying is what the foot is for.
+                        if (!state.doc.empty && (state.busy || onNewChat != null)) {
+                            IconButton(Glyphs.Copy, stringResource(Res.string.port2_live_notes_copy), onClick = onCopy)
+                        }
+                        IconButton(
+                            if (isDesktop) Glyphs.Download else Glyphs.Share2,
+                            stringResource(if (isDesktop) Res.string.port2_live_notes_save else Res.string.port2_live_notes_share),
+                            onClick = onExport,
+                            enabled = !state.doc.empty,
                         )
-                        Text(card.text, style = Theme[typography][body], color = Theme[colors][textColor])
+                    },
+                )
+                FadingColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(bottom = 36.dp)) {
+                    if (fresh) {
+                        item(key = "setup") { SetupForm(context, cardSeconds, onCardSeconds, enabled = true) }
+                        item(key = "privacy") {
+                            Text(
+                                stringResource(Res.string.port2_live_notes_privacy),
+                                style = Theme[typography][bodySmall],
+                                color = Theme[colors][textTertiary],
+                                modifier = Modifier.padding(start = PageGutter, end = PageGutter, top = 24.dp),
+                            )
+                        }
+                    } else {
+                        items(lines, key = { it.key }) { line ->
+                            Line(line, now, first = line === lines.first()) { open -> onTab(if (open) LiveNotesTab.Transcript else LiveNotesTab.Insights) }
+                        }
+                        item(key = "setup") {
+                            Fold(
+                                stringResource(Res.string.obsidian_voice_notes_setup), setupOpen, onToggle = { setupOpen = !setupOpen },
+                                quiet = liveNotesSetupLine(context.text.toString(), cardsEvery(cardSeconds)).takeIf { !setupOpen },
+                            )
+                            if (setupOpen) SetupForm(context, cardSeconds, onCardSeconds, enabled = !state.busy)
+                        }
+                        if (!state.busy) {
+                            item(key = "clear") {
+                                Box(Modifier.padding(top = 16.dp)) {
+                                    SheetAction(stringResource(Res.string.port2_live_notes_clear), Glyphs.Trash2, onClick = onClear, destructive = true)
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
-}
-
-/** Each kind of insight's icon and tint circle: exam points in amber, questions in rose, and so on. */
-@Composable
-private fun liveNotesCardLook(type: LiveNotesCardType): Pair<androidx.compose.ui.graphics.vector.ImageVector, androidx.compose.ui.graphics.Color> = when (type) {
-    LiveNotesCardType.Concept -> Lucide.Lightbulb to Theme[colors][tintPeriwinkle]
-    LiveNotesCardType.Definition -> Lucide.BookOpen to Theme[colors][tintLilac]
-    LiveNotesCardType.ExamPoint -> Lucide.Star to Theme[colors][tintAmber]
-    LiveNotesCardType.Example -> Lucide.FlaskConical to Theme[colors][tintMint]
-    LiveNotesCardType.Question -> Lucide.CircleHelp to Theme[colors][tintRose]
-    LiveNotesCardType.Recap -> Lucide.ListTree to Theme[colors][tintSky]
-}
-
-@Composable
-private fun Outline(outline: String) {
-    if (outline.isBlank()) return Empty(stringResource(Res.string.port2_live_notes_outline_empty))
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
-        Box(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(horizontal = 12.dp, vertical = 12.dp)) { MarkdownText(outline) }
-    }
-}
-
-@Composable
-private fun Transcript(sentences: List<String>, pending: Int) {
-    if (sentences.isEmpty() && pending == 0) return Empty(stringResource(Res.string.port2_live_notes_transcript_empty))
-    val list = rememberLazyListState()
-    // The latest words in view as they come, unless the person scrolled up to read.
-    LaunchedEffect(sentences.size) {
-        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        if (sentences.isNotEmpty() && last >= sentences.size - 3) list.animateScrollToItem(sentences.size)
-    }
-    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(sentences.size) { i ->
-            Text(sentences[i], style = Theme[typography][body], color = Theme[colors][textColor], modifier = Modifier.padding(horizontal = 24.dp))
-        }
-        item {
-            if (pending > 0) {
-                Text(
-                    stringResource(Res.string.port2_live_notes_pending),
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textTertiary],
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-                )
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        if (!fresh && maxWidth >= 640.dp && maxHeight < 480.dp) {
+            Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
+                page(Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    Modifier.width(BESIDE).fillMaxHeight().padding(end = PageGutter, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom),
+                ) { Recorder(state, problem, stacked = true, onStart, onStop, onCopy, onNewChat) }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                page(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
+                HorizonFoot { Recorder(state, problem, stacked = false, onStart, onStop, onCopy, onNewChat) }
             }
         }
     }
 }
 
-/** Nothing in this part yet: a quiet moon and what will appear here, centred. */
+/** The latest words of an open transcript stay in view as they come, unless the reader scrolled up from them. */
 @Composable
-private fun Empty(words: String) {
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        MoonOrb(44.dp, MoonOrbState.Idle, Modifier.padding(top = 12.dp))
-        Text(
-            words,
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textTertiary],
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.widthIn(max = 320.dp),
+private fun FollowTheTranscript(list: LazyListState, lines: List<LiveNotesLine>) {
+    val last = lines.lastIndex.takeIf { lines.lastOrNull() is LiveNotesLine.Sentence } ?: return
+    LaunchedEffect(last) {
+        val seen = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        if (seen >= last - 2) list.animateScrollToItem(last)
+    }
+}
+
+/** One thing on the page; [first] of them stands right under the page's head. [onTranscript] opens or folds the transcript. */
+@Composable
+private fun Line(line: LiveNotesLine, now: Long, first: Boolean, onTranscript: (Boolean) -> Unit) {
+    val side = Modifier.fillMaxWidth().padding(horizontal = PageGutter)
+    when (line) {
+        is LiveNotesLine.Name -> Row(side.padding(top = if (first) 10.dp else 28.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionLabel(liveNotesPartName(line.part), Modifier.weight(1f, fill = false).alignByBaseline())
+            if (line.count != null) {
+                Text(line.count.toString(), style = Theme[typography][caption], color = Theme[colors][textMuted], modifier = Modifier.alignByBaseline())
+            }
+        }
+        is LiveNotesLine.Outline -> if (line.text.isNotBlank()) {
+            MarkdownText(line.text, side)
+        } else {
+            Text(stringResource(Res.string.port2_live_notes_outline_empty), style = Theme[typography][body], color = Theme[colors][textTertiary], modifier = side)
+        }
+        is LiveNotesLine.Insight -> Insight(line.card, now)
+        is LiveNotesLine.Point -> Text(line.text, style = Theme[typography][body], color = Theme[colors][textColor], modifier = side.padding(vertical = 6.dp))
+        is LiveNotesLine.Transcript -> {
+            val words = stringResource(Res.string.port2_live_notes_tab_transcript)
+            if (line.folds) {
+                Fold(words, line.open, onToggle = { onTranscript(!line.open) }, Modifier.padding(top = 18.dp))
+            } else {
+                SectionLabel(words, side.padding(top = if (first) 10.dp else 28.dp, bottom = 6.dp))
+            }
+        }
+        is LiveNotesLine.Sentence -> Text(line.text, style = Theme[typography][body], color = Theme[colors][textSecondary], modifier = side.padding(vertical = 5.dp))
+        is LiveNotesLine.Gap -> Text(
+            stringResource(Res.string.moon_assist_notes_gap, line.length),
+            style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = side.padding(vertical = 5.dp),
         )
+    }
+}
+
+/** What was just worth noting: when, in the page's column of times, then what, with its kind quiet under it. */
+@Composable
+private fun Insight(card: LiveNotesCard, now: Long) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 8.dp)) {
+        Text(
+            ledgerTime(card.atMs / 1000.0, now),
+            style = Theme[typography][caption].copy(lineHeight = 24.sp),
+            color = Theme[colors][textMuted],
+            maxLines = 1,
+            modifier = Modifier.width(ledgerTimeWidth()),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(card.text, style = Theme[typography][body], color = Theme[colors][textColor])
+            Text(liveNotesTypeLabel(card.type), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+        }
+    }
+}
+
+/** The name of a part that folds away, and under it, while it is folded, what is in it ([quiet]). */
+@Composable
+private fun Fold(words: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, quiet: String? = null) {
+    val folded = stringResource(if (open) Res.string.sessions_expanded else Res.string.sessions_collapsed)
+    // Folded, the arrow points the way the page reads.
+    val aside = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 90f else -90f
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = PageCardSide)
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor()
+            .clickable(onClickLabel = stringResource(if (open) Res.string.chat_collapse else Res.string.chat_expand), role = Role.Button, onClick = onToggle)
+            .semantics {
+                heading()
+                stateDescription = folded
+            }
+            .heightIn(min = 52.dp)
+            .padding(horizontal = PageGutter - PageCardSide, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(words, style = Theme[typography][section], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f, fill = false))
+            UnstyledIcon(Glyphs.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp).rotate(if (open) 0f else aside))
+        }
+        if (quiet != null) Text(quiet, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** What the session is about and how often cards come. The interval waits while it listens ([enabled]); the context can still be put right. */
+@Composable
+private fun SetupForm(context: TextFieldState, cardSeconds: Int, onCardSeconds: (Int) -> Unit, enabled: Boolean) {
+    val intervals = LIVE_NOTES_CARD_CHOICES.associateWith { cardsEvery(it) }
+    Column(Modifier.fillMaxWidth().padding(start = PageGutter, end = PageGutter, top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextField(
+            context,
+            label = stringResource(Res.string.port2_live_notes_context_label),
+            placeholder = stringResource(Res.string.port2_live_notes_context_placeholder),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // Over its choices rather than beside them: the words are long in some languages, and four choices need the width.
+        Text(
+            stringResource(Res.string.port2_live_notes_cards_every),
+            style = Theme[typography][label],
+            color = Theme[colors][textSecondary],
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        SegmentedControl(
+            options = LIVE_NOTES_CARD_CHOICES,
+            selected = cardSeconds.takeIf { it in LIVE_NOTES_CARD_CHOICES } ?: LIVE_NOTES_CARD_SECONDS,
+            onSelect = onCardSeconds,
+            optionLabel = { intervals.getValue(it) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        )
+    }
+}
+
+/** An interval between cards in words; one that isn't offered (any more) counts as the usual one. */
+@Composable
+private fun cardsEvery(seconds: Int): String =
+    stringResource(Res.string.port2_live_notes_seconds, seconds.takeIf { it in LIVE_NOTES_CARD_CHOICES } ?: LIVE_NOTES_CARD_SECONDS)
+
+/** What Live notes is doing, for its foot: listening, held by a voice chat, or writing down the last words; null at rest. */
+internal fun liveNotesSign(state: LiveNotesState): VoiceSign? = when {
+    state.finishing -> VoiceSign.Working
+    !state.listening -> null
+    state.pausedForCall -> VoiceSign.Paused
+    else -> VoiceSign.Listening
+}
+
+/**
+ * What the page is at, and the one thing to do next: Start before a session; while it listens what is being heard, and
+ * Stop; at rest what the notes are for, with Resume beside it. [stacked] puts one under the other, for a narrow column.
+ */
+@Composable
+private fun Recorder(
+    state: LiveNotesState,
+    problem: String?,
+    stacked: Boolean,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onCopy: () -> Unit,
+    onNewChat: (() -> Unit)?,
+) {
+    if (problem != null) {
+        // Held while a voice chat has the microphone is no fault: it carries on by itself.
+        Text(problem, style = Theme[typography][bodySmall], color = Theme[colors][if (state.pausedForCall) textSecondary else danger])
+    }
+    val sign = liveNotesSign(state)
+    when {
+        sign != null -> InLine(stacked) { share ->
+            Heard(
+                liveNotesHeard(state.doc) ?: stringResource(if (state.pending > 0) Res.string.port2_live_notes_pending else Res.string.luna_voice_assistant_listening),
+                level = if (sign.live) lunaVoiceLevel(state.level) else null,
+                lines = if (stacked) 4 else 1,
+                modifier = share,
+            )
+            Button(
+                stringResource(Res.string.port2_live_notes_stop),
+                onClick = onStop,
+                modifier = if (stacked) Modifier.fillMaxWidth() else Modifier,
+                variant = if (state.finishing) ButtonVariant.Secondary else ButtonVariant.Primary,
+                loading = state.finishing,
+                leadingIcon = Glyphs.Square,
+            )
+        }
+        state.doc.empty -> Button(
+            stringResource(Res.string.port2_live_notes_start), onClick = onStart, modifier = Modifier.fillMaxWidth(), size = ButtonSize.Large, leadingIcon = Glyphs.Mic,
+        )
+        else -> InLine(stacked) { share ->
+            Button(
+                stringResource(Res.string.chat_resume), onClick = onStart, modifier = if (stacked) Modifier.fillMaxWidth() else Modifier,
+                variant = ButtonVariant.Secondary, accessibleLabel = stringResource(Res.string.port2_live_notes_resume),
+            )
+            Button(
+                stringResource(if (onNewChat != null) Res.string.port2_live_notes_new_chat else Res.string.port2_live_notes_copy),
+                onClick = onNewChat ?: onCopy,
+                modifier = share,
+            )
+        }
+    }
+}
+
+/** Two things on one line, or one under the other when [stacked]; the modifier given to [content] is for the one that takes the room. */
+@Composable
+private fun InLine(stacked: Boolean, content: @Composable (share: Modifier) -> Unit) {
+    if (stacked) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) { content(Modifier.fillMaxWidth()) }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { content(Modifier.weight(1f)) }
+    }
+}
+
+/**
+ * What was last written down, quiet, over a thin line that is lit as far as the room is loud ([level]; null while the
+ * microphone is shut). On one line its end shows, which is what was just said.
+ */
+@Composable
+private fun Heard(words: String, level: Float?, lines: Int, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        val style = Theme[typography][bodySmall]
+        val color = Theme[colors][textSecondary]
+        if (lines > 1) {
+            Text(words, style = style, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        } else {
+            val scroll = rememberScrollState()
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        if (scroll.maxValue == 0) return@drawWithContent
+                        // Where it was cut the line comes out of the dark, at the end one starts to read from.
+                        val fade = minOf(32.dp.toPx(), size.width / 3)
+                        val rtl = layoutDirection == LayoutDirection.Rtl
+                        val from = if (rtl) size.width else 0f
+                        drawRect(
+                            Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = from, endX = if (rtl) from - fade else fade),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                    .horizontalScroll(scroll, enabled = false, reverseScrolling = true),
+            ) { Text(words, style = style, color = color, maxLines = 1) }
+        }
+        LevelLine(level)
+    }
+}
+
+/** The line of level: a hairline, lit from where one starts to read as far as [level] goes, and dark for none. */
+@Composable
+private fun LevelLine(level: Float?) {
+    val lit = Theme[colors][accent]
+    val dark = Theme[colors][stroke]
+    // Where motion is off it says that the microphone is open, and no more.
+    val target = if (level == null) 0f else if (lunaMotionAllowed()) level else STILL_LEVEL
+    val shown = animateFloatAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "level")
+    Canvas(Modifier.fillMaxWidth().height(2.dp).clearAndSetSemantics { }) {
+        val round = CornerRadius(size.height / 2)
+        drawRoundRect(dark, cornerRadius = round)
+        val long = size.width * shown.value.coerceIn(0f, 1f)
+        if (long > 0f) {
+            drawRoundRect(lit, topLeft = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - long else 0f, 0f), size = Size(long, size.height), cornerRadius = round)
+        }
     }
 }
 
@@ -451,3 +614,9 @@ private fun produceNow(running: Boolean) = androidx.compose.runtime.produceState
         value = Clock.System.now().toEpochMilliseconds()
     }
 }
+
+/** As wide as a page of text reads well, and the recorder beside it on a phone on its side. */
+private val PAGE_MOST = 760.dp
+private val BESIDE = 280.dp
+
+private const val STILL_LEVEL = 0.4f

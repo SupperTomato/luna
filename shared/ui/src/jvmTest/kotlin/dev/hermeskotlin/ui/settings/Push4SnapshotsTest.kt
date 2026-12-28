@@ -12,10 +12,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.inbox.InboxRun
+import dev.hermeskotlin.core.push4.PUSH4_DEFAULT_RELAY
 import dev.hermeskotlin.core.push4.Push4ApprovalsStatus
 import dev.hermeskotlin.core.push4.Push4ConnectorState
 import dev.hermeskotlin.core.push4.Push4LogEntry
 import dev.hermeskotlin.core.push4.Push4OutsideApproval
+import dev.hermeskotlin.core.push4.Push4PairOutcome
 import dev.hermeskotlin.core.push4.Push4ProfilePairing
 import dev.hermeskotlin.core.push4.Push4Settings
 import dev.hermeskotlin.core.settings.AppSettings
@@ -51,6 +53,36 @@ class Push4SnapshotsTest {
         onNodeWithText("@work").performScrollTo().performClick()
         assertFalse(settings.push4.allows(gateway, "work"))
         assertTrue(settings.push4.allows(gateway, "default"))
+    }
+
+    /** Unpairing ends well too, and then nothing is paired. */
+    @Test
+    fun onlyAPairingSaysItIsPaired() = runComposeUiTest {
+        var state by mutableStateOf(PAGE_PAIRED.copy(outcome = Push4PairOutcome(paired = listOf("default", "work"))))
+        setContent {
+            HermesTheme(ColorScheme.Light) {
+                Push4SettingsView(ON, {}, state, gateway, { _, _ -> }, {}, {}, {}, { _, _ -> }, {}, phone = true)
+            }
+        }
+        val paired = "Paired. Pushes come once the relay runs."
+        onNodeWithText(paired).assertExists()
+        runOnIdle { state = PAGE.copy(outcome = Push4PairOutcome()) }
+        onNodeWithText(paired).assertDoesNotExist()
+    }
+
+    /** The gateway tells it a moment after the page opened, when the field already offers the usual one. */
+    @Test
+    fun theRelaysSavedAddressTakesTheUsualOnesPlace() = runComposeUiTest {
+        var state by mutableStateOf(PAGE.copy(connector = null))
+        setContent {
+            HermesTheme(ColorScheme.Light) {
+                Push4SettingsView(AppSettings(), {}, state, gateway, { _, _ -> }, {}, {}, {}, { _, _ -> }, {}, phone = true)
+            }
+        }
+        onNodeWithText(PUSH4_DEFAULT_RELAY).assertExists()
+        runOnIdle { state = PAGE.copy(connector = PAGE.connector?.copy(relayUrl = "https://relay.fixture.example")) }
+        onNodeWithText("https://relay.fixture.example").assertExists()
+        onNodeWithText(PUSH4_DEFAULT_RELAY).assertDoesNotExist()
     }
 
     @Test

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync86_title">跨设备传输</string>
+    <string name="sync86_intro">刷新会检查隐私设置并列出此对话的传输内容。恢复后可供检查，不会更改当前草稿，也不会自动发送。</string>
+    <string name="sync86_new">同一配置下的新对话共用此收件箱。发送时会在本设备上开始新对话。</string>
+    <string name="sync86_refresh">刷新传输列表</string>
+    <string name="sync86_offline">重新连接后即可刷新。请在重连前在此暂停待发消息，以免自动发送。</string>
+    <string name="sync86_move">移动当前草稿…</string>
+    <string name="sync86_move_detail">将此文本和实际文件上传到网关（合计最多 4 MB），并从输入框或发件箱移除。除非提前删除，否则即使发送后也可在 24 小时内查看。</string>
+    <string name="sync86_publish">上传并移动</string>
+    <string name="sync86_published">已传输。请在另一台设备的此对话中刷新列表。</string>
+    <string name="sync86_finish">完成中断的传输</string>
+    <string name="sync86_pending">待发消息</string>
+    <string name="sync86_pause">暂停以便传输</string>
+    <string name="sync86_paused">已暂停。在对话中点“编辑”即可取回。</string>
+    <string name="sync86_move_pending">移动待发消息…</string>
+    <string name="sync86_empty">此对话没有传输内容。</string>
+    <string name="sync86_files">文件：%1$d 个 · %2$s</string>
+    <string name="sync86_restore">恢复并检查</string>
+    <string name="sync86_review">请检查文本和文件。将作为普通提示而非命令提交，且只能由一台设备发送。</string>
+    <string name="sync86_send">发送一次</string>
+    <string name="sync86_claimed">已有设备取得发送权。再次撰写前请先查看对话记录。此副本只读。</string>
+    <string name="sync86_busy">请等待当前对话空闲后再发送。</string>
+    <string name="sync86_delete_detail">从所有设备删除此传输内容？已发送的消息无法撤回。</string>
+    <string name="sync86_delete">从网关删除</string>
+    <string name="sync86_private">私密配置、临时或无痕对话及项目中的新对话不支持传输。</string>
+    <string name="sync86_plain">只能移动含文本或文件的普通草稿。请先完成编辑并关闭自动草稿共享。</string>
+    <string name="sync86_changed">草稿、对话或传输内容已更改。请刷新后重试。</string>
+    <string name="sync86_invalid">传输内容无效或过大。请检查文件及名称（合计最多 4 MB），或刷新列表。</string>
+    <string name="sync86_unsupported">此对话需要使用支持跨设备传输的安全网关。</string>
+    <string name="sync86_unavailable">传输尚未确认。请检查网络及登录状态，然后刷新以继续。</string>
+    <string name="sync86_uncertain">发送尚未确认。请查看对话记录并刷新。Luna 不会自动重试。</string>
+</resources>

@@ -1,6 +1,8 @@
 package dev.hermeskotlin.core.cache
 
 import dev.hermeskotlin.core.chat.ToolTiming
+import dev.hermeskotlin.core.chat.resultName
+import dev.hermeskotlin.core.chat.resultRowId
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.sessions.SessionListFilter
 import dev.hermeskotlin.core.sessions.SessionMessage
@@ -15,6 +17,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -234,9 +237,26 @@ class OfflineCache(
          * turn undone) and goes; saved rows older than all of it stay, in front. Without ids, [received] stands alone.
          */
         fun mergeRows(saved: List<SessionMessage>, received: List<SessionMessage>): List<SessionMessage> {
-            val first = received.mapNotNull { it.id }.minOrNull() ?: return received.ifEmpty { saved }
-            val older = saved.filter { row -> row.id.let { it != null && it < first } }
-            return older + received
+            val first = received.mapNotNull { it.id ?: it.rowId }.minOrNull() ?: return received.ifEmpty { saved }
+            val older = saved.filter { row -> (row.id ?: row.rowId).let { it != null && it < first } }
+            if (saved.isEmpty() || received.none { it.contentTruncated == true }) return older + received
+
+            // A gateway preview must not downgrade a prefetched result. Keep fresh metadata, and
+            // recover the body only for the same unambiguous, visible result, never by call id alone.
+            val byId = saved.groupBy { it.resultRowId }
+            return older + received.map { row ->
+                if (row.contentTruncated != true || row.role != "tool" || row.isHidden) return@map row
+                val full = row.resultRowId?.let { byId[it]?.singleOrNull() } ?: return@map row
+                if (full.role != "tool" || full.isHidden || full.contentTruncated == true ||
+                    full.sessionId != row.sessionId || full.messageUid != row.messageUid ||
+                    full.toolCallId != row.toolCallId || full.resultName != row.resultName ||
+                    full.content == null || full.content == JsonNull || full.content == JsonPrimitive(TOO_BIG_NOTE)
+                ) return@map row
+                row.copy(
+                    content = full.content, contentTruncated = full.contentTruncated,
+                    contentBytes = full.contentBytes, contentChars = full.contentChars,
+                )
+            }
         }
 
         /** [received] in its order, then the saved chats it no longer lists, in theirs. */

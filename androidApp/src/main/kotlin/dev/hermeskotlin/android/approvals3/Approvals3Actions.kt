@@ -45,7 +45,7 @@ class Approvals3Actions(
                 val id = intent.getStringExtra(NotificationActionReceiver.EXTRA_REQUEST_ID) ?: return
                 val note = text?.trim()?.takeIf { it.isNotEmpty() } ?: return
                 val chat = intent.getStringExtra(NotificationActionReceiver.EXTRA_SESSION_ID) ?: requests.find(id)?.chatId
-                denyWithNote(id, chat, note)
+                denyWithNote(id, intent.getStringExtra(NotificationActionReceiver.EXTRA_APPROVAL_ACTION), chat, note)
             }
             ACTION_SNOOZE -> {
                 val id = intent.getStringExtra(NotificationActionReceiver.EXTRA_REQUEST_ID) ?: return
@@ -69,8 +69,8 @@ class Approvals3Actions(
     }
 
     /** Denies approval [id], then gives [chat] the user's [note] as their next words, queued behind the run. */
-    private suspend fun denyWithNote(id: String, chat: String?, note: String) {
-        val outcome = answers.answer(id) { InputAnswers.approval(ApprovalChoice.Deny) }
+    private suspend fun denyWithNote(id: String, actionId: String?, chat: String?, note: String) {
+        val outcome = answers.approve(id, actionId, ApprovalChoice.Deny)
         if (outcome != RequestAnswers.Outcome.Answered) {
             if (outcome == RequestAnswers.Outcome.NotConnected) {
                 notifications.postFailure(id, ChatNotifications.REQUEST_ID, R.string.notification_answer_not_connected)
@@ -99,7 +99,7 @@ class Approvals3Actions(
             withContext(Dispatchers.Main) { notifications.decline(id) }
             when (request) {
                 is InputRequest.Approval -> {
-                    val denied = answers.answer(id) { InputAnswers.approval(ApprovalChoice.Deny) }
+                    val denied = answers.approve(id, request.actionId, ApprovalChoice.Deny)
                     if (denied == RequestAnswers.Outcome.Answered) call.storedSessionId?.let { requests.sendAfter(it, AgentCallDeclineNote.forChat(note)) }
                 }
                 is InputRequest.Clarify -> answers.answer(id) { InputAnswers.clarify(request, listOf(listOf(note))) }
@@ -142,7 +142,7 @@ class Approvals3ConfirmActivity : FragmentActivity() {
                 getString(R.string.approvals3_n_confirm_detail),
             )
             if (ok) {
-                val outcome = answers.answer(id) { InputAnswers.approval(choice) }
+                val outcome = answers.approve(id, intent.getStringExtra(NotificationActionReceiver.EXTRA_APPROVAL_ACTION), choice)
                 if (outcome == RequestAnswers.Outcome.NotConnected) {
                     notifications.postFailure(id, ChatNotifications.REQUEST_ID, R.string.notification_answer_not_connected)
                 }
@@ -152,17 +152,23 @@ class Approvals3ConfirmActivity : FragmentActivity() {
     }
 
     companion object {
-        fun intent(context: Context, requestId: String, choice: ApprovalChoice): PendingIntent {
+        fun intent(context: Context, request: InputRequest.Approval, choice: ApprovalChoice): PendingIntent {
             val intent = Intent(context, Approvals3ConfirmActivity::class.java)
-                .putExtra(NotificationActionReceiver.EXTRA_REQUEST_ID, requestId)
+                .bindApproval(request, choice)
+                .putExtra(NotificationActionReceiver.EXTRA_REQUEST_ID, request.id)
                 .putExtra(NotificationActionReceiver.EXTRA_CHOICE, choice.wire)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
             return PendingIntent.getActivity(
                 context,
-                ("approvals3:confirm:$requestId:${choice.wire}").hashCode(),
+                ("approvals3:confirm:${request.actionId}:${choice.wire}").hashCode(),
                 intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         }
     }
 }
+
+// Extras alone do not distinguish PendingIntents. Never update a stale button to target another approval.
+internal fun Intent.bindApproval(request: InputRequest.Approval, choice: ApprovalChoice): Intent =
+    addCategory("dev.hermeskotlin.approval.${request.actionId}.${choice.wire}")
+        .putExtra(NotificationActionReceiver.EXTRA_APPROVAL_ACTION, request.actionId)

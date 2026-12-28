@@ -3,9 +3,18 @@ package dev.hermeskotlin.ui.terminal
 import dev.hermeskotlin.core.terminal.TerminalEmulator
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TerminalUiLogicTest {
+    @Test
+    fun symbolsKeepToTheirOwnCellsWhateverFontTheyComeFrom() {
+        // Letters run on in the code face; a box's lines, arrows and spinners may be another font's, and are placed one by one.
+        assertTrue("aZ9~éłЖ".all { inOwnFace(it.code) })
+        assertFalse("─│┌→⠋█✓".any { inOwnFace(it.code) })
+    }
+
     @Test
     fun sentTextIsACodeBlockWithALongEnoughFence() {
         assertEquals("```\nls -la\n```", terminalCodeBlock("ls -la"))

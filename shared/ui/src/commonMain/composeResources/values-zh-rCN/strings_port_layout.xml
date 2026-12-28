@@ -19,7 +19,7 @@
     <string name="port_accent_brightness">亮度</string>
     <string name="port_accent_hex">十六进制代码</string>
     <string name="port_dark_style">深色风格</string>
-    <string name="port_dark_style_detail">深色主题的底色。Ayu、Gruvbox、Kanagawa、Vesper 和 Hyperliquid 自带强调色；纯黑优先于所有风格。</string>
+    <string name="port_dark_style_detail">月光使用 AMOLED 纯黑背景。选择其他样式可更改背景或强调色。</string>
     <string name="port_dark_style_graphite">石墨</string>
     <string name="port_preset_save">保存为预设</string>
     <string name="port_preset_remove">删除预设</string>

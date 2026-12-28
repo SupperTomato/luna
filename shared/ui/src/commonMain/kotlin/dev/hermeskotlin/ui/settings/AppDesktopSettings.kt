@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,17 +18,9 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Bug
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Megaphone
-import com.composables.icons.lucide.MousePointerClick
-import com.composables.icons.lucide.RefreshCcw
-import com.composables.icons.lucide.Wifi
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.crash.crashCollectorEndpoint
-import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.sync.SettingsSync
 import dev.hermeskotlin.core.sync.SettingsSyncPhase
@@ -39,67 +29,69 @@ import dev.hermeskotlin.core.sync.syncSettingLabel
 import dev.hermeskotlin.core.update.UpdateChannel
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Package
+import dev.hermeskotlin.ui.components.messageTime
+import dev.hermeskotlin.ui.components.uses24HourClock
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.resetTo
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /** Whether this desktop is Linux, where the PRIMARY selection is. False on a phone. */
 internal expect val appDesktopOnLinux: Boolean
 
-/** Whether this is a desktop with a dock or taskbar icon the badge can go on. */
-private val dockBadgeAvailable: Boolean get() = isDesktop
-
 /**
- * The Desktop section's rows this area adds: the count on the app's icon, and (Linux) middle-click paste with the
- * PRIMARY selection.
+ * The Desktop page's rows for the count on the app's icon and, on Linux, middle-click paste with the PRIMARY selection.
+ * A divider follows each, as the page goes on under them.
  */
 @Composable
 internal fun AppDesktopDesktopRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     if (!isDesktop) return
-    if (dockBadgeAvailable) {
-        SwitchRow(
-            title = stringResource(Res.string.appdesk_dock_badge),
-            detail = stringResource(Res.string.appdesk_dock_badge_detail),
-            checked = settings.dockBadge,
-            onCheckedChange = { on -> onUpdate { it.copy(dockBadge = on) } },
-            icon = Lucide.Megaphone,
-        )
-        Divider()
-    }
+    SwitchRow(
+        title = stringResource(Res.string.appdesk_dock_badge),
+        detail = stringResource(Res.string.appdesk_dock_badge_detail),
+        checked = settings.dockBadge,
+        onCheckedChange = { on -> onUpdate { it.copy(dockBadge = on) } },
+    )
+    Divider()
     if (appDesktopOnLinux) {
-        SwitchRow(
+        DeviceSwitch(
             title = stringResource(Res.string.appdesk_primary),
-            detail = stringResource(Res.string.appdesk_primary_detail),
+            short = stringResource(Res.string.moon_device_paste_short),
+            full = stringResource(Res.string.appdesk_primary_detail),
             checked = settings.primarySelection,
             onCheckedChange = { on -> onUpdate { it.copy(primarySelection = on) } },
-            icon = Lucide.MousePointerClick,
+            cost = stringResource(Res.string.moon_device_paste_limit),
         )
         Divider()
     }
 }
 
 /**
- * The About section's rows this area adds under Check for updates: the release channel, Wi-Fi only (phone), what's
- * new after an update, and where a crash report may be sent.
+ * The About page's rows under Check for updates: which releases count, Wi-Fi only (a phone), the notes shown after an
+ * update, and where a crash report may be sent.
  */
 @Composable
 internal fun AppDesktopUpdateRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     if (settings.checkForUpdates) {
+        val channels = mapOf(
+            UpdateChannel.Stable to stringResource(Res.string.appdesk_channel_stable),
+            UpdateChannel.PreRelease to stringResource(Res.string.appdesk_channel_pre),
+        )
         Divider()
-        Field(stringResource(Res.string.appdesk_update_channel), detail = stringResource(Res.string.appdesk_update_channel_detail)) {
-            val labels = mapOf(
-                UpdateChannel.Stable to stringResource(Res.string.appdesk_channel_stable),
-                UpdateChannel.PreRelease to stringResource(Res.string.appdesk_channel_pre),
-            )
-            SegmentedControl(
-                options = UpdateChannel.entries,
-                selected = settings.updateChannel,
-                onSelect = { channel -> onUpdate { it.copy(updateChannel = channel) } },
-                optionLabel = { labels.getValue(it) },
-            )
-        }
+        DeviceChoice(
+            title = stringResource(Res.string.appdesk_update_channel),
+            detail = stringResource(Res.string.appdesk_update_channel_detail),
+            options = UpdateChannel.entries,
+            picked = settings.updateChannel,
+            name = { channels.getValue(it) },
+            icon = Glyphs.Package,
+            onPick = { channel -> onUpdate { it.copy(updateChannel = channel) } },
+        )
         if (!isDesktop) {
             Divider()
             SwitchRow(
@@ -107,31 +99,38 @@ internal fun AppDesktopUpdateRows(settings: AppSettings, onUpdate: ((AppSettings
                 detail = stringResource(Res.string.appdesk_update_wifi_detail),
                 checked = settings.updateWifiOnly,
                 onCheckedChange = { on -> onUpdate { it.copy(updateWifiOnly = on) } },
-                icon = Lucide.Wifi,
             )
         }
         Divider()
-        SwitchRow(
+        DeviceSwitch(
             title = stringResource(Res.string.appdesk_whats_new),
-            detail = stringResource(Res.string.appdesk_whats_new_detail),
+            short = stringResource(Res.string.moon_device_whats_new_short),
+            full = stringResource(Res.string.appdesk_whats_new_detail),
             checked = settings.whatsNew,
             onCheckedChange = { on -> onUpdate { it.copy(whatsNew = on) } },
-            icon = Lucide.Download,
         )
     }
-    var collectorOpen by remember { mutableStateOf(false) }
     Divider()
-    NavRow(
-        title = stringResource(Res.string.appdesk_collector),
-        detail = crashCollectorEndpoint(settings.crashCollector)?.substringAfter("://") ?: stringResource(Res.string.appdesk_collector_none),
-        icon = Lucide.Bug,
-        onClick = { collectorOpen = true },
-    )
+    CrashCollectorRow(settings.crashCollector) { address -> onUpdate { it.copy(crashCollector = address) } }
+}
+
+/** Where crash reports may go: this device alone, or the host of the collector set in the dialog it opens. */
+@Composable
+private fun CrashCollectorRow(address: String, onSave: (String) -> Unit) {
+    val name = stringResource(Res.string.appdesk_collector)
+    val host = crashCollectorEndpoint(address)?.substringAfter("://")?.substringBefore('/')
+    val detail = stringResource(if (host == null) Res.string.moon_device_collector_here else Res.string.moon_device_collector_set)
+    if (!settingRowShown(name, detail, host, stringResource(Res.string.appdesk_collector_detail))) return
+    var open by remember { mutableStateOf(false) }
+    LunaValueRow(name, detail, host ?: stringResource(Res.string.moon_device_collector_none), onClick = { open = true }, modifier = Modifier.lunaSettingTarget(name))
     CrashCollectorDialog(
-        visible = collectorOpen,
-        current = settings.crashCollector,
-        onDismiss = { collectorOpen = false },
-        onSave = { address -> collectorOpen = false; onUpdate { it.copy(crashCollector = address) } },
+        visible = open,
+        current = address,
+        onDismiss = { open = false },
+        onSave = {
+            open = false
+            onSave(it)
+        },
     )
 }
 
@@ -155,7 +154,7 @@ private fun CrashCollectorDialog(visible: Boolean, current: String, onDismiss: (
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.appdesk_collector),
-        message = stringResource(Res.string.appdesk_collector_detail),
+        message = stringResource(Res.string.moon_device_collector_about),
         actions = {
             Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
             Button(stringResource(Res.string.app_save), onClick = submit, size = ButtonSize.Small)
@@ -163,7 +162,9 @@ private fun CrashCollectorDialog(visible: Boolean, current: String, onDismiss: (
     ) {
         TextField(
             state = field,
+            label = stringResource(Res.string.moon_device_collector_address),
             placeholder = "http://collector.lan:4318",
+            supportingText = stringResource(Res.string.moon_device_collector_empty),
             error = if (invalid) stringResource(Res.string.appdesk_collector_invalid) else null,
             autofocus = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
@@ -173,7 +174,7 @@ private fun CrashCollectorDialog(visible: Boolean, current: String, onDismiss: (
 }
 
 /**
- * The Backup section's row this area adds: settings sync through the gateway, with where it stands. Turning it on
+ * The Backup page's switch for settings sync through the gateway, and where it stands while it's on. Turning it on
  * first lists the settings it would share; it's only on once the user says so there. Hidden where the app's graph
  * has no [SettingsSync] (tests, previews).
  */
@@ -183,14 +184,16 @@ internal fun SettingsSyncRows(settings: AppSettings, onUpdate: ((AppSettings) ->
     val status by sync.status.collectAsState()
     var previewing by remember { mutableStateOf(false) }
     Divider()
-    SwitchRow(
+    DeviceSwitch(
         title = stringResource(Res.string.appdesk_sync_title),
-        detail = if (settings.settingsSync) settingsSyncStatusText(status) else stringResource(Res.string.appdesk_sync_off),
+        short = stringResource(Res.string.moon_device_sync_short),
+        full = null,
         checked = settings.settingsSync,
         // On shows what it would share first; off is at once.
         onCheckedChange = { on -> if (on) previewing = true else onUpdate { it.copy(settingsSync = false) } },
-        icon = Lucide.RefreshCcw,
+        cost = stringResource(Res.string.moon_device_sync_limit),
     )
+    if (settings.settingsSync) DeviceState(settingsSyncMoon(status.phase), settingsSyncStatusText(status))
     if (previewing) {
         SettingsSyncPreviewDialog(
             names = remember(settings) { sync.preview(settings) },
@@ -203,37 +206,45 @@ internal fun SettingsSyncRows(settings: AppSettings, onUpdate: ((AppSettings) ->
     }
 }
 
+/** How the sync stands, in a sentence. Only shown while it's on: one that says it's off is just starting. */
 @Composable
-internal fun settingsSyncStatusText(status: SettingsSyncStatus): String = when (status.phase) {
-    SettingsSyncPhase.Synced -> stringResource(Res.string.appdesk_sync_synced, status.atMillis?.let { DiagnosticsLog.formatTime(it).substringBeforeLast(':') + " UTC" } ?: "")
+private fun settingsSyncStatusText(status: SettingsSyncStatus): String = when (status.phase) {
+    SettingsSyncPhase.Synced -> stringResource(Res.string.moon_device_sync_last, messageTime(status.atMillis?.let { it / 1000.0 }, uses24HourClock()))
     SettingsSyncPhase.Pending -> stringResource(Res.string.appdesk_sync_pending)
-    SettingsSyncPhase.Syncing -> stringResource(Res.string.appdesk_sync_syncing)
+    SettingsSyncPhase.Syncing, SettingsSyncPhase.Off -> stringResource(Res.string.appdesk_sync_syncing)
     SettingsSyncPhase.Offline -> stringResource(Res.string.appdesk_sync_offline)
     SettingsSyncPhase.Refused -> stringResource(Res.string.appdesk_sync_refused)
     SettingsSyncPhase.Unsupported -> stringResource(Res.string.appdesk_sync_unsupported)
-    SettingsSyncPhase.Off -> stringResource(Res.string.appdesk_sync_syncing)
 }
 
-/** What turning sync on would share, by name, before anything is uploaded. */
+/** The moon beside those words: dark while the gateway is away, as nothing is wrong and nothing goes on. */
+private fun settingsSyncMoon(phase: SettingsSyncPhase): Status = when (phase) {
+    SettingsSyncPhase.Synced -> Status.Ok
+    SettingsSyncPhase.Pending, SettingsSyncPhase.Syncing, SettingsSyncPhase.Off -> Status.Working
+    SettingsSyncPhase.Offline -> Status.Neutral
+    SettingsSyncPhase.Refused, SettingsSyncPhase.Unsupported -> Status.Warning
+}
+
+/** What turning sync on would share, by name, and what it replaces and never takes, before anything is uploaded. */
 @Composable
 internal fun SettingsSyncPreviewDialog(names: List<String>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     Dialog(
         visible = true,
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.appdesk_sync_preview_title),
-        message = stringResource(Res.string.appdesk_sync_preview_message, names.size),
+        message = pluralStringResource(Res.plurals.moon_device_sync_preview, names.size, names.size),
         actions = {
             Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
             Button(stringResource(Res.string.appdesk_sync_turn_on), onClick = onConfirm, size = ButtonSize.Small)
         },
     ) {
+        // What never goes stands before the names: at the end of so long a list it would go unread.
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 280.dp).verticalScrollWithBar(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            for (name in names) {
-                Text("• " + syncSettingLabel(name), style = Theme[typography][caption], color = Theme[colors][textSecondary])
-            }
+            DeviceWords(stringResource(Res.string.moon_device_sync_limit), stringResource(Res.string.appdesk_sync_preview_message, names.size))
+            for (name in names) Text(syncSettingLabel(name), style = Theme[typography][bodySmall], color = Theme[colors][text])
         }
     }
 }

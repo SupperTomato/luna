@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Hermes asks for: approvals, questions, passwords, permissions, and what was decided about them. -->
+<resources>
+    <string name="moon_asks_this_chat">Cette conversation</string>
+    <string name="moon_asks_always">Toujours</string>
+    <string name="moon_asks_run">Hermes veut l’exécuter.</string>
+    <string name="moon_asks_run_on">Hermes sur %1$s veut l’exécuter.</string>
+    <string name="moon_asks_run_with_on">Hermes sur %1$s veut l’exécuter avec %2$s.</string>
+    <string name="moon_asks_wider_one">« %1$s » laisse aussi les commandes similaires s’exécuter sans demander.</string>
+    <string name="moon_asks_wider_two">« %1$s » et « %2$s » laissent aussi les commandes similaires s’exécuter sans demander.</string>
+    <string name="moon_asks_pick_sends">Votre choix est envoyé aussitôt. Ou écrivez votre propre réponse.</string>
+    <string name="moon_asks_pick_one">Choisissez une réponse ou écrivez la vôtre.</string>
+    <string name="moon_asks_pick_some">Choisissez-en autant que vous voulez ou écrivez votre propre réponse.</string>
+    <string name="moon_asks_rule_scope">Pour le profil %1$s sur %2$s.</string>
+    <string name="moon_asks_rule_scope_launch">Pour le profil de démarrage de la passerelle sur %1$s.</string>
+    <string name="moon_asks_here_on">Sur %1$s, avec votre compte.</string>
+    <string name="moon_asks_here_in">Sur %1$s, avec votre compte, dans %2$s.</string>
+    <string name="moon_asks_step_command">Étape %1$d sur %2$d, une commande</string>
+    <string name="moon_asks_step_write">Étape %1$d sur %2$d, écrit un fichier</string>
+    <plurals name="moon_asks_setup_todo">
+        <item quantity="one">%1$d point vous attend</item>
+        <item quantity="other">%1$d points vous attendent</item>
+    </plurals>
+    <plurals name="moon_asks_works_here">
+        <item quantity="one">%1$d sur %2$d fonctionne ici</item>
+        <item quantity="other">%1$d sur %2$d fonctionnent ici</item>
+    </plurals>
+    <string name="moon_asks_not_here">Ne fonctionne pas ici</string>
+    <string name="moon_asks_in_part">Fonctionne en partie</string>
+    <plurals name="moon_asks_in_control">
+        <item quantity="one">Encore %1$d min, %2$d étape jusqu’ici</item>
+        <item quantity="other">Encore %1$d min, %2$d étapes jusqu’ici</item>
+    </plurals>
+</resources>

@@ -1,5 +1,6 @@
 package dev.hermeskotlin.core.projects
 
+import dev.hermeskotlin.core.bots.composeNfc
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.network.ApiResult
@@ -46,6 +47,8 @@ data class Project(
     val isNoProject: Boolean = false,
     /** The chats the project holds in the gateway's window (`sessionIds`), by stored id. */
     val sessionIds: Set<String> = emptySet(),
+    /** Explicit folder roots from the tree, including any secondary ones. Older trees have only [path]. */
+    val folders: List<String> = emptyList(),
 ) {
     /** A stored project (`projects.db`), which can be renamed and deleted; the others are only groupings. */
     val isUserMade: Boolean get() = !isAuto && !isNoProject
@@ -62,7 +65,7 @@ data class FolderListing(val folders: List<String>, val more: Boolean = false)
 fun List<Project>.projectOf(sessionId: String, cwd: String?, lineageIds: List<String>? = null): Project? =
     firstOrNull { sessionId in it.sessionIds }
         ?: lineageIds?.firstNotNullOfOrNull { id -> firstOrNull { id in it.sessionIds } }
-        ?: firstOrNull { cwd != null && it.path != null && sameProjectPath(it.path, cwd) }
+        ?: cwd?.let { folderOwner(it) }
 
 /** The project [session] is in, checking its id, compression lineage, and working folder. */
 fun List<Project>.projectOf(session: SessionSummary): Project? = projectOf(session.id, session.cwd, session.lineageIds)
@@ -80,9 +83,29 @@ fun List<Project>.moveTargetsFor(sessionId: String, cwd: String?, lineageIds: Li
 fun List<Project>.moveTargetsFor(session: SessionSummary): List<Project> =
     moveTargetsFor(session.id, session.cwd, session.lineageIds)
 
-private fun sameProjectPath(a: String, b: String): Boolean {
-    fun norm(path: String) = path.trimEnd('/', '\\').ifEmpty { path.take(1) }
-    return norm(a) == norm(b)
+/** As in project_tree._FolderIndex, prefer the deepest declared folder, not a partial name match. */
+private fun List<Project>.folderOwner(cwd: String): Project? {
+    fun key(path: String): String {
+        val normalized = composeNfc(path).replace('\\', '/').trimEnd('/')
+        return if (normalized.startsWith("//") || path.startsWith('\\') || normalized.getOrNull(1) == ':') {
+            normalized.lowercase()
+        } else normalized
+    }
+    val target = key(cwd)
+    var owner: Project? = null
+    var depth = -1
+    for (project in this) {
+        if (!project.isUserMade) continue
+        for (path in project.folders) {
+            val root = key(path)
+            if (root.isNotEmpty() && root.length > depth && (target == root || target.startsWith("$root/"))) {
+                owner = project
+                depth = root.length
+            }
+        }
+    }
+    // Auto projects and trees without declared folders keep the old exact-path fallback.
+    return owner ?: firstOrNull { it.path != null && key(it.path) == target }
 }
 
 /** A file or folder ([dir]) on the gateway's machine, by its [name] in the folder listed. */
@@ -120,7 +143,9 @@ class ProjectsApi(
                 put("session_limit", SESSION_LIMIT)
             },
         ) as? JsonObject
-        return parseProjects(reply?.get("projects"))
+        // A bad refresh is not an empty tree: keep the current project and its confirmed primary.
+        val nodes = reply?.get("projects") as? JsonArray ?: throw RpcException(0, "Unexpected projects.tree reply.")
+        return parseProjects(nodes)
     }
 
     /** `projects.project_sessions`: the chats in project [id], newest first. */
@@ -379,6 +404,9 @@ class ProjectsApi(
                     isAuto = (o["isAuto"] as? JsonPrimitive)?.booleanOrNull != false,
                     isNoProject = (o["isNoProject"] as? JsonPrimitive)?.booleanOrNull == true || id == NO_PROJECT_ID,
                     sessionIds = ids.orEmpty(),
+                    folders = (o["folders"] as? JsonArray).orEmpty().mapNotNull { folder ->
+                        (folder as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
+                    },
                 )
             }
                 // A project the user made shows with no chats yet, as on Desktop: it was made to start chats in.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moon_shell_key_move">Bewegen</string>
+    <string name="moon_shell_key_open">Öffnen</string>
+    <string name="moon_shell_icon_moonlight">Mondlicht</string>
+    <string name="moon_shell_icon_blue">Blauer Mond</string>
+    <string name="moon_shell_icon_ink">Tusche</string>
+    <string name="moon_shell_icon_harvest">Erntemond</string>
+    <string name="moon_shell_icon_strawberry">Erdbeermond</string>
+    <string name="moon_shell_icon_earthshine">Erdschein</string>
+    <string name="moon_shell_icon_eclipse">Mondfinsternis</string>
+    <string name="moon_shell_icon_crescent">Mondsichel</string>
+    <string name="moon_shell_icon_horizon">Horizont</string>
+    <string name="moon_shell_menu_close">Menü schließen</string>
+</resources>

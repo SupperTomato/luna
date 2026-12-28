@@ -91,6 +91,33 @@ class InlineWidgetTest {
     }
 
     @Test
+    fun aPageReadsTheInkOnTheAccentTheRoundingAndTheFaces() {
+        val look = theme.copy(onAccent = "#666666", radius = 14f)
+        listOf(widgetDocument("<p>words</p>", look, ""), htmlDocument("<p>words</p>", look)).forEach { page ->
+            listOf("--accent-foreground:#666666", "--radius:14.0px", "--font-sans:", "--font-mono:").forEach { assertTrue(page.contains(it), it) }
+        }
+    }
+
+    @Test
+    fun keysAndFieldsHaveAnEdgeOnlyInTheLooksThatOutlineThings() {
+        assertTrue(widgetDocument("<p>words</p>", theme, "").contains("--luna-edge:transparent"))
+        val outlined = widgetDocument("<p>words</p>", theme.copy(outline = "#777777"), "")
+        assertTrue(outlined.contains("--luna-edge:#777777"))
+        assertTrue(outlined.contains("--luna-line:#777777"))
+    }
+
+    @Test
+    fun whateverAPageSetsWinsOverTheLookOfItsPlainParts() {
+        // Only a selector inside `:where()` weighs nothing; a bare `button` would beat the page's own `*{padding:0}`.
+        val rules = PLAIN_PARTS.split('}').filter { it.isNotEmpty() }
+        assertTrue(rules.size > 1)
+        rules.forEach { rule ->
+            assertTrue(rule.startsWith(":where("), rule)
+            assertTrue(rule.substringBefore('{').endsWith(")"), rule)
+        }
+    }
+
+    @Test
     fun themeColorsKeepTheirTransparency() {
         // Luna's dark-theme line: white at 7%, which as #ffffff drew solid white widget borders.
         assertEquals("#ffffff12", cssColor(0x12ffffff))

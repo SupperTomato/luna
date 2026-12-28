@@ -1,22 +1,13 @@
 package dev.hermeskotlin.ui.replycards
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,25 +16,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Bus
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Footprints
-import com.composables.icons.lucide.IdCard
-import com.composables.icons.lucide.LayoutTemplate
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plane
-import com.composables.icons.lucide.Sailboat
-import com.composables.icons.lucide.Table2
-import com.composables.icons.lucide.Ticket
-import com.composables.icons.lucide.TrainFront
-import com.composables.icons.lucide.TramFront
+import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -53,6 +31,18 @@ import dev.hermeskotlin.core.replyformats.ReplyFormatSpec
 import dev.hermeskotlin.core.replyformats.ReplyFormats
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Bus
+import dev.hermeskotlin.designsystem.icons.Footprints
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.IdCard
+import dev.hermeskotlin.designsystem.icons.LayoutTemplate
+import dev.hermeskotlin.designsystem.icons.Plane
+import dev.hermeskotlin.designsystem.icons.Sailboat
+import dev.hermeskotlin.designsystem.icons.Table2
+import dev.hermeskotlin.designsystem.icons.Ticket
+import dev.hermeskotlin.designsystem.icons.TrainFront
+import dev.hermeskotlin.designsystem.icons.TramFront
+import dev.hermeskotlin.designsystem.icons.duotone
 import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.proactive.LocalProactiveChat
 import dev.hermeskotlin.ui.resources.*
@@ -98,9 +88,9 @@ private fun ReplyFormatFence(id: String, fence: ReplyFence) {
 }
 
 internal fun layoutIcon(layout: ReplyFormatLayout): ImageVector = when (layout) {
-    ReplyFormatLayout.Tickets -> Lucide.Ticket
-    ReplyFormatLayout.Compare -> Lucide.Table2
-    ReplyFormatLayout.Fields -> Lucide.IdCard
+    ReplyFormatLayout.Tickets -> Glyphs.Ticket
+    ReplyFormatLayout.Compare -> Glyphs.Table2
+    ReplyFormatLayout.Fields -> Glyphs.IdCard
 }
 
 @Composable
@@ -113,152 +103,131 @@ internal fun layoutName(layout: ReplyFormatLayout): String = when (layout) {
 /** A format's card from checked data. */
 @Composable
 internal fun ReplyFormatCardBody(card: ReplyFormatCard) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (card.summary.isNotEmpty()) Text(card.summary, style = Theme[typography][caption], color = Theme[colors][textSecondary])
+    Column {
+        if (card.summary.isNotEmpty()) CardQuiet(card.summary, Modifier.padding(bottom = 10.dp))
         when (card) {
             is ReplyFormatCard.Tickets -> TicketsView(card)
-            // The reply's own table: it sorts by a header's tap and keeps its first column while it scrolls.
-            is ReplyFormatCard.Compare -> MarkdownText(card.markdownTable())
+            is ReplyFormatCard.Compare -> CardTable(card.columns.map { it.label }, card.rows)
             is ReplyFormatCard.Fields -> FieldsView(card)
         }
     }
 }
 
-// ── Tickets ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── A journey ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+private val ON_FOOT = setOf("walk", "walking", "foot")
+
+/** The most stops on the way that are named; how many more there are is said after them. */
+private const val STOPS_NAMED = 8
 
 private fun modeIcon(mode: String): ImageVector = when (mode) {
-    "walk", "walking", "foot" -> Lucide.Footprints
-    "bus", "coach" -> Lucide.Bus
-    "tram", "streetcar", "light rail" -> Lucide.TramFront
-    "flight", "plane", "air" -> Lucide.Plane
-    "ferry", "boat", "ship" -> Lucide.Sailboat
-    else -> Lucide.TrainFront
+    in ON_FOOT -> Glyphs.Footprints
+    "bus", "coach" -> Glyphs.Bus
+    "tram", "streetcar", "light rail" -> Glyphs.TramFront
+    "flight", "plane", "air" -> Glyphs.Plane
+    "ferry", "boat", "ship" -> Glyphs.Sailboat
+    else -> Glyphs.TrainFront
 }
 
+/** One line of a journey: a place at its time, or the way from one to the next. */
+private sealed interface JourneyLine {
+    class At(val time: String, val place: String) : JourneyLine
+    class Way(val leg: ReplyFormatCard.Leg) : JourneyLine
+}
+
+private fun journeyLines(legs: List<ReplyFormatCard.Leg>): List<JourneyLine> = buildList {
+    legs.forEach { leg ->
+        val walks = leg.mode in ON_FOOT
+        if (!walks && (leg.depart.isNotEmpty() || leg.from.isNotEmpty())) add(JourneyLine.At(leg.depart, leg.from))
+        add(JourneyLine.Way(leg))
+        if (!walks && (leg.arrive.isNotEmpty() || leg.to.isNotEmpty())) add(JourneyLine.At(leg.arrive, leg.to))
+    }
+}
+
+/**
+ * A journey as one reads a timetable: when the next one leaves, large, then every stop at its time down one rail, with
+ * the line one takes, or the walk, between two.
+ */
 @Composable
 private fun TicketsView(card: ReplyFormatCard.Tickets) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        card.legs.forEachIndexed { i, leg ->
-            if (leg.mode in setOf("walk", "walking", "foot")) WalkLeg(leg, last = i == card.legs.lastIndex) else TicketLeg(leg)
+    val lines = remember(card) { journeyLines(card.legs) }
+    val next = card.legs.firstOrNull { it.mode !in ON_FOOT && it.depart.isNotEmpty() }
+    val longest = lines.maxOfOrNull { (it as? JourneyLine.At)?.time?.length ?: 0 } ?: 0
+    val times = with(LocalDensity.current) { (if (longest <= 5) 48 else if (longest <= 8) 66 else 84).sp.toDp() }
+    Column(Modifier.widthIn(max = CardRowsWidth)) {
+        if (next != null) {
+            Column(Modifier.padding(bottom = 18.dp).semantics(mergeDescendants = true) {}) {
+                CardFigure(next.depart)
+                val words = listOfNotNull(next.line.takeIf { it.isNotEmpty() }, platformWords(next))
+                if (words.isNotEmpty()) CardQuiet(words.joinToString(", "), Modifier.padding(top = 4.dp))
+            }
         }
+        lines.forEachIndexed { i, line -> JourneyRow(line, first = i == 0, last = i == lines.lastIndex, times) }
     }
 }
 
 @Composable
-private fun WalkLeg(leg: ReplyFormatCard.Leg, last: Boolean) {
-    // Lined up with the tickets: the icon over their stubs' icons, the words with their text.
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-        Box(Modifier.width(58.dp).height(26.dp), contentAlignment = Alignment.Center) {
-            UnstyledIcon(Lucide.Footprints, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-        }
-        val words = listOfNotNull(
-            stringResource(Res.string.replies4_leg_walk_to, leg.to.ifEmpty { leg.from }),
-            leg.duration.takeIf { it.isNotEmpty() },
-        ).joinToString(" · ")
-        Text(words, style = Theme[typography][caption], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TicketLeg(leg: ReplyFormatCard.Leg) {
-    val shape = RoundedCornerShape(Theme[radii][radiusSmall])
-    Row(
-        // Sized by its content, never by intrinsics: a wrapped row of stops measured that way came out too short on a
-        // narrow screen and cut the arrival off.
-        Modifier.fillMaxWidth()
-            .background(Theme[colors][surface2].fade(0.6f), shape)
-            .border(1.dp, Theme[colors][stroke], shape),
-    ) {
-        // The ticket's stub: the mode and the line.
-        Column(
-            Modifier.width(58.dp).padding(vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Box(Modifier.size(28.dp).background(Theme[colors][accent].fade(0.18f), CircleShape), contentAlignment = Alignment.Center) {
-                UnstyledIcon(modeIcon(leg.mode), contentDescription = leg.mode.ifEmpty { null }, tint = Theme[colors][accentText], modifier = Modifier.size(15.dp))
-            }
-            if (leg.line.isNotEmpty()) {
-                Text(
-                    leg.line,
-                    style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold),
-                    color = Theme[colors][text],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-        }
-        // The perforation between stub and ticket, drawn along the ticket's start whatever its height.
-        val perforation = Theme[colors][stroke]
-        Column(
-            Modifier.weight(1f)
-                .drawBehind { drawRect(perforation, Offset(0f, 6.dp.toPx()), Size(1.dp.toPx(), (size.height - 12.dp.toPx()).coerceAtLeast(0f))) }
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            StopLine(leg.depart, leg.from, strong = true)
-            if (leg.stops.isNotEmpty()) {
-                FlowRow(Modifier.padding(start = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val shown = if (leg.stops.size > 6) leg.stops.take(5) else leg.stops
-                    shown.forEach { stop ->
-                        Text(
-                            listOf(stop.time, stop.name).filter { it.isNotEmpty() }.joinToString(" "),
-                            style = Theme[typography][caption],
-                            color = Theme[colors][textSecondary],
-                            modifier = Modifier.background(Theme[colors][surface3], CircleShape).padding(horizontal = 6.dp, vertical = 1.dp),
-                        )
-                    }
-                    if (shown.size < leg.stops.size) {
-                        Text(stringResource(Res.string.replies4_leg_more_stops, leg.stops.size - shown.size), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                    }
-                }
-            }
-            StopLine(leg.arrive, leg.to, strong = true)
-            val facts = listOfNotNull(
-                leg.platform.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.replies4_leg_platform, it) },
-                leg.duration.takeIf { it.isNotEmpty() },
-            ) + leg.extras.map { (label, value) -> "$label: $value" }
-            if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = Theme[typography][caption], color = Theme[colors][textSecondary])
-            if (leg.note.isNotEmpty()) Text(leg.note, style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        }
-    }
-}
+private fun platformWords(leg: ReplyFormatCard.Leg): String? = leg.platform.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.replies4_leg_platform, it) }
 
 @Composable
-private fun StopLine(time: String, place: String, strong: Boolean) {
-    if (time.isEmpty() && place.isEmpty()) return
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            time.ifEmpty { "—" },
-            style = Theme[typography][code].copy(fontWeight = FontWeight.SemiBold),
-            color = if (time.isEmpty()) Theme[colors][textTertiary] else Theme[colors][text],
-            modifier = Modifier.width(48.dp),
-            maxLines = 1,
-        )
-        Text(
-            place,
-            style = Theme[typography][bodySmall].copy(fontWeight = if (strong) FontWeight.Medium else FontWeight.Normal),
-            color = Theme[colors][text],
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+private fun JourneyRow(line: JourneyLine, first: Boolean, last: Boolean, times: Dp) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Text((line as? JourneyLine.At)?.time.orEmpty(), style = cardRowStyle().tabularFigures(), color = Theme[colors][text], modifier = Modifier.width(times))
+        when (line) {
+            is JourneyLine.At -> CardRailRow(
+                first,
+                last,
+                mark = { PhaseMark(1f, size = 10.dp, tone = PhaseTone.Quiet) },
+                modifier = Modifier.weight(1f),
+                size = 10.dp,
+            ) { CardWords(line.place) }
+            is JourneyLine.Way -> CardRailRow(
+                first,
+                last,
+                mark = {
+                    // On foot the words say it; any other way is named only by its picture.
+                    val name = line.leg.mode.takeIf { it.isNotEmpty() && it !in ON_FOOT }
+                    UnstyledIcon(modeIcon(line.leg.mode).duotone(), contentDescription = name, tint = Theme[colors][textSecondary], modifier = Modifier.size(17.dp))
+                },
+                modifier = Modifier.weight(1f),
+                size = 17.dp,
+            ) { WayWords(line.leg) }
+        }
     }
 }
 
-// ── Fields ───────────────────────────────────────────────────────────────────────────────────────────────────────
+/** What one takes from one stop to the next: the line, its platform, how long it is and the stops on the way. */
+@Composable
+private fun WayWords(leg: ReplyFormatCard.Leg) {
+    val walks = leg.mode in ON_FOOT
+    val name = if (walks) stringResource(Res.string.replies4_leg_walk_to, leg.to.ifEmpty { leg.from }) else leg.line
+    val facts = listOfNotNull(platformWords(leg), leg.duration.takeIf { it.isNotEmpty() }) + leg.extras.map { (label, value) -> "$label: $value" }
+    val stops = leg.stops.take(STOPS_NAMED).map { stop -> listOf(stop.name, stop.time).filter { it.isNotEmpty() }.joinToString(" ") }
+    val more = leg.stops.size - stops.size
+    Column {
+        val head = (listOf(name) + facts).filter { it.isNotEmpty() }.joinToString(", ")
+        if (head.isNotEmpty()) CardQuiet(head)
+        if (stops.isNotEmpty()) {
+            val words = if (more > 0) stops + stringResource(Res.string.replies4_leg_more_stops, more) else stops
+            CardQuiet(words.joinToString(", "), Modifier.padding(top = 1.dp), color = Theme[colors][textTertiary])
+        }
+        if (leg.note.isNotEmpty()) CardQuiet(leg.note, Modifier.padding(top = 1.dp), color = Theme[colors][textTertiary])
+    }
+}
 
+// ── One thing ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The longest first value that is set as the card's figure; a longer one is a fact like the rest. */
+private const val LEAD_VALUE = 24
+
+/** A format names what matters first, so its first value is what the card is about and the others are its facts. */
 @Composable
 private fun FieldsView(card: ReplyFormatCard.Fields) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        card.rows.forEach { (label, value) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(label, style = Theme[typography][caption], color = Theme[colors][textTertiary], modifier = Modifier.width(96.dp).padding(top = 2.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(value, style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.weight(1f))
-            }
-        }
+    val lead = card.rows.firstOrNull()?.takeIf { it.second.length <= LEAD_VALUE }
+    val rest = if (lead != null) card.rows.drop(1) else card.rows
+    Column {
+        if (lead != null) CardStat(StatWords(lead.second, lead.first), Modifier.padding(bottom = if (rest.isEmpty()) 0.dp else 10.dp), CardFigureSize.Display)
+        if (rest.isNotEmpty()) CardFacts(rest)
     }
 }
 
@@ -273,37 +242,27 @@ private fun ReplyFormatDraft(spec: ReplyFormatSpec, fence: ReplyFence) {
     var status by remember(spec) { mutableStateOf<String?>(null) }
     val kept = key?.let { k -> settings.formats.firstOrNull { it.key == k && it.id == spec.id } }
     val same = kept != null && kept.copy(key = "", enabled = true) == spec.copy(key = "", enabled = true)
-    FenceCardFrame(stringResource(Res.string.replies4_format_draft_title, spec.name), Lucide.LayoutTemplate, fence.code, fence.language, fence.style) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (spec.description.isNotEmpty()) Text(spec.description, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            val fieldsLine = spec.fields.joinToString(", ") { it.label }
-            Text(
-                listOf(layoutName(spec.layout), fieldsLine.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.replies4_format_fields, it) })
-                    .filterNotNull().joinToString(" · "),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-            )
+    FenceCardFrame(stringResource(Res.string.replies4_format_draft_title, spec.name), Glyphs.LayoutTemplate, fence.code, fence.language, fence.style) {
+        Column {
+            if (spec.description.isNotEmpty()) CardProse(spec.description, Modifier.padding(bottom = 4.dp))
+            val fields = spec.fields.joinToString(", ") { it.label }
+            CardQuiet(listOfNotNull(layoutName(spec.layout), fields.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.replies4_format_fields, it) }).joinToString(", "))
             val preview = remember(spec) { if (spec.sample.isEmpty()) null else runCatching { ReplyFormats.card(spec, spec.sample) }.getOrNull() }
+            // What a reply in this format will look like, between two hairlines: a sample, not part of what is asked.
             if (preview != null) {
-                Box(
-                    Modifier.fillMaxWidth()
-                        .border(1.dp, Theme[colors][stroke].fade(0.8f), RoundedCornerShape(Theme[radii][radiusSmall]))
-                        .padding(10.dp),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (preview.title.isNotEmpty()) Text(preview.title, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-                        ReplyFormatCardBody(preview)
-                    }
-                }
+                CardHairline(Modifier.padding(vertical = 14.dp))
+                if (preview.title.isNotEmpty()) CardWords(preview.title, Modifier.padding(bottom = 6.dp))
+                ReplyFormatCardBody(preview)
+                CardHairline(Modifier.padding(vertical = 14.dp))
             } else {
-                Text(stringResource(Res.string.replies4_format_no_sample), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+                CardQuiet(stringResource(Res.string.replies4_format_no_sample), Modifier.padding(vertical = 10.dp), color = Theme[colors][textTertiary])
             }
             when {
-                !settings.replyFormats -> Text(stringResource(Res.string.replies4_format_off), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                key == null -> Text(stringResource(Res.string.replies4_format_outside_chat), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                same -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][success], modifier = Modifier.size(14.dp))
-                    Text(stringResource(Res.string.replies4_format_approved), style = Theme[typography][caption], color = Theme[colors][success])
+                !settings.replyFormats -> CardQuiet(stringResource(Res.string.replies4_format_off))
+                key == null -> CardQuiet(stringResource(Res.string.replies4_format_outside_chat))
+                same -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CardMarkGap)) {
+                    PhaseMark(1f, size = CardRailMark)
+                    CardQuiet(stringResource(Res.string.replies4_format_approved), Modifier.weight(1f))
                 }
                 else -> {
                     val words = rememberReplyFormatSyncWords()
@@ -314,13 +273,11 @@ private fun ReplyFormatDraft(spec: ReplyFormatSpec, fence: ReplyFence) {
                             // Without the app's store (a preview) nothing can be kept: it says where to approve.
                             if (keeper != null) keeper.approve(spec.copy(key = key), scope) { status = words.say(it) } else status = outsideChat
                         },
-                        variant = ButtonVariant.Primary,
-                        size = ButtonSize.Small,
-                        leadingIcon = Lucide.Check,
+                        modifier = Modifier.cardKey(),
                     )
                 }
             }
-            status?.let { Text(it, style = Theme[typography][caption], color = Theme[colors][textSecondary]) }
+            status?.let { CardQuiet(it, Modifier.padding(top = 8.dp)) }
         }
     }
 }

@@ -8,9 +8,9 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import dev.hermeskotlin.android.automation.tasker.TaskerContract
 import dev.hermeskotlin.android.automation.tasker.TaskerHosts
+import dev.hermeskotlin.android.groundOfLuna
 import dev.hermeskotlin.core.chat.AttentionTracker
 import dev.hermeskotlin.core.chat.ChatHost
 import dev.hermeskotlin.core.chat.ChatMessage
@@ -164,7 +164,7 @@ class Entry3TaskerEventActivity : ComponentActivity() {
     private val settings: SettingsStore by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        groundOfLuna()
         super.onCreate(savedInstanceState)
         setResult(Activity.RESULT_CANCELED)
         val host = callingActivity?.packageName ?: callingPackage

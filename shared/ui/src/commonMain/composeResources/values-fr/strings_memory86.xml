@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem86_update">Mettez à jour la passerelle pour enregistrer ou supprimer des entrées en toute sécurité. Vous pouvez toujours lire et copier le texte.</string>
+    <string name="mem86_moved">Cette entrée a été déplacée, modifiée ou supprimée. Rien n’a été enregistré. Copiez votre brouillon avant de rouvrir la liste.</string>
+    <string name="mem86_refused">La passerelle a refusé la modification. Vérifiez le texte, la taille limite et les entrées épinglées.</string>
+    <string name="mem86_check_entry">Vérifiez qu’il s’agit toujours du même souvenir avant de le remplacer.</string>
+    <string name="mem86_reset_changed">Les fichiers de mémoire ont changé. Rien n’a été effacé. Vérifiez leur taille et confirmez à nouveau.</string>
+</resources>

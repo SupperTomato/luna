@@ -1,32 +1,9 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-
 package dev.hermeskotlin.ui.settings
 
-import dev.hermeskotlin.designsystem.fade
-import com.composables.icons.lucide.ToggleRight
-import androidx.compose.foundation.layout.FlowRow
-import com.composables.icons.lucide.CircleStop
-import com.composables.icons.lucide.Smartphone
-import com.composables.icons.lucide.AppWindow
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.MessageSquarePlus
-import com.composables.icons.lucide.AudioLines
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.TriangleAlert
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.UnstyledIcon
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
@@ -35,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,8 +23,16 @@ import dev.hermeskotlin.core.voice.listen4.Listen4Capture
 import dev.hermeskotlin.core.voice.listen4.Listen4CaptureProblem
 import dev.hermeskotlin.core.voice.listen4.Listen4CaptureState
 import dev.hermeskotlin.core.voice.listen4.Listen4PlaybackCapture
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Status
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.designsystem.well
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.voice.rememberMicrophonePermission
@@ -67,8 +51,8 @@ internal fun rememberListen4Capture(): Listen4PlaybackCapture? = remember {
 }
 
 /**
- * Other apps' audio, written down on the phone: the switch (off), and while it's on, Start and Stop, where it stands,
- * and the transcript with Put in a new chat and Clear.
+ * Other apps' audio, written down on the phone: the switch (off), which only allows it and says so, and while it's on
+ * where it stands, Start and Stop, and the transcript with Put in a new chat and Clear.
  */
 @Composable
 internal fun Listen4PlaybackRows(
@@ -78,122 +62,80 @@ internal fun Listen4PlaybackRows(
     phone: Boolean = !isDesktop,
 ) {
     if (!phone) return
-    SwitchRow(
+    val on = settings.listen4.playbackCapture
+    DeviceSwitch(
         title = stringResource(Res.string.listen4_playback_title),
-        detail = stringResource(Res.string.listen4_playback_detail),
-        checked = settings.listen4.playbackCapture,
-        onCheckedChange = { on -> listen4Update(onUpdate) { it.copy(playbackCapture = on) } },
+        short = stringResource(Res.string.moon_device_playback_short),
+        full = listOf(
+            Res.string.listen4_playback_detail,
+            Res.string.port4_polish5_l4_fact_ask,
+            Res.string.port4_polish5_l4_fact_apps,
+            Res.string.port4_polish5_l4_fact_local,
+            Res.string.port4_polish5_l4_fact_stop,
+        ).map { stringResource(it) }.joinToString(" "),
+        checked = on,
+        onCheckedChange = { value -> listen4Update(onUpdate) { it.copy(playbackCapture = value) } },
+        // The one thing people misread: the switch itself records nothing.
+        cost = stringResource(Res.string.port4_polish5_l4_switch),
     )
-    val live = capture?.takeIf { settings.listen4.playbackCapture && it.supported() }?.capture?.collectAsState()?.value
-    if (live == null || (live.transcript.isBlank() && live.state !is Listen4CaptureState.Capturing && live.state != Listen4CaptureState.Finishing)) {
-        Listen4PlaybackFacts()
-    }
-    if (!settings.listen4.playbackCapture) return
+    if (!on) return
     Divider()
     if (capture == null || !capture.supported()) {
-        InfoRow(stringResource(Res.string.listen4_playback_title), stringResource(Res.string.listen4_playback_unsupported))
+        DeviceState(Status.Warning, stringResource(Res.string.listen4_playback_unsupported))
         return
     }
     val now by capture.capture.collectAsState()
-    Listen4CaptureCard(now, capture)
+    Listen4CaptureRows(now, capture)
 }
 
+/** Where a capture stands, in a sentence, what was written down so far, and the keys for what can be done next. */
 @Composable
-private fun Listen4CaptureCard(now: Listen4Capture, capture: Listen4PlaybackCapture) {
+private fun Listen4CaptureRows(now: Listen4Capture, capture: Listen4PlaybackCapture) {
     val microphone = rememberMicrophonePermission()
     var micRefused by remember { mutableStateOf(false) }
-    val busy = now.state == Listen4CaptureState.Asking || now.state is Listen4CaptureState.Capturing || now.state == Listen4CaptureState.Finishing
-    val failed = now.state is Listen4CaptureState.Failed
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(Res.string.listen4_capture_heading), style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-            Row(
-                Modifier.padding(top = 2.dp).then(
-                    if (failed) Modifier.fillMaxWidth().background(Theme[colors][warning].fade(0.18f), RoundedCornerShape(Theme[radii][radiusMedium]))
-                        .border(1.dp, Theme[colors][warning].fade(0.5f), RoundedCornerShape(Theme[radii][radiusMedium]))
-                        .padding(horizontal = 12.dp, vertical = 10.dp) else Modifier,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                when {
-                    busy -> Spinner(Modifier.padding(top = 2.dp).size(14.dp))
-                    failed -> UnstyledIcon(Lucide.TriangleAlert, contentDescription = null, tint = Theme[colors][warning], modifier = Modifier.padding(top = 1.dp).size(18.dp))
-                    now.state == Listen4CaptureState.Done -> UnstyledIcon(Lucide.CircleCheck, contentDescription = null, tint = Theme[colors][success], modifier = Modifier.padding(top = 2.dp).size(15.dp))
-                }
-                Text(
-                    listen4StatusText(now),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][text],
-                )
-            }
-            if (micRefused) Text(stringResource(Res.string.listen4_capture_mic_needed), style = Theme[typography][bodySmall], color = Theme[colors][warning])
-        }
-        if (now.transcript.isNotBlank()) {
-            // Sunk into the card: the page's own colour inside a hairline, in Night, Dawn and E Ink alike.
-            val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-            Box(
-                Modifier.fillMaxWidth()
-                    .clip(shape)
-                    .background(Theme[colors][background])
-                    .border(1.dp, Theme[colors][stroke], shape)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            ) {
-                SelectionContainer {
-                    // The end of a long transcript: what was heard last is what's worth seeing as it comes.
-                    Text(
-                        listen4Tail(now.transcript),
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][text],
-                        maxLines = 8,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-        FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (busy) {
-                Button(stringResource(Res.string.listen4_capture_stop), onClick = capture::stop, variant = ButtonVariant.Tonal,
-                    leadingIcon = Lucide.Square, modifier = Modifier.heightIn(min = 48.dp))
-            } else {
-                Button(
-                    stringResource(Res.string.listen4_capture_start),
-                    onClick = {
-                        micRefused = false
-                        microphone.withMicrophone(onDenied = { micRefused = true }) { capture.start() }
-                    },
-                    // The page's one gold action until there's a transcript; then sending it on is.
-                    variant = if (now.transcript.isBlank()) ButtonVariant.Primary else ButtonVariant.Tonal,
-                    leadingIcon = Lucide.AudioLines,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                )
-                if (now.transcript.isNotBlank()) {
-                    Button(stringResource(Res.string.listen4_capture_to_chat), onClick = { capture.toNewChat() }, leadingIcon = Lucide.MessageSquarePlus, modifier = Modifier.heightIn(min = 48.dp))
-                    Button(stringResource(Res.string.listen4_capture_clear), onClick = capture::clear, variant = ButtonVariant.Ghost, modifier = Modifier.heightIn(min = 48.dp))
-                }
+    val state = now.state
+    val busy = state == Listen4CaptureState.Asking || state is Listen4CaptureState.Capturing || state == Listen4CaptureState.Finishing
+    DeviceState(
+        when {
+            busy -> Status.Working
+            state is Listen4CaptureState.Failed -> Status.Warning
+            state == Listen4CaptureState.Done && now.transcript.isNotBlank() -> Status.Ok
+            else -> Status.Neutral
+        },
+        listen4StatusText(now),
+    )
+    if (micRefused) DeviceNeed(stringResource(Res.string.listen4_capture_mic_needed))
+    if (now.transcript.isNotBlank()) {
+        // A recess: what was heard last is what's worth seeing as it comes, so a long transcript shows its end.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = LunaRowInset, vertical = 4.dp)
+                .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
+                .background(Theme[colors][well])
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            SelectionContainer {
+                Text(listen4Tail(now.transcript), style = Theme[typography][body], color = Theme[colors][text], maxLines = 8, overflow = TextOverflow.Ellipsis)
             }
         }
     }
-}
-
-/** The four things to know before using it, one short line each with its icon. */
-@Composable
-private fun Listen4PlaybackFacts() {
-    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((icon, words) in listOf(
-            Lucide.ToggleRight to Res.string.port4_polish5_l4_switch,
-            Lucide.ShieldCheck to Res.string.port4_polish5_l4_fact_ask,
-            Lucide.AppWindow to Res.string.port4_polish5_l4_fact_apps,
-            Lucide.Smartphone to Res.string.port4_polish5_l4_fact_local,
-            Lucide.CircleStop to Res.string.port4_polish5_l4_fact_stop,
-        )) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.padding(top = 1.dp).size(16.dp))
-                // The switch's own line leads, a step firmer: it is the one people misread.
-                val lead = words == Res.string.port4_polish5_l4_switch
-                Text(stringResource(words), style = Theme[typography][bodySmall].copy(fontWeight = if (lead) FontWeight.SemiBold else FontWeight.Normal),
-                    color = Theme[colors][text], modifier = Modifier.weight(1f))
-            }
+    DeviceKeys {
+        if (busy) {
+            Button(stringResource(Res.string.listen4_capture_stop), onClick = capture::stop)
+        } else {
+            val written = now.transcript.isNotBlank()
+            // Starting is the lit key until there's a transcript; then sending it on is.
+            if (written) Button(stringResource(Res.string.listen4_capture_to_chat), onClick = { capture.toNewChat() })
+            Button(
+                stringResource(Res.string.listen4_capture_start),
+                onClick = {
+                    micRefused = false
+                    microphone.withMicrophone(onDenied = { micRefused = true }) { capture.start() }
+                },
+                variant = if (written) ButtonVariant.Secondary else ButtonVariant.Primary,
+            )
+            if (written) Button(stringResource(Res.string.listen4_capture_clear), onClick = capture::clear, variant = ButtonVariant.Secondary)
         }
     }
 }

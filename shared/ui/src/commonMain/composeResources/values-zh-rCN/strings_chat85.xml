@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat85_compare_title">比较消息</string>
+    <string name="chat85_compare_you">你 · %1$d</string>
+    <string name="chat85_compare_reply">回复 · %1$d</string>
+    <string name="chat85_compare_pick">选择此对话中已加载的另一条消息。不会发送任何内容。</string>
+    <string name="chat85_compare_empty">没有其他已加载的文本消息。</string>
+    <string name="chat85_compare_same">文本相同。</string>
+    <string name="chat85_compare_gone">此消息已不可用。</string>
+    <string name="chat85_compare_large">文本太长，无法比较。</string>
+</resources>

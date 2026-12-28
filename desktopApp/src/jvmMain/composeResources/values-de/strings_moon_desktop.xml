@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moon_desktop_tray_ask">Kurz etwas fragen</string>
+
+    <string name="moon_desktop_window_minimize">Minimieren</string>
+    <string name="moon_desktop_window_maximize">Maximieren</string>
+    <string name="moon_desktop_window_restore">Wiederherstellen</string>
+    <string name="moon_desktop_window_close">Fenster schließen</string>
+
+    <string name="moon_desktop_quick_open">öffnet</string>
+
+    <string name="moon_desktop_about_free">Frei und quelloffen. Der Mond ist nach Karten der NASA gezeichnet.</string>
+
+    <string name="moon_desktop_web_opening">Die Seite wird geöffnet</string>
+    <string name="moon_desktop_web_failed_title">Diese Seite ging nicht auf</string>
+    <string name="moon_desktop_web_failed_body">Vielleicht ist das Gateway nicht erreichbar, das Plugin entfernt oder du bist abgemeldet.</string>
+
+    <string name="moon_desktop_startup_not_allowed">Dein Desktop hat es nicht erlaubt.</string>
+    <string name="moon_desktop_startup_unchanged">Dein Desktop hat nichts geändert.</string>
+    <string name="moon_desktop_startup_shows_window">Luna öffnet beim Anmelden sein Fenster.</string>
+    <string name="moon_desktop_startup_not_saved">Es ist eingestellt, aber Luna konnte die Wahl nicht speichern.</string>
+    <string name="moon_desktop_startup_incomplete">Das hat nicht geklappt. Versuch es noch einmal.</string>
+    <string name="moon_desktop_startup_no_answer">Dein Desktop hat nicht geantwortet. Versuch es noch einmal.</string>
+</resources>

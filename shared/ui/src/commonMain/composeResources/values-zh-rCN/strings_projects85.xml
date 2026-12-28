@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects85_manage">管理项目</string>
+    <string name="projects85_archived">已归档项目</string>
+    <string name="projects85_empty">没有已归档的项目。</string>
+    <string name="projects85_folders">项目文件夹</string>
+    <string name="projects85_hint">新对话从主文件夹开始。更改会影响共享此项目的所有配置文件。</string>
+    <string name="projects85_primary">主文件夹</string>
+    <string name="projects85_make_primary">设为主文件夹</string>
+    <string name="projects85_add">添加文件夹</string>
+    <string name="projects85_label">标签（可选）</string>
+    <string name="projects85_path_hint">请输入绝对路径或以 ~/ 开头的路径。</string>
+    <string name="projects85_remove">移除文件夹</string>
+    <string name="projects85_remove_detail">要从“%1$s”中移除此文件夹吗？文件和对话不会被删除。</string>
+    <string name="projects85_add_detail">要将此网关文件夹添加到“%1$s”吗？</string>
+    <string name="projects85_primary_detail">要在此文件夹中开始“%1$s”的新对话吗？</string>
+    <string name="projects85_folder_note">每个文件夹都有自己的项目说明和固定内容。更改主文件夹不会移动这些内容。</string>
+    <string name="projects85_archive">归档项目</string>
+    <string name="projects85_archive_detail">要为所有共享此项目的配置文件隐藏“%1$s”吗？对话仍可访问。你可以在“已归档项目”中恢复此项目。</string>
+    <string name="projects85_restore">恢复项目</string>
+    <string name="projects85_restore_detail">要为所有共享此项目的配置文件重新显示“%1$s”吗？</string>
+    <string name="projects85_unsupported">此网关不支持此操作。</string>
+    <string name="projects85_no_archive">此网关无法列出已归档项目，因此无法归档。</string>
+    <string name="projects85_missing">此项目已不可用。</string>
+    <string name="projects85_refresh_failed">项目已更新，但对话列表未能刷新。请下拉刷新。</string>
+</resources>

@@ -5,27 +5,26 @@ import androidx.compose.ui.graphics.ImageBitmap
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 
-/** The rows of the app icon picker. */
+/** The parts of the app icon page. */
 enum class AppIconGroup(val titleRes: StringResource) {
     Colors(Res.string.app_icon_group_colors),
     Patterns(Res.string.app_icon_group_patterns),
 }
 
 /**
- * The launcher icons Luna comes with. [Blue] is the brand icon every install starts with (Luna's moon since the redesign); the colors are the
- * accents', and the patterns put the outlined mark over a print.
+ * The launcher icons Luna comes with, every one the Moon as it can be seen. [Blue] is the brand icon every install starts
+ * with. The names are older than the pictures and stay: the stored choice and the launcher's aliases are called by them.
  */
 enum class AppIcon(val labelRes: StringResource, val group: AppIconGroup) {
-    // Luna's moon now; the name stays, as the stored choice and the launcher alias are called by it.
-    Blue(Res.string.luna_app_icon_moon, AppIconGroup.Colors),
-    Violet(Res.string.app_icon_violet, AppIconGroup.Colors),
-    Green(Res.string.app_icon_green, AppIconGroup.Colors),
-    Orange(Res.string.app_icon_orange, AppIconGroup.Colors),
-    Pink(Res.string.app_icon_pink, AppIconGroup.Colors),
-    Teal(Res.string.app_icon_teal, AppIconGroup.Colors),
-    Hearts(Res.string.app_icon_hearts, AppIconGroup.Patterns),
-    Marks(Res.string.app_icon_marks, AppIconGroup.Patterns),
-    Bubbles(Res.string.app_icon_bubbles, AppIconGroup.Patterns),
+    Blue(Res.string.moon_shell_icon_moonlight, AppIconGroup.Colors),
+    Violet(Res.string.moon_shell_icon_blue, AppIconGroup.Colors),
+    Green(Res.string.moon_shell_icon_ink, AppIconGroup.Colors),
+    Orange(Res.string.moon_shell_icon_harvest, AppIconGroup.Colors),
+    Pink(Res.string.moon_shell_icon_strawberry, AppIconGroup.Colors),
+    Teal(Res.string.moon_shell_icon_earthshine, AppIconGroup.Colors),
+    Hearts(Res.string.moon_shell_icon_eclipse, AppIconGroup.Patterns),
+    Marks(Res.string.moon_shell_icon_crescent, AppIconGroup.Patterns),
+    Bubbles(Res.string.moon_shell_icon_horizon, AppIconGroup.Patterns),
 }
 
 /** Which launcher icon Luna shows, and switching it. */

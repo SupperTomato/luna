@@ -2,6 +2,7 @@ package dev.hermeskotlin.ui.magpie
 
 import dev.hermeskotlin.core.magpie.LiveHealthReply
 import dev.hermeskotlin.core.magpie.LiveReply
+import dev.hermeskotlin.core.magpie.LiveRequest
 import dev.hermeskotlin.core.magpie.MagpieApi
 import dev.hermeskotlin.core.magpie.decodeMagpie
 import dev.hermeskotlin.core.magpie.overviewEpochMs
@@ -25,7 +26,14 @@ class MagpieLiveSnapshotTest {
     @Test
     fun phoneDark() {
         val file = magpieLunaSnapshot("live-phone-dark", heightDp = 4000, dark = true, page = MagpieTab.Live) {
-            MagpieLiveView(busy, health, now, controls = MagpieLiveControls(others = true, wholeGateway = true))
+            MagpieLiveView(
+                busy, health, now,
+                controls = MagpieLiveControls(others = true, wholeGateway = true),
+                done = listOf(
+                    LiveDone(LiveRequest(id = "d1", model = "Model B", providerName = "Beta Cloud", account = "kim…"), 74_000, now - 20_000),
+                    LiveDone(LiveRequest(id = "d2", model = "Model A", providerName = "Acme"), 9_000, now - 140_000),
+                ),
+            )
         }
         assertTrue(file.length() > 1000)
     }

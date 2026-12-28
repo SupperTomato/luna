@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spend86_title">Limite rígido de gastos</string>
+    <string name="spend86_off">Desativado. Os alertas não impedem o envio.</string>
+    <string name="spend86_active">Ativado · %1$s por mês (UTC). Editar um alerta não altera o limite.</string>
+    <string name="spend86_scope">Vale para conversas do Luna neste dispositivo, conta, gateway e perfil. O limite é enviado ao gateway com cada mensagem. Não é um limite do provedor: outros clientes e tarefas ainda podem gerar custos.</string>
+    <string name="spend86_mode">Uma resposta de texto de até 1.024 tokens, sem ferramentas. Requer GPT-4o ou GPT-4o mini direto da OpenAI e preços verificados no gateway. Ele reserva o custo de todo o contexto antes do envio. Outros modos e solicitações não verificáveis são bloqueados.</string>
+    <string name="spend86_edit">Defina um alerta mensal em USD maior que zero, com até duas casas decimais.</string>
+    <string name="spend86_set">Limitar a %1$s</string>
+    <string name="spend86_disable">Desativar limite</string>
+    <string name="spend86_confirm">Novas mensagens e reenvios da caixa de saída poderão ultrapassar o limite.</string>
+    <string name="spend86_unavailable">Conecte-se a um gateway compatível para gerenciar o limite. Se a proteção estiver ativa, envios não verificados continuarão bloqueados.</string>
+    <string name="spend86_limit">Orçamento insuficiente para o custo máximo. Confira Estatísticas → Orçamentos ou aguarde o próximo mês UTC.</string>
+    <string name="spend86_pricing">Preços ausentes ou desatualizados. Peça ao administrador do gateway que os verifique antes de tentar novamente.</string>
+    <string name="spend86_usage">Não foi possível verificar os gastos. Confira o uso e as solicitações pendentes antes de tentar de novo. Veja Estatísticas → Orçamentos.</string>
+    <string name="spend86_update">A proteção exige um gateway compatível. Atualize e reconecte. Veja Estatísticas → Orçamentos.</string>
+    <string name="spend86_unsupported">Este limite só permite respostas de texto limitadas. Confira o modelo e o modo em Estatísticas → Orçamentos.</string>
+    <string name="spend86_changed">A conversa ou o limite mudou. Confira Estatísticas → Orçamentos e tente novamente.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The assistant's panel, the question about a selection, Live notes and Tasker's events. -->
+<resources>
+    <string name="moon_assist_ask">Miben segíthetek?</string>
+    <string name="moon_assist_reading">Éppen felolvas</string>
+    <string name="moon_assist_selection_title">Mit tegyen ezzel Hermes?</string>
+    <string name="moon_assist_notes_listening">Figyel, %1$s</string>
+    <string name="moon_assist_notes_stopped">Leállítva %1$s után</string>
+    <string name="moon_assist_notes_summary">Összegzés</string>
+    <string name="moon_assist_notes_gap">%1$s hosszú szünet</string>
+    <!-- Each goes on from "The profile fires when:" (ea3_tasker_pick). -->
+    <string name="moon_assist_event_finished">Elkészül egy válasz</string>
+    <string name="moon_assist_event_failed">Meghiúsul egy válasz</string>
+    <string name="moon_assist_event_needs_you">Egy csevegés jóváhagyásra vagy válaszra vár</string>
+    <string name="moon_assist_event_job_report">Jelent egy ütemezett feladat</string>
+    <string name="moon_assist_event_job_failed">Meghiúsul egy ütemezett feladat</string>
+    <string name="moon_assist_event_any">Ezek bármelyike megtörténik</string>
+</resources>

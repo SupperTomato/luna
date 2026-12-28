@@ -34,7 +34,7 @@ class MagpieServedBy5Snapshots {
     }
 
     @Composable
-    private fun Themed(content: @Composable () -> Unit) = hermesTheme(AccentPalette.Gold)(MoonlightNight) { content() }
+    private fun Themed(content: @Composable () -> Unit) = hermesTheme(AccentPalette.Moonlight)(MoonlightNight) { content() }
 
     @Test
     fun onlyAWatchedRecentTurnIsMatched() {
@@ -51,13 +51,12 @@ class MagpieServedBy5Snapshots {
     }
 
     @Test
-    fun theLabelUnderTheSpeed() = shots("servedby") {
-        // The speed line as ReplyTimingLine draws it, then the label under it.
+    fun whoServedAReplyAmongItsFacts() = shots("servedby") {
+        // The line as ReplyFacts draws it once opened: a turn that went from one provider to the next.
         Text(
-            "3 steps · 1.2 s to first token · 48 tok/s · 12 s",
-            style = Theme[typography][caption].copy(fontFamily = Theme[typography][code].fontFamily),
-            color = Theme[colors][textMuted],
+            factsLine(listOf("Took 12s", "3 steps", "first word after 1.2s", "48 tok/s", servedWords(listOf("Alpha Cloud", "Beta Inference")))),
+            style = Theme[typography][caption],
+            color = Theme[colors][textTertiary],
         )
-        MagpieServedBy5Text("via Alpha Cloud → Beta Inference")
     }
 }

@@ -118,7 +118,7 @@ jobs:
 
           ## Support
 
-          If Luna helps you, [star it on GitHub](https://github.com/SupperTomato/luna). Luna is based on Kyllene: to support Kyllene's original author, chip in on [Ko-fi](https://ko-fi.com/giton) or [GitHub Sponsors](https://github.com/sponsors/Giton22). Thank you!
+          If Luna helps you, [star it on GitHub](https://github.com/SupperTomato/luna). Thank you!
           EOF
           gh release create "$GITHUB_REF_NAME" "luna-$v.apk" "luna-$v.apk.sha256" --draft --generate-notes --notes-file which-apk.md --title "$GITHUB_REF_NAME"
           for abi in arm64-v8a armeabi-v7a x86_64 x86; do gh release upload "$GITHUB_REF_NAME" "luna-${v}_$abi.apk" "luna-${v}_$abi.apk.sha256"; done

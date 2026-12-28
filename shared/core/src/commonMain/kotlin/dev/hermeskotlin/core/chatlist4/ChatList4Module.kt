@@ -43,6 +43,7 @@ val chatList4CoreModule = module {
                 scope = scope.get(),
                 network = scope.get(),
                 endpoints = GatewayEndpoints(scope.get<LocalNetwork>()),
+                spendSettings = scope.get(),
                 localNetwork = scope.get(),
             )
         }

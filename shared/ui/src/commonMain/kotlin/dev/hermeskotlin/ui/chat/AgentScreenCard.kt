@@ -1,12 +1,8 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.accentStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
@@ -30,10 +25,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ShieldAlert
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.ShieldAlert
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.AgentScreen
 import dev.hermeskotlin.core.chat.ChatMessage
@@ -46,17 +40,17 @@ import dev.hermeskotlin.core.chat.TranscriptEvent
 import dev.hermeskotlin.core.chat.screenViews
 import dev.hermeskotlin.core.phone.AgentScreens
 import dev.hermeskotlin.core.phone.AgentScreens.DesktopStage
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.TintedIconSize
+import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.eclipse
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -65,6 +59,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.home.reach
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -221,8 +217,37 @@ internal fun ChatState.cardAnswerBoundary(): CardAnswerBoundary {
 internal val LocalScreenViews = compositionLocalOf { ScreenViews(emptyMap()) }
 
 /**
+ * The pane an agent's screen is drawn on. It reaches past the reply's margin as the app's panes do, so that what stands
+ * in it starts on that margin. Its height is bounded, since the chat is a lazy list; a taller screen scrolls inside it.
+ */
+@Composable
+internal fun Modifier.agentScreenPane(): Modifier = reach(PageCardSide, PageCardSide)
+    .heightIn(max = 560.dp)
+    .glass(RoundedCornerShape(Theme[radii][radiusLarge]))
+    .padding(horizontal = PageCardSide, vertical = 14.dp)
+
+/**
+ * How a card stands, in one line under its picture: beside a copper moon while it waits for an answer, beside half a one
+ * while something is on its way, and without a [state] when nothing waits. The moon holds still, as the call that drew
+ * the card has one that breathes.
+ */
+@Composable
+private fun CardState(words: String, state: WorkState? = null) {
+    val style = Theme[typography][bodySmall]
+    Row(horizontalArrangement = Arrangement.spacedBy(WorkGap)) {
+        if (state != null) {
+            val side = (WorkMark - WorkMoonSize) / 2
+            // Level with the words' first line, whatever the text size.
+            val top = ((style.lineHeightDp() - WorkMoonSize) / 2).coerceAtLeast(0.dp)
+            WorkMoon(state, Modifier.padding(start = side, top = top, end = side), breathes = false)
+        }
+        Text(words, Modifier.weight(1f), style = style, color = Theme[colors][if (state == WorkState.NeedsYou) eclipse else textTertiary])
+    }
+}
+
+/**
  * A screen the agent drew with `phone_show_ui`, under the reply that made it, with what later calls changed on
- * it: a card, with an accent edge while it waits. The newest of those calls is the one that waits or ended.
+ * it: a pane with its state in a line under it. The newest of those calls is the one that waits or ended.
  */
 @Composable
 internal fun AgentScreenCard(view: ScreenView, open: Boolean, askedEarlier: Boolean = false) {
@@ -333,8 +358,7 @@ internal fun AgentScreenCard(view: ScreenView, open: Boolean, askedEarlier: Bool
         sendAnswer(result)
     }
     val takesTaps = live || replies || (opening && heldTap == null)
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AgentScreenSurface(
             // The card's own call: a later update is drawn on the same screen, keeping what the user typed.
             key = view.owner.id,
@@ -360,31 +384,15 @@ internal fun AgentScreenCard(view: ScreenView, open: Boolean, askedEarlier: Bool
             draftKey = JsonArray(listOf(JsonPrimitive(chat), JsonPrimitive(view.owner.id))).toString(),
             revision = call.id,
             validateOnly = validating,
-            modifier = Modifier
-                .fillMaxWidth()
-                // Bounded, since the chat is a lazy list; a taller screen scrolls inside the card.
-                .heightIn(max = 560.dp)
-                .clip(shape)
-                .background(Theme[colors][surface])
-                .border(1.dp, if (takesTaps || heldTap != null) Theme[colors][accentStroke] else Theme[colors][stroke], shape)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.agentScreenPane(),
         )
-        val note = when {
-            live -> stringResource(Res.string.chat_screen_waiting)
-            heldTap != null -> stringResource(Res.string.chat_screen_held)
-            opening -> stringResource(Res.string.chat_screen_opening)
+        when {
+            live -> CardState(stringResource(Res.string.chat_screen_waiting), WorkState.NeedsYou)
+            heldTap != null -> CardState(stringResource(Res.string.chat_screen_held), WorkState.UnderWay)
+            opening -> CardState(stringResource(Res.string.chat_screen_opening), WorkState.UnderWay)
             replies && askedEarlier ->
-                stringResource(if (isDesktop) Res.string.chat_screen_asked_earlier_click else Res.string.chat_screen_asked_earlier_tap)
-            replies -> stringResource(if (isDesktop) Res.string.chat_screen_click_answers else Res.string.chat_screen_tap_answers)
-            else -> null
-        }
-        if (note != null) {
-            Text(
-                note,
-                style = Theme[typography][caption],
-                color = if (takesTaps || heldTap != null) Theme[colors][accentText] else Theme[colors][textTertiary],
-                modifier = Modifier.padding(start = 4.dp),
-            )
+                CardState(stringResource(if (isDesktop) Res.string.chat_screen_asked_earlier_click else Res.string.chat_screen_asked_earlier_tap))
+            replies -> CardState(stringResource(if (isDesktop) Res.string.chat_screen_click_answers else Res.string.chat_screen_tap_answers))
         }
     }
 }
@@ -396,7 +404,7 @@ private fun heldTap(saved: String): Pair<String, JsonElement>? {
     return surface to (parts.getOrNull(1) ?: return null)
 }
 
-/** A live, request-scoped card whose provenance is displayed by Luna outside the remote surface. */
+/** A live, request-scoped card. Luna says where it comes from in a line of its own over the pane, where the remote surface can't draw. */
 @Composable
 internal fun GatewayAgentScreenCard(card: AgentScreens.GatewayCard) {
     val registry = LocalAgentScreens.current.registry ?: return
@@ -417,31 +425,21 @@ internal fun GatewayAgentScreenCard(card: AgentScreens.GatewayCard) {
         }
     }
 
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
     val takesTaps = visible && call.takesTaps && state.isAtLeast(minimum)
-    val active = call.takesTaps || call.stage != DesktopStage.Ready
     Column(
         modifier = Modifier.onGloballyPositioned { coordinates ->
             val bounds = coordinates.boundsInWindow()
             visible = !bounds.isEmpty
         },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            Modifier.padding(start = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UnstyledIcon(
-                Lucide.ShieldAlert,
-                contentDescription = null,
-                tint = if (active) Theme[colors][warning] else Theme[colors][textTertiary],
-                modifier = Modifier.size(13.dp),
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(WorkGap), verticalAlignment = Alignment.CenterVertically) {
+            TintedIcon(Glyphs.ShieldAlert, Theme[colors][textTertiary], Modifier.size(WorkMark), TintedIconSize.Small)
             Text(
                 stringResource(Res.string.chat_gateway_screen_title),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
+                Modifier.weight(1f),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textSecondary],
             )
         }
         CompositionLocalProvider(
@@ -461,24 +459,12 @@ internal fun GatewayAgentScreenCard(card: AgentScreens.GatewayCard) {
                 draftKey = JsonArray(listOf(JsonPrimitive(call.chat), JsonPrimitive(card.cardId))).toString(),
                 revision = call.id,
                 validateOnly = validating,
-                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(shape)
-                    .background(Theme[colors][surface])
-                    .border(1.dp, if (takesTaps) Theme[colors][accentStroke] else Theme[colors][stroke], shape)
-                    .padding(12.dp),
+                modifier = Modifier.agentScreenPane(),
             )
         }
-        val note = when {
-            takesTaps -> stringResource(Res.string.chat_screen_waiting)
-            call.stage != DesktopStage.Ready -> stringResource(Res.string.chat_screen_opening)
-            else -> null
-        }
-        if (note != null) {
-            Text(
-                note,
-                style = Theme[typography][caption],
-                color = if (takesTaps) Theme[colors][accentText] else Theme[colors][textTertiary],
-                modifier = Modifier.padding(start = 4.dp),
-            )
+        when {
+            takesTaps -> CardState(stringResource(Res.string.chat_screen_waiting), WorkState.NeedsYou)
+            call.stage != DesktopStage.Ready -> CardState(stringResource(Res.string.chat_screen_opening), WorkState.UnderWay)
         }
     }
 }

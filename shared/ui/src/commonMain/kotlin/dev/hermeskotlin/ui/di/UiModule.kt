@@ -77,6 +77,7 @@ val uiModule = module {
             mediaSources = getOrNull(),
             promptHistory = getOrNull(),
             liveTranscripts = getOrNull(),
+            routeAccounts86 = getOrNull(),
         )
     }
     // A chat in a window of its own (the desktop's Open in new window), with the host it's handed: the app's one
@@ -95,6 +96,7 @@ val uiModule = module {
             magpie = getOrNull(),
             promptHistory = getOrNull(),
             liveTranscripts = getOrNull(),
+            routeAccounts86 = getOrNull(),
         )
     }
     viewModelOf(::SettingsViewModel)

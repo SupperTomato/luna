@@ -42,8 +42,8 @@ class AssistantPickedChatSnapshotsTest {
             (widthDp * scale).toInt(), (heightDp * scale).toInt(), Density(scale, 1f),
             coroutineContext = Dispatchers.Unconfined + handler,
         ) {
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
-                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
+                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Moonlight) {
                     SkyBackground(Modifier.fillMaxSize()) { content() }
                 }
             }

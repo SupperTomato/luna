@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Bots page, a bot's own page, rooms and what bots remember. -->
+<resources>
+    <string-array name="moon_people_numbers">
+        <item>um</item>
+        <item>dois</item>
+        <item>três</item>
+        <item>quatro</item>
+        <item>cinco</item>
+        <item>seis</item>
+        <item>sete</item>
+        <item>oito</item>
+        <item>nove</item>
+    </string-array>
+    <plurals name="moon_people_waiting">
+        <item quantity="one">%1$s precisa de você</item>
+        <item quantity="other">%1$s precisam de você</item>
+    </plurals>
+    <plurals name="moon_people_working">
+        <item quantity="one">%1$s trabalhando</item>
+        <item quantity="other">%1$s trabalhando</item>
+    </plurals>
+    <plurals name="moon_people_resting">
+        <item quantity="one">%1$s descansando</item>
+        <item quantity="other">%1$s descansando</item>
+    </plurals>
+    <string name="moon_people_add">Novo bot ou sala</string>
+    <string name="moon_people_resting_section">Descansando</string>
+    <string name="moon_people_talk">Falar com %1$s</string>
+
+    <!-- A bot's own page. -->
+    <string name="moon_people_who">Quem ele é</string>
+    <string name="moon_people_may">O que ele pode fazer</string>
+    <string name="moon_people_sound">Como ele soa</string>
+    <string name="moon_people_routines_detail">Quando ele fala por conta própria</string>
+    <string name="moon_people_look">Aparência</string>
+    <string name="moon_people_look_world">O mundo que o nome dá a ele</string>
+    <string name="moon_people_look_moon">A Lua</string>
+    <string name="moon_people_look_own">Uma forma e uma cor próprias</string>
+    <string name="moon_people_look_photo">Uma foto</string>
+    <string name="moon_people_look_another">Outra aparência</string>
+    <string name="moon_people_photo_later">Depois de criado, você pode dar uma foto a ele.</string>
+    <string name="moon_people_title_default">É chamado pelo nome</string>
+    <string name="moon_people_persona_default">Escrita a partir do nome, título e descrição</string>
+    <string name="moon_people_persona_none">Nada escrito ainda</string>
+    <string name="moon_people_unread">Não foi possível ler a descrição e a persona.</string>
+    <string name="moon_people_new_intro">Um bot tem conversa, memória e habilidades próprias.</string>
+    <string name="moon_people_start_from">Ou comece por</string>
+    <string name="moon_people_catalog_detail">Papéis prontos, para mudar como quiser</string>
+    <string name="moon_people_import_detail">Um bot exportado aqui ou em outro Hermes</string>
+    <string name="moon_people_remembers">O que ele lembra</string>
+    <string name="moon_people_remembers_none">Nada ainda. O que ele aprender nas suas conversas aparece aqui.</string>
+    <string name="moon_people_remembers_failed">Não foi possível ler o que ele lembra.</string>
+    <string name="moon_people_remembers_all">Mostrar todas as %1$s</string>
+    <string name="moon_people_remembers_fewer">Mostrar menos</string>
+    <string name="moon_people_memory_about_you">Sobre você</string>
+    <string name="moon_people_memory_kept">O que ele tem em mente</string>
+    <string name="moon_people_correct">Corrigir</string>
+    <string name="moon_people_memory_unanswered">O gateway não respondeu, então isto não pode ser alterado.</string>
+    <string name="moon_people_check_answered">Responde, em %1$s s</string>
+    <string name="moon_people_check_failed">Não respondeu: %1$s</string>
+
+    <!-- Rooms. -->
+    <string name="moon_people_pick_bots">Escolha de %1$s a %2$s bots</string>
+    <string name="moon_people_replying_then">%1$s está respondendo, depois %2$s</string>
+    <string name="moon_people_tokens">%1$s tokens de entrada, %2$s de saída, %3$s do cache</string>
+    <string name="moon_people_note_settings">Configurações da sala alteradas. Quem responde: %1$s</string>
+    <string name="moon_people_note_follow_up">Acompanhamento automático: %1$s</string>
+
+    <!-- The Fleet and the Arena. -->
+    <string name="moon_people_fleet_empty">Assim que um bot tiver um chat, ele aparece aqui.</string>
+    <string name="moon_people_arena_how">Como eles vão fazer isso</string>
+    <string name="moon_people_arena_done">Turnos feitos: %1$s de %2$s</string>
+    <string name="moon_people_arena_again">Perguntar outra coisa</string>
+
+    <!-- The Memory page, what waits for a yes, and a chat's personality. -->
+    <string name="moon_people_fill">%1$s de %2$s caracteres em %3$s, cabem mais %4$s</string>
+    <string name="moon_people_waiting_detail">O que o agente quer lembrar ou mudar. Nada disso acontece até você dizer sim.</string>
+    <string name="moon_people_pending_intro">Nada disto acontece até você dizer sim. Aprovar faz exatamente o que está escrito aqui; rejeitar descarta.</string>
+    <string name="moon_people_pending_clear">Quando o agente pergunta antes de salvar algo, isso espera aqui pela sua resposta.</string>
+    <string name="moon_people_pending_adds">Acrescenta a “%1$s”</string>
+    <string name="moon_people_pending_changes">Altera “%1$s”</string>
+    <string name="moon_people_pending_removes">Remove de “%1$s”</string>
+    <string name="moon_people_pending_skill">Grava a habilidade “%1$s”</string>
+    <string name="moon_people_pending_skill_gone">Exclui a habilidade “%1$s”</string>
+    <string name="moon_people_pending_was">Até agora: %1$s</string>
+    <string name="moon_people_tool_saved">Salvo na memória, %1$s</string>
+    <string name="moon_people_personality_config">Da configuração do próprio bot</string>
+    <string name="moon_people_apply_detail">Define %1$s como %2$s para %3$s. Isso substitui o valor que cada bot tem na configuração no gateway.</string>
+</resources>

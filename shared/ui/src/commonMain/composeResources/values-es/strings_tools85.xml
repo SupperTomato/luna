@@ -1,0 +1,14 @@
+<resources>
+    <string name="tools85_preview">Vista previa de la salida</string>
+    <string name="tools85_view">Ver salida completa</string>
+    <string name="tools85_loading">Cargando salida completa…</string>
+    <string name="tools85_unavailable">La salida completa no está disponible para este resultado.</string>
+    <string name="tools85_failed">No se pudo cargar la salida completa.</string>
+    <string name="tools85_too_large">La salida es demasiado grande para abrirla aquí.</string>
+    <string name="tools85_collapse">Mostrar vista previa</string>
+    <string name="tools85_full">Salida completa</string>
+    <string name="tools85_copy">Copiar salida completa</string>
+    <string name="tools85_copy_page">Copiar página</string>
+    <string name="tools85_previous">Página anterior</string>
+    <string name="tools85_next">Página siguiente</string>
+</resources>

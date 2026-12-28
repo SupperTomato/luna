@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins86_open">Open form</string>
+    <string name="plugins86_opening">Checking form…</string>
+    <string name="plugins86_check">Check form</string>
+    <string name="plugins86_check_owner">Check this form with %1$s.</string>
+    <string name="plugins86_owner">Only send these answers to %1$s if you trust the plugin. Never enter secrets.</string>
+    <string name="plugins86_submit">Send answers</string>
+    <string name="plugins86_sending">Sending…</string>
+    <string name="plugins86_accepted">Answers received.</string>
+    <string name="plugins86_invalid">Check your answers and try again.</string>
+    <string name="plugins86_stale">This form is no longer current.</string>
+    <string name="plugins86_unavailable">The plugin or gateway cannot confirm this form.</string>
+    <string name="plugins86_unconfirmed">Delivery is unconfirmed. Check the form before trying again.</string>
+</resources>

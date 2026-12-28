@@ -26,7 +26,7 @@
     <string name="appdesk_sync_refused">El gateway rechazó el archivo de ajustes, así que no se sobrescribió nada</string>
     <string name="appdesk_sync_unsupported">Este gateway no comparte sus archivos, donde se guardan los ajustes sincronizados</string>
     <string name="appdesk_sync_preview_title">¿Sincronizar estos ajustes?</string>
-    <string name="appdesk_sync_preview_message">Estos %1$d ajustes se guardarán en el gateway en .kyllene-sync/settings.json y se compartirán con tus otros dispositivos que lo activen. Si el gateway ya tiene uno, su valor sustituye al de este dispositivo. Nunca se sincronizan: inicios de sesión, contraseñas, certificados ni los ajustes propios de este dispositivo.</string>
+    <string name="appdesk_sync_preview_message">Estos %1$d ajustes se guardarán en el gateway y se compartirán con tus otros dispositivos que lo activen. Si el gateway ya tiene uno, su valor sustituye al de este dispositivo. Nunca se sincronizan: inicios de sesión, contraseñas, certificados ni los ajustes propios de este dispositivo.</string>
     <string name="appdesk_sync_turn_on">Activar</string>
     <string name="appdesk_update_channel">Canal de versiones</string>
     <string name="appdesk_update_channel_detail">Las versiones preliminares llegan antes y pueden tener más errores.</string>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -12,9 +13,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.voice.LiveAudioOutput
@@ -34,11 +32,13 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class CallAudioOutputButtonTest {
     @Test
-    fun aRejectedSwitchShowsAnErrorAndAnOpenPickerClosesWhenOnlyOneRouteRemains() = runComposeUiTest {
+    fun aRejectedSwitchIsKeptForTheCallToSayAndAnOpenPickerClosesWhenOnlyOneRouteRemains() = runComposeUiTest {
         val output = FakeOutput()
+        var switch: RouteSwitch? = null
         setContent {
             HermesTheme(ColorScheme.Dark) {
-                CallAudioOutputButton(output) { label, _, open ->
+                switch = rememberRouteSwitch(output)
+                CallAudioOutputButton(switch) { label, _, open ->
                     BasicText(label, Modifier.clickable(onClick = open))
                 }
             }
@@ -50,9 +50,10 @@ class CallAudioOutputButtonTest {
         onNodeWithText("Phone earpiece").performClick()
         runOnIdle {
             assertEquals(listOf(1), output.requests)
+            assertEquals(0, switch?.refused)
             output.result.complete(false)
         }
-        onNodeWithText("Couldn’t switch audio output.").assertExists()
+        runOnIdle { assertEquals(1, switch?.refused) }
 
         onNodeWithText("Audio output").performClick()
         onNodeWithText("Phone earpiece").assertExists()
@@ -77,26 +78,39 @@ class CallAudioOutputButtonTest {
         }
         setContent {
             HermesTheme(ColorScheme.Dark) {
-                Box(Modifier.size(360.dp, 800.dp)) {
-                    CallAudioOutputButton(output) { label, _, open ->
-                        BasicText(label, Modifier.clickable(onClick = open))
-                    }
-                }
+                Box(Modifier.size(360.dp, 800.dp)) { CallAudioRoutes(rememberRouteSwitch(output)) }
             }
         }
 
-        onNodeWithText("Audio output").performClick()
         onNodeWithText("Phone earpiece").performClick()
         onNodeWithText("Couldn’t switch audio output.").assertExists()
 
-        // The toast text sits inset by at least 16dp outer margin + 16dp inner Toast padding.
-        val toastLeft = onNodeWithText("Couldn’t switch audio output.").getUnclippedBoundsInRoot().left
-        assertTrue(toastLeft >= 30.dp, "Expected outer horizontal margin on popup toast, got left=$toastLeft")
-
         // Subsequent tap is not wedged, and succeeding clears the stale error immediately.
-        onNodeWithText("Audio output").performClick()
         onNodeWithText("Phone earpiece").performClick()
         runOnIdle { assertEquals(listOf(1, 1), output.requests) }
+        onNodeWithText("Couldn’t switch audio output.").assertDoesNotExist()
+    }
+
+    /** A refusal is said where the switch was asked for: opened again, More doesn't bring the old one up. */
+    @Test
+    fun closingMoreForgetsARefusedSwitch() = runComposeUiTest {
+        val output = FakeOutput()
+        val open = mutableStateOf(true)
+        setContent {
+            HermesTheme(ColorScheme.Dark) {
+                val switch = rememberRouteSwitch(output)
+                if (open.value) CallAudioRoutes(switch)
+            }
+        }
+
+        onNodeWithText("Phone earpiece").performClick()
+        runOnIdle { output.result.complete(false) }
+        onNodeWithText("Couldn’t switch audio output.").assertExists()
+
+        runOnIdle { open.value = false }
+        onNodeWithText("Phone earpiece").assertDoesNotExist()
+        runOnIdle { open.value = true }
+        onNodeWithText("Phone earpiece").assertExists()
         onNodeWithText("Couldn’t switch audio output.").assertDoesNotExist()
     }
 
@@ -153,28 +167,6 @@ class CallAudioOutputButtonTest {
         val afterDropEnd = onNodeWithContentDescription("End").getUnclippedBoundsInRoot()
         assertEquals(baselineEndBounds.left, afterDropEnd.left)
         assertEquals(baselineEndBounds.right, afterDropEnd.right)
-    }
-
-    @Test
-    fun aTallErrorFitsAboveTheAnchorAndFallsBelowItWhenNeeded() {
-        val position = CallAudioErrorPosition(above = true, gap = 8)
-        val window = IntSize(360, 720)
-        val toast = IntSize(220, 90)
-        fun top(anchor: IntRect) =
-            position.calculatePosition(anchor, window, LayoutDirection.Ltr, toast).y
-
-        assertEquals(402, top(IntRect(140, 500, 188, 548)))
-        assertEquals(80, top(IntRect(140, 24, 188, 72)))
-    }
-
-    @Test
-    fun aPopupErrorStaysClearOfSafeInsets() {
-        val position = CallAudioErrorPosition(above = true, gap = 8, topInset = 48, bottomInset = 32)
-        val window = IntSize(360, 200)
-        val toast = IntSize(220, 90)
-        val y = position.calculatePosition(IntRect(140, 52, 188, 100), window, LayoutDirection.Ltr, toast).y
-        assertTrue(y >= 48, "Expected y >= topInset (48), got $y")
-        assertTrue(y + toast.height <= window.height - 32, "Expected bottom <= window - bottomInset, got ${y + toast.height}")
     }
 
     private class FakeOutput(

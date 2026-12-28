@@ -1,62 +1,47 @@
 package dev.hermeskotlin.ui.automation
 
-import androidx.compose.foundation.layout.heightIn
-import dev.hermeskotlin.designsystem.components.TintedIcon
-import dev.hermeskotlin.designsystem.components.TintedIconSize
-import dev.hermeskotlin.designsystem.components.glass
-import dev.hermeskotlin.designsystem.tintLilac
-import dev.hermeskotlin.designsystem.surfaceElevated
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Languages
-import com.composables.icons.lucide.Lightbulb
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircleQuestion
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.PenLine
-import com.composables.icons.lucide.Reply
-import com.composables.icons.lucide.SpellCheck
-import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
-import com.composeunstyled.theme.ColorScheme
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.settings.ThemeMode
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.LocalAccentPalette
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.LocalCodeWrap
+import dev.hermeskotlin.designsystem.components.LocalGlow
+import dev.hermeskotlin.designsystem.components.SheetGutter
+import dev.hermeskotlin.designsystem.components.SheetHeader
+import dev.hermeskotlin.designsystem.components.fadeWhereMore
+import dev.hermeskotlin.designsystem.hermesTheme
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Languages
+import dev.hermeskotlin.designsystem.icons.Lightbulb
+import dev.hermeskotlin.designsystem.icons.MessageCircleQuestion
+import dev.hermeskotlin.designsystem.icons.PenLine
+import dev.hermeskotlin.designsystem.icons.Reply
+import dev.hermeskotlin.designsystem.icons.SpellCheck
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.assistant.AssistantBackdrop
+import dev.hermeskotlin.ui.assistant.OverAppPanel
+import dev.hermeskotlin.ui.assistant.assistantCardFit
+import dev.hermeskotlin.ui.assistant.overAppColumn
 import dev.hermeskotlin.ui.components.ProvideAppWords
+import dev.hermeskotlin.ui.entry3.QuickAction
+import dev.hermeskotlin.ui.entry3.QuickActionGrid
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -106,90 +91,54 @@ private fun SelectionAction.template(): StringResource? = when (this) {
 }
 
 private fun SelectionAction.icon(): ImageVector = when (this) {
-    SelectionAction.Explain -> Lucide.Lightbulb
-    SelectionAction.Summarise -> Lucide.FileText
-    SelectionAction.Translate -> Lucide.Languages
-    SelectionAction.Reply -> Lucide.Reply
-    SelectionAction.FixGrammar -> Lucide.SpellCheck
-    SelectionAction.Rewrite -> Lucide.PenLine
-    SelectionAction.AskAbout -> Lucide.MessageCircleQuestion
+    SelectionAction.Explain -> Glyphs.Lightbulb
+    SelectionAction.Summarise -> Glyphs.FileText
+    SelectionAction.Translate -> Glyphs.Languages
+    SelectionAction.Reply -> Glyphs.Reply
+    SelectionAction.FixGrammar -> Glyphs.SpellCheck
+    SelectionAction.Rewrite -> Glyphs.PenLine
+    SelectionAction.AskAbout -> Glyphs.MessageCircleQuestion
 }
 
 /**
  * The picker over the app the text was selected in: the selection, and what to ask about it. [onPick] gets the prompt
- * and whether it sends at once; tapping outside the card closes it.
+ * and whether it sends at once; tapping above the panel closes it.
  */
 @Composable
 fun SelectionAskSheet(selected: String, language: String, onPick: (prompt: String, send: Boolean) -> Unit, onDismiss: () -> Unit) {
     AutomationThemed { SelectionAskCard(selected, language, onPick, onDismiss) }
 }
 
-/** [SelectionAskSheet] inside a theme already given (snapshots give theirs). */
+/**
+ * [SelectionAskSheet] inside a theme already given (snapshots give theirs). It comes up on the assistant's horizon: the
+ * question in the serif over the first lines of the selection, what Hermes can do with it at once, and the lit key for a
+ * question of one's own, which stays in place while the rest scrolls in a short window.
+ */
 @Composable
 internal fun SelectionAskCard(selected: String, language: String, onPick: (prompt: String, send: Boolean) -> Unit, onDismiss: () -> Unit) {
-    run {
-        // The words for each action, read now: a tap's handler can't read resources.
-        val labels = SelectionAction.entries.associateWith { stringResource(it.label()) }
-        val templates = SelectionAction.entries.associateWith { action -> action.template()?.let { stringResource(it) }.orEmpty() }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.18f))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            Column(
-                Modifier
-                    .navigationBarsPadding()
-                    .padding(12.dp)
-                    .widthIn(max = 560.dp)
-                    .fillMaxWidth()
-                    .glass(RoundedCornerShape(28.dp), Theme[colors][surfaceElevated], floating = true)
-                    .clip(RoundedCornerShape(28.dp))
-                    // Taps on the card stay on it.
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                    .padding(vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    stringResource(Res.string.port2_automation_sel_title),
-                    style = Theme[typography][title],
-                    color = Theme[colors][text],
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
-                Text(
-                    selected.trim(),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textSecondary],
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 8.dp),
-                )
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    for (action in SelectionAction.entries) {
-                        SelectionActionRow(action.icon(), labels.getValue(action)) {
-                            onPick(selectionPrompt(action, templates.getValue(action), selected, language), action.sends)
-                        }
-                    }
+    // The words for each action, read now: a tap's handler can't read resources.
+    val labels = SelectionAction.entries.associateWith { stringResource(it.label()) }
+    val templates = SelectionAction.entries.associateWith { action -> action.template()?.let { stringResource(it) }.orEmpty() }
+    fun pick(action: SelectionAction) = onPick(selectionPrompt(action, templates.getValue(action), selected, language), action.sends)
+
+    // Half the assistant's veil: what was selected can still be read behind it.
+    AssistantBackdrop(onClose = onDismiss, dim = 0.5f) {
+        OverAppPanel { window ->
+            Column(Modifier.overAppColumn(assistantCardFit(window).maxHeight)) {
+                val scroll = rememberScrollState()
+                Column(Modifier.weight(1f, fill = false).fadeWhereMore(scroll).verticalScroll(scroll)) {
+                    SheetHeader(stringResource(Res.string.moon_assist_selection_title), selected.trim())
+                    QuickActionGrid(SelectionAction.entries.filter { it.sends }.map { action -> QuickAction(action.icon(), labels.getValue(action)) { pick(action) } })
                 }
+                Button(
+                    labels.getValue(SelectionAction.AskAbout),
+                    onClick = { pick(SelectionAction.AskAbout) },
+                    modifier = Modifier.fillMaxWidth().padding(start = SheetGutter, end = SheetGutter, top = 12.dp, bottom = 16.dp),
+                    size = ButtonSize.Large,
+                    leadingIcon = SelectionAction.AskAbout.icon(),
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun SelectionActionRow(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TintedIcon(icon, Theme[colors][tintLilac], size = TintedIconSize.Medium)
-        Text(label, style = Theme[typography][body], color = Theme[colors][text])
     }
 }
 

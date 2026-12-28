@@ -93,7 +93,7 @@ internal suspend fun runQuickQuestion(chat: ChatSession, command: SlashCommand) 
                     } else {
                         val by = result.served.ifBlank { result.model.ifBlank { model } }
                         QuickHistory.add(QuickExchange(request.question, result.text, by))
-                        chat.showCommandOutput(label, "${result.text}\n\n— $by · /quick continue hands this to Hermes")
+                        chat.showCommandOutput(label, "${result.text}\n\nAnswered by $by. /quick continue hands this to Hermes.")
                     }
                 }
                 else -> chat.showCommandOutput(label, reply.errorMessage ?: "The quick question didn't go.", failed = true)

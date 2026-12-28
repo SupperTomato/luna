@@ -9,6 +9,7 @@ import dev.hermeskotlin.ui.voice.ReadAloudState
 import dev.hermeskotlin.ui.voice.Spoken4Decision
 import dev.hermeskotlin.ui.voice.Spoken4DecisionCard
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -31,10 +32,14 @@ class Spoken4SnapshotTest {
                 }
             }.length() > 0)
             assertTrue(magpieLunaSnapshot("spoken4-prefix-$suffix", width, height, dark = dark) {
-                LunaGroup(null, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) { Spoken4RuleEditor(rule, {}, {}) }
+                Column { Spoken4RuleEditor(rule) {} }
             }.length() > 0)
             assertTrue(magpieLunaSnapshot("spoken4-decision-$suffix", width, height, dark = dark) {
-                Box(Modifier.padding(16.dp)) { Spoken4DecisionCard(Spoken4Decision("Send the final agenda to the project team.")) }
+                Box(Modifier.padding(16.dp)) { Spoken4DecisionCard(Spoken4Decision("Send the final agenda to the project team."), compact = width == 340) }
+            }.length() > 0)
+            // On the chat's voice panel, which is its pane.
+            assertTrue(magpieLunaSnapshot("spoken4-decision-panel-$suffix", width, height, dark = dark) {
+                Box(Modifier.padding(12.dp)) { Spoken4DecisionCard(Spoken4Decision("Send the final agenda to the project team."), listening = true) }
             }.length() > 0)
         }
     }

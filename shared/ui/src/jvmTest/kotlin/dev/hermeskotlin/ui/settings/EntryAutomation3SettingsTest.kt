@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,6 +17,7 @@ import dev.hermeskotlin.core.chat.ComposeDraft
 import dev.hermeskotlin.core.chat.DraftStart
 import dev.hermeskotlin.core.entry3.Entry3ShareAction
 import dev.hermeskotlin.core.settings.AppSettings
+import dev.hermeskotlin.core.settings.EntryAutomation3Settings
 import dev.hermeskotlin.designsystem.HermesTheme
 import dev.hermeskotlin.ui.entry3.Entry3WidgetAttach
 import dev.hermeskotlin.ui.entry3.entry3QuickDraft
@@ -45,6 +48,37 @@ class EntryAutomation3SettingsTest {
     }
 
     @Test
+    fun theChargingTriggerSaysItsHours() = runComposeUiTest {
+        val own = EntryAutomation3Settings(chargingTrigger = true, chargingFrom = 22 * 60, chargingUntil = 6 * 60)
+        var settings by mutableStateOf(AppSettings(entryAutomation3 = own))
+        setContent {
+            HermesTheme(ColorScheme.Light) {
+                EntryAutomation3SettingsView(settings, { settings = it(settings) }, phone = null, onBack = {})
+            }
+        }
+        onNode(hasText("Charging at night") and hasText("Plugging in from 22:00 to 06:00 sends your prompt.")).assertExists()
+        // Hours that end where they start are the whole day.
+        runOnIdle { settings = settings.copy(entryAutomation3 = own.copy(chargingUntil = 22 * 60)) }
+        onNode(hasText("Charging at night") and hasText("Plugging in sends your prompt, at any hour.")).assertExists()
+    }
+
+    /** One picked earlier and no longer paired still keeps every other device from counting as the car. */
+    @Test
+    fun aCarNoLongerPairedCanBeTakenOut() = runComposeUiTest {
+        val own = EntryAutomation3Settings(carTrigger = true, carDevices = listOf("00:00:5E:00:53:01"), carDeviceNames = listOf("Fixture car"))
+        var settings by mutableStateOf(AppSettings(entryAutomation3 = own))
+        setContent {
+            HermesTheme(ColorScheme.Light) {
+                EntryAutomation3SettingsView(settings, { settings = it(settings) }, phone = null, onBack = {})
+            }
+        }
+        onNodeWithText("Your car").performScrollTo().performClick()
+        onNode(hasText("Fixture car") and isToggleable()).assertIsOn().performClick()
+        assertTrue(settings.entryAutomation3.carDevices.isEmpty())
+        assertTrue(settings.entryAutomation3.carDeviceNames.isEmpty())
+    }
+
+    @Test
     fun hermesSeesNoSettingUntilOneIsTicked() = runComposeUiTest {
         var settings by mutableStateOf(AppSettings())
         setContent {
@@ -56,8 +90,11 @@ class EntryAutomation3SettingsTest {
         onNodeWithText("Let Hermes change some settings").performScrollTo().assertIsOff().performClick()
         assertTrue(settings.entryAutomation3.agentSettings)
         assertTrue(settings.entryAutomation3.agentSettingsKeys.isEmpty())
-        onNodeWithText("Wrap long code lines").performScrollTo().assertIsOff().performClick()
-        onNodeWithText("Wrap long code lines").assertIsOn()
+        // Ticked in the list the row opens; the row itself names those ticked.
+        onNodeWithText("Settings it may change").performScrollTo().performClick()
+        val wrap = onNode(hasText("Wrap long code lines") and isToggleable())
+        wrap.assertIsOff().performClick()
+        wrap.assertIsOn()
         assertEquals(listOf("chat.wrap_code"), settings.entryAutomation3.agentSettingsKeys)
     }
 

@@ -59,7 +59,10 @@ data class GatewayEvent(
 
 /** A reconnect's events, handed to the chat in receive order while its attachment is prepared. */
 internal class ResumeBoundary {
-    data class Receipt(val runtimeId: String?, val receiveOrder: Long, val early: List<GatewayEvent>, val overflow: Boolean)
+    data class Receipt(
+        val runtimeId: String?, val receiveOrder: Long, val early: List<GatewayEvent>, val overflow: Boolean,
+        val approvalWithdrawals: Set<String>,
+    )
     data class Handoff(val receiveOrder: Long, val events: List<GatewayEvent>)
 
     var receipt: Receipt? = null
@@ -73,10 +76,17 @@ internal class ResumeBoundary {
     private val early = mutableMapOf<String, ArrayDeque<GatewayEvent>>()
     private val overflowed = mutableSetOf<String>()
     private val after = mutableListOf<GatewayEvent>()
+    // Legacy early events otherwise only track turn boundaries. A cancel can race the open_requests snapshot.
+    private val withdrawals = mutableMapOf<String, MutableSet<String>>()
 
     fun record(event: GatewayEvent, authority: Boolean) {
         val sessionId = event.sessionId ?: return
         val reply = receipt
+        if (reply == null && (event.type == "request.cancel" || event.type.startsWith("approval."))) {
+            dev.hermeskotlin.core.chat.InputRequest.settledId(event.type, event.payload as? JsonObject)?.let { id ->
+                withdrawals.getOrPut(sessionId) { mutableSetOf() }.add(id)
+            }
+        }
         if (reply != null) {
             if (reply.runtimeId == sessionId) {
                 after += event
@@ -94,7 +104,8 @@ internal class ResumeBoundary {
 
     fun answered(result: JsonElement, receiveOrder: Long) {
         val runtimeId = ((result as? JsonObject)?.get("session_id") as? JsonPrimitive)?.contentOrNull
-        receipt = Receipt(runtimeId, receiveOrder, early[runtimeId]?.toList().orEmpty(), runtimeId in overflowed)
+        receipt = Receipt(runtimeId, receiveOrder, early[runtimeId]?.toList().orEmpty(), runtimeId in overflowed, withdrawals[runtimeId].orEmpty())
+        withdrawals.clear()
         early.clear()
         overflowed.clear()
     }
@@ -171,6 +182,7 @@ class JsonRpcClient(
     private val answers: (String) -> Boolean = { true },
     /** Who this app says it is on `client.capabilities` and `session.create`; see [ClientLabel]. */
     val clientLabel: ClientLabel = ClientLabel(),
+    internal val spend: SpendAdmission? = null,
 ) {
     private val sendMutex = Mutex()
 
@@ -292,6 +304,13 @@ class JsonRpcClient(
     suspend fun request(method: String, params: JsonObject = JsonObject(emptyMap()), timeoutMs: Long = 30_000): JsonElement =
         request(method, params, timeoutMs, null)
 
+    /**
+     * A temporary attachment for a stored row carries its own exact route, including an omitted launch profile.
+     * Do not borrow or replace a live chat's profile or subscription just because its id matches in another profile.
+     */
+    internal suspend fun requestForStoredRow(method: String, params: JsonObject, timeoutMs: Long = 30_000): JsonElement =
+        call(method, params, timeoutMs, null)
+
     internal suspend fun resumeAtBoundary(params: JsonObject, boundary: ResumeBoundary): JsonElement =
         request("session.resume", params, 30_000, boundary)
 
@@ -311,6 +330,7 @@ class JsonRpcClient(
     private suspend fun call(method: String, params: JsonObject, timeoutMs: Long, boundary: ResumeBoundary?): JsonElement {
         // Nothing will answer on a link that is gone; say so now rather than after the timeout.
         closedWith?.let { throw it }
+        val admission = spend?.prepare(method, params)
         val deferred = CompletableDeferred<JsonElement>()
         val id = pendingMutex.withLock {
             if (boundary != null) resumeBoundaries += boundary
@@ -321,7 +341,7 @@ class JsonRpcClient(
                 put("jsonrpc", "2.0")
                 put("id", id)
                 put("method", method)
-                put("params", params)
+                put("params", admission?.params ?: params)
             })
             // OkHttp's 16 MiB is for everything still queued, not each message: one upload draining over a slow
             // link and a second one queued behind it would close the socket. So one large message is out at a
@@ -330,10 +350,21 @@ class JsonRpcClient(
             if (large) largeFrames.lock()
             try {
                 // A cast, not jsonPrimitive: a request whose session_id isn't a string must still go out.
-                _sent.tryEmit(SentRequest(method, (params["session_id"] as? JsonPrimitive)?.contentOrNull, clock()))
-                sendText(frame)
+                sendMutex.withLock {
+                    admission?.recheck?.invoke()
+                    _sent.tryEmit(SentRequest(method, (params["session_id"] as? JsonPrimitive)?.contentOrNull, clock()))
+                    transport.send(frame)
+                }
                 // withTimeout would throw a cancellation, indistinguishable from the caller being cancelled.
-                return dev.hermeskotlin.core.diagnostics.Ops4Timing.timed(method) { withTimeoutOrNull(timeoutMs) { deferred.await() } } ?: throw RpcTimeoutException(method)
+                val value = try {
+                    dev.hermeskotlin.core.diagnostics.Ops4Timing.timed(method) { withTimeoutOrNull(timeoutMs) { deferred.await() } }
+                        ?: throw RpcTimeoutException(method)
+                } catch (e: RpcException) {
+                    if (admission?.protected == true && e.reason?.startsWith("SPEND_") == true) throw spendRefusal(e.reason)
+                    throw e
+                }
+                spend?.answered(method, params, value)
+                return value
             } finally {
                 if (large) largeFrames.unlock()
             }
@@ -405,6 +436,7 @@ class JsonRpcClient(
             }
             if (readyPayload["heartbeat"]?.jsonPrimitive?.booleanOrNull == true) startHeartbeat(scope)
             sessionAuthority = (readyPayload["session_authority"] as? JsonPrimitive)?.booleanOrNull == true
+            spend?.connected(readyPayload)
             ready.complete(readyPayload)
         }
         val event = GatewayEvent(

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round the list of chats: a chat's menu, projects, catching up, the gateways and the ways to them, the scratchpad. -->
+<resources>
+    <string name="moon_lists_menu_tools">Ebben a csevegésben</string>
+    <string name="moon_lists_menu_work">Amit csinált</string>
+    <string name="moon_lists_menu_place">Hová tartozik</string>
+    <string name="moon_lists_menu_copies">Másolat készítése</string>
+    <string name="moon_lists_project_hint">Nevezd el</string>
+    <string name="moon_lists_here_now">Most itt van</string>
+    <string name="moon_lists_side_chats">További csevegések: %1$s</string>
+    <plurals name="moon_lists_catchup_intro">
+        <item quantity="one">%1$d csevegésben van valami számodra.</item>
+        <item quantity="other">%1$d csevegésben van valami számodra.</item>
+    </plurals>
+    <string name="moon_lists_catchup_all_read">Mind olvasott</string>
+    <string name="moon_lists_catchup_was_read">Olvasott</string>
+    <string name="moon_lists_catchup_was_kept">Olvasatlan maradt</string>
+    <string name="moon_lists_saving">Mentés</string>
+    <string name="moon_lists_recents_setting_detail">Két ujjal oldalra húzva egy csevegésen a következő vagy az előző legutóbbi csevegés nyílik meg; két ujjal összecsípve mindet látod. Az egyujjas mozdulatok, valamint az oldalra görgetett széles táblázatok és kódblokkok érintetlenek maradnak. Kikapcsolva: a csevegés mozdulatai változatlanok.</string>
+    <string name="moon_lists_emoji_setting_detail">Egy csevegés első valódi váltása után az átjáród modellje egyetlen rövid hívásban választ hozzá illő emojit. A lista a cím után mutatja. A köszönések és a perjeles parancsok nem számítanak, és egyik csevegésről sem kérdez kétszer. Kikapcsolva: nincs hívás.</string>
+    <string name="moon_lists_gw_in_use_primary">Használatban, elsődleges</string>
+    <string name="moon_lists_gw_primary_signed_out">Elsődleges, kijelentkezve</string>
+    <string name="moon_lists_gw_connected_home">Csatlakozva a saját hálózatán</string>
+    <string name="moon_lists_gw_connected_public">Csatlakozva a nyilvános címén</string>
+    <string name="moon_lists_gw_primary_detail">A lista elején áll, és átveszi a helyét, ha a használatban lévőt eltávolítod.</string>
+    <string name="moon_lists_gw_switch">Váltás erre</string>
+    <string name="moon_lists_way_tailnet">A tailneteden át</string>
+    <string name="moon_lists_way_tailnet_name">Tailnet</string>
+    <string name="moon_lists_terminal_none">Még nincs SSH-gép</string>
+    <plurals name="moon_lists_relay_running">
+        <item quantity="one">Továbbítás folyamatban. Eddig %1$d üzenet továbbítva.</item>
+        <item quantity="other">Továbbítás folyamatban. Eddig %1$d üzenet továbbítva.</item>
+    </plurals>
+    <plurals name="moon_lists_shell_processes">
+        <item quantity="one">%1$d parancsértelmező-folyamat</item>
+        <item quantity="other">%1$d parancsértelmező-folyamat</item>
+    </plurals>
+    <string name="moon_lists_note_hint">Írd le</string>
+</resources>

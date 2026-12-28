@@ -1,45 +1,32 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Brain
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.ShieldQuestion
-import com.composables.icons.lucide.Wrench
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatMessage
-import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.core.replycards.MemoryRecall
+import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.ReplyMarkdown
 import dev.hermeskotlin.designsystem.components.ReplySource
 import dev.hermeskotlin.designsystem.components.ReplySourcesSheet
-import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.replycards.rememberReplyMemoryRecall
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -122,38 +109,29 @@ internal fun markdown3Provenance(reply: String, tools: List<String>): Markdown3P
 }
 
 /**
- * Under a finished reply (Settings › Chat, Reply chips; off by default): how sure it sounds, `N sources` (a tap lists
- * them), `From memory`, and the tools that ran. Nothing shows for a reply with none of these.
+ * Under a finished reply (Settings › Chat, Reply chips; off by default) a quiet line on where it came from: how sure it
+ * sounds, how many sources it gave, whether memory was in it and the tools that ran ("High confidence, 3 sources, from
+ * memory, with web_search"). With sources the line is a key that lists them, and their number has a link's ink. Nothing
+ * shows for a reply with none of these.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Markdown3ReplyChips(message: ChatMessage.Assistant, text: String) {
     if (message.streaming || !LocalAppSettings.current.markdown3.replyChips) return
     val toolNames = remember(message.tools) { message.tools.map { it.name } }
     val provenance = remember(text, toolNames) { markdown3Provenance(text, toolNames) }
     // How much memory the turn recalled, kept on the reply (replycards/MemoryCards.kt).
-    val recall = dev.hermeskotlin.ui.replycards.rememberReplyMemoryRecall(message)
+    val recall = rememberReplyMemoryRecall(message)
     if (provenance.isEmpty && recall == null) return
     var listing by remember { mutableStateOf(false) }
     val uris = LocalUriHandler.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        provenance.confidence?.let { level ->
-            val (icon, words, tint) = when (level) {
-                Markdown3Confidence.High -> Triple(Lucide.ShieldCheck, stringResource(Res.string.markdown3_confidence_high), Theme[colors][success])
-                Markdown3Confidence.Medium -> Triple(Lucide.ShieldQuestion, stringResource(Res.string.markdown3_confidence_medium), Theme[colors][warning])
-                Markdown3Confidence.Low -> Triple(Lucide.ShieldAlert, stringResource(Res.string.markdown3_confidence_low), Theme[colors][danger])
-            }
-            Markdown3Chip(icon, words, tint)
-        }
-        if (provenance.sources.isNotEmpty()) {
-            val count = provenance.sources.size
-            Markdown3Chip(Lucide.Globe, pluralStringResource(Res.plurals.markdown3_sources_count, count, count), onClick = { listing = true })
-        }
-        if (recall != null) Markdown3Chip(Lucide.Brain, dev.hermeskotlin.ui.replycards.memoryRecallWords(recall))
-        else if (provenance.fromMemory) Markdown3Chip(Lucide.Brain, stringResource(Res.string.markdown3_from_memory))
-        if (provenance.tools.isNotEmpty()) {
-            val shown = provenance.tools.take(3).joinToString(", ") + if (provenance.tools.size > 3) " +${provenance.tools.size - 3}" else ""
-            Markdown3Chip(Lucide.Wrench, shown)
+    val count = provenance.sources.size
+    val sources = if (count > 0) pluralStringResource(Res.plurals.markdown3_sources_count, count, count) else null
+    val words = provenanceWords(provenance, recall, sources)
+    if (sources == null) {
+        Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+    } else {
+        BareKey(onClick = { listing = true }, Modifier.offset(x = -BareKeyAir)) {
+            Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
         }
     }
     ReplySourcesSheet(
@@ -167,19 +145,40 @@ internal fun Markdown3ReplyChips(message: ChatMessage.Assistant, text: String) {
     )
 }
 
+/** What is known of the reply, as one line that starts like a sentence; the [sources] in it are marked. */
 @Composable
-private fun Markdown3Chip(icon: ImageVector, words: String, tint: Color? = null, onClick: (() -> Unit)? = null) {
-    val ink = Theme[colors][textSecondary]
-    Row(
-        Modifier
-            .heightIn(min = 26.dp)
-            .background(Theme[colors][surface2], CircleShape)
-            .then(if (onClick != null) Modifier.handCursor().clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = 9.dp, vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UnstyledIcon(icon, contentDescription = null, tint = tint ?: Theme[colors][textTertiary], modifier = Modifier.size(12.dp))
-        Text(words, style = Theme[typography][caption], color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun provenanceWords(provenance: Markdown3Provenance, recall: MemoryRecall.Note?, sources: String?): AnnotatedString {
+    val sure = provenance.confidence?.let {
+        stringResource(
+            when (it) {
+                Markdown3Confidence.High -> Res.string.markdown3_confidence_high
+                Markdown3Confidence.Medium -> Res.string.markdown3_confidence_medium
+                Markdown3Confidence.Low -> Res.string.markdown3_confidence_low
+            },
+        )
+    }
+    val recalled = recall?.count ?: 0
+    val memory = when {
+        recalled > 0 -> pluralStringResource(Res.plurals.moon_composer_reply_memories, recalled, recalled)
+        recall != null || provenance.fromMemory -> stringResource(Res.string.moon_composer_reply_memory)
+        else -> null
+    }
+    // A memory tool is what "from memory" says.
+    val ran = provenance.tools.filterNot { "memory" in it.lowercase() }
+    val tools = when {
+        ran.isEmpty() -> null
+        ran.size <= TOOLS_NAMED -> stringResource(Res.string.moon_composer_reply_tools, ran.joinToString(", "))
+        else -> stringResource(Res.string.moon_composer_reply_tools_more, ran.take(TOOLS_NAMED).joinToString(", "), ran.size - TOOLS_NAMED)
+    }
+    val marked = SpanStyle(color = Theme[colors][accentText], fontWeight = FontWeight.Medium)
+    return buildAnnotatedString {
+        listOfNotNull(sure, sources, memory, tools).forEachIndexed { index, part ->
+            if (index > 0) append(", ")
+            val said = if (index == 0) part.replaceFirstChar { it.titlecase() } else part
+            if (part == sources) withStyle(marked) { append(said) } else append(said)
+        }
     }
 }
+
+/** As many tools as the line names before it only counts them. */
+private const val TOOLS_NAMED = 3

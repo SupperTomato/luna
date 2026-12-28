@@ -42,7 +42,7 @@ class UiProgramCard5Test {
     private fun Card(runtime: CardRuntime5?) {
         val source = assertNotNull(UiFenceCards.parseOrNull(card(2, "Metric")))
         val program = assertNotNull(UiCardProgram5.of(source))
-        hermesTheme(AccentPalette.Gold)(MoonlightNight) {
+        hermesTheme(AccentPalette.Moonlight)(MoonlightNight) {
             if (runtime == null) UiProgramCard5(source, program)
             else CompositionLocalProvider(LocalCardRuntime5 provides runtime) { UiProgramCard5(source, program) }
         }

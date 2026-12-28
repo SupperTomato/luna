@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.vault.LoginIdentifier
@@ -58,7 +59,11 @@ class VaultScreenFitTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Work mail").assertExists()
+        // Each opened where it stands: that's where what can be done to it is.
+        for (login in listOf("Unbroken".repeat(15), "Long site", "Work mail", "Bank")) {
+            composeRule.onNodeWithText(login).performScrollTo().performClick()
+        }
+        composeRule.waitForIdle()
         val width = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.width
         val touch = with(composeRule.density) { 48.dp.toPx() }
         val removes = composeRule.onAllNodes(hasContentDescription("Remove ", substring = true)).fetchSemanticsNodes()
@@ -83,10 +88,11 @@ class VaultScreenFitTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("sam · nas.local:8080").assertExists()
+        composeRule.onNodeWithText("sam, nas.local:8080").assertExists()
         composeRule.onNodeWithText("nas.local:9090").assertExists()
 
-        composeRule.onNodeWithContentDescription("Remove Work mail").performClick()
+        composeRule.onNodeWithText("Work mail").performClick()
+        composeRule.onNodeWithContentDescription("Remove Work mail").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("“Work mail”", substring = true).assertExists()
     }

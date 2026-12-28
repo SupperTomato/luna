@@ -57,7 +57,7 @@
     <string name="notify3_section_hooks">Push por shell hooks</string>
     <string name="notify3_hooks">Push pelos shell hooks do gateway</string>
     <string name="notify3_hooks_detail">Respostas concluídas, aprovações e cartões Kanban chegam ao telefone via ntfy sem plugin no gateway: os hooks enviam só ids e o telefone lê o resto</string>
-    <string name="notify3_hooks_setup">Salve o script de docs/notifications3-gateway.md como ~/.hermes/hooks/kyllene-hook-push.py no computador do gateway, adicione isto ao config.yaml e aceite os hooks uma vez</string>
+    <string name="notify3_hooks_setup">Salve o script de docs/notifications3-gateway.md como ~/.hermes/hooks/luna-hook-push.py no computador do gateway, adicione isto ao config.yaml e aceite os hooks uma vez</string>
     <string name="notify3_hooks_copy">Copiar</string>
     <string name="notify3_hooks_copied">Copiado</string>
     <string name="notify3_cron_match">Só quando o relatório corresponde</string>

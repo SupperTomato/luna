@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync86_title">Transferências entre dispositivos</string>
+    <string name="sync86_intro">Atualizar verifica a privacidade e lista as transferências desta conversa. Restaure para revisar sem alterar seu rascunho. Nada é enviado automaticamente.</string>
+    <string name="sync86_new">Novas conversas do mesmo perfil compartilham esta caixa. Enviar inicia uma nova conversa neste dispositivo.</string>
+    <string name="sync86_refresh">Atualizar transferências</string>
+    <string name="sync86_offline">Reconecte para atualizar. Antes disso, pause aqui a mensagem pendente para evitar o envio automático.</string>
+    <string name="sync86_move">Mover rascunho atual…</string>
+    <string name="sync86_move_detail">Envie o texto e os arquivos ao gateway (4 MB no total). Eles sairão do editor ou da caixa de saída. Ficarão disponíveis por 24 horas, mesmo após o envio, a menos que você os exclua antes.</string>
+    <string name="sync86_publish">Enviar e mover</string>
+    <string name="sync86_published">Transferido. Atualize esta conversa no outro dispositivo.</string>
+    <string name="sync86_finish">Concluir transferência</string>
+    <string name="sync86_pending">Mensagem pendente</string>
+    <string name="sync86_pause">Pausar para transferir</string>
+    <string name="sync86_paused">Pausada. Use Editar na conversa para recuperar a mensagem.</string>
+    <string name="sync86_move_pending">Mover mensagem pendente…</string>
+    <string name="sync86_empty">Nenhuma transferência para esta conversa.</string>
+    <string name="sync86_files">Arquivos: %1$d · %2$s</string>
+    <string name="sync86_restore">Restaurar para revisar</string>
+    <string name="sync86_review">Verifique o texto e os arquivos. O envio será uma solicitação normal, não um comando. Só um dispositivo pode enviá-la.</string>
+    <string name="sync86_send">Enviar uma vez</string>
+    <string name="sync86_claimed">Já reservada para envio. Confira o histórico antes de escrever de novo. Esta cópia é somente leitura.</string>
+    <string name="sync86_busy">Aguarde a conversa ficar livre antes de enviar.</string>
+    <string name="sync86_delete_detail">Excluir esta transferência de todos os dispositivos? Isso não cancela mensagens já enviadas.</string>
+    <string name="sync86_delete">Excluir do gateway</string>
+    <string name="sync86_private">Transferências desativadas em perfis privados, conversas temporárias ou anônimas e novas conversas de projetos.</string>
+    <string name="sync86_plain">Só é possível mover rascunhos simples com texto ou arquivos. Termine as edições e desative o compartilhamento automático de rascunhos.</string>
+    <string name="sync86_changed">O rascunho, a conversa ou a transferência mudou. Atualize antes de tentar de novo.</string>
+    <string name="sync86_invalid">Transferência inválida ou grande demais. Verifique os arquivos e os nomes (4 MB no total) ou atualize.</string>
+    <string name="sync86_unsupported">Esta conversa requer um gateway seguro compatível com transferências entre dispositivos.</string>
+    <string name="sync86_unavailable">Transferência não confirmada. Confira a conexão e o login e atualize para continuar.</string>
+    <string name="sync86_uncertain">Envio não confirmado. Confira o histórico e atualize. O Luna não tentará de novo automaticamente.</string>
+</resources>

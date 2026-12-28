@@ -1,23 +1,29 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -27,16 +33,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.composables.icons.lucide.ChevronLeft
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lock
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.fade
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Lock
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -106,77 +116,91 @@ internal val DICT3_DROP_DX: Dp = 72.dp
 internal val DICT3_DROP_SIZE: Dp = 40.dp
 
 /**
- * What a held recording shows around the mic it's held on ([micSize] square): a ✕ to slide back to and let go on, with
- * how far there is left, and a lock above to slide up to. Drawn in a popup over the composer so nothing clips it; the
- * touches stay with the mic.
+ * What a held recording shows around the mic it's held on ([micSize] square): beside it the ✕ to slide back to and let go
+ * on, over it the lock to slide up to, each with its words before it. As the finger nears the one, the other goes. Drawn in
+ * a popup over the composer so nothing clips it; the touches stay with the mic.
  */
 @Composable
 internal fun Dictation3SlideHints(micSize: Dp, cancelProgress: Float, lockProgress: Float) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val width = 240.dp
-    val height = micSize + DICT3_LOCK_DISTANCE + 24.dp
-    val position = remember(rtl) { Dictation3HintsPosition(rtl) }
+    val rim = with(LocalDensity.current) { HINTS_RIM.roundToPx() }
+    val position = remember(rtl, rim) { Dictation3HintsPosition(rtl, rim) }
+    val rest = Theme[colors][textSecondary]
     Popup(popupPositionProvider = position, properties = PopupProperties(focusable = false)) {
-        Box(Modifier.size(width, height)) {
-            val dropX = width - micSize / 2 - DICT3_DROP_DX - DICT3_DROP_SIZE / 2
-            val dropY = height - micSize / 2 - DICT3_DROP_SIZE / 2
-            // The ✕, nearer and redder as the finger comes back to it.
-            Box(
-                Modifier
-                    .offset(x = if (rtl) width - dropX - DICT3_DROP_SIZE else dropX, y = dropY)
-                    .size(DICT3_DROP_SIZE)
-                    .scale(1f + 0.15f * cancelProgress)
-                    .background(Theme[colors][danger].copy(alpha = 0.15f + 0.75f * cancelProgress), CircleShape)
-                    .border(1.dp, Theme[colors][danger].copy(alpha = 0.6f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                UnstyledIcon(Lucide.X, contentDescription = null, tint = if (cancelProgress >= 1f) Theme[colors][onAccent] else Theme[colors][danger], modifier = Modifier.size(18.dp))
-            }
-            // "Slide to cancel", fading as the ✕ is reached.
-            Row(
-                Modifier
-                    .align(if (rtl) Alignment.BottomEnd else Alignment.BottomStart)
-                    .padding(bottom = (micSize - 20.dp) / 2)
-                    .alpha(1f - cancelProgress)
-                    .background(Theme[colors][surface2], CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                UnstyledIcon(if (rtl) Lucide.ChevronRight else Lucide.ChevronLeft, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(12.dp))
-                Text(stringResource(Res.string.dict3_slide_cancel), style = Theme[typography][caption], color = Theme[colors][textSecondary])
-            }
-            // The lock, rising to meet the finger.
-            val lockY = height - micSize - 8.dp - (DICT3_LOCK_DISTANCE - 16.dp) * lockProgress - 28.dp
-            Box(
-                Modifier
-                    .offset(x = if (rtl) (micSize - 32.dp) / 2 else width - micSize / 2 - 16.dp, y = lockY)
-                    .size(32.dp)
-                    .background(if (lockProgress >= 1f) Theme[colors][accent] else Theme[colors][surface2], CircleShape)
-                    .border(1.dp, Theme[colors][stroke], CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                UnstyledIcon(Lucide.Lock, contentDescription = stringResource(Res.string.dict3_slide_lock), tint = if (lockProgress >= 1f) Theme[colors][onAccent] else Theme[colors][textSecondary], modifier = Modifier.size(15.dp))
-            }
+        Box(
+            Modifier.padding(HINTS_RIM).size(HINTS_WIDTH, micSize + DICT3_LOCK_DISTANCE + DICT3_DROP_SIZE),
+            contentAlignment = Alignment.BottomEnd,
+        ) {
+            // The ✕ stands where the drop target is (dictation3DropTarget), its middle level with the mic's.
+            val past = micSize / 2 + DICT3_DROP_DX - DICT3_DROP_SIZE / 2
+            SlideHint(
+                words = stringResource(Res.string.dict3_slide_cancel),
+                icon = Glyphs.X,
+                tint = lerp(rest, Theme[colors][danger], cancelProgress),
+                said = 1f - cancelProgress,
+                modifier = Modifier
+                    .offset(x = -past)
+                    .faded(1f - lockProgress)
+                    .widthIn(max = HINTS_WIDTH - past)
+                    .height(micSize)
+                    .wrapContentHeight(unbounded = true),
+                grown = 1f + 0.15f * cancelProgress,
+            )
+            // It rises before the finger, which would cover it.
+            SlideHint(
+                words = stringResource(Res.string.dict3_slide_lock),
+                icon = Glyphs.Lock,
+                tint = lerp(rest, Theme[colors][accentText], lockProgress),
+                said = 1f,
+                modifier = Modifier
+                    .offset(x = (DICT3_DROP_SIZE - micSize) / 2, y = -(micSize + (DICT3_LOCK_DISTANCE - 16.dp) * lockProgress))
+                    .faded(1f - cancelProgress),
+            )
         }
     }
 }
 
-/** The hints' popup: its bottom corner on the mic's own (bottom right, or bottom left right to left). */
-private class Dictation3HintsPosition(private val rtl: Boolean) : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val x = if (rtl) anchorBounds.left else anchorBounds.right - popupContentSize.width
-        return IntOffset(x, anchorBounds.bottom - popupContentSize.height)
+/** One way a held finger can slide: what it does in [words], fainter the less they are [said], then the [icon] it slides to. */
+@Composable
+private fun SlideHint(words: String, icon: ImageVector, tint: Color, said: Float, modifier: Modifier = Modifier, grown: Float = 1f) {
+    Row(modifier.softGround().padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            words,
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textColor].fade(said),
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Box(Modifier.size(DICT3_DROP_SIZE).scale(grown), contentAlignment = Alignment.Center) {
+            UnstyledIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        }
     }
 }
+
+/** Fades without a layer of its own size, which would cut off the soft ground around what is faded. */
+private fun Modifier.faded(by: Float): Modifier = graphicsLayer {
+    alpha = by
+    compositingStrategy = CompositingStrategy.ModulateAlpha
+}
+
+/** The hints' popup: its bottom corner [rim] past the mic's own (bottom right, or bottom left right to left). */
+private class Dictation3HintsPosition(private val rtl: Boolean, private val rim: Int) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val x = if (rtl) anchorBounds.left - rim else anchorBounds.right + rim - popupContentSize.width
+        return IntOffset(x, anchorBounds.bottom + rim - popupContentSize.height)
+    }
+}
+
+/** From the mic's end back to where the words may start. With the rim it fits beside the mic on the narrowest phone. */
+private val HINTS_WIDTH = 240.dp
+
+/** Room in the popup's window for the soft ground round the hints. */
+private val HINTS_RIM = 10.dp
 
 /** A small lock on the mic while a held recording is locked: it goes on hands-free, a tap finishes it. */
 @Composable
 internal fun Dictation3LockedBadge(modifier: Modifier = Modifier) {
-    Box(
-        modifier.size(14.dp).background(Theme[colors][accent], CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        UnstyledIcon(Lucide.Lock, contentDescription = stringResource(Res.string.dict3_slide_locked), tint = Theme[colors][onAccent], modifier = Modifier.size(9.dp))
-    }
+    UnstyledIcon(Glyphs.Lock, contentDescription = stringResource(Res.string.dict3_slide_locked), tint = Theme[colors][accentText], modifier = modifier.size(12.dp))
 }

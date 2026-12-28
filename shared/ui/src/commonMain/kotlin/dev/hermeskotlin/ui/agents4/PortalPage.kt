@@ -1,16 +1,16 @@
 package dev.hermeskotlin.ui.agents4
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,22 +22,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Coins
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.LogIn
-import com.composables.icons.lucide.LogOut
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plug
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.UserRound
-import com.composables.icons.lucide.Wallet
+import dev.hermeskotlin.designsystem.icons.CircleAlert
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Info
+import dev.hermeskotlin.designsystem.icons.LogIn
+import dev.hermeskotlin.designsystem.icons.LogOut
+import dev.hermeskotlin.designsystem.icons.Plug
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.designsystem.icons.duotone
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.OAuthStart
 import dev.hermeskotlin.core.admin.ProvidersApi
@@ -61,15 +67,24 @@ import dev.hermeskotlin.core.portal4.SubscriptionState
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.admin.AdminHint
-import dev.hermeskotlin.ui.admin.AdminItemRow
 import dev.hermeskotlin.ui.admin.AdminScaffold
 import dev.hermeskotlin.ui.admin.AdminValueRow
+import dev.hermeskotlin.ui.admin.LunaHermesActions
+import dev.hermeskotlin.ui.admin.LunaHermesFittedRow
+import dev.hermeskotlin.ui.admin.LunaHermesInset
 import dev.hermeskotlin.ui.admin.LunaHermesNotice
+import dev.hermeskotlin.ui.admin.LunaHermesSkeletonRows
+import dev.hermeskotlin.ui.admin.LunaHermesStat
 import dev.hermeskotlin.ui.admin.LunaHermesTone
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.ActionRow
 import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaGroupColumn
+import dev.hermeskotlin.ui.settings.LunaLinkRow
+import dev.hermeskotlin.ui.settings.LunaMarkColumn
+import dev.hermeskotlin.ui.settings.LunaMarkGap
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -84,7 +99,7 @@ import org.koin.mp.KoinPlatform
 internal fun PortalSettingsRow() {
     val gateway = rememberConnectedGateway()
     Divider()
-    ActionRow(stringResource(Res.string.pt4_settings_row), Lucide.LogIn) { Agents4Pages.open(Agents4Page.Portal(gateway)) }
+    ActionRow(stringResource(Res.string.pt4_settings_row), Glyphs.LogIn) { Agents4Pages.open(Agents4Page.Portal(gateway)) }
 }
 
 @Composable
@@ -339,7 +354,7 @@ internal fun PortalPage(gateway: GatewayUrl?, onBack: () -> Unit) {
         chargeNote = chargeNote,
         onBack = onBack,
         onRefresh = { reads++ },
-        onGatewaySignIn = ::startGatewaySignIn,
+        onGatewaySignIn = { startGatewaySignIn() },
         onOpen = { runCatching { uri.openUri(it) } },
         onTopUp = { billing ->
             ask = PortalAsk.TopUp(billing.chargePresets.zip(billing.chargePresetsDisplay.ifEmpty { billing.chargePresets }), cardLine(billing))
@@ -368,7 +383,7 @@ internal fun PortalPage(gateway: GatewayUrl?, onBack: () -> Unit) {
             ConnectLinkInbox.offer(ConnectLink(url = url, name = agent.name))
             Agents4Pages.close()
         },
-        onKeepGoing = ::runKeepGoing,
+        onKeepGoing = { runKeepGoing(it) },
     )
     PortalDialogs(
         ask = ask,
@@ -452,8 +467,11 @@ internal class PortalTexts(
     }
 }
 
-/** The page as drawn, apart from its reads, so snapshots can draw it from sample data. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The page as drawn, apart from its reads, so snapshots can draw it from sample data: the gateway's Nous account, then
+ * Hermes Cloud, both on the page itself. At most one key is lit: the gateway's sign-in while that is missing, else the
+ * cloud's once it waits for its code or is all the page can do.
+ */
 @Composable
 internal fun PortalView(
     account: GatewayAccountLoad,
@@ -477,103 +495,152 @@ internal fun PortalView(
     /** A window plan's "Keep going on credits" switch, after its question (PortalAllowances5View.kt). */
     onKeepGoing: (Boolean) -> Unit = {},
 ) {
+    val cloudLeads = when (account) {
+        GatewayAccountLoad.NotConnected, GatewayAccountLoad.Unsupported -> true
+        is GatewayAccountLoad.Ready -> account.signedIn && cloud is CloudLoad.Waiting
+        GatewayAccountLoad.Loading, is GatewayAccountLoad.Failed -> cloud is CloudLoad.Waiting
+    }
     AdminScaffold(stringResource(Res.string.pt4_title), onBack, loading = account is GatewayAccountLoad.Loading || busy, onRefresh = onRefresh) {
         AdminHint(stringResource(Res.string.pt4_intro))
-        Section(stringResource(Res.string.pt4_account_section)) {
+        LunaGroup(stringResource(Res.string.pt4_account_section), flat = true) {
             when (account) {
-                GatewayAccountLoad.Loading -> AdminValueRow(stringResource(Res.string.pt4_account_section), stringResource(Res.string.pt4_reading))
-                GatewayAccountLoad.NotConnected -> AdminValueRow(stringResource(Res.string.pt4_account_section), stringResource(Res.string.pt4_not_connected))
-                GatewayAccountLoad.Unsupported -> AdminValueRow(stringResource(Res.string.pt4_account_section), stringResource(Res.string.pt4_unsupported))
-                is GatewayAccountLoad.Failed -> AdminValueRow(stringResource(Res.string.pt4_account_section), account.why.ifBlank { stringResource(Res.string.pt4_sign_in_failed) }, valueColor = Theme[colors][danger])
-                is GatewayAccountLoad.Ready -> if (!account.signedIn) {
-                    GatewaySignedOut(gatewaySignIn, onGatewaySignIn, onOpen)
-                } else {
-                    AccountRows(account, chargeNote, onTopUp, onAutoRefill, onConnectors, onSwitchAccount, onDelete, busy, onKeepGoing)
+                GatewayAccountLoad.Loading -> PageRowsLoading(rows = 3)
+                GatewayAccountLoad.NotConnected -> PartNotice(stringResource(Res.string.pt4_not_connected))
+                GatewayAccountLoad.Unsupported -> PartNotice(stringResource(Res.string.pt4_unsupported))
+                is GatewayAccountLoad.Failed -> PartNotice(account.why.ifBlank { stringResource(Res.string.pt4_sign_in_failed) }, failed = true)
+                is GatewayAccountLoad.Ready -> when {
+                    account.signedIn -> AccountRows(account, busy, chargeNote, onTopUp, onAutoRefill, onKeepGoing, onConnectors, onSwitchAccount, onDelete)
+                    gatewaySignIn != null -> CodeWait(gatewaySignIn.userCode, gatewaySignIn.verificationUrl ?: gatewaySignIn.authUrl, leads = true, onOpen = onOpen)
+                    else -> SignInFirst(
+                        stringResource(Res.string.pt4_gateway_signed_out),
+                        stringResource(Res.string.pt4_gateway_signed_out_detail),
+                        key = stringResource(Res.string.pt4_gateway_sign_in),
+                        leads = true,
+                        onSignIn = onGatewaySignIn,
+                    )
                 }
             }
         }
-        Section(stringResource(Res.string.pt4_cloud_section)) {
-            CloudRows(cloud, onCloudSignIn, onCloudSignOut, onPickOrg, onConnectAgent, onOpen)
+        LunaGroup(stringResource(Res.string.pt4_cloud_section), flat = true) {
+            CloudRows(cloud, cloudLeads, onCloudSignIn, onCloudSignOut, onPickOrg, onConnectAgent, onOpen)
         }
     }
 }
 
+/**
+ * The account the gateway is signed in to. What is left to spend is the page's one large figure, with what brings it
+ * back up right under it; the facts follow as a table, then what one can do with the account, its deletion last.
+ */
 @Composable
-private fun ColumnScope.GatewaySignedOut(started: OAuthStart?, onSignIn: () -> Unit, onOpen: (String) -> Unit) {
-    AdminItemRow(stringResource(Res.string.pt4_gateway_signed_out), stringResource(Res.string.pt4_gateway_signed_out_detail), icon = Lucide.UserRound)
-    if (started != null) {
-        CodeBlock(started.userCode, started.verificationUrl ?: started.authUrl, onOpen)
-    } else {
-        Buttons { Button(stringResource(Res.string.pt4_gateway_sign_in), onClick = onSignIn, variant = ButtonVariant.Primary, size = ButtonSize.Small, leadingIcon = Lucide.LogIn) }
-    }
-}
-
-@Composable
-private fun ColumnScope.AccountRows(
+private fun AccountRows(
     account: GatewayAccountLoad.Ready,
+    busy: Boolean,
     chargeNote: String?,
     onTopUp: (BillingState) -> Unit,
     onAutoRefill: (BillingState) -> Unit,
+    onKeepGoing: (Boolean) -> Unit,
     onConnectors: () -> Unit,
     onSwitchAccount: () -> Unit,
     onDelete: (BillingState?, SubscriptionState?) -> Unit,
-    busy: Boolean = false,
-    onKeepGoing: (Boolean) -> Unit = {},
 ) {
     val billing = account.billing
     val plan = account.plan
-    val org = listOfNotNull(billing?.orgName ?: plan?.orgName, (billing?.role ?: plan?.role)?.lowercase()).joinToString(" · ")
+    // The free tier has no balance, so nothing to pay it with either.
+    val paid = billing?.takeIf { !it.freeTier }
+    val balance = paid?.balanceDisplay
+    val credits = plan?.current?.creditsRemaining ?: plan?.usage?.totalSpendable
+    val renews = plan?.usage?.renewsDisplay?.let { stringResource(Res.string.pt4_renews, it) }
+    if (balance != null) {
+        LeftToSpend(balance, stringResource(Res.string.pt4_balance))
+    } else if (credits != null) {
+        LeftToSpend(credits, listOfNotNull(stringResource(Res.string.pt4_credits_left), renews).joinToString(", "))
+    }
+    if (paid != null) BalanceKeys(paid, onTopUp, onAutoRefill)
+    chargeNote?.let { note ->
+        LunaHermesNotice(
+            Glyphs.Info,
+            note,
+            LunaHermesTone.Info,
+            Modifier.padding(vertical = 8.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+
+    val org = listOfNotNull(billing?.orgName ?: plan?.orgName, (billing?.role ?: plan?.role)?.lowercase()).joinToString(", ")
     if (org.isNotBlank()) AdminValueRow(stringResource(Res.string.pt4_org), org)
     val tier = plan?.current?.tierName ?: plan?.usage?.planName ?: if (billing?.freeTier == true) stringResource(Res.string.pt4_free_tier) else null
     if (tier != null) {
-        Divider()
-        AdminValueRow(stringResource(Res.string.pt4_plan), listOfNotNull(tier, plan?.current?.monthlyCredits?.let { stringResource(Res.string.pt4_monthly_credits, it) }).joinToString(" · "))
+        val monthly = plan?.current?.monthlyCredits?.let { stringResource(Res.string.pt4_monthly_credits, it) }
+        AdminValueRow(stringResource(Res.string.pt4_plan), listOfNotNull(tier, monthly).joinToString(", "))
     }
-    val credits = plan?.current?.creditsRemaining ?: plan?.usage?.totalSpendable
-    if (credits != null) {
-        Divider()
-        AdminValueRow(stringResource(Res.string.pt4_credits_left), listOfNotNull(credits, plan?.usage?.renewsDisplay?.let { stringResource(Res.string.pt4_renews, it) }).joinToString(" · "))
-    }
-    plan?.current?.pendingDowngrade?.let { Divider(); AdminValueRow(stringResource(Res.string.pt4_plan_change), it) }
-    val ending = plan?.current?.takeIf { it.cancelAtPeriodEnd }?.cancellationDisplay
-    if (ending != null) {
-        Divider()
-        AdminValueRow(stringResource(Res.string.pt4_plan_ends), ending)
-    }
-    billing?.freeTierModel?.let { Divider(); AdminValueRow(stringResource(Res.string.pt4_included_model), it) }
-    if (billing != null && !billing.freeTier) {
-        Divider()
-        AdminValueRow(stringResource(Res.string.pt4_balance), billing.balanceDisplay ?: "—")
-        cardLine(billing)?.let { Divider(); AdminValueRow(stringResource(Res.string.pt4_payment), it) }
-        Divider()
-        val auto = billing.autoReload
+    if (paid != null && balance == null) AdminValueRow(stringResource(Res.string.pt4_balance), stringResource(Res.string.common_unknown))
+    if (balance != null && credits != null) AdminValueRow(stringResource(Res.string.pt4_credits_left), listOfNotNull(credits, renews).joinToString(", "))
+    plan?.current?.pendingDowngrade?.let { AdminValueRow(stringResource(Res.string.pt4_plan_change), it) }
+    plan?.current?.takeIf { it.cancelAtPeriodEnd }?.cancellationDisplay?.let { AdminValueRow(stringResource(Res.string.pt4_plan_ends), it) }
+    billing?.freeTierModel?.let { AdminValueRow(stringResource(Res.string.pt4_included_model), it) }
+    if (paid != null) {
+        cardLine(paid)?.let { AdminValueRow(stringResource(Res.string.pt4_payment), it) }
+        val auto = paid.autoReload
         AdminValueRow(
             stringResource(Res.string.pt4_auto_refill),
             if (auto?.enabled == true) stringResource(Res.string.pt4_auto_refill_on, auto.thresholdDisplay, auto.reloadToDisplay) else stringResource(Res.string.pt4_auto_refill_off),
         )
-        billing.monthlyCap?.let { Divider(); AdminValueRow(stringResource(Res.string.pt4_monthly_cap), "${it.spentDisplay} / ${it.limitDisplay}") }
+        paid.monthlyCap?.let { AdminValueRow(stringResource(Res.string.pt4_monthly_cap), stringResource(Res.string.magpie_voice_amount_of, it.spentDisplay, it.limitDisplay)) }
     }
     // A usage-window plan's allowances and its "Keep going on credits" (PortalAllowances5View.kt).
     PortalAllowances5Rows(billing, busy, onKeepGoing)
-    chargeNote?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][accentText], modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) }
-    Buttons {
-        if (billing != null && !billing.freeTier && billing.canCharge != false && billing.chargePresets.isNotEmpty()) {
-            Button(stringResource(Res.string.pt4_top_up), onClick = { onTopUp(billing) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.Coins)
-        }
-        if (billing != null && !billing.freeTier && billing.isAdmin != false) {
-            Button(stringResource(Res.string.pt4_auto_refill), onClick = { onAutoRefill(billing) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.Wallet)
-        }
-        Button(stringResource(Res.string.pt4_connectors), onClick = onConnectors, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.Plug)
-    }
-    Divider()
-    ActionRow(stringResource(Res.string.pt4_switch_account), Lucide.RefreshCw, onSwitchAccount)
-    Divider()
-    ActionRow(stringResource(Res.string.pt4_delete_account), Lucide.Trash2) { onDelete(billing, plan) }
+
+    LunaLinkRow(stringResource(Res.string.pt4_connectors), null, Glyphs.Plug, onClick = onConnectors, modifier = Modifier.padding(top = 12.dp))
+    LunaLinkRow(stringResource(Res.string.pt4_switch_account), null, Glyphs.RefreshCw, onClick = onSwitchAccount)
+    DeleteRow(stringResource(Res.string.pt4_delete_account)) { onDelete(billing, plan) }
 }
 
+/** The page's one large figure, on its words' margin. */
 @Composable
-private fun ColumnScope.CloudRows(
+private fun LeftToSpend(amount: String, words: String) {
+    LunaHermesStat(amount, words, Modifier.fillMaxWidth().padding(start = LunaHermesInset, end = LunaHermesInset, top = 6.dp, bottom = 8.dp), big = true)
+}
+
+/** What brings a paid account's balance back up, as far as this account may. Neither is lit, as both spend; both ask first. */
+@Composable
+private fun BalanceKeys(billing: BillingState, onTopUp: (BillingState) -> Unit, onAutoRefill: (BillingState) -> Unit) {
+    val canTopUp = billing.canCharge != false && billing.chargePresets.isNotEmpty()
+    val canRefill = billing.isAdmin != false
+    if (!canTopUp && !canRefill) return
+    LunaHermesActions(Modifier.padding(start = LunaHermesInset, end = LunaHermesInset, top = 6.dp, bottom = 12.dp)) {
+        if (canTopUp) Button(stringResource(Res.string.pt4_top_up), onClick = { onTopUp(billing) }, variant = ButtonVariant.Secondary)
+        if (canRefill) {
+            Button(stringResource(Res.string.pt4_auto_refill), onClick = { onAutoRefill(billing) }, variant = if (canTopUp) ButtonVariant.Ghost else ButtonVariant.Secondary)
+        }
+    }
+}
+
+/** The last thing one can do with the account, in the danger's own words. Its questions come after the tap. */
+@Composable
+private fun DeleteRow(words: String, onClick: () -> Unit) {
+    val ink = Theme[colors][danger]
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = if (LocalDesktopLayout.current) 52.dp else 62.dp)
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = LunaHermesInset, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(LunaMarkColumn), contentAlignment = Alignment.Center) {
+            UnstyledIcon(Glyphs.Trash2.duotone(), contentDescription = null, tint = ink, modifier = Modifier.size(26.dp))
+        }
+        Text(words, style = lunaRowWords, color = ink)
+    }
+}
+
+/** Hermes Cloud, through Luna's own sign-in: the agents one has there, or what stands between Luna and them. */
+@Composable
+private fun CloudRows(
     cloud: CloudLoad,
+    leads: Boolean,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onPickOrg: (String) -> Unit,
@@ -581,75 +648,155 @@ private fun ColumnScope.CloudRows(
     onOpen: (String) -> Unit,
 ) {
     when (cloud) {
-        CloudLoad.SignedOut -> {
-            AdminItemRow(stringResource(Res.string.pt4_cloud_signed_out), stringResource(Res.string.pt4_cloud_signed_out_detail), icon = Lucide.Info)
-            Buttons { Button(stringResource(Res.string.pt4_cloud_sign_in), onClick = onSignIn, variant = ButtonVariant.Primary, size = ButtonSize.Small, leadingIcon = Lucide.LogIn) }
-        }
-        is CloudLoad.Waiting -> CodeBlock(cloud.code.userCode, cloud.code.verificationUriComplete, onOpen)
-        CloudLoad.Loading -> AdminValueRow(stringResource(Res.string.pt4_cloud_section), stringResource(Res.string.pt4_reading))
+        CloudLoad.SignedOut -> SignInFirst(
+            stringResource(Res.string.pt4_cloud_signed_out),
+            stringResource(Res.string.pt4_cloud_signed_out_detail),
+            key = stringResource(Res.string.pt4_cloud_sign_in),
+            leads = leads,
+            onSignIn = onSignIn,
+        )
+        is CloudLoad.Waiting -> CodeWait(cloud.code.userCode, cloud.code.verificationUriComplete, leads, onOpen)
+        CloudLoad.Loading -> PageRowsLoading(rows = 2)
         is CloudLoad.Failed -> {
-            AdminValueRow(stringResource(Res.string.pt4_cloud_section), cloud.why.ifBlank { stringResource(Res.string.pt4_sign_in_failed) }, valueColor = Theme[colors][danger])
-            Buttons { Button(stringResource(Res.string.pt4_cloud_sign_in), onClick = onSignIn, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.LogIn) }
+            PartNotice(cloud.why.ifBlank { stringResource(Res.string.pt4_sign_in_failed) }, failed = true)
+            Button(
+                stringResource(Res.string.pt4_cloud_sign_in),
+                onClick = onSignIn,
+                modifier = Modifier.padding(horizontal = LunaHermesInset, vertical = 12.dp),
+                variant = if (leads) ButtonVariant.Primary else ButtonVariant.Secondary,
+            )
         }
         is CloudLoad.Ready -> when (val agents = cloud.agents) {
-            CloudAgents.SignInAgain -> {
-                AdminItemRow(stringResource(Res.string.pt4_cloud_again), null, icon = Lucide.Info)
-                Buttons { Button(stringResource(Res.string.pt4_cloud_sign_in), onClick = onSignIn, variant = ButtonVariant.Primary, size = ButtonSize.Small, leadingIcon = Lucide.LogIn) }
-            }
-            is CloudAgents.Failed -> AdminValueRow(stringResource(Res.string.pt4_cloud_section), agents.why, valueColor = Theme[colors][danger])
+            CloudAgents.SignInAgain -> SignInFirst(stringResource(Res.string.pt4_cloud_again), null, key = stringResource(Res.string.pt4_cloud_sign_in), leads = leads, onSignIn = onSignIn)
+            is CloudAgents.Failed -> PartNotice(agents.why.ifBlank { stringResource(Res.string.pt4_sign_in_failed) }, failed = true)
             is CloudAgents.PickOrg -> {
                 AdminHint(stringResource(Res.string.pt4_cloud_pick_org))
-                agents.orgs.forEachIndexed { i, org ->
-                    if (i > 0) Divider()
-                    AdminItemRow(org.name, org.role.lowercase()) {
-                        Button(stringResource(Res.string.pt4_cloud_choose), onClick = { onPickOrg(org.slug ?: org.id) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
-                        PillEnd()
-                    }
+                for (org in agents.orgs) {
+                    CloudRow(org.name, org.role.lowercase(), key = stringResource(Res.string.pt4_cloud_choose)) { onPickOrg(org.slug ?: org.id) }
                 }
             }
             is CloudAgents.Listed -> {
-                if (agents.agents.isEmpty()) AdminValueRow(stringResource(Res.string.pt4_cloud_section), stringResource(Res.string.pt4_cloud_none))
-                agents.agents.forEachIndexed { i, agent ->
-                    if (i > 0) Divider()
-                    AdminItemRow(
-                        agent.name,
-                        if (agent.connectable) agent.dashboardUrl!!.removePrefix("https://") else stringResource(Res.string.pt4_cloud_provisioning),
-                        extra = agent.status.lowercase(),
-                    ) {
-                        if (agent.connectable) {
-                            Button(stringResource(Res.string.pt4_cloud_connect), onClick = { onConnect(agent) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
-                            PillEnd()
-                        }
-                    }
-                }
+                if (agents.agents.isEmpty()) AdminHint(stringResource(Res.string.pt4_cloud_none))
+                for (agent in agents.agents) CloudAgentRow(agent) { onConnect(agent) }
             }
         }
     }
     if (cloud is CloudLoad.Ready || cloud is CloudLoad.Failed) {
-        Divider()
-        ActionRow(stringResource(Res.string.pt4_cloud_sign_out), Lucide.LogOut, onSignOut)
+        LunaLinkRow(stringResource(Res.string.pt4_cloud_sign_out), null, Glyphs.LogOut, onClick = onSignOut, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
-/** A device sign-in's code, big enough to read off and type, with its page. */
+/** An agent on Hermes Cloud: where it answers and how it is, or that it isn't up yet, which its half moon repeats. */
 @Composable
-private fun ColumnScope.CodeBlock(userCode: String?, url: String?, onOpen: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.pt4_code_hint), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-        if (!userCode.isNullOrBlank()) {
-            Text(userCode, style = Theme[typography][code].copy(fontWeight = FontWeight.SemiBold, fontSize = 22.sp), color = Theme[colors][text])
-        }
+private fun CloudAgentRow(agent: CloudAgent, onConnect: () -> Unit) {
+    val status = agent.status.lowercase()
+    val address = agent.dashboardUrl?.takeIf { agent.connectable }?.removePrefix("https://")
+    val facts = when {
+        address != null -> listOf(address, status)
+        // The status would only say it again.
+        status == PROVISIONING -> listOf(stringResource(Res.string.pt4_cloud_provisioning))
+        else -> listOf(stringResource(Res.string.pt4_cloud_provisioning), status)
+    }
+    CloudRow(
+        agent.name,
+        facts.filter { it.isNotBlank() }.joinToString(", "),
+        key = if (agent.connectable) stringResource(Res.string.pt4_cloud_connect) else null,
+        mark = if (agent.connectable) null else WorldMark(0.5f, PhaseTone.Working),
+        onClick = onConnect,
+    )
+}
+
+/** What the Portal calls an agent it is still setting up. */
+private const val PROVISIONING = "provisioning"
+
+/** A place on Hermes Cloud, an agent or a team that has some: its world, its name, what is known of it, and its [key], if it has one. */
+@Composable
+private fun CloudRow(name: String, facts: String, key: String?, mark: WorldMark? = null, onClick: () -> Unit) {
+    LunaHermesFittedRow(
+        Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = LunaHermesInset, vertical = 8.dp),
+        lead = { World(name, size = 42.dp, mark = mark) },
+        controls = { if (key != null) Button(key, onClick = onClick, variant = ButtonVariant.Secondary, size = ButtonSize.Small) },
+    ) {
+        Text(name, style = lunaRowWords, color = Theme[colors][text])
+        if (facts.isNotBlank()) Text(facts, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+    }
+}
+
+/** Why a part of the page shows nothing, in the place of what it would show. */
+@Composable
+private fun PartNotice(words: String, failed: Boolean = false) {
+    LunaHermesNotice(
+        if (failed) Glyphs.CircleAlert else Glyphs.Info,
+        words,
+        if (failed) LunaHermesTone.Bad else LunaHermesTone.Info,
+        Modifier.padding(top = 6.dp),
+    )
+}
+
+/** A part that is empty until someone signs in: what it will show then, and the key that starts the sign-in. */
+@Composable
+private fun SignInFirst(title: String, detail: String?, key: String, leads: Boolean, onSignIn: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = LunaHermesInset, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = lunaRowWords, color = Theme[colors][text])
+        if (detail != null) Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+        Button(key, onClick = onSignIn, modifier = Modifier.padding(top = 12.dp), variant = if (leads) ButtonVariant.Primary else ButtonVariant.Secondary)
+    }
+}
+
+/** A device sign-in under way: its code, the page to enter it on, and in copper that it waits for the user. */
+@Composable
+private fun CodeWait(userCode: String?, url: String?, leads: Boolean, onOpen: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(
+            stringResource(Res.string.pt4_code_hint),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textSecondary],
+            modifier = Modifier.padding(horizontal = LunaHermesInset),
+        )
+        if (!userCode.isNullOrBlank()) PortalCode(userCode)
         if (!url.isNullOrBlank() && url.startsWith("https://")) {
-            Button(stringResource(Res.string.pt4_open_sign_in), onClick = { onOpen(url) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.ExternalLink)
+            Button(
+                stringResource(Res.string.pt4_open_sign_in),
+                onClick = { onOpen(url) },
+                modifier = Modifier.padding(horizontal = LunaHermesInset),
+                variant = if (leads) ButtonVariant.Primary else ButtonVariant.Secondary,
+            )
         }
-        Text(stringResource(Res.string.pt4_code_waiting), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+        Row(Modifier.padding(horizontal = LunaHermesInset), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // On the first line's middle, however many the words take.
+            PhaseMark(1f, Modifier.padding(top = 4.dp), tone = PhaseTone.NeedsYou)
+            Text(stringResource(Res.string.pt4_code_waiting), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+        }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** A sign-in's code in a recess, big enough to read off and type, with a key that copies it. Null while it is on its way, the recess as high as it will be. */
 @Composable
-private fun Buttons(content: @Composable RowScope.() -> Unit) {
-    FlowRow(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        content()
+internal fun PortalCode(userCode: String?) {
+    val style = Theme[typography][code].copy(fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .background(Theme[colors][well])
+            .heightIn(min = 64.dp)
+            .padding(start = LunaHermesInset, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (userCode == null) {
+            Spinner(Modifier.size(20.dp))
+        } else {
+            Text(userCode, style = style, color = Theme[colors][text], modifier = Modifier.weight(1f))
+            CopyButton(userCode, Modifier.size(MinTouchTarget))
+        }
+    }
+}
+
+/** Rows on their way, as the ones that take their place will stand: on the page itself, with nothing between them. */
+@Composable
+internal fun PageRowsLoading(rows: Int) {
+    val loading = stringResource(Res.string.app_loading)
+    Box(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = loading }) {
+        LunaGroupColumn(dividers = false) { LunaHermesSkeletonRows(rows) }
     }
 }

@@ -1,30 +1,24 @@
 package dev.hermeskotlin.ui.automation
 
-import dev.hermeskotlin.designsystem.components.skyBackground
-
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Workflow
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.SwitchRow
 import org.jetbrains.compose.resources.stringResource
@@ -68,35 +62,33 @@ internal fun TaskerActionContent(
     onSave: (TaskerActionForm) -> Unit,
     onCancel: () -> Unit,
 ) {
-    run {
-        val prompt = rememberTextFieldState(initial.prompt)
-        val profile = rememberTextFieldState(initial.profile)
-        val chat = rememberTextFieldState(initial.chatId)
-        val timeout = rememberTextFieldState(initial.timeoutSeconds.toString())
-        var speak by remember { mutableStateOf(initial.speak) }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .skyBackground()
-                .systemBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(Res.string.port2_automation_tasker_title), style = Theme[typography][title], color = Theme[colors][text], modifier = Modifier.padding(horizontal = 12.dp))
-            if (host == null) {
-                Text(stringResource(Res.string.port2_automation_tasker_no_host), style = Theme[typography][body], color = Theme[colors][textSecondary])
-                Button(stringResource(Res.string.common_cancel), onClick = onCancel, variant = ButtonVariant.Ghost)
-                return@Column
-            }
-            Text(
-                if (approved) stringResource(Res.string.port2_automation_tasker_approved, host)
-                else stringResource(Res.string.port2_automation_tasker_approve, host),
-                style = Theme[typography][body],
-                color = Theme[colors][textSecondary],
-                modifier = Modifier.padding(horizontal = 12.dp),
+    val title = stringResource(Res.string.port2_automation_tasker_title)
+    if (host == null) return EntryNotice(title, stringResource(Res.string.port2_automation_tasker_no_host), Glyphs.Workflow, onCancel)
+    val prompt = rememberTextFieldState(initial.prompt)
+    val profile = rememberTextFieldState(initial.profile)
+    val chat = rememberTextFieldState(initial.chatId)
+    val timeout = rememberTextFieldState(initial.timeoutSeconds.toString())
+    var speak by remember { mutableStateOf(initial.speak) }
+    EntryPage(
+        title = title,
+        // What saving allows is said before anything is filled in.
+        subtitle = stringResource(if (approved) Res.string.port2_automation_tasker_approved else Res.string.port2_automation_tasker_approve, host),
+        save = stringResource(if (approved) Res.string.port2_automation_tasker_save else Res.string.port2_automation_tasker_allow_save),
+        onSave = {
+            onSave(
+                TaskerActionForm(
+                    prompt = prompt.text.toString(),
+                    profile = profile.text.toString().trim(),
+                    chatId = chat.text.toString().trim(),
+                    timeoutSeconds = taskerTimeoutFrom(timeout.text.toString(), initial.timeoutSeconds),
+                    speak = speak,
+                ),
             )
+        },
+        onBack = onCancel,
+        canSave = prompt.text.isNotBlank(),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = EntryFieldSide, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             TextField(
                 prompt,
                 Modifier.fillMaxWidth(),
@@ -121,32 +113,17 @@ internal fun TaskerActionContent(
                 timeout,
                 Modifier.fillMaxWidth(),
                 label = stringResource(Res.string.port2_automation_tasker_timeout),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
+        }
+        Box(Modifier.padding(horizontal = PageCardSide)) {
             SwitchRow(
                 title = stringResource(Res.string.port2_automation_tasker_speak),
                 detail = stringResource(Res.string.port2_automation_tasker_speak_detail),
                 checked = speak,
                 onCheckedChange = { speak = it },
             )
-            Text(stringResource(Res.string.port2_automation_tasker_variables), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = 12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, androidx.compose.ui.Alignment.End)) {
-                Button(stringResource(Res.string.common_cancel), onClick = onCancel, variant = ButtonVariant.Ghost)
-                Button(
-                    stringResource(if (approved) Res.string.port2_automation_tasker_save else Res.string.port2_automation_tasker_allow_save),
-                    enabled = prompt.text.isNotBlank(),
-                    onClick = {
-                        onSave(
-                            TaskerActionForm(
-                                prompt = prompt.text.toString(),
-                                profile = profile.text.toString().trim(),
-                                chatId = chat.text.toString().trim(),
-                                timeoutSeconds = taskerTimeoutFrom(timeout.text.toString(), initial.timeoutSeconds),
-                                speak = speak,
-                            ),
-                        )
-                    },
-                )
-            }
         }
+        EntryNote(stringResource(Res.string.port2_automation_tasker_variables))
     }
 }

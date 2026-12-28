@@ -8,9 +8,10 @@ import dev.hermeskotlin.core.chatlist4.CrossRoomMember
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.ui.chatlist4.CreateCrossRoomDialog
 import dev.hermeskotlin.ui.home.LunaChatRow
+import dev.hermeskotlin.ui.home.LunaListKey
+import dev.hermeskotlin.ui.home.LunaSectionLabel
 import dev.hermeskotlin.ui.sessions.AttentionFilter
 import dev.hermeskotlin.ui.sessions.ChatFiltersSheet
-import dev.hermeskotlin.ui.sessions.ChatListSortChip
 import dev.hermeskotlin.ui.sessions.ChatSort
 import dev.hermeskotlin.ui.sessions.RowStatus
 import dev.hermeskotlin.ui.sessions.SessionRow
@@ -38,7 +39,7 @@ class ChatNav4PolishSnapshotsTest {
 
     @Test
     fun badgeNamesGatewayAndLeavesDefaultProfileOut() {
-        assertEquals("Box \u00B7 ops", chatOriginBadge("Box", "ops"))
+        assertEquals("Box, ops", chatOriginBadge("Box", "ops"))
         assertEquals("Mac", chatOriginBadge("Mac", "default"))
         assertEquals("Mac", chatOriginBadge("Mac", null))
     }
@@ -49,10 +50,10 @@ class ChatNav4PolishSnapshotsTest {
             for ((size, w, h) in listOf(Triple("phone", 360, 400), Triple("cover", COVER_W, COVER_H))) {
                 chatNav4Snapshot("chatnav4-polish-list-$size-$mode", scheme, widthDp = w, heightDp = h) {
                     Column(Modifier.padding(top = 12.dp)) {
-                        ChatListSortChip(ChatSort.Title, changed = true, onClick = {})
+                        LunaSectionLabel("Today", tools = { LunaListKey(changed = true, onClick = {}) })
                         Column(Modifier.padding(horizontal = 12.dp)) {
-                            rows.forEachIndexed { i, (s, origin, status) ->
-                                LunaChatRow(s, status, draft = false, selected = false, first = i == 0, last = i == rows.lastIndex, onClick = {}, onActions = {}, origin = origin)
+                            rows.forEach { (s, origin, status) ->
+                                LunaChatRow(s, status, draft = false, selected = false, onClick = {}, onActions = {}, origin = origin)
                             }
                         }
                     }

@@ -1,12 +1,10 @@
 package dev.hermeskotlin.android.push4
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import dev.hermeskotlin.android.LunaActivity
 import dev.hermeskotlin.android.R
 import dev.hermeskotlin.android.notify.ChatNotifications
 import dev.hermeskotlin.android.notify.Notify3Gate
@@ -25,7 +23,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
 import org.koin.core.context.GlobalContext
@@ -35,8 +35,9 @@ import java.net.URL
 
 /** What [ChatNotifications] asks push4 about a bot's message: whether its profile may notify, and its buttons. */
 interface Push4NoticeHook {
-    fun blocks(profile: String?): Boolean
-    fun botMessage(builder: NotificationCompat.Builder, bot: String, session: String, text: String, id: Int)
+    val relay: Push4ConnectorReceiver
+    fun blocks(profile: String?, pushGateway: String?): Boolean
+    fun botMessage(builder: NotificationCompat.Builder, bot: String, session: String, text: String, id: Int, pushGateway: String?)
 }
 
 /**
@@ -50,19 +51,22 @@ class Push4Push(
     private val gate: Notify3Gate,
     private val log: Push4PushLog,
     private val connection: GatewayConnection,
-    val relay: Push4ConnectorReceiver,
+    override val relay: Push4ConnectorReceiver,
+    private val notifications: ChatNotifications,
 ) : Push4NoticeHook {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** The gateway shown now, which the socket's own notifications are about. */
     private fun currentGateway(): String? = (connection.state.value as? ConnectionState.Connected)?.gateway?.value
 
-    override fun blocks(profile: String?): Boolean = settings.settings.value?.push4?.allows(currentGateway(), profile) == false
+    // A push belongs to its selected gateway even while the previous socket is still up.
+    override fun blocks(profile: String?, pushGateway: String?): Boolean =
+        settings.settings.value?.push4?.allows(pushGateway ?: currentGateway(), profile) == false
 
-    override fun botMessage(builder: NotificationCompat.Builder, bot: String, session: String, text: String, id: Int) {
+    override fun botMessage(builder: NotificationCompat.Builder, bot: String, session: String, text: String, id: Int, pushGateway: String?) {
         val prefs = settings.settings.value ?: return
-        if (!prefs.push4.proposalButtons) return
-        val gateway = currentGateway() ?: return
+        if (!prefs.push4.proposalButtons || prefs.notifyHideContent) return
+        val gateway = pushGateway ?: currentGateway() ?: return
         val number = push4Proposals(text).firstOrNull() ?: return
         Push4Actions.addProposalButtons(context, builder, gateway, bot, session, number, bot, id)
     }
@@ -90,8 +94,8 @@ class Push4Push(
     }
 
     /** herald-push's approval push ([159]): what waits, a tap to its chat, and the answers when allowed off-network. */
-    fun showApproval(message: PushMessage, gateway: String?) {
-        val requestId = message.requestId ?: return
+    fun showApproval(message: PushMessage, gateway: String, registration: String) {
+        val requestId = message.requestId?.takeIf { it.isNotBlank() } ?: return
         if (!Push4OfflineAnswer.stillOpen(message.expires)) return
         val prefs = settings.settings.value ?: return
         val who = message.label?.takeIf { it.isNotBlank() } ?: message.bot ?: context.getString(R.string.push4_connector_title)
@@ -104,13 +108,14 @@ class Push4Push(
             .setContentTitle(context.getString(R.string.push4_approval_title, who))
             .setContentText(message.command?.takeIf { it.isNotBlank() } ?: text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(openChat(context, message.session, message.bot, tag))
+            .pushTarget(notifications, gateway, message.session, message.bot, tag, registration)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
         message.expires?.let { builder.setTimeoutAfter(((it - System.currentTimeMillis() / 1000) * 1000).coerceAtLeast(1_000)) }
-        if (prefs.push4.offlineAnswers && gateway != null) {
-            val choices = message.choices.filter { it in Push4OfflineAnswer.CHOICES }.ifEmpty { listOf("once", "deny") }
+        if (prefs.push4.offlineAnswers && !prefs.notifyHideContent) {
+            val instance = Push4Actions.stamp(builder)
+            val choices = message.choices.filter { it in Push4OfflineAnswer.CHOICES }.distinct()
             choices.forEach { choice ->
                 val label = when (choice) {
                     "once" -> R.string.push4_answer_once
@@ -120,7 +125,10 @@ class Push4Push(
                 val intent = Intent(context, Push4ActionReceiver::class.java).setAction(Push4Actions.ACTION_OFFLINE_ANSWER)
                     .putExtra(Push4Actions.EXTRA_GATEWAY, gateway).putExtra(Push4Actions.EXTRA_REQUEST, requestId)
                     .putExtra(Push4Actions.EXTRA_CHOICE, choice).putExtra(Push4Actions.EXTRA_TAG, tag).putExtra(Push4Actions.EXTRA_ID, APPROVAL_ID)
-                val pending = PendingIntent.getBroadcast(context, "$tag/$choice".hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    .putExtra(Push4Actions.EXTRA_PROFILE, message.bot)
+                    .putExtra(ChatNotifications.EXTRA_PUSH_REGISTRATION, registration)
+                message.expires?.let { intent.putExtra(Push4Actions.EXTRA_EXPIRES, it) }
+                val pending = Push4Actions.button(context, intent, instance, choice)
                 builder.addAction(NotificationCompat.Action.Builder(0, context.getString(label), pending).setAuthenticationRequired(true).build())
             }
         }
@@ -133,31 +141,32 @@ class Push4Push(
     }
 }
 
-/** Opens Luna at [session]'s chat in [profile], or at its start. */
-internal fun openChat(context: Context, session: String?, profile: String?, tag: String): PendingIntent {
-    val intent = Intent(context, LunaActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-    if (session != null) {
-        intent.putExtra(ChatNotifications.EXTRA_OPEN_SESSION, session)
-        profile?.let { intent.putExtra(ChatNotifications.EXTRA_OPEN_PROFILE, it) }
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    }
-    return PendingIntent.getActivity(context, tag.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+/** Use the same scoped tap as a socket notification. Extras alone don't distinguish pending intents. */
+internal fun NotificationCompat.Builder.pushTarget(
+    notifications: ChatNotifications, gateway: String, session: String?, profile: String?, tag: String,
+    registration: String? = null, install: String? = null,
+): NotificationCompat.Builder = apply {
+    val scope = notifications.conversationScope(gateway)
+    extras.putString(ChatNotifications.EXTRA_CONVERSATION_SCOPE, scope)
+    registration?.let { extras.putString(ChatNotifications.EXTRA_PUSH_REGISTRATION, it) }
+    setContentIntent(notifications.openApp(session, null, profile.orEmpty(), scope, tag, registration, install))
 }
 
 /** A button's work that didn't go through, said in its notification's place. */
 object Push4Notices {
     fun failed(context: Context, tag: String?, id: Int, text: String) {
-        val gate = runCatching { GlobalContext.get().get<Notify3Gate>() }.getOrNull() ?: return
+        val koin = GlobalContext.getOrNull() ?: return
+        val gate = koin.get<Notify3Gate>()
         val notification = NotificationCompat.Builder(context, Push4ConnectorReceiver.CHANNEL_ASKS)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
             .setContentTitle(context.getString(R.string.push4_action_failed_title))
             .setContentText(text)
-            .setContentIntent(openChat(context, null, null, "push4-failed"))
+            .setContentIntent(koin.get<ChatNotifications>().openApp(null, null, noticeKey = "push4-failed"))
             .setAutoCancel(true)
             .build()
-        gate.post(Notify3Kind.System, tag, id, notification)
+        // The result of the user’s action is not a gateway connection-status alert (off by default).
+        gate.post(Notify3Kind.Other, tag, id, notification)
     }
 }
 
@@ -167,24 +176,31 @@ object Push4Notices {
  * button asks for one).
  */
 object Push4OfflineAnswers {
-    suspend fun answerFrom(context: Context, intent: android.content.Intent) {
+    suspend fun answerFrom(context: Context, intent: Intent, current: suspend () -> Boolean) {
         val koin = GlobalContext.get()
         val tag = intent.getStringExtra(Push4Actions.EXTRA_TAG)
         val id = intent.getIntExtra(Push4Actions.EXTRA_ID, Push4Push.APPROVAL_ID)
-        val prefs = koin.get<SettingsStore>().settings.value
-        if (prefs?.push4?.offlineAnswers != true) return
+        fun enabled() = koin.get<SettingsStore>().settings.value?.let { it.push4.offlineAnswers && it.pushAnywhere } == true
+        if (!enabled()) return
         val gateway = intent.getStringExtra(Push4Actions.EXTRA_GATEWAY) ?: return
         val requestId = intent.getStringExtra(Push4Actions.EXTRA_REQUEST) ?: return
         val choice = intent.getStringExtra(Push4Actions.EXTRA_CHOICE)?.takeIf { it in Push4OfflineAnswer.CHOICES } ?: return
         val store = koin.get<PushStore>()
+        val registration = intent.getStringExtra(ChatNotifications.EXTRA_PUSH_REGISTRATION) ?: return
+        val expires = intent.getLongExtra(Push4Actions.EXTRA_EXPIRES, Long.MAX_VALUE)
         val sent = withContext(Dispatchers.IO) {
             runCatching {
-                val pinned = store.pinned(gateway) ?: error("not pinned")
                 val device = store.device()
+                val pinned = store.pinned(gateway) ?: error("not pinned")
+                if (store.registrationScope(gateway) != registration || !Push4OfflineAnswer.stillOpen(expires)) return@withContext false
                 val text = Push4OfflineAnswer.seal(requestId, choice, device.replyTopic, PushCrypto.decodePublic(pinned.encPub), device.sig.private)
-                post("${device.server.trimEnd('/')}/${device.replyTopic}", text)
+                if (!current() || !enabled() || !Push4OfflineAnswer.stillOpen(expires)) return@withContext false
+                withTimeoutOrNull(10_000L) {
+                    runInterruptible { post("${device.server.trimEnd('/')}/${device.replyTopic}", text) }
+                } == true
             }.getOrDefault(false)
         }
+        if (!current()) return
         if (sent) NotificationManagerCompat.from(context).cancel(tag, id)
         else Push4Notices.failed(context, tag, id, context.getString(R.string.push4_answer_failed))
     }
@@ -193,8 +209,9 @@ object Push4OfflineAnswers {
         val connection = URL(url).openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = "POST"
-            connection.connectTimeout = 10_000
-            connection.readTimeout = 10_000
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 3_000
+            connection.readTimeout = 3_000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "text/plain")
             connection.outputStream.use { it.write(body.encodeToByteArray()) }
@@ -209,8 +226,8 @@ object Push4OfflineAnswers {
 val push4AndroidModule = module {
     // push5: chat replies from notifications off-network keep their list here (Push5Android.kt).
     includes(dev.hermeskotlin.android.push5.push5AndroidModule)
-    single { Push4ConnectorReceiver(androidContext(), get(), get(), get(), get(), get(), get()) }
-    single { Push4Push(androidContext(), get(), get(), get(), get(), get()) }
+    single { Push4ConnectorReceiver(androidContext(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { Push4Push(androidContext(), get(), get(), get(), get(), get(), get()) }
     // Where the relay hands the connector's pushes: the UnifiedPush endpoint, else the ntfy topic Luna listens on.
     single<dev.hermeskotlin.core.push4.Push4RelayTarget> {
         val store = get<PushStore>()

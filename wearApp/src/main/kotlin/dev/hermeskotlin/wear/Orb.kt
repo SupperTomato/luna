@@ -2,47 +2,41 @@ package dev.hermeskotlin.wear
 
 import androidx.compose.ui.graphics.Color
 
-/** What the orb shows. */
-enum class OrbMood {
-    /** Waiting to be asked: tonight’s moon. */
+/** What goes on, as the light on the Moon's edge shows it ([rimLight]). The words over it always say the same. */
+enum class WatchMood {
+    /** Waiting to be asked: a fine lit edge. */
     Idle,
 
-    /** Hearing you: the moon is full and its rings ripple with your voice. */
+    /** Hearing you: the edge burns, and its light reaches out with your voice. */
     Listening,
 
-    /** Hermes works: a gold arc circles it. */
+    /** Hermes works: half the edge is lit, in the cool light the Earth throws on the Moon. */
     Working,
 
-    /** The reply is read aloud: the full moon’s glow follows the voice. */
+    /** The reply is read aloud, or the voice of a call talks: the light at its widest, swelling calmly. */
     Speaking,
 
-    /** Hermes waits on an answer given on the phone: amber, with the arc. */
+    /** Hermes waits on an answer given on the phone: the copper of an eclipse. */
     Waiting,
 
-    /** Something went wrong: red and still. */
+    /** On a call with the microphone off: the light is out. */
+    Muted,
+
+    /** Something went wrong: a fine red edge, still. */
     Failed,
 }
 
-/** Luna's gold as the orb's and halo's tint until the phone sends its accent (the phone's default is Gold too). */
-val LunaAccent = Color(0xFFF2CE86)
-
-/** Gold as text, for the context ring. */
-val LunaAccentText = Color(0xFFF6DBA5)
-
-/** Night's warning and danger (DESIGN.md tokens). */
-val Amber = Color(0xFFF3C27E)
-val Danger = Color(0xFFFF9494)
-
-/** The color the moon's arc, rings and the halo take for [mood]. */
-fun orbTint(mood: OrbMood, accent: Color = LunaAccent): Color = when (mood) {
-    OrbMood.Waiting -> Amber
-    OrbMood.Failed -> Danger
-    else -> accent
+/** The colour of the quiet line that says what goes on in [mood]: the state's own where it has one. */
+internal fun moodInk(mood: WatchMood): Color = when (mood) {
+    WatchMood.Working -> Earthshine
+    WatchMood.Waiting -> Eclipse
+    WatchMood.Failed -> Danger
+    WatchMood.Idle, WatchMood.Listening, WatchMood.Speaking, WatchMood.Muted -> InkQuiet
 }
 
-/** The context ring's color: the accent, amber from three quarters full, red from nine tenths. */
-internal fun contextTint(fill: Float, accentText: Color = LunaAccentText): Color = when {
+/** The colour that says how full a chat's context is, a share of 1: quiet, a warning from three quarters, danger from nine tenths. */
+internal fun contextInk(fill: Float): Color = when {
     fill >= 0.9f -> Danger
-    fill >= 0.75f -> Amber
-    else -> accentText
+    fill >= 0.75f -> Warning
+    else -> InkQuiet
 }

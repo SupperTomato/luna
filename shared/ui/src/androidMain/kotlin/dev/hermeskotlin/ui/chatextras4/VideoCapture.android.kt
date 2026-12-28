@@ -1,28 +1,25 @@
 package dev.hermeskotlin.ui.chatextras4
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import dev.hermeskotlin.core.chat.OutgoingAttachment
 import dev.hermeskotlin.core.chat.streamedSource
+import dev.hermeskotlin.ui.chat.rememberSystemCameraCapture
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,49 +49,45 @@ fun rememberChatExtras4VideoCapture(
     val scope = rememberCoroutineScope()
     val use by rememberUpdatedState(onUse)
     val failed by rememberUpdatedState(onError)
-    // Survives the activity being recreated while the camera app is in front.
-    var recording by rememberSaveable { mutableStateOf<String?>(null) }
-    var review by remember { mutableStateOf<Pair<File, VideoCapture>?>(null) }
-
-    val capture = rememberLauncherForActivityResult(CaptureLimited) { saved ->
-        val file = recording?.let(::File) ?: return@rememberLauncherForActivityResult
-        recording = null
-        if (!saved || !file.exists() || file.length() == 0L) {
-            file.delete()
-            return@rememberLauncherForActivityResult
-        }
-        scope.launch { review = file to withContext(Dispatchers.IO) { describe(file) } }
-    }
-
-    fun launch() {
-        val dir = File(context.cacheDir, VIDEO_DIR).apply { mkdirs() }
-        // A recording left from an earlier day (a prompt never sent) goes now.
-        dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > DAY_MS }?.forEach { it.delete() }
-        val file = File(dir, "video-${System.currentTimeMillis()}.mp4")
-        recording = file.absolutePath
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file)
-        try {
-            capture.launch(uri)
-        } catch (e: Exception) {
-            recording = null
-            scope.launch { failed(getString(Res.string.android_attach_no_camera)) }
-        }
-    }
-
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launch() else scope.launch { failed(getString(Res.string.cx4_video_no_permission)) }
-    }
+    var reviewPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val capture = rememberSystemCameraCapture(
+        context, CaptureLimited,
+        denied = Res.string.cx4_video_no_permission, failure = Res.string.cf5_cam_video_failed,
+        newFile = {
+            val dir = File(context.cacheDir, VIDEO_DIR).apply { mkdirs() }
+            // A recording left from an earlier day (a prompt never sent) goes now.
+            dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > DAY_MS }?.forEach { it.delete() }
+            File.createTempFile("video-", ".mp4", dir)
+        },
+        onError = onError,
+    ) { file -> reviewPath = file.absolutePath }
 
     fun start() {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launch()
-        else permission.launch(Manifest.permission.CAMERA)
+        if (reviewPath == null) capture()
+    }
+
+    // Rebuild the preview off the main thread; Android may have cleared the cache in the meantime.
+    val review = reviewPath?.let { path ->
+        produceState<VideoCapture?>(null, path) {
+            val file = File(path)
+            value = withContext(Dispatchers.IO) { if (file.length() > 0L) describe(file) else null }
+            if (value == null) {
+                failed(getString(Res.string.android_attach_read_failed))
+                reviewPath = null
+            }
+        }.value
+    }
+
+    fun finishReview(): File? {
+        val file = reviewPath?.let(::File)
+        reviewPath = null
+        return file
     }
 
     VideoReviewDialog(
-        capture = review?.second,
+        capture = review,
         onUse = {
-            val (file, _) = review ?: return@VideoReviewDialog
-            review = null
+            val file = finishReview() ?: return@VideoReviewDialog
             scope.launch {
                 val read = withContext(Dispatchers.IO) { runCatching { attachment(file) } }
                 read.onSuccess(use).onFailure {
@@ -104,14 +97,11 @@ fun rememberChatExtras4VideoCapture(
             }
         },
         onRetake = {
-            review?.first?.delete()
-            review = null
+            val file = finishReview() ?: return@VideoReviewDialog
+            file.delete()
             start()
         },
-        onDiscard = {
-            review?.first?.delete()
-            review = null
-        },
+        onDiscard = { finishReview()?.delete() },
     )
     return remember { ChatExtras4VideoCapture(::start) }
 }

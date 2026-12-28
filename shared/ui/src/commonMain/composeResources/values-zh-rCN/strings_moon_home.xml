@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home: tonight's Moon, what goes on now, the Ask line and the list's own sheet. -->
+<resources>
+    <string name="moon_home_ask">提问或查找</string>
+    <string name="moon_home_ask_clear">清除输入内容</string>
+    <string name="moon_home_ask_hermes">问 Hermes</string>
+    <string name="moon_home_ask_none">没有聊天提到它</string>
+    <string name="moon_home_ask_settings">在设置中查找</string>
+    <string name="moon_home_places">前往</string>
+    <string name="moon_home_full_tonight">今晚满月</string>
+    <string name="moon_home_full_on">月亮已亮 %1$d%，%2$s满月</string>
+    <string name="moon_home_lit">%1$s，亮 %2$d%</string>
+    <string name="moon_home_review">查看</string>
+    <string name="moon_home_more_waiting">另有 %1$d 个在等你</string>
+    <string name="moon_home_more_working">另有 %1$d 个在运行</string>
+    <string name="moon_home_catch_up">补看 %1$d 个聊天</string>
+    <string name="moon_home_catch_up_one">补看 1 个聊天</string>
+    <string name="moon_home_catch_up_chip">补看</string>
+    <string name="moon_home_more_projects">另外 %1$d 个</string>
+    <plurals name="moon_home_need_you">
+        <item quantity="other">%1$d 个需要你</item>
+    </plurals>
+    <plurals name="moon_home_working">
+        <item quantity="other">%1$d 个在运行</item>
+    </plurals>
+    <string name="moon_shell_dock_bots">机器人</string>
+    <string name="moon_home_quiet">没有需要你处理的事</string>
+</resources>

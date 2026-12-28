@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Hermes does while it answers: the steps of a reply, the plan, subagents and background work. -->
+<resources>
+    <!-- One step while it runs. -->
+    <string name="moon_work_running">Running %1$s</string>
+    <string name="moon_work_reading">Reading %1$s</string>
+    <string name="moon_work_editing">Editing %1$s</string>
+    <string name="moon_work_searching">Searching %1$s</string>
+    <string name="moon_work_opening">Opening %1$s</string>
+    <string name="moon_work_using_browser">Using the browser</string>
+    <string name="moon_work_looking">Looking at a picture</string>
+    <string name="moon_work_making_picture">Making a picture</string>
+    <string name="moon_work_planning">Updating the plan</string>
+    <string name="moon_work_remembering">Updating its memory</string>
+
+    <!-- One step once it's done, when nothing says what it was done to. -->
+    <string name="moon_work_ran">Ran a command</string>
+    <string name="moon_work_read_file">Read a file</string>
+    <string name="moon_work_edited">Edited a file</string>
+    <string name="moon_work_searched">Ran a search</string>
+    <string name="moon_work_read_page">Read a page</string>
+    <string name="moon_work_opened_page">Opened a page</string>
+    <string name="moon_work_used_browser">Used the browser</string>
+    <string name="moon_work_looked">Looked at a picture</string>
+    <string name="moon_work_made_picture">Made a picture</string>
+    <string name="moon_work_planned">Updated the plan</string>
+    <string name="moon_work_remembered">Updated its memory</string>
+
+    <!-- A run that raised no alert. -->
+    <plurals name="moon_work_silent_run">
+        <item quantity="one">No alert, %1$d tool call</item>
+        <item quantity="other">No alert, %1$d tool calls</item>
+    </plurals>
+    <plurals name="moon_work_routine_ran">
+        <item quantity="one">Routine “%1$s” ran, no alert, %2$d tool</item>
+        <item quantity="other">Routine “%1$s” ran, no alert, %2$d tools</item>
+    </plurals>
+
+    <!-- The plan once its turn is over. -->
+    <string name="moon_work_last_plan">Last plan, %1$d of %2$d done</string>
+
+    <!-- What the machinery wrote into the chat, and the messages between bots. -->
+    <string name="moon_work_system_messages">System messages, %1$d</string>
+    <string name="moon_work_still_waiting">Still waiting for %1$s. Don’t send it again.</string>
+    <string name="moon_work_unreachable">Couldn’t reach %1$s: %2$s</string>
+    <string name="moon_work_to_bot">To %1$s</string>
+    <string name="moon_work_reply_to_bot">Reply to %1$s</string>
+    <string name="moon_work_sending_to_bot">Sending to %1$s</string>
+    <string name="moon_work_not_sent_to_bot">Not sent to %1$s</string>
+
+    <!-- Work that goes on in the background. -->
+    <string name="moon_work_running_for">Running for %1$s</string>
+    <string name="moon_work_nothing_running">Nothing running.</string>
+    <string name="moon_work_nothing_running_body">Dev servers, builds and watchers the agent starts in the background show up here.</string>
+    <string name="moon_work_delegation_limits">Up to %1$d at once, %2$d levels deep, %3$d running</string>
+
+    <!-- What goes with the Nous account, where the plan or the amount isn't known. -->
+    <string name="moon_work_lost_plan">your plan</string>
+    <string name="moon_work_lost_credits">any credits left</string>
+
+    <!-- Whose memory an entry is from: a bot's name, and which of its two lists. -->
+    <string name="moon_work_kept_in_mind">%1$s, keeps in mind</string>
+    <string name="moon_work_about_you">%1$s, about you</string>
+
+    <!-- What was done to a skill. -->
+    <string name="moon_work_skill_created">Created</string>
+    <string name="moon_work_skill_changed">Changed</string>
+    <string name="moon_work_skill_file">Wrote a file</string>
+    <string name="moon_work_skill_archived">Archived</string>
+    <string name="moon_work_skill_deleted">Deleted</string>
+    <string name="moon_work_skill_restored">Rolled back</string>
+</resources>

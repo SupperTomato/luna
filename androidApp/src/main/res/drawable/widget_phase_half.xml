@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A half Moon in earthshine, 10dp: under way (the design system's PhaseMark for plain views). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="10dp"
+    android:height="10dp"
+    android:viewportWidth="10"
+    android:viewportHeight="10">
+    <path
+        android:fillColor="@color/widget_phase_dark"
+        android:pathData="M5,0.5A4.5,4.5 0 1,1 5,9.5A4.5,4.5 0 1,1 5,0.5Z"
+        android:strokeAlpha="0.42"
+        android:strokeColor="@color/widget_working"
+        android:strokeWidth="1" />
+    <path
+        android:fillColor="@color/widget_working"
+        android:pathData="M5,0.5A4.5,4.5 0 0,1 5,9.5Z" />
+</vector>

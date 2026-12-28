@@ -29,7 +29,7 @@
     <string name="approvals3_rules_none">Keine Immer-erlauben-Regeln.</string>
     <string name="approvals3_rules_failed">Die Regeln konnten nicht vom Gateway gelesen werden.</string>
     <string name="approvals3_rules_unavailable">Melde dich bei einem Gateway an, um seine Regeln zu sehen.</string>
-    <string name="approvals3_rules_no_plugin">Notizen und Ablaufdaten brauchen das Plugin kyllene-approval-rules auf dem Gateway.</string>
+    <string name="approvals3_rules_no_plugin">Notizen und Ablaufdaten brauchen das Plugin approval-rules auf dem Gateway.</string>
     <string name="approvals3_rules_add">Regel hinzufügen</string>
     <string name="approvals3_rules_add_message">Hermes führt Passendes ohne Rückfrage aus: ein genauer Befehl, ein Muster wie „git status *“ oder der Name einer Regel.</string>
     <string name="approvals3_rules_add_hint">Befehl, Muster oder Regelname</string>
@@ -43,10 +43,10 @@
     <string name="approvals3_rule_kind_command">Genau dieser Befehl</string>
     <string name="approvals3_rule_expires">Läuft ab: %1$s</string>
     <string name="approvals3_confirm">Erlauben bestätigen</string>
-    <string name="approvals3_confirm_setting_detail">Fingerabdruck, Gesicht oder Displaysperre vor einem Erlauben, in der App und aus einer Benachrichtigung. Ablehnen fragt nie. „Jedes Erlauben“ gilt auch fürs Ausschalten der Freigaben.</string>
+    <string name="approvals3_confirm_setting_detail">Fingerabdruck, Gesicht oder Displaysperre vor einem Erlauben, in der App und aus einer Benachrichtigung. Ablehnen fragt nie. „Jedes Mal“ gilt auch fürs Ausschalten der Freigaben.</string>
     <string name="approvals3_confirm_off">Aus</string>
-    <string name="approvals3_confirm_first">Erstes je Chat</string>
-    <string name="approvals3_confirm_every">Jedes Erlauben</string>
+    <string name="approvals3_confirm_first">Einmal je Chat</string>
+    <string name="approvals3_confirm_every">Jedes Mal</string>
     <string name="approvals3_confirm_title">Bestätige, dass du es bist</string>
     <string name="approvals3_confirm_detail">Hermes führt diesen Befehl auf deinem Computer aus</string>
     <string name="approvals3_confirm_off_title">Freigaben ausschalten?</string>

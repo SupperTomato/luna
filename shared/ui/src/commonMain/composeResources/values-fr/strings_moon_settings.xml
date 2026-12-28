@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings: names of Luna's lights, how each page is set, and the words of its own small pages. -->
+<resources>
+    <string name="moon_accent_moonlight">Clair de lune</string>
+    <string name="moon_accent_harvest">Lune des moissons</string>
+
+    <!-- The root: who is signed in where, and how each page is set. -->
+    <string name="moon_settings_signed_in_as">Connecté en tant que %1$s</string>
+    <string name="moon_settings_signed_in_as_version">Connecté en tant que %1$s, Hermes %2$s</string>
+    <string name="moon_settings_signed_in_version">Connecté, Hermes %1$s</string>
+    <string name="moon_settings_hermes_old">Hermes %1$s est trop ancien pour Luna</string>
+    <string name="moon_settings_switch">Changer</string>
+    <string name="moon_settings_look">%1$s, %2$s</string>
+    <string name="moon_settings_look_by_time">Change selon l’heure du jour</string>
+    <string name="moon_settings_notify_both">Les réponses et ce qui vous attend</string>
+    <string name="moon_settings_notify_requests">Seulement ce qui vous attend</string>
+    <string name="moon_settings_notify_replies">Seulement les réponses terminées</string>
+    <string name="moon_settings_notify_off">Aucune notification</string>
+    <string name="moon_settings_voice_reads">Répond à voix haute quand vous parlez</string>
+    <string name="moon_settings_voice_listens">Répond à son nom</string>
+    <string name="moon_settings_voice_dictation">Dictée activée</string>
+    <string name="moon_settings_voice_dictation_off">Dictée désactivée</string>
+    <string name="moon_settings_approve_every">Votre empreinte à chaque autorisation</string>
+    <string name="moon_settings_approve_first">Votre empreinte une fois par discussion</string>
+    <string name="moon_settings_approve_tap">Un appui autorise une étape</string>
+    <string name="moon_settings_approve_click">Un clic autorise une étape</string>
+    <string name="moon_settings_group_chats">Discussions</string>
+    <string name="moon_settings_chats_times_folded">Heures affichées, raisonnement replié</string>
+    <string name="moon_settings_chats_times_hidden">Heures affichées, raisonnement masqué</string>
+    <string name="moon_settings_chats_folded">Sans heures, raisonnement replié</string>
+    <string name="moon_settings_chats_hidden">Sans heures, raisonnement masqué</string>
+    <string name="moon_settings_chats_reading">Mode lecture, rien que les mots</string>
+    <string name="moon_settings_sync_on">Paramètres partagés avec vos autres appareils</string>
+    <string name="moon_settings_sync_off">Les paramètres restent sur cet appareil</string>
+    <plurals name="moon_settings_phone_tools">
+        <item quantity="one">%1$d outil du téléphone activé</item>
+        <item quantity="other">%1$d outils du téléphone activés</item>
+    </plurals>
+    <string name="moon_settings_phone_tools_off">Outils du téléphone désactivés</string>
+    <plurals name="moon_settings_ways_in">
+        <item quantity="one">%1$d accès depuis d’autres apps</item>
+        <item quantity="other">%1$d accès depuis d’autres apps</item>
+    </plurals>
+    <string name="moon_settings_ways_in_none">Aucun accès depuis d’autres apps</string>
+    <string name="moon_settings_lock_on">Verrouillée par empreinte ou code</string>
+    <string name="moon_settings_lock_off">App non verrouillée</string>
+    <string name="moon_settings_update_ready">La version %1$s est sortie</string>
+    <string name="moon_settings_desktop_tray">Reste dans la zone de notification, zoom %1$d%</string>
+    <string name="moon_settings_desktop_window">Quitte avec sa fenêtre, zoom %1$d%</string>
+    <string name="moon_settings_desktop_zoom">Zoom %1$d%</string>
+
+    <!-- Appearance. The sample is an invented chat; %1$s in it is moon_settings_sample_link, drawn as a link. -->
+    <string name="moon_settings_night">Nuit</string>
+    <string name="moon_settings_with_sun">Avec le soleil</string>
+    <string name="moon_settings_day">Jour</string>
+    <string name="moon_settings_with_sun_phone">Suit le jour et la nuit de votre téléphone.</string>
+    <string name="moon_settings_with_sun_computer">Suit le jour et la nuit de votre ordinateur.</string>
+    <string name="moon_settings_sample_prompt">Rendre le deuxième jour moins cher ?</string>
+    <string name="moon_settings_sample_reply">Prenez la %1$s et déplacez Nishiki au déjeuner de vendredi.</string>
+    <string name="moon_settings_sample_link">ligne Keihan</string>
+    <string name="moon_settings_light_system">La couleur du système</string>
+    <string name="moon_settings_light_own">Votre propre couleur</string>
+    <string name="moon_settings_typeface_own">Newsreader et Hanken Grotesk</string>
+    <string name="moon_settings_page_colours">Couleurs et thèmes</string>
+    <string name="moon_settings_page_pictures">Fonds et visages</string>
+    <string name="moon_settings_page_layout">Disposition et écrans</string>
+    <string name="moon_settings_style_at_night">%1$s la nuit</string>
+    <string name="moon_settings_picture_on">Votre image derrière chaque discussion</string>
+    <string name="moon_settings_picture_off">Aucune image derrière les discussions</string>
+    <string name="moon_settings_menu_all">Toutes les pages dans le menu</string>
+    <plurals name="moon_settings_menu_hidden">
+        <item quantity="one">%1$d page masquée dans le menu</item>
+        <item quantity="other">%1$d pages masquées dans le menu</item>
+    </plurals>
+    <string name="moon_settings_group_themes">Thèmes</string>
+    <string name="moon_settings_group_faces">Visages</string>
+    <string name="moon_settings_group_light">Lumière</string>
+    <string name="moon_settings_group_screens">Écrans</string>
+    <string name="moon_settings_mark_detail">Une image à vous à la place de l’emblème de Luna dans une discussion vide. Conservée sur cet appareil.</string>
+
+    <!-- How the pages under Chats & replies and Voice are set. -->
+    <string name="moon_settings_replies_suggest">Suggère votre prochain message</string>
+    <string name="moon_settings_replies_plain">Cartes et Markdown, sans suggestions</string>
+    <string name="moon_settings_usage_on">Tokens sous chaque réponse</string>
+    <string name="moon_settings_usage_off">Aucun token sous les réponses</string>
+    <string name="moon_settings_wake_off">Ne répond pas à son nom</string>
+
+    <!-- The small pages: credits, the menu's pages, the starting instruction and the watch. -->
+    <string name="moon_settings_credits_open">Chaque nom ouvre sa page sur GitHub.</string>
+    <string name="moon_settings_pages_order">Faites glisser une page par sa poignée pour la déplacer dans le menu.</string>
+    <string name="moon_settings_page_move">Faites glisser %1$s pour réorganiser</string>
+    <string name="moon_settings_start_what">Chaque nouvelle discussion dans Luna dit d’abord ceci à l’agent.</string>
+    <string name="moon_settings_start_note">Ce texte reste hors de la discussion, ici et dans vos autres apps Hermes. Les discussions déjà en cours gardent ce qu’elles avaient au départ. Laissez vide pour aucune consigne.</string>
+    <string name="moon_settings_watch_own">Luna sur une montre Wear OS a ses propres paramètres. Sur la montre, ouvrez les discussions de Luna et touchez Paramètres.</string>
+    <string name="moon_settings_watch_rings">Quand Hermes appelle, la montre sonne aussi</string>
+    <string name="moon_settings_watch_quiet">Quand Hermes appelle, seul le téléphone sonne</string>
+
+    <!-- Backups and saved logins. -->
+    <string name="moon_settings_backup_made_with">faite avec Luna %1$s</string>
+    <string name="moon_settings_backup_failed">Impossible de restaurer cette sauvegarde</string>
+    <string name="moon_settings_backup_list_failed">Impossible de lire les sauvegardes</string>
+    <string name="moon_settings_vault_none">Aucun identifiant enregistré pour l’instant</string>
+    <string name="moon_settings_vault_none_detail">Ajoutez-en un, et Hermes pourra se connecter à ce site pour vous. Le mot de passe va dans le coffre de ce profil sur le Gateway et ne revient jamais à Luna.</string>
+    <string name="moon_settings_vault_codes">Hermes génère aussi ses codes 2FA</string>
+
+    <!-- Themes: what Hermes sent, the palette and the VS Code themes. -->
+    <string name="moon_settings_theme_in_use">Thème de Hermes, utilisé en ce moment</string>
+    <string name="moon_settings_palette_each">Couleur par couleur</string>
+    <string name="moon_settings_vscode_by">%1$s, %2$s installations</string>
+
+    <!-- A pet made by the gateway: %1$d is a draft's place among the four, %1$s the pet's name. -->
+    <string name="moon_settings_pet_none">Pas encore de modèle d’image</string>
+    <string name="moon_settings_pet_draft">Ébauche %1$d</string>
+    <string name="moon_settings_pet_hatched">%1$s est éclos. Il ne sera votre animal qu’une fois adopté.</string>
+
+    <!-- The pages under Chats & replies: names of their groups, and the two fields of a link rule. -->
+    <string name="moon_settings_group_work">Ce que Hermes a fait</string>
+    <string name="moon_settings_group_tables">Tableaux et formats</string>
+    <string name="moon_settings_group_kept">Gardé sur cet appareil</string>
+    <string name="moon_settings_group_swipes">Balayage</string>
+    <string name="moon_settings_rule_pattern">Motif</string>
+    <string name="moon_settings_rule_address">Adresse</string>
+
+    <!-- A newer herald-push plugin: %1$s is the version on the gateway, %2$s the one Luna offers. -->
+    <string name="moon_settings_plugin_update">Mettre à jour le plugin de la %1$s à la %2$s</string>
+</resources>

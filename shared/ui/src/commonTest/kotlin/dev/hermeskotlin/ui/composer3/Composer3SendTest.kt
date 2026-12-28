@@ -15,6 +15,7 @@ import dev.hermeskotlin.core.composer3.withSlashUse
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.slash.SlashKind
 import dev.hermeskotlin.core.slash.SlashSuggestion
+import dev.hermeskotlin.ui.components.TimeWords
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -74,6 +75,16 @@ class Composer3SendTest {
         assertEquals(true, merged.wrapCode)
         assertEquals(true, merged.showReasoning)
         assertEquals(base, base.withComposer3Display(Composer3ChatDisplay()))
+    }
+
+    @Test
+    fun aDayToComeIsNamedWithItsYearOnlyOnceThatIsAnother() {
+        // Sunday, 13 December 2026.
+        val today = 20_800L
+        assertEquals("Sat Dec 19", composer3DayWords(today + 6, today, TimeWords()))
+        assertEquals("Mon Jan 4, 2027", composer3DayWords(today + 22, today, TimeWords()))
+        // A language that puts the day before the month.
+        assertEquals("Sat 19 Dec", composer3DayWords(today + 6, today, TimeWords(monthDay = "%2\$s %1\$s")))
     }
 
     @Test

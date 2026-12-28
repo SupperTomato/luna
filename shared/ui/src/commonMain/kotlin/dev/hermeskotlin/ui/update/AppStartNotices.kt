@@ -1,12 +1,16 @@
 package dev.hermeskotlin.ui.update
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,8 +19,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
@@ -29,10 +38,31 @@ import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.sync.SettingsSync
 import dev.hermeskotlin.core.update.WhatsNew
 import dev.hermeskotlin.core.update.WhatsNewNotes
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.code
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.MarkdownText
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.label as labelStyle
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.designsystem.well
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.admin.LunaHermesActions
+import dev.hermeskotlin.ui.bots.DialogBody
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.groupNameStyle
+import dev.hermeskotlin.ui.settings.rememberLunaPress
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
@@ -76,53 +106,50 @@ internal fun CrashReportDialog(crash: CrashRecord, onDismiss: () -> Unit) {
     Dialog(
         visible = true,
         onDismissRequest = onDismiss,
-        // Opaque: it opens at start over whatever screen comes first, and the welcome's large heading and tagline
-        // showed through the glass panel and ran into its text (seen on a Galaxy S23).
-        solid = true,
         title = stringResource(Res.string.appdesk_crash_title),
         message = stringResource(Res.string.appdesk_crash_message, DiagnosticsLog.formatTime(crash.atMillis), crash.type.substringAfterLast('.').ifBlank { crash.kind }),
         actions = {
-            Button(stringResource(Res.string.appdesk_crash_dismiss), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(
-                stringResource(if (copied) Res.string.appdesk_crash_copied else Res.string.appdesk_crash_copy),
-                onClick = { scope.launch { clipboard.setClipEntry(plainTextClipEntry(report)); copied = true } },
-                variant = ButtonVariant.Secondary, size = ButtonSize.Small,
-            )
-            if (collector != null && sender != null) {
+            // Three words run long in some languages: they wrap, as the other questions' answers do.
+            LunaHermesActions(alignment = Alignment.End) {
+                Button(stringResource(Res.string.appdesk_crash_dismiss), onClick = onDismiss, variant = ButtonVariant.Ghost)
                 Button(
-                    when {
-                        sending -> stringResource(Res.string.appdesk_crash_sending)
-                        sent == true -> stringResource(Res.string.appdesk_crash_sent)
-                        else -> stringResource(Res.string.appdesk_crash_send)
-                    },
-                    onClick = {
-                        if (!sending && sent != true) {
-                            sending = true
-                            scope.launch {
-                                sent = sender.send(collector, crash)
-                                sending = false
-                            }
-                        }
-                    },
-                    loading = sending, size = ButtonSize.Small,
+                    stringResource(if (copied) Res.string.appdesk_crash_copied else Res.string.appdesk_crash_copy),
+                    onClick = { scope.launch { clipboard.setClipEntry(plainTextClipEntry(report)); copied = true } },
+                    variant = ButtonVariant.Secondary,
                 )
+                if (collector != null && sender != null) {
+                    Button(
+                        when {
+                            sending -> stringResource(Res.string.appdesk_crash_sending)
+                            sent == true -> stringResource(Res.string.appdesk_crash_sent)
+                            else -> stringResource(Res.string.appdesk_crash_send)
+                        },
+                        onClick = {
+                            if (!sending && sent != true) {
+                                sending = true
+                                scope.launch {
+                                    sent = sender.send(collector, crash)
+                                    sending = false
+                                }
+                            }
+                        },
+                        loading = sending,
+                    )
+                }
             }
         },
     ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        DialogBody(spacing = 8.dp) {
             if (collector != null && sender != null) {
-                Text(stringResource(Res.string.appdesk_crash_send_note), style = Theme[typography][caption], color = Theme[colors][textSecondary])
+                Text(stringResource(Res.string.appdesk_crash_send_note), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
             }
-            if (sent == false) Text(stringResource(Res.string.appdesk_crash_send_failed), style = Theme[typography][caption], color = Theme[colors][danger])
-            Button(
-                stringResource(if (details) Res.string.appdesk_crash_hide_details else Res.string.appdesk_crash_details),
-                onClick = { details = !details }, variant = ButtonVariant.Ghost, size = ButtonSize.Small,
-            )
+            if (sent == false) Text(stringResource(Res.string.appdesk_crash_send_failed), style = Theme[typography][bodySmall], color = Theme[colors][danger])
+            FoldingWords(stringResource(if (details) Res.string.appdesk_crash_hide_details else Res.string.appdesk_crash_details)) { details = !details }
             if (details) {
                 SelectionContainer {
                     Text(
                         report,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth().background(Theme[colors][well], RoundedCornerShape(Theme[radii][radiusSmall])).padding(12.dp),
                         style = Theme[typography][code],
                         color = Theme[colors][textSecondary],
                     )
@@ -131,6 +158,25 @@ internal fun CrashReportDialog(crash: CrashRecord, onDismiss: () -> Unit) {
         }
     }
 }
+
+/** Words that fold what's under them in and out. They stand on the dialog's own margin; their press reaches past it. */
+@Composable
+private fun FoldingWords(words: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .offset(x = -PRESS_REACH)
+            .heightIn(min = MinTouchTarget)
+            .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
+            .handCursor()
+            .clickable(interactionSource = null, indication = rememberLunaPress(), role = Role.Button, onClick = onClick)
+            .padding(horizontal = PRESS_REACH),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(words, style = Theme[typography][labelStyle], color = Theme[colors][accentText])
+    }
+}
+
+private val PRESS_REACH = 10.dp
 
 /** Once after an update: the notes of the releases since the version last opened, while the setting is on. */
 @Composable
@@ -151,21 +197,21 @@ private fun WhatsNewNotice(appVersion: String?, releasesRepo: String?) {
     }
 }
 
+/** The releases since the version last opened, newest first: each under its own name in the serif. */
 @Composable
 internal fun WhatsNewDialog(notes: WhatsNewNotes, onClose: () -> Unit) {
     Dialog(
         visible = true,
         onDismissRequest = onClose,
         title = stringResource(Res.string.appdesk_whats_new_title, notes.current),
-        actions = { Button(stringResource(Res.string.appdesk_whats_new_close), onClick = onClose, size = ButtonSize.Small) },
+        actions = { Button(stringResource(Res.string.appdesk_whats_new_close), onClick = onClose) },
     ) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        DialogBody(spacing = 20.dp) {
             for (note in notes.notes) {
-                Text(note.title, style = Theme[typography][label], color = Theme[colors][text])
-                if (note.body.isNotBlank()) MarkdownText(note.body)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(note.title, style = groupNameStyle, color = Theme[colors][textColor], modifier = Modifier.semantics { heading() })
+                    if (note.body.isNotBlank()) MarkdownText(note.body, textStyle = Theme[typography][bodySmall].copy(color = Theme[colors][textSecondary]))
+                }
             }
         }
     }

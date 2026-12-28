@@ -375,7 +375,8 @@ class ChatScrollRestorationTest {
 
         composeRule.onNodeWithText("New messages").assertIsDisplayed()
         composeRule.onNode(hasText("Message 2:", substring = true)).assertIsDisplayed()
-        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { repeat(2) { swipeUp() } }
+        // From over the composer, which keeps the touches on it to itself.
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { repeat(2) { swipeUp(startY = height * .65f) } }
         composeRule.waitForIdle()
 
         val anchor = findVisibleMiddleMessage(10..50)

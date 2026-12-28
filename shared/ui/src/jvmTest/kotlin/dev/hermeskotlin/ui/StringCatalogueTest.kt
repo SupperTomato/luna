@@ -47,11 +47,20 @@ class StringCatalogueTest {
         val english = catalogue(File(root, "values"))
         assertTrue(english.isNotEmpty(), "No English catalogue under ${root.absolutePath}")
         val problems = mutableListOf<String>()
-        english.forEach { (key, text) -> if ("%%" in text) problems += "values: $key has %%" }
+        val unnumbered = Regex("""%[ds]\b""")
+        fun checkForms(language: String, entries: Map<String, String>) {
+            entries.forEach { (key, text) ->
+                if ("%%" in text) problems += "$language: $key has %%"
+                // Compose substitutes numbered arguments only. A bare %d in a plural renders literally.
+                if (unnumbered.containsMatchIn(text)) problems += "$language: $key has an unnumbered placeholder"
+            }
+        }
+        checkForms("values", english)
         val languages = root.listFiles { f -> f.isDirectory && f.name.startsWith("values-") }.orEmpty()
         assertTrue(languages.isNotEmpty(), "No translations under ${root.absolutePath}")
         languages.forEach { dir ->
             val translated = catalogue(dir)
+            checkForms(dir.name, translated)
             (english.keys - translated.keys).sorted().forEach { problems += "${dir.name}: $it is missing" }
             translated.forEach { (key, text) ->
                 val base = english[key]
@@ -59,7 +68,6 @@ class StringCatalogueTest {
                     base == null -> problems += "${dir.name}: $key isn't in values/"
                     placeholders(text) != placeholders(base) ->
                         problems += "${dir.name}: $key has ${placeholders(text)}, English has ${placeholders(base)}"
-                    "%%" in text -> problems += "${dir.name}: $key has %%"
                 }
             }
         }

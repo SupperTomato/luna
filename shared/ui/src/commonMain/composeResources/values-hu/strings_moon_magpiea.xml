@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A Magpie oldal Luna saját elrendezésében: a mondat, amellyel kezdődik, a részei, és amit a lapjai a változásokról, az állapotokról és a maradékról mondanak. -->
+<resources>
+    <string name="moon_magpiea_covers">%1$s, frissítve: %2$s</string>
+    <plurals name="moon_magpiea_more_notes">
+        <item quantity="one">és még %1$d</item>
+        <item quantity="other">és még %1$d</item>
+    </plurals>
+    <string name="moon_magpiea_part_now">Most</string>
+    <string name="moon_magpiea_part_models">Modellek és fiókok</string>
+    <string name="moon_magpiea_part_setup">Beállítás</string>
+    <string name="moon_magpiea_state_offline">A Magpie nem válaszol az átjáródnak</string>
+    <plurals name="moon_magpiea_state_errors">
+        <item quantity="one">A Magpie továbbít, de %1$d fiók hibát jelez</item>
+        <item quantity="other">A Magpie továbbít, de %1$d fiók hibát jelez</item>
+    </plurals>
+    <plurals name="moon_magpiea_state_busy">
+        <item quantity="one">%1$d kérés folyamatban, és minden fiók válaszol</item>
+        <item quantity="other">%1$d kérés folyamatban, és minden fiók válaszol</item>
+    </plurals>
+    <string name="moon_magpiea_state_quiet">Nincs folyamatban semmi, és minden fiók válaszol</string>
+    <string name="moon_magpiea_state_accounts">Minden fiók válaszol</string>
+    <string name="moon_magpiea_state_up">A Magpie válaszol</string>
+    <!-- Több lapon is. -->
+    <string name="moon_magpiea_more">%1$s növekedés</string>
+    <string name="moon_magpiea_less">%1$s csökkenés</string>
+    <string name="moon_magpiea_same">nagyjából ugyanannyi</string>
+    <string name="moon_magpiea_left">%1$s maradt</string>
+    <string name="moon_magpiea_used_up">elfogyott</string>
+    <string name="moon_magpiea_no_limit">nincs korlát</string>
+    <!-- Áttekintés. -->
+    <string name="moon_magpiea_no_traffic">%1$s kéréseit nem sikerült beolvasni. A kvóták és az állapot lejjebb ettől még látszanak.</string>
+    <string name="moon_magpiea_requests_today">Kérések ma</string>
+    <string name="moon_magpiea_tokens_today">Tokenek ma</string>
+    <string name="moon_magpiea_cost_today">Költség ma</string>
+    <string name="moon_magpiea_days_chart">%1$s az elmúlt 14 nap mindegyikén</string>
+    <string name="moon_magpiea_days_moons">A teltebb holdak forgalmasabb napok voltak.</string>
+    <string name="moon_magpiea_days_none">Az elmúlt 14 napban semmi</string>
+    <string name="moon_magpiea_days_sum">%1$s az elmúlt 14 napban.</string>
+    <string name="moon_magpiea_days_more">%1$s az elmúlt 14 napban, %2$s növekedés az előző 14 naphoz képest.</string>
+    <string name="moon_magpiea_days_less">%1$s az elmúlt 14 napban, %2$s csökkenés az előző 14 naphoz képest.</string>
+    <string name="moon_magpiea_days_same">%1$s az elmúlt 14 napban, nagyjából annyi, mint az előző 14 napban.</string>
+    <string name="moon_magpiea_days_from">%1$s az elmúlt 14 napban, az előző 14 napban %2$s.</string>
+    <string name="moon_magpiea_days_first">%1$s az elmúlt 14 napban, az előző 14 napban semmi.</string>
+    <string name="moon_magpiea_days_on">%1$s az elmúlt 14 napban, mind ekkor: %2$s.</string>
+    <string name="moon_magpiea_days_on_two">%1$s az elmúlt 14 napban, ekkor: %2$s és %3$s.</string>
+    <plurals name="moon_magpiea_windows_low">
+        <item quantity="one">%1$d ablak használatban, %2$d legalább %3$s-on</item>
+        <item quantity="other">%1$d ablak használatban, %2$d legalább %3$s-on</item>
+    </plurals>
+    <plurals name="moon_magpiea_windows_fine">
+        <item quantity="one">%1$d ablak használatban, nem %2$s felett</item>
+        <item quantity="other">%1$d ablak használatban, egyik sem %2$s felett</item>
+    </plurals>
+    <string name="moon_magpiea_request_line">%1$s, %2$s bemenet, %3$s kimenet, %4$s</string>
+    <string name="moon_magpiea_request_failed">%1$s, %2$s állapottal meghiúsult, idő: %3$s</string>
+    <string name="moon_magpiea_tokens_line">%1$s kimenet, %2$s érvelés</string>
+    <string name="moon_magpiea_errors_line">%1$s sikertelen, %2$s újrapróbálva</string>
+    <plurals name="moon_magpiea_model_line">
+        <item quantity="one">%1$s kérés, %2$s, %3$s token</item>
+        <item quantity="other">%1$s kérés, %2$s, %3$s token</item>
+    </plurals>
+    <plurals name="moon_magpiea_models_share">
+        <item quantity="one">%1$d modell válaszolt minden kérésre</item>
+        <item quantity="other">Hogyan oszlottak meg a kérések %1$d modell között</item>
+    </plurals>
+    <string name="moon_magpiea_health">Hermes állapota</string>
+    <string name="moon_magpiea_gateway_line">Teljes átjáró: %4$s kérésből %1$s sikertelen, %2$s újrapróbálva és %3$s hurok</string>
+    <!-- Élő. -->
+    <string name="moon_magpiea_at_most">legfeljebb %1$s</string>
+    <plurals name="moon_magpiea_times">
+        <item quantity="one">%1$d alkalommal</item>
+        <item quantity="other">%1$d alkalommal</item>
+    </plurals>
+    <string name="moon_magpiea_live_longest">A leghosszabbak elöl</string>
+    <string name="moon_magpiea_live_try">%1$d. próbálkozás</string>
+    <string name="moon_magpiea_live_fallback">tartalékon</string>
+    <string name="moon_magpiea_live_slow">lassan indul</string>
+    <string name="moon_magpiea_live_same_chat">ugyanaz a csevegés, mint fent</string>
+    <plurals name="moon_magpiea_live_others">
+        <item quantity="one">%1$d kérésük folyamatban</item>
+        <item quantity="other">%1$d kérésük folyamatban</item>
+    </plurals>
+    <string name="moon_magpiea_live_done">Mióta megnyitottad ezt az oldalt</string>
+    <string name="moon_magpiea_live_done_detail">Kérések, amelyek itt folyamatban voltak, és véget értek.</string>
+    <string name="moon_magpiea_live_ran">futási idő kb. %1$s</string>
+    <string name="moon_magpiea_live_peak">A Hermesnek egyszerre legfeljebb %1$d volt folyamatban, átlagosan %2$s.</string>
+    <string name="moon_magpiea_live_accounts">Foglalt fiókok</string>
+    <string name="moon_magpiea_live_accounts_detail">Hová mennek az összes app kérései, és hány vár ott.</string>
+    <string name="moon_magpiea_live_busy_of">%1$d foglalt, összesen %2$d</string>
+    <string name="moon_magpiea_live_since">%1$s óta. A Magpie egész órákat számol.</string>
+    <string name="moon_magpiea_live_health_days">Milyen gyakran hibáztak a kérések, kellett újrapróbálni őket, szakadtak meg vagy kerültek hurokba, napról napra.</string>
+    <string name="moon_magpiea_live_health_hours">Milyen gyakran hibáztak a kérések, kellett újrapróbálni őket, szakadtak meg vagy kerültek hurokba, óráról órára.</string>
+    <string name="moon_magpiea_live_reads">Milyen gyakran olvas ez az oldal</string>
+    <!-- Kérések: a lista. Ami ki van választva, kisbetűvel áll a megszámolt dolog után. -->
+    <string name="moon_magpiea_requests_days">Kérések az elmúlt %1$d napban</string>
+    <string name="moon_magpiea_requests_answered">megválaszolva</string>
+    <string name="moon_magpiea_requests_failed">sikertelen</string>
+    <string name="moon_magpiea_requests_retried">újrapróbálva</string>
+    <string name="moon_magpiea_requests_by">szolgáltató: %1$s</string>
+    <string name="moon_magpiea_requests_with">benne: „%1$s”</string>
+    <string name="moon_magpiea_requests_over">%1$s felett</string>
+    <string name="moon_magpiea_requests_pass">Ezen az oldalon %2$s közül %1$s: %3$s</string>
+    <string name="moon_magpiea_requests_period">Időszak</string>
+    <string name="moon_magpiea_requests_outcome">Eredmény</string>
+    <string name="moon_magpiea_requests_export_all">Minden az elmúlt %1$d napból, CSV-fájlban</string>
+    <string name="moon_magpiea_requests_line">%1$s, %2$s bemenet (%3$s gyorsítótárból), %4$s kimenet, %5$s</string>
+    <string name="moon_magpiea_requests_cancelled">%1$s, megszakítva, idő: %2$s</string>
+    <string name="moon_magpiea_requests_went">Hogyan végződtek</string>
+    <string name="moon_magpiea_requests_cached">%1$s a prompttokenekből</string>
+    <string name="moon_magpiea_requests_took">Mennyi ideig tartottak</string>
+    <string name="moon_magpiea_requests_half">a fele ennyi alatt</string>
+    <string name="moon_magpiea_requests_most">10-ből 9 ennyi alatt</string>
+    <!-- Kérések: egy közülük. -->
+    <string name="moon_magpiea_request_answered_in">Megválaszolva, idő: %1$s</string>
+    <string name="moon_magpiea_request_failed_after">%1$s állapottal meghiúsult, idő: %2$s</string>
+    <string name="moon_magpiea_request_cancelled_after">Az app megszakította, idő: %1$s</string>
+    <string name="moon_magpiea_request_asked">Mi volt a kérés</string>
+    <string name="moon_magpiea_request_client">App és kulcs</string>
+    <string name="moon_magpiea_request_cache">Gyorsítótár</string>
+    <string name="moon_magpiea_request_cache_line">%1$s olvasva, %2$s írva</string>
+    <string name="moon_magpiea_request_where">Hová ment</string>
+    <string name="moon_magpiea_request_why">Miért oda</string>
+    <string name="moon_magpiea_request_through">A kért modell: %1$s, és ez válaszolt: %2$s.</string>
+    <string name="moon_magpiea_request_group">Ezen a csoporton át: %1$s.</string>
+    <plurals name="moon_magpiea_request_lined_up">
+        <item quantity="one">%1$d fiók állt készen</item>
+        <item quantity="other">%1$d fiók állt készen, ebben a sorrendben</item>
+    </plurals>
+    <string name="moon_magpiea_request_tried">próbálva, állapot: %1$s</string>
+    <plurals name="moon_magpiea_request_tries">
+        <item quantity="one">%1$d próbálkozás</item>
+        <item quantity="other">%1$d próbálkozás</item>
+    </plurals>
+    <plurals name="moon_magpiea_request_masked">
+        <item quantity="one">%1$s érték maszkolva lett küldés előtt</item>
+        <item quantity="other">%1$s érték maszkolva lett küldés előtt, ebből %2$s különböző</item>
+    </plurals>
+    <string name="moon_magpiea_request_long">Mennyi ideig tartott</string>
+    <string name="moon_magpiea_request_cost">Mennyibe került</string>
+    <string name="moon_magpiea_request_cost_for">%1$s bemeneti és %2$s kimeneti tokenért</string>
+    <string name="moon_magpiea_request_no_price">A Magpie nem ismeri ennek a modellnek az árát.</string>
+    <string name="moon_magpiea_request_logged">Ahogy a Magpie naplózta</string>
+    <!-- Kvóták. -->
+    <string name="moon_magpiea_hours_24">24 óra</string>
+    <plurals name="moon_magpiea_n_days">
+        <item quantity="one">%1$d nap</item>
+        <item quantity="other">%1$d nap</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_left_at">Maradék itt: %1$s, %2$s</string>
+    <plurals name="moon_magpiea_quotas_early">
+        <item quantity="one">%1$d ablak ezzel az ütemmel a visszaállítás előtt elfogy</item>
+        <item quantity="other">%1$d ablak ezzel az ütemmel a visszaállítás előtt elfogy</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_none_early">Ezzel az ütemmel egyik ablak sem fogy el idő előtt</string>
+    <string name="moon_magpiea_quotas_over">%1$d a tempó felett</string>
+    <plurals name="moon_magpiea_quotas_low">
+        <item quantity="one">%2$d fiókból %1$d: %3$s vagy több</item>
+        <item quantity="other">%2$d fiókból %1$d: %3$s vagy több</item>
+    </plurals>
+    <plurals name="moon_magpiea_quotas_none_low">
+        <item quantity="one">%1$d fiók, %2$s alatt</item>
+        <item quantity="other">%1$d fiók, mind %2$s alatt</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_hermes">a Hermes használja</string>
+    <string name="moon_magpiea_quotas_fold">Hogyan telnek az ablakai</string>
+    <string name="moon_magpiea_quotas_ahead">%1$s az egyenletes tempó felett</string>
+    <string name="moon_magpiea_quotas_under">%1$s az egyenletes tempó alatt</string>
+    <string name="moon_magpiea_quotas_even">Egyenletes tempóban</string>
+    <plurals name="moon_magpiea_quotas_sent">
+        <item quantity="one">A Magpie ebben az ablakban %1$s kérést és %2$s tokent küldött ide</item>
+        <item quantity="other">A Magpie ebben az ablakban %1$s kérést és %2$s tokent küldött ide</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_history">Kvótaelőzmények</string>
+    <string name="moon_magpiea_quotas_chart_words">A pontozott vonalak visszaállítások. A szaggatott az eddigi tempó a következő visszaállításig, karikával ott, ahol előbb elfogy. Koppints a grafikonra az értékekért.</string>
+    <string name="moon_magpiea_quotas_card">%1$d. kártya</string>
+    <string name="moon_magpiea_quotas_card_until">Lejár: %1$s</string>
+    <string name="moon_magpiea_quotas_card_always">Sosem jár le</string>
+    <!-- Forgalom. -->
+    <string name="moon_magpiea_traffic_tokens_days">Tokenek az elmúlt %1$d napban</string>
+    <string name="moon_magpiea_traffic_cost_days">Költség az elmúlt %1$d napban</string>
+    <string name="moon_magpiea_traffic_requests_on">Kérések ekkor: %1$s</string>
+    <string name="moon_magpiea_traffic_tokens_on">Tokenek ekkor: %1$s</string>
+    <string name="moon_magpiea_traffic_cost_on">Költség ekkor: %1$s</string>
+    <string name="moon_magpiea_traffic_more">%1$s növekedés az előző %2$d naphoz képest.</string>
+    <string name="moon_magpiea_traffic_less">%1$s csökkenés az előző %2$d naphoz képest.</string>
+    <string name="moon_magpiea_traffic_same">Nagyjából annyi, mint az előző %1$d napban.</string>
+    <string name="moon_magpiea_traffic_days_tap">%2$d napból %1$d napon volt forgalom. Koppints egyre a számaiért.</string>
+    <string name="moon_magpiea_traffic_day_back">Koppints újra a napra a teljes időszakhoz.</string>
+    <string name="moon_magpiea_traffic_drawn">Hogyan van rajzolva</string>
+    <string name="moon_magpiea_traffic_numbers">Számokban</string>
+    <string name="moon_magpiea_traffic_tick">A vonalon lévő jel a korábbi részesedés.</string>
+    <string name="moon_magpiea_traffic_tokens">Tokenek és gyorsítótár</string>
+    <string name="moon_magpiea_traffic_when">Mikor jön a forgalom</string>
+    <string name="moon_magpiea_traffic_when_hint">Minden pont a hét egy napjának egy órája az időszakban, a Magpie időzónájában. Minél nagyobb, annál forgalmasabb.</string>
+    <!-- Csevegések. -->
+    <plurals name="moon_magpiea_chats_cost">
+        <item quantity="one">%1$s csevegés költsége</item>
+        <item quantity="other">%1$s csevegés költsége</item>
+    </plurals>
+    <plurals name="moon_magpiea_chats_estimate">
+        <item quantity="one">A Hermes saját becslése %1$s csevegésre</item>
+        <item quantity="other">A Hermes saját becslése %1$s csevegésre</item>
+    </plurals>
+    <plurals name="moon_magpiea_chats_estimated_more">
+        <item quantity="one">További %1$s csevegés a Hermes becslése, nagyjából %2$s.</item>
+        <item quantity="other">További %1$s csevegés a Hermes becslése, összesen nagyjából %2$s.</item>
+    </plurals>
+    <string name="moon_magpiea_chats_by_hour">Kérések óránként</string>
+    <string name="moon_magpiea_chats_tap_hour">Koppints egy órára a csevegéseiért.</string>
+    <plurals name="moon_magpiea_chats_untagged">
+        <item quantity="one">%1$d csevegés volt aktív, de egy Magpie-kérés sem hordozza.</item>
+        <item quantity="other">%1$d csevegés volt aktív, de egy Magpie-kérés sem hordozza őket.</item>
+    </plurals>
+    <string name="moon_magpiea_chats_counted">a Hermes számolta</string>
+    <plurals name="moon_magpiea_chats_models">
+        <item quantity="one">%1$s és még %2$d</item>
+        <item quantity="other">%1$s és még %2$d</item>
+    </plurals>
+    <!-- Kontextus. -->
+    <string name="moon_magpiea_context_fullest_mine">egy %1$s ablakból, a Hermes legteltebb csevegésében</string>
+    <string name="moon_magpiea_context_fullest_any">egy %1$s ablakból, a legteltebb munkamenetben</string>
+    <string name="moon_magpiea_context_first_request">első kérés</string>
+    <string name="moon_magpiea_context_curve">Promptméret kérésről kérésre: eleinte %1$s, végül %2$s token, legfeljebb %3$s</string>
+    <string name="moon_magpiea_context_holds_mine">Mi van a Hermes promptjaiban</string>
+    <string name="moon_magpiea_context_holds">Mi van a promptjaiban</string>
+    <string name="moon_magpiea_context_each">+%1$s kérésenként</string>
+    <string name="moon_magpiea_context_tick">A vonalon a jel 75%-nál áll: az ügynökök itt kezdenek tömöríteni.</string>
+    <string name="moon_magpiea_context_scores">A Magpie pontszáma, 100-ból. Koppints egy ügynökre, hogy lásd, miből áll össze.</string>
+    <string name="moon_magpiea_context_out_of">%1$s, 100-ból</string>
+    <string name="moon_magpiea_context_made_up">Miből áll össze a pontszám</string>
+    <string name="moon_magpiea_context_stands_out">Ami kitűnik</string>
+    <string name="moon_magpiea_context_prompts">A promptjai</string>
+    <string name="moon_magpiea_context_one_in_ten">minden tizedik %1$s felett</string>
+    <!-- Adatvédelem. -->
+    <string name="moon_magpiea_privacy_covers">Minden app kérései az elmúlt %1$d napban</string>
+    <plurals name="moon_magpiea_privacy_taken_out">
+        <item quantity="one">privát érték kivéve %1$s kérésből, mielőtt elindult</item>
+        <item quantity="other">privát érték kivéve %1$s kérésből, mielőtt elindultak</item>
+    </plurals>
+    <string name="moon_magpiea_privacy_taken_on">privát érték kivéve ekkor: %1$s</string>
+    <string name="moon_magpiea_privacy_of_them">ebből %1$s különböző</string>
+    <string name="moon_magpiea_privacy_from_hermes">%1$s a Hermestől (%2$s)</string>
+    <string name="moon_magpiea_privacy_none_from_hermes">egy sem a Hermestől</string>
+    <string name="moon_magpiea_privacy_day_more">naponta %1$s növekedés az előzőhöz képest</string>
+    <string name="moon_magpiea_privacy_day_less">naponta %1$s csökkenés az előzőhöz képest</string>
+    <string name="moon_magpiea_privacy_day_same">naponta nagyjából ugyanannyi, mint előtte</string>
+    <string name="moon_magpiea_privacy_tap_day">Koppints egy napra a számaiért.</string>
+    <plurals name="moon_magpiea_privacy_never_back">
+        <item quantity="one">%1$s értéket soha nem cseréltek vissza</item>
+        <item quantity="other">%1$s értéket soha nem cseréltek vissza</item>
+    </plurals>
+    <string name="moon_magpiea_privacy_all_back">A válaszban minden értéket visszacseréltek</string>
+    <plurals name="moon_magpiea_privacy_held">
+        <item quantity="one">%1$s kérést visszatartottak, el sem küldték</item>
+        <item quantity="other">%1$s kérést visszatartottak, el sem küldték</item>
+    </plurals>
+    <string name="moon_magpiea_privacy_you_write">Amit te írsz</string>
+    <string name="moon_magpiea_privacy_vendor_reads">Amit az MI-szolgáltató olvas</string>
+    <string name="moon_magpiea_privacy_sample">%1$s tudja, mikor jön a csomag.</string>
+    <string name="moon_magpiea_privacy_sample_name">Mara Lind</string>
+    <string name="moon_magpiea_privacy_n_different">%1$s különböző</string>
+    <string name="moon_magpiea_privacy_checked">%1$s kérés ellenőrizve, %2$s értékekkel</string>
+    <string name="moon_magpiea_privacy_when_hint">Minden pont egy óra, helyi idő szerint: minél nagyobb, annál többet maszkoltak. Koppints egyre a számáért.</string>
+    <string name="moon_magpiea_privacy_when_unknown">A pont nélküli napok a Magpie nyilvántartása előttiek.</string>
+    <string name="moon_magpiea_privacy_hour">%1$s, %2$s: %3$s maszkolva</string>
+    <string name="moon_magpiea_privacy_busiest">Legtöbb: %1$s, %2$s, %3$s maszkolva</string>
+</resources>

@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Administration de la passerelle : l’état de la machine et de chaque page, ce que fait une tâche et comment elle s’est passée. -->
+<resources>
+    <string name="moon_admin_show">Afficher %1$s</string>
+    <string name="moon_admin_hide">Masquer %1$s</string>
+    <plurals name="moon_admin_printed">
+        <item quantity="one">La sortie, %1$d ligne</item>
+        <item quantity="other">La sortie, %1$d lignes</item>
+    </plurals>
+    <string name="moon_admin_well">Tout va bien.</string>
+    <plurals name="moon_admin_well_days">
+        <item quantity="one">Tout va bien. En marche depuis %1$d jour.</item>
+        <item quantity="other">Tout va bien. En marche depuis %1$d jours.</item>
+    </plurals>
+    <plurals name="moon_admin_well_hours">
+        <item quantity="one">Tout va bien. En marche depuis %1$d heure.</item>
+        <item quantity="other">Tout va bien. En marche depuis %1$d heures.</item>
+    </plurals>
+    <plurals name="moon_admin_well_minutes">
+        <item quantity="one">Tout va bien. En marche depuis %1$d minute.</item>
+        <item quantity="other">Tout va bien. En marche depuis %1$d minutes.</item>
+    </plurals>
+    <string name="moon_admin_memory_full">La mémoire est presque pleine.</string>
+    <string name="moon_admin_disk_full">Le disque est presque plein.</string>
+    <string name="moon_admin_both_full">La mémoire et le disque sont presque pleins.</string>
+    <string name="moon_admin_unwell">Hermes tourne, mais signale un problème.</string>
+    <string name="moon_admin_unreachable">La passerelle ne répond pas.</string>
+    <string name="moon_admin_hermes">Hermes %1$s</string>
+    <string name="moon_admin_of">%1$s sur %2$s</string>
+    <string name="moon_admin_load">Charge</string>
+    <plurals name="moon_admin_load_of">
+        <item quantity="one">%1$s sur %2$d cœur</item>
+        <item quantity="other">%1$s sur %2$d cœurs</item>
+    </plurals>
+    <plurals name="moon_admin_cores">
+        <item quantity="one">%1$d cœur</item>
+        <item quantity="other">%1$d cœurs</item>
+    </plurals>
+    <string name="moon_admin_state_up_to_date">À jour</string>
+    <string name="moon_admin_state_update_ready">Une mise à jour est prête</string>
+    <string name="moon_admin_state_none">Aucun pour l’instant</string>
+    <string name="moon_admin_state_none_signed_in">Connecté à aucun fournisseur</string>
+    <plurals name="moon_admin_state_signed_in">
+        <item quantity="one">Connecté à %1$d fournisseur</item>
+        <item quantity="other">Connecté à %1$d fournisseurs</item>
+    </plurals>
+    <string name="moon_admin_state_no_keys">Aucune clé définie</string>
+    <plurals name="moon_admin_state_keys">
+        <item quantity="one">%1$d clé définie</item>
+        <item quantity="other">%1$d clés définies</item>
+    </plurals>
+    <plurals name="moon_admin_state_servers">
+        <item quantity="one">%1$d serveur activé</item>
+        <item quantity="other">%1$d serveurs activés</item>
+    </plurals>
+    <plurals name="moon_admin_state_off">
+        <item quantity="one">%1$d désactivé</item>
+        <item quantity="other">%1$d désactivés</item>
+    </plurals>
+    <plurals name="moon_admin_state_pairing">
+        <item quantity="one">%1$d personne attend votre accord</item>
+        <item quantity="other">%1$d personnes attendent votre accord</item>
+    </plurals>
+    <string name="moon_admin_state_platform_failed">%1$s ne peut pas se connecter</string>
+    <plurals name="moon_admin_state_platforms">
+        <item quantity="one">%1$d plateforme connectée</item>
+        <item quantity="other">%1$d plateformes connectées</item>
+    </plurals>
+    <plurals name="moon_admin_state_platforms_on">
+        <item quantity="one">%1$d plateforme activée</item>
+        <item quantity="other">%1$d plateformes activées</item>
+    </plurals>
+    <string name="moon_admin_state_no_platform">Aucune plateforme activée</string>
+    <plurals name="moon_admin_state_subscriptions">
+        <item quantity="one">%1$d abonnement</item>
+        <item quantity="other">%1$d abonnements</item>
+    </plurals>
+    <plurals name="moon_admin_state_hooks_unapproved">
+        <item quantity="one">%1$d hook n’est pas approuvé</item>
+        <item quantity="other">%1$d hooks ne sont pas approuvés</item>
+    </plurals>
+    <plurals name="moon_admin_state_hooks_broken">
+        <item quantity="one">%1$d hook ne peut pas s’exécuter</item>
+        <item quantity="other">%1$d hooks ne peuvent pas s’exécuter</item>
+    </plurals>
+    <plurals name="moon_admin_state_hooks">
+        <item quantity="one">%1$d hook, approuvé</item>
+        <item quantity="other">%1$d hooks, tous approuvés</item>
+    </plurals>
+    <string name="moon_admin_state_memory">Avec %1$s</string>
+    <string name="moon_admin_state_memory_unready">%1$s n’est pas prêt</string>
+    <string name="moon_admin_state_preset">%1$s en service</string>
+    <plurals name="moon_admin_state_presets">
+        <item quantity="one">%1$d préréglage enregistré</item>
+        <item quantity="other">%1$d préréglages enregistrés</item>
+    </plurals>
+    <plurals name="moon_admin_state_chats">
+        <item quantity="one">%1$d discussion</item>
+        <item quantity="other">%1$d discussions</item>
+    </plurals>
+    <plurals name="moon_admin_state_archived">
+        <item quantity="one">%1$d archivée</item>
+        <item quantity="other">%1$d archivées</item>
+    </plurals>
+    <string name="moon_admin_newer">Un Hermes plus récent est sorti.</string>
+    <string name="moon_admin_updating">Hermes se met à jour.</string>
+    <plurals name="moon_admin_behind">
+        <item quantity="one">%1$d commit de retard</item>
+        <item quantity="other">%1$d commits de retard</item>
+    </plurals>
+    <plurals name="moon_admin_changes">
+        <item quantity="one">Ce qui change, %1$d commit</item>
+        <item quantity="other">Ce qui change, %1$d commits</item>
+    </plurals>
+    <string name="moon_admin_channel">Canal de mise à jour</string>
+    <string name="moon_admin_task_restart">Dès qu’aucune discussion ne répond</string>
+    <string name="moon_admin_task_restart_now">Coupe les discussions en train de répondre</string>
+    <string name="moon_admin_task_drain">Laisse finir ce qui tourne et n’accepte rien de nouveau</string>
+    <string name="moon_admin_task_resume">Accepte de nouveau des demandes</string>
+    <string name="moon_admin_task_doctor">Vérifie l’installation et dit quoi corriger</string>
+    <string name="moon_admin_task_audit">Cherche les problèmes de sécurité connus</string>
+    <string name="moon_admin_task_backup">Un zip du profil, gardé sur la passerelle</string>
+    <string name="moon_admin_task_prompt_size">Ce que prend chaque partie du prompt</string>
+    <string name="moon_admin_task_dump">Versions et réglages, sans les secrets</string>
+    <string name="moon_admin_task_migrate">Donne aux anciens réglages leur nom actuel</string>
+    <string name="moon_admin_wait">%1$d encore en cours. Luna abandonne dans %2$d min.</string>
+    <plurals name="moon_admin_doctor_findings">
+        <item quantity="one">%1$d point à regarder</item>
+        <item quantity="other">%1$d points à regarder</item>
+    </plurals>
+    <plurals name="moon_admin_doctor_fine">
+        <item quantity="one">%1$d vérification est bonne</item>
+        <item quantity="other">%1$d vérifications sont bonnes</item>
+    </plurals>
+    <string name="moon_admin_failed">Échec</string>
+    <string name="moon_admin_warning">Avertissement</string>
+    <string name="moon_admin_gpu_scale">Chaque ligne suit une échelle fixe. Le cuivre indique qu’on approche du point où le pilote ralentit la carte ; ce n’est pas une note de sécurité.</string>
+    <string name="moon_admin_models_offered">Modèles proposés</string>
+    <plurals name="moon_admin_moa_asks">
+        <item quantity="one">Interroge %1$d modèle</item>
+        <item quantity="other">Interroge %1$d modèles</item>
+    </plurals>
+    <plurals name="moon_admin_keys_unset">
+        <item quantity="one">%1$d clé n’est pas définie</item>
+        <item quantity="other">%1$d clés ne sont pas définies</item>
+    </plurals>
+    <string name="moon_admin_log_shown">Ce qui s’affiche</string>
+    <string name="moon_admin_log_file">Fichier</string>
+    <string name="moon_admin_log_level">Au moins</string>
+    <string name="moon_admin_log_level_up">à partir de %1$s</string>
+    <string name="moon_admin_log_followed">suivi en direct</string>
+    <string name="moon_admin_type_command">Saisissez une commande</string>
+    <string name="moon_admin_browser_own">L’agent utilise son propre navigateur.</string>
+    <string name="moon_admin_browser_attached">L’agent travaille dans un Chrome ouvert.</string>
+    <string name="moon_admin_address">Adresse</string>
+    <string name="moon_admin_transport">Transport</string>
+    <string name="moon_admin_webhooks_off">Les webhooks sont désactivés.</string>
+    <string name="moon_admin_containers_running">%1$d sur %2$d en marche.</string>
+    <string name="moon_admin_container_image">Image</string>
+    <string name="moon_admin_container_ports">Ports</string>
+    <string name="moon_admin_memory_own">Hermes tient sa mémoire lui-même.</string>
+    <string name="moon_admin_memory_with">Hermes se souvient avec %1$s.</string>
+    <string name="moon_admin_memory_ready">Prêt</string>
+    <string name="moon_admin_memory_needs_settings">Ses réglages manquent</string>
+    <string name="moon_admin_memory_needs_setup">Doit être configuré</string>
+    <string name="moon_admin_memory_missing">N’est plus sur la passerelle</string>
+    <string name="moon_admin_plugin_inactive">Non chargé</string>
+    <plurals name="moon_admin_checkpoints">
+        <item quantity="one">%2$s gardés pour %1$d discussion</item>
+        <item quantity="other">%2$s gardés pour %1$d discussions</item>
+    </plurals>
+    <plurals name="moon_admin_chats_kept">
+        <item quantity="one">discussion, %1$d archivées, %2$s messages</item>
+        <item quantity="other">discussions, %1$d archivées, %2$s messages</item>
+    </plurals>
+    <string name="moon_admin_api_where">Serveur API, %1$s</string>
+</resources>

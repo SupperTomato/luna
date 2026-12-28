@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home's list tools: the filters that don't fit the line, and the options that unfold under headings. -->
+<resources>
+    <string name="obsidian_home_more_filters">更多筛选</string>
+    <string name="obsidian_home_tools_show">显示更多列表选项</string>
+    <string name="obsidian_home_tools_hide">隐藏更多列表选项</string>
+    <string name="obsidian_home_projects">项目</string>
+    <string name="obsidian_home_group_source">来源</string>
+    <string name="obsidian_home_group_folders">文件夹</string>
+    <string name="obsidian_home_group_tags">标签</string>
+    <string name="obsidian_home_group_views">更多视图</string>
+    <string name="obsidian_home_show_all">显示全部聊天</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms85_browse">Ver todos os perfis</string>
+    <string name="rooms85_hosted">Salas hospedadas</string>
+    <string name="rooms85_launch">Perfil de inicialização do Gateway</string>
+    <string name="rooms85_unsupported">Este Gateway lista salas de um perfil por vez.</string>
+    <string name="rooms85_restricted">Sem permissão para listar todos os perfis. Só o perfil selecionado é exibido.</string>
+    <string name="rooms85_partial">Não foi possível ler as salas de: %1$s</string>
+    <string name="rooms85_empty">Nenhuma sala hospedada encontrada.</string>
+    <string name="rooms85_failed">Não foi possível carregar as salas hospedadas.</string>
+    <string name="rooms85_disconnected">A conexão mudou. Reconecte e tente de novo.</string>
+    <string name="rooms85_read_only">O serviço de salas está desativado para este perfil. Somente leitura.</string>
+</resources>

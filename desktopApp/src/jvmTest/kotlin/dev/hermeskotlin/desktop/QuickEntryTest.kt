@@ -17,12 +17,18 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -36,17 +42,27 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.ColorScheme
+import dev.hermeskotlin.core.cache.InMemoryOfflineDao
+import dev.hermeskotlin.core.cache.OfflineCache
+import dev.hermeskotlin.core.cache.PlainSealer
+import dev.hermeskotlin.core.gateway.GatewayUrl
+import dev.hermeskotlin.core.profiles.ProfileStore
+import dev.hermeskotlin.core.sessions.SessionListFilter
+import dev.hermeskotlin.core.sessions.SessionSummary
+import dev.hermeskotlin.core.storage.InMemoryKeyValueStore
 import dev.hermeskotlin.designsystem.AccentPalette
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.hermesTheme
 import java.io.File
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 import org.w3c.dom.Element
 
 @OptIn(ExperimentalTestApi::class)
@@ -223,6 +239,155 @@ class QuickEntryTest {
             assertEquals(QuickTarget.OpenChat, sent.single().second)
         } finally {
             Locale.setDefault(previous)
+        }
+    }
+
+    private val gateway = GatewayUrl.parse("http://hermes.example")
+
+    private fun chat(id: String, title: String) = QuickChat(id, title, at = null, seed = id, gateway = gateway, profile = null)
+
+    private val kyoto = chat("kyoto", "Weekend in Kyoto")
+    private val budget = chat("budget", "Kyoto on a budget")
+    private val garden = chat("garden", "Garden plan")
+
+    /** The quick entry on a computer with those three chats, and what came of it: the prompts sent, the ids of the chats opened. */
+    private fun withChats(state: TextFieldState, test: ComposeUiTest.(sent: List<String>, opened: List<String>) -> Unit) {
+        val previous = Locale.getDefault()
+        Locale.setDefault(Locale.ENGLISH)
+        try {
+            runComposeUiTest {
+                val sent = mutableListOf<String>()
+                val opened = mutableListOf<String>()
+                val chats = listOf(kyoto, budget, garden)
+                setContent {
+                    CompositionLocalProvider(LocalDesktopLayout provides true) {
+                        hermesTheme(AccentPalette.Blue)(ColorScheme.Dark) {
+                            Box(Modifier.size(QUICK_ENTRY_WIDTH, 400.dp)) {
+                                QuickEntryContent(
+                                    text = state,
+                                    target = QuickTarget.NewChat,
+                                    onTargetChange = {},
+                                    onSend = { prompt, _ -> sent += prompt },
+                                    chats = chats,
+                                    onOpen = { opened += it.id },
+                                )
+                            }
+                        }
+                    }
+                }
+                test(sent, opened)
+            }
+        } finally {
+            Locale.setDefault(previous)
+        }
+    }
+
+    @Test
+    fun aChatIsFoundByEveryWordTyped() {
+        val chats = listOf(kyoto, budget, garden)
+        assertEquals(listOf(kyoto, budget), quickMatches("kyoto", chats))
+        assertEquals(listOf(budget), quickMatches(" Budget  kyoto ", chats))
+        assertEquals(listOf(kyoto), quickMatches("kyoto", chats, most = 1))
+        // One letter says too little, and a question isn't what a chat is called.
+        assertEquals(emptyList(), quickMatches("k", chats))
+        assertEquals(emptyList(), quickMatches("What do I pack for Kyoto?", chats))
+    }
+
+    @Test
+    fun theChatsSavedForTheProfileOnScreenComeNewestFirst() = runTest {
+        val cache = OfflineCache(InMemoryOfflineDao(), PlainSealer, EmptyCoroutineContext) { 5_000L }
+        val profiles = ProfileStore(InMemoryKeyValueStore())
+        profiles.set(gateway, "travel")
+        cache.saveList(
+            gateway, "travel", SessionListFilter.Recent,
+            listOf(
+                SessionSummary("garden", title = "Garden plan", lastActive = 100.0),
+                SessionSummary("old", title = "Old notes", lastActive = 400.0, archived = true),
+                SessionSummary("kyoto-2", title = "Weekend in Kyoto", lastActive = 300.0, lineageRootId = "kyoto"),
+            ),
+        )
+        cache.saveList(gateway, null, SessionListFilter.Recent, listOf(SessionSummary("other", title = "Another profile’s", lastActive = 500.0)))
+        assertEquals(
+            listOf(
+                // The same world as in the list, however often the chat was compressed.
+                QuickChat("kyoto-2", "Weekend in Kyoto", 300.0, "kyoto", gateway, "travel"),
+                QuickChat("garden", "Garden plan", 100.0, "garden", gateway, "travel"),
+            ),
+            savedQuickChats(cache, profiles, gateway),
+        )
+        assertEquals(emptyList(), savedQuickChats(cache, profiles, gateway = null))
+        assertEquals(emptyList(), savedQuickChats(cache = null, profiles, gateway))
+    }
+
+    @Test
+    fun theArrowKeysPickAChatAndEnterOpensIt() = withChats(TextFieldState("kyoto")) { sent, opened ->
+        val field = onNodeWithContentDescription("Ask Hermes")
+        field.performClick()
+        onNodeWithText("Weekend in Kyoto").assertIsNotSelected()
+        field.performKeyInput { pressKey(Key.DirectionDown) }
+        waitForIdle()
+        onNodeWithText("Weekend in Kyoto").assertIsSelected()
+        // What Enter does now, in the line under the words.
+        onNodeWithText("to open").assertIsDisplayed()
+        onAllNodesWithText("to send").assertCountEquals(0)
+        field.performKeyInput { pressKey(Key.DirectionDown) }
+        waitForIdle()
+        onNodeWithText("Kyoto on a budget").assertIsSelected()
+        field.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf("budget"), opened)
+        assertTrue(sent.isEmpty(), "Enter on a chat sent $sent")
+    }
+
+    @Test
+    fun pastTheLastChatTheKeysAreBackAtTheLine() = withChats(TextFieldState("kyoto")) { sent, opened ->
+        val field = onNodeWithContentDescription("Ask Hermes")
+        field.performClick()
+        repeat(3) {
+            field.performKeyInput { pressKey(Key.DirectionDown) }
+            waitForIdle()
+        }
+        field.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf("kyoto"), sent)
+        assertTrue(opened.isEmpty(), "Enter on the line opened $opened")
+    }
+
+    @Test
+    fun typingOnReturnsToTheLine() {
+        val state = TextFieldState("kyoto")
+        withChats(state) { sent, opened ->
+            val field = onNodeWithContentDescription("Ask Hermes")
+            field.performClick()
+            field.performKeyInput { pressKey(Key.DirectionDown) }
+            waitForIdle()
+            // The chat is still found, and no longer picked.
+            runOnIdle { state.edit { append(" weekend") } }
+            onNodeWithText("Weekend in Kyoto").assertIsNotSelected()
+            field.performKeyInput { pressKey(Key.Enter) }
+            waitForIdle()
+            assertEquals(listOf("kyoto weekend"), sent)
+            assertTrue(opened.isEmpty(), "Enter after typing opened $opened")
+        }
+    }
+
+    @Test
+    fun aClickOpensAChat() = withChats(TextFieldState("garden")) { sent, opened ->
+        onNodeWithText("Garden plan").performClick()
+        waitForIdle()
+        assertEquals(listOf("garden"), opened)
+        assertTrue(sent.isEmpty(), "A click on a chat sent $sent")
+    }
+
+    @Test
+    fun theLineStaysWhereItIsAsChatsAreFound() {
+        val state = TextFieldState("")
+        withChats(state) { _, _ ->
+            val before = onNodeWithContentDescription("Ask Hermes").getUnclippedBoundsInRoot()
+            runOnIdle { state.edit { append("kyoto") } }
+            assertEquals(before, onNodeWithContentDescription("Ask Hermes").getUnclippedBoundsInRoot())
+            val aim = onNodeWithText("New chat").getUnclippedBoundsInRoot()
+            assertTrue(onNodeWithText("Weekend in Kyoto").getUnclippedBoundsInRoot().top >= aim.bottom, "The chats cover the line under the words")
         }
     }
 

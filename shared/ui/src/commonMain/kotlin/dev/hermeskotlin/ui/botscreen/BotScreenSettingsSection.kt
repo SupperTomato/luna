@@ -1,21 +1,17 @@
 package dev.hermeskotlin.ui.botscreen
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.typography
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import com.composables.icons.lucide.ClipboardPaste
-import com.composables.icons.lucide.Lucide
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.composeunstyled.Text
+import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.botscreen.BotScreenAvailability
 import dev.hermeskotlin.core.botscreen.BotScreenCopyApi
 import dev.hermeskotlin.core.botscreen.BotScreenOffer
@@ -23,9 +19,17 @@ import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.settings.AppSettings
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.icons.ClipboardPaste
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.Divider
 import dev.hermeskotlin.ui.settings.InfoRow
 import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaRowInset
 import dev.hermeskotlin.ui.settings.SwitchRow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
@@ -36,41 +40,44 @@ data class BotScreenGatewayInfo(val screen: BotScreenAvailability, val copyPlugi
 /**
  * Settings › Chats › A bot's browser or screen: what this gateway offers for watching a bot's screen (and what it
  * lacks), and the one switch, Copy and Paste with a bot's screen, off. Watching needs no switch: it starts only on a
- * tap, and taking over on a second one.
+ * tap, and taking over on a second one; how the two work stands under the pane in full.
  */
 @Composable
 internal fun BotScreenSettingsSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val info = rememberBotScreenGatewayInfo()
-    LunaGroup(stringResource(Res.string.botscreen_settings_group)) {
-        if (info != null) {
-            InfoRow(
-                stringResource(Res.string.botscreen_settings_gateway),
-                stringResource(
-                    when (info.screen) {
-                        BotScreenAvailability.Offered -> Res.string.botscreen_settings_offered
-                        BotScreenAvailability.Missing -> Res.string.botscreen_settings_missing
-                        BotScreenAvailability.Unknown -> Res.string.botscreen_settings_unknown
-                    },
-                ),
-                alert = if (info.screen == BotScreenAvailability.Missing) stringResource(Res.string.botscreen_unsupported_body) else null,
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LunaGroup(stringResource(Res.string.botscreen_settings_group)) {
+            if (info != null) {
+                InfoRow(
+                    stringResource(Res.string.botscreen_settings_gateway),
+                    stringResource(
+                        when (info.screen) {
+                            BotScreenAvailability.Offered -> Res.string.botscreen_settings_offered
+                            BotScreenAvailability.Missing -> Res.string.botscreen_settings_missing
+                            BotScreenAvailability.Unknown -> Res.string.botscreen_settings_unknown
+                        },
+                    ),
+                    alert = if (info.screen == BotScreenAvailability.Missing) stringResource(Res.string.botscreen_unsupported_body) else null,
+                )
+                Divider()
+            }
+            SwitchRow(
+                title = stringResource(Res.string.botscreen_settings_clipboard),
+                detail = stringResource(Res.string.botscreen_settings_clipboard_detail),
+                checked = settings.botScreen.clipboard,
+                onCheckedChange = { on -> onUpdate { it.copy(botScreen = it.botScreen.copy(clipboard = on)) } },
+                icon = Glyphs.ClipboardPaste,
             )
+            if (info?.copyPlugin == false && settings.botScreen.clipboard) {
+                Divider()
+                InfoRow(stringResource(Res.string.botscreen_copy), stringResource(Res.string.botscreen_copy_needs_plugin))
+            }
         }
-        SwitchRow(
-            title = stringResource(Res.string.botscreen_settings_clipboard),
-            detail = stringResource(Res.string.botscreen_settings_clipboard_detail),
-            checked = settings.botScreen.clipboard,
-            onCheckedChange = { on -> onUpdate { it.copy(botScreen = it.botScreen.copy(clipboard = on)) } },
-            icon = Lucide.ClipboardPaste,
-        )
-        if (info?.copyPlugin == false && settings.botScreen.clipboard) {
-            InfoRow(stringResource(Res.string.botscreen_copy), stringResource(Res.string.botscreen_copy_needs_plugin))
-        }
-        // How watching and taking over work, in full: the row's two lines would cut it short.
         Text(
             stringResource(Res.string.botscreen_settings_how_detail),
             style = Theme[typography][bodySmall],
-            color = Theme[colors][textSecondary],
-            modifier = Modifier.padding(14.dp),
+            color = Theme[colors][textTertiary],
+            modifier = Modifier.padding(horizontal = LunaRowInset),
         )
     }
 }

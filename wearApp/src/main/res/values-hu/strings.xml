@@ -13,6 +13,7 @@
     <string name="wear_phone_reconnecting">Újrakapcsolódás</string>
     <string name="wear_phone_not_connected">Nincs kapcsolat</string>
     <string name="wear_phone_not_connected_detail">A telefonod nincs csatlakoztatva.</string>
+    <string name="wear_reconnect_phone">Csatlakoztasd újra a telefonod.</string>
     <string name="wear_phone_no_app">A telefonodon lévő Luna nem válaszolt. Nyisd meg ott, vagy frissítsd.</string>
     <string name="wear_phone_signed_out">Előbb jelentkezz be a Lunába a telefonodon.</string>
     <string name="wear_phone_unreachable">A Luna nem éri el a Gateway-edet. Ellenőrizd a telefonodon.</string>
@@ -78,7 +79,7 @@
     <string name="wear_channel_calls_name">Válaszra váró hívások</string>
     <string name="wear_channel_calls_description">Hermes akkor hív, ha jóváhagyásra vagy válaszra van szüksége, vagy valami nem várhat, ha a telefon emiatt csörög.</string>
 
-    <string name="wear_chats">Csevegések</string>
+    <string name="wear_chats">Csetek</string>
     <string name="wear_bots">Botok</string>
     <string name="wear_settings">Beállítások</string>
     <string name="wear_no_bots">Még nincsenek botok.</string>

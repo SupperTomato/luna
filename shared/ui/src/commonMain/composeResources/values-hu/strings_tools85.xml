@@ -1,0 +1,14 @@
+<resources>
+    <string name="tools85_preview">Kimenet előnézete</string>
+    <string name="tools85_view">Teljes kimenet megtekintése</string>
+    <string name="tools85_loading">Teljes kimenet betöltése…</string>
+    <string name="tools85_unavailable">A teljes kimenet nem érhető el ehhez az eredményhez.</string>
+    <string name="tools85_failed">Nem sikerült betölteni a teljes kimenetet.</string>
+    <string name="tools85_too_large">Ez a kimenet túl nagy ahhoz, hogy itt megnyisd.</string>
+    <string name="tools85_collapse">Előnézet megjelenítése</string>
+    <string name="tools85_full">Teljes kimenet</string>
+    <string name="tools85_copy">Teljes kimenet másolása</string>
+    <string name="tools85_copy_page">Oldal másolása</string>
+    <string name="tools85_previous">Előző oldal</string>
+    <string name="tools85_next">Következő oldal</string>
+</resources>

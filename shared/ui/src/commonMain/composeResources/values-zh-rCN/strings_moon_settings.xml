@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings: names of Luna's lights, how each page is set, and the words of its own small pages. -->
+<resources>
+    <string name="moon_accent_moonlight">月光</string>
+    <string name="moon_accent_harvest">秋月</string>
+
+    <!-- The root: who is signed in where, and how each page is set. -->
+    <string name="moon_settings_signed_in_as">已登录为 %1$s</string>
+    <string name="moon_settings_signed_in_as_version">已登录为 %1$s，Hermes %2$s</string>
+    <string name="moon_settings_signed_in_version">已登录，Hermes %1$s</string>
+    <string name="moon_settings_hermes_old">Hermes %1$s 对 Luna 来说太旧了</string>
+    <string name="moon_settings_switch">切换</string>
+    <string name="moon_settings_look">%1$s，%2$s</string>
+    <string name="moon_settings_look_by_time">随时段变化</string>
+    <string name="moon_settings_notify_both">回复和需要你处理的事</string>
+    <string name="moon_settings_notify_requests">仅需要你处理的事</string>
+    <string name="moon_settings_notify_replies">仅已完成的回复</string>
+    <string name="moon_settings_notify_off">不通知</string>
+    <string name="moon_settings_voice_reads">你说话时会朗读回复</string>
+    <string name="moon_settings_voice_listens">听到名字就回应</string>
+    <string name="moon_settings_voice_dictation">听写已开启</string>
+    <string name="moon_settings_voice_dictation_off">听写已关闭</string>
+    <string name="moon_settings_approve_every">每次允许都验证指纹</string>
+    <string name="moon_settings_approve_first">每个对话验证一次指纹</string>
+    <string name="moon_settings_approve_tap">轻点一下即可允许</string>
+    <string name="moon_settings_approve_click">点击一下即可允许</string>
+    <string name="moon_settings_group_chats">对话</string>
+    <string name="moon_settings_chats_times_folded">显示时间戳，折叠推理过程</string>
+    <string name="moon_settings_chats_times_hidden">显示时间戳，隐藏推理过程</string>
+    <string name="moon_settings_chats_folded">不显示时间戳，折叠推理过程</string>
+    <string name="moon_settings_chats_hidden">不显示时间戳，隐藏推理过程</string>
+    <string name="moon_settings_chats_reading">阅读模式，只留文字</string>
+    <string name="moon_settings_sync_on">设置与你的其他设备共用</string>
+    <string name="moon_settings_sync_off">设置只留在此设备上</string>
+    <plurals name="moon_settings_phone_tools">
+        <item quantity="other">已开启 %1$d 个手机工具</item>
+    </plurals>
+    <string name="moon_settings_phone_tools_off">手机工具已关闭</string>
+    <plurals name="moon_settings_ways_in">
+        <item quantity="other">来自其他应用的 %1$d 个入口</item>
+    </plurals>
+    <string name="moon_settings_ways_in_none">没有来自其他应用的入口</string>
+    <string name="moon_settings_lock_on">已用指纹或 PIN 码锁定</string>
+    <string name="moon_settings_lock_off">未开启应用锁</string>
+    <string name="moon_settings_update_ready">版本 %1$s 已发布</string>
+    <string name="moon_settings_desktop_tray">保留在托盘中，缩放 %1$d%</string>
+    <string name="moon_settings_desktop_window">随窗口一起退出，缩放 %1$d%</string>
+    <string name="moon_settings_desktop_zoom">缩放 %1$d%</string>
+
+    <!-- Appearance. The sample is an invented chat; %1$s in it is moon_settings_sample_link, drawn as a link. -->
+    <string name="moon_settings_night">夜晚</string>
+    <string name="moon_settings_with_sun">随日光</string>
+    <string name="moon_settings_day">白天</string>
+    <string name="moon_settings_with_sun_phone">跟随手机的白天与夜晚。</string>
+    <string name="moon_settings_with_sun_computer">跟随电脑的白天与夜晚。</string>
+    <string name="moon_settings_sample_prompt">第二天能便宜一点吗？</string>
+    <string name="moon_settings_sample_reply">坐%1$s，把锦市场挪到周五午餐。</string>
+    <string name="moon_settings_sample_link">京阪线</string>
+    <string name="moon_settings_light_system">系统颜色</string>
+    <string name="moon_settings_light_own">你自己的颜色</string>
+    <string name="moon_settings_typeface_own">Newsreader 与 Hanken Grotesk</string>
+    <string name="moon_settings_page_colours">颜色与主题</string>
+    <string name="moon_settings_page_pictures">背景与形象</string>
+    <string name="moon_settings_page_layout">布局与屏幕</string>
+    <string name="moon_settings_style_at_night">夜晚使用%1$s</string>
+    <string name="moon_settings_picture_on">每个对话后面都有你的图片</string>
+    <string name="moon_settings_picture_off">对话后面没有图片</string>
+    <string name="moon_settings_menu_all">菜单显示所有页面</string>
+    <plurals name="moon_settings_menu_hidden">
+        <item quantity="other">菜单中隐藏了 %1$d 个页面</item>
+    </plurals>
+    <string name="moon_settings_group_themes">主题</string>
+    <string name="moon_settings_group_faces">形象</string>
+    <string name="moon_settings_group_light">光线</string>
+    <string name="moon_settings_group_screens">屏幕</string>
+    <string name="moon_settings_mark_detail">在空白对话中用你自己的图片代替 Luna 的标志。保存在此设备上。</string>
+
+    <!-- How the pages under Chats & replies and Voice are set. -->
+    <string name="moon_settings_replies_suggest">建议你的下一条消息</string>
+    <string name="moon_settings_replies_plain">卡片与 Markdown，不提供建议</string>
+    <string name="moon_settings_usage_on">每条回复下显示令牌用量</string>
+    <string name="moon_settings_usage_off">回复下不显示令牌用量</string>
+    <string name="moon_settings_wake_off">不会留意自己的名字</string>
+
+    <!-- The small pages: credits, the menu's pages, the starting instruction and the watch. -->
+    <string name="moon_settings_credits_open">点按名字即可打开其 GitHub 主页。</string>
+    <string name="moon_settings_pages_order">拖动页面前的手柄，可调整它在菜单中的位置。</string>
+    <string name="moon_settings_page_move">拖动 %1$s 以调整顺序</string>
+    <string name="moon_settings_start_what">Luna 中的每个新对话都会先把这段话告诉代理。</string>
+    <string name="moon_settings_start_note">它不会出现在对话中，无论在这里还是在你的其他 Hermes 应用里。已在进行的对话保留开始时的内容。留空则不使用。</string>
+    <string name="moon_settings_watch_own">Wear OS 手表上的 Luna 有自己的设置。在手表上打开 Luna 的对话，然后点按“设置”。</string>
+    <string name="moon_settings_watch_rings">Hermes 来电时，手表也会响铃</string>
+    <string name="moon_settings_watch_quiet">Hermes 来电时，只有手机响铃</string>
+
+    <!-- Backups and saved logins. -->
+    <string name="moon_settings_backup_made_with">由 Luna %1$s 创建</string>
+    <string name="moon_settings_backup_failed">无法恢复此备份</string>
+    <string name="moon_settings_backup_list_failed">无法读取备份</string>
+    <string name="moon_settings_vault_none">还没有保存的登录信息</string>
+    <string name="moon_settings_vault_none_detail">添加一个，Hermes 就能替你登录那个网站。密码会存入网关上此配置的保险库，绝不会回到 Luna。</string>
+    <string name="moon_settings_vault_codes">它的 2FA 验证码也由 Hermes 生成</string>
+
+    <!-- Themes: what Hermes sent, the palette and the VS Code themes. -->
+    <string name="moon_settings_theme_in_use">Hermes 提供的主题，使用中</string>
+    <string name="moon_settings_palette_each">逐个颜色</string>
+    <string name="moon_settings_vscode_by">%1$s，%2$s 次安装</string>
+
+    <!-- A pet made by the gateway: %1$d is a draft's place among the four, %1$s the pet's name. -->
+    <string name="moon_settings_pet_none">还没有图像模型</string>
+    <string name="moon_settings_pet_draft">草图 %1$d</string>
+    <string name="moon_settings_pet_hatched">%1$s 已孵化。领养后它才是你的宠物。</string>
+
+    <!-- The pages under Chats & replies: names of their groups, and the two fields of a link rule. -->
+    <string name="moon_settings_group_work">Hermes 做了什么</string>
+    <string name="moon_settings_group_tables">表格与格式</string>
+    <string name="moon_settings_group_kept">保存在此设备上</string>
+    <string name="moon_settings_group_swipes">滑动</string>
+    <string name="moon_settings_rule_pattern">模式</string>
+    <string name="moon_settings_rule_address">地址</string>
+
+    <!-- A newer herald-push plugin: %1$s is the version on the gateway, %2$s the one Luna offers. -->
+    <string name="moon_settings_plugin_update">将插件从 %1$s 更新到 %2$s</string>
+</resources>

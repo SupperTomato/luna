@@ -1,16 +1,12 @@
 package dev.hermeskotlin.ui.components
 
-import dev.hermeskotlin.ui.isDesktop
-import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.components.OpenModals
-
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,19 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.ui.draw.clip
-import dev.hermeskotlin.designsystem.components.ScrollbarBox
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,12 +36,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,6 +58,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -78,10 +74,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.X
 import com.composeunstyled.DialogPanel
 import com.composeunstyled.Scrim
 import com.composeunstyled.Text
@@ -91,57 +83,87 @@ import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.UnstyledTextField
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
 import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.code
+import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.OpenModals
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.ScrollbarBox
 import dev.hermeskotlin.designsystem.components.SectionLabel
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.panelFill
+import dev.hermeskotlin.designsystem.heading
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.radiusXLarge
 import dev.hermeskotlin.designsystem.radiusXSmall
 import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.scrim
 import dev.hermeskotlin.designsystem.stroke
 import dev.hermeskotlin.designsystem.surface
 import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surfaceElevated
+import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textMuted
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** One thing the palette can do: [label] under [group], found by it or its [keywords]; [hint] is its shortcut. */
-class PaletteItem(
+class PaletteItem internal constructor(
     val group: String,
     val label: String,
     val icon: ImageVector,
-    val hint: String? = null,
-    val keywords: String = "",
+    val hint: String?,
+    val keywords: String,
+    internal val trail: String?,
     val run: () -> Unit,
-)
+) {
+    constructor(
+        group: String,
+        label: String,
+        icon: ImageVector,
+        hint: String? = null,
+        keywords: String = "",
+        run: () -> Unit,
+    ) : this(group, label, icon, hint, keywords, null, run)
+}
+
+private val querySpacing = Regex("\\s+")
+private fun paletteTerms(query: String) = query.trim().lowercase().split(querySpacing).filter { it.isNotEmpty() }
 
 /**
- * What [query] finds among [items]: every word of it somewhere in a label or its keywords, ignoring case.
- * Labels that start with the query come first, then ones with a word that does; otherwise the given order
- * stands, so the groups stay together. An empty query finds everything.
+ * Keep the blank palette short by leaving deeper links in the search index. Prefer the exact destination,
+ * then its prefix, a word boundary and finally aliases. Stable ties preserve the owner's section order.
  */
 fun paletteMatches(query: String, items: List<PaletteItem>): List<PaletteItem> {
-    val words = query.trim().lowercase().split(' ').filter { it.isNotEmpty() }
-    if (words.isEmpty()) return items
+    val words = paletteTerms(query)
+    if (words.isEmpty()) return items.filter { it.trail == null }
     val q = words.joinToString(" ")
     return items
         .filter { item -> "${item.label} ${item.keywords} ${item.group}".lowercase().let { text -> words.all { it in text } } }
         .sortedBy { item ->
             val label = item.label.lowercase()
+            val destination = label.substringAfterLast(" › ")
             when {
-                label.startsWith(q) -> 0
-                label.split(' ').any { it.startsWith(words.first()) } -> 1
-                else -> 2
+                label == q -> 0
+                destination == q -> 1
+                label.startsWith(q) || destination.startsWith(q) -> 2
+                label.split(' ').any { it.startsWith(words.first()) } -> 3
+                else -> 4
             }
         }
 }
@@ -151,7 +173,7 @@ fun paletteMatches(query: String, items: List<PaletteItem>): List<PaletteItem> {
  * Used to highlight matched query terms inside palette rows.
  */
 internal fun paletteHighlightRanges(label: String, query: String): List<IntRange> {
-    val words = query.trim().lowercase().split(' ').filter { it.isNotEmpty() }.distinct()
+    val words = paletteTerms(query).distinct()
     if (words.isEmpty() || label.isEmpty()) return emptyList()
     val lower = label.lowercase()
     // Guard against locale-dependent case folding changing string length.
@@ -245,12 +267,14 @@ fun CommandPalette(
     if (visible) kept = items
     val found by remember(kept) { derivedStateOf { paletteMatches(query.text.toString(), kept) } }
     val typed = query.text.toString().trim()
+    // Best match first, and every group once: what follows from it keeps to the order of its best.
+    val grouped = found.groupBy { it.group }.values.flatten()
     val searchGroup = stringResource(Res.string.app_palette_search)
     val searchAll = stringResource(Res.string.app_palette_search_all, typed)
     val rows = if (onSearchAll != null && typed.isNotEmpty()) {
-        found + PaletteItem(searchGroup, searchAll, Lucide.Search) { onSearchAll(typed) }
+        grouped + PaletteItem(searchGroup, searchAll, Glyphs.Search) { onSearchAll(typed) }
     } else {
-        found
+        grouped
     }
     val list = rememberLazyListState()
     // Each new query, and each opening, starts at its best match, at the top of the list.
@@ -279,44 +303,34 @@ fun CommandPalette(
     UnstyledDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        overlay = { Scrim(scrimColor = Color.Black.copy(alpha = 0.35f), enter = fadeIn(), exit = fadeOut()) },
+        overlay = { Scrim(scrimColor = Theme[colors][scrim], enter = fadeIn(), exit = fadeOut()) },
     ) {
-        Box(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 72.dp), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().padding(horizontal = if (isDesktop) 24.dp else 12.dp, vertical = if (isDesktop) 72.dp else 24.dp), contentAlignment = Alignment.TopCenter) {
             DialogPanel(
                 paneTitle = stringResource(Res.string.app_palette_title),
                 enter = fadeIn() + scaleIn(initialScale = 0.97f),
                 exit = fadeOut() + scaleOut(targetScale = 0.97f),
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
             ) {
-                val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(Theme[colors][surfaceElevated], shape)
-                        .border(1.dp, Theme[colors][stroke], shape),
-                ) {
+                Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(Theme[radii][radiusXLarge]), panelFill(), floating = true)) {
+                    // What one types is set as large as a page's title in a list: this panel is about nothing else.
                     Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                        Modifier.padding(start = PageGutter, end = 14.dp, top = 14.dp, bottom = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        UnstyledIcon(
-                            Lucide.Search,
-                            contentDescription = null,
-                            tint = if (typed.isNotEmpty()) Theme[colors][accentText] else Theme[colors][textTertiary],
-                            modifier = Modifier.size(18.dp),
-                        )
                         LaunchedEffect(visible) { if (visible) focus.requestFocus() }
+                        val asked = Theme[typography][heading]
                         UnstyledTextField(
                             state = query,
-                            textStyle = Theme[typography][body],
+                            textStyle = asked,
                             textColor = Theme[colors][textColor],
                             cursorBrush = SolidColor(Theme[colors][accent]),
                             selectionColors = LocalTextSelectionColors.current,
                             lineLimits = TextFieldLineLimits.SingleLine,
                             modifier = Modifier
                                 .weight(1f)
+                                .padding(vertical = 6.dp)
                                 .focusRequester(focus)
                                 .onPreviewKeyEvent { event ->
                                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -332,8 +346,8 @@ fun CommandPalette(
                             TextInput(placeholder = {
                                 Text(
                                     stringResource(Res.string.app_palette_placeholder),
-                                    style = Theme[typography][body],
-                                    color = Theme[colors][textTertiary],
+                                    style = asked,
+                                    color = Theme[colors][textMuted],
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -342,9 +356,8 @@ fun CommandPalette(
                         if (query.text.isNotEmpty()) {
                             Box(
                                 Modifier
-                                    .size(22.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(Theme[colors][surface2])
                                     .handCursor()
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
@@ -357,10 +370,10 @@ fun CommandPalette(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 UnstyledIcon(
-                                    Lucide.X,
+                                    Glyphs.X,
                                     contentDescription = stringResource(Res.string.app_clear),
                                     tint = Theme[colors][textSecondary],
-                                    modifier = Modifier.size(12.dp),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
@@ -370,35 +383,30 @@ fun CommandPalette(
                                 emphasized = false,
                                 onClick = onDismiss,
                                 contentDescription = stringResource(Res.string.app_dismiss),
+                                modifier = Modifier.padding(end = 6.dp),
                             )
                         } else {
                             Text(
                                 stringResource(Res.string.app_dismiss),
-                                style = Theme[typography][bodySmall],
+                                style = Theme[typography][label],
                                 color = Theme[colors][textSecondary],
-                                modifier = Modifier.clickable(role = Role.Button, onClick = onDismiss).padding(12.dp),
+                                modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onDismiss).padding(horizontal = 10.dp, vertical = 15.dp),
                             )
                         }
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
+                    Hairline()
                     if (rows.isEmpty()) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 28.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            Box(
-                                Modifier
-                                    .size(36.dp)
-                                    .background(Theme[colors][surface2], RoundedCornerShape(Theme[radii][radiusMedium])),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                UnstyledIcon(Lucide.Search, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-                            }
+                            // A new moon: nothing to be seen.
+                            PhaseMark(0f, size = 24.dp, tone = PhaseTone.Quiet)
                             Text(
                                 stringResource(Res.string.app_palette_nothing),
-                                style = Theme[typography][bodySmall],
-                                color = Theme[colors][textTertiary],
+                                style = Theme[typography][body],
+                                color = Theme[colors][textSecondary],
                             )
                         }
                     } else {
@@ -419,28 +427,29 @@ fun CommandPalette(
                                 }
                             },
                         ) {
+                            val fill = panelFill()
                             LazyColumn(
-                                Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                                Modifier.fillMaxWidth().heightIn(max = 460.dp).drawWithContent {
+                                    drawContent()
+                                    // More below: the list goes under rather than being cut off.
+                                    if (list.canScrollForward) {
+                                        val reach = LIST_FADE.toPx()
+                                        drawRect(
+                                            Brush.verticalGradient(listOf(fill.copy(alpha = 0f), fill), startY = size.height - reach, endY = size.height),
+                                            topLeft = Offset(0f, size.height - reach),
+                                            size = Size(size.width, reach),
+                                        )
+                                    }
+                                },
                                 state = list,
-                                contentPadding = PaddingValues(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 8.dp),
+                                contentPadding = PaddingValues(start = PageGutter - ROW_INSET, end = PageGutter - ROW_INSET, top = 4.dp, bottom = 14.dp),
                             ) {
                                 itemsIndexed(rows) { index, item ->
                                     val newGroup = index == 0 || rows[index - 1].group != item.group
-                                    if (newGroup) {
-                                        if (index > 0) {
-                                            Box(
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)
-                                                    .height(1.dp)
-                                                    .background(Theme[colors][stroke]),
-                                            )
-                                        }
-                                        SectionLabel(
-                                            item.group,
-                                            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        )
-                                    }
+                                    if (newGroup) SectionLabel(
+                                        item.group,
+                                        Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = if (index == 0) 12.dp else 24.dp, bottom = 6.dp),
+                                    )
                                     PaletteRow(
                                         item = item,
                                         query = typed,
@@ -453,10 +462,10 @@ fun CommandPalette(
                         }
                     }
                     if (isDesktop) {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
+                        Hairline()
                         PaletteFooter(
                             matchedCount = found.size,
-                            totalCount = kept.size,
+                            totalCount = if (typed.isEmpty()) found.size else kept.size,
                             filtering = typed.isNotEmpty(),
                         )
                     }
@@ -464,6 +473,18 @@ fun CommandPalette(
             }
         }
     }
+}
+
+/** How far a row's light reaches past its words, so that these stand on the panel's own margin. */
+private val ROW_INSET = 14.dp
+
+/** How far up a list with more below fades into the panel. */
+private val LIST_FADE = 44.dp
+
+/** What stands still from what scrolls. */
+@Composable
+private fun Hairline() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = PageGutter).height(1.dp).background(Theme[colors][stroke]))
 }
 
 @Composable
@@ -474,18 +495,20 @@ private fun PaletteRow(
     onHover: () -> Unit,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val shape = RoundedCornerShape(Theme[radii][radiusSmall])
     val hover by rememberUpdatedState(onHover)
-    val accentColor = Theme[colors][accentText]
-    val highlightedLabel = remember(item.label, query, accentColor) {
-        val ranges = paletteHighlightRanges(item.label, query)
+    val found = Theme[colors][textColor]
+    val rest = if (query.isEmpty()) found else Theme[colors][textSecondary]
+    val rowLabel = if (item.trail != null) item.label.substringAfterLast(" › ") else item.label
+    val highlightedLabel = remember(rowLabel, query, found) {
+        val ranges = paletteHighlightRanges(rowLabel, query)
         if (ranges.isEmpty()) {
-            AnnotatedString(item.label)
+            AnnotatedString(rowLabel)
         } else {
             buildAnnotatedString {
-                append(item.label)
+                append(rowLabel)
                 for (range in ranges) {
-                    addStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.SemiBold), range.first, range.last + 1)
+                    addStyle(SpanStyle(color = found, fontWeight = FontWeight.SemiBold), range.first, range.last + 1)
                 }
             }
         }
@@ -494,7 +517,7 @@ private fun PaletteRow(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (selected) Theme[colors][accentSoft] else Color.Transparent, shape)
+            .background(if (selected) Theme[colors][surface3] else Color.Transparent, shape)
             // One highlight, wherever it came from: the row under the mouse becomes the one Enter runs.
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -507,34 +530,25 @@ private fun PaletteRow(
             .handCursor()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .heightIn(min = if (isDesktop) 42.dp else 52.dp)
+            .padding(horizontal = ROW_INSET, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            Modifier
-                .size(28.dp)
-                .background(
-                    if (selected) Theme[colors][accent].copy(alpha = 0.16f) else Theme[colors][surface2],
-                    RoundedCornerShape(Theme[radii][radiusSmall]),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            UnstyledIcon(
-                item.icon,
-                contentDescription = null,
-                tint = if (selected) Theme[colors][accentText] else Theme[colors][textSecondary],
-                modifier = Modifier.size(15.dp),
+        TintedIcon(item.icon, if (selected) Theme[colors][accentText] else Theme[colors][textSecondary])
+        Column(Modifier.weight(1f)) {
+            Text(
+                highlightedLabel,
+                style = Theme[typography][body].copy(fontWeight = FontWeight.Medium),
+                // What was typed stands out in the words that hold it.
+                color = rest,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            item.trail?.let { trail ->
+                Text(trail, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
-        Text(
-            highlightedLabel,
-            style = Theme[typography][body].copy(fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal),
-            color = Theme[colors][textColor],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
         item.hint?.let { hint ->
             val keys = remember(hint) { shortcutKeycaps(hint) }
             if (keys.isNotEmpty()) {
@@ -548,7 +562,7 @@ private fun PaletteRow(
     }
 }
 
-/** A compact monospace keycap pill for keyboard shortcuts and footer hints. */
+/** A key of the keyboard: its name on a small soft key, for a shortcut or the footer's hints. */
 @Composable
 private fun Keycap(
     text: String,
@@ -573,49 +587,52 @@ private fun Keycap(
     }
     Box(
         modifier
-            .heightIn(min = 21.dp)
+            .heightIn(min = 24.dp)
+            .widthIn(min = 24.dp)
             .clip(shape)
-            .background(if (emphasized) Theme[colors][surfaceElevated] else Theme[colors][surface2], shape)
-            .border(1.dp, Theme[colors][stroke], shape)
+            .background(Theme[colors][if (emphasized) surface else surface2], shape)
             .then(interactive)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 7.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text,
-            style = Theme[typography][code].copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-            color = if (emphasized) Theme[colors][textSecondary] else Theme[colors][textTertiary],
+            style = Theme[typography][caption].copy(fontWeight = FontWeight.Medium),
+            color = if (emphasized) Theme[colors][textColor] else Theme[colors][textSecondary],
             maxLines = 1,
         )
     }
 }
 
-/** Quiet bottom strip with keyboard navigation keycaps and a compact match count. */
+/** What the key before it does. */
+@Composable
+private fun KeyWords(words: String) {
+    Text(words, Modifier.padding(start = 2.dp, end = 14.dp), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
+}
+
+/** The quiet foot of the panel: the keys that work here, and how many things match. */
 @Composable
 private fun PaletteFooter(matchedCount: Int, totalCount: Int, filtering: Boolean) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Theme[colors][surface])
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(
             Modifier.clearAndSetSemantics {},
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Keycap("↑", emphasized = false)
-                Keycap("↓", emphasized = false)
-            }
+            Keycap("↑", emphasized = false)
+            Keycap("↓", emphasized = false)
+            KeyWords(stringResource(Res.string.moon_shell_key_move))
             Keycap("↵", emphasized = false)
+            KeyWords(stringResource(Res.string.moon_shell_key_open))
         }
-        if (totalCount > 0) {
+        if (matchedCount > 0) {
             Text(
                 if (filtering) "$matchedCount / $totalCount" else "$totalCount",
-                style = Theme[typography][code].copy(fontSize = 11.sp),
+                style = Theme[typography][caption],
                 color = Theme[colors][textTertiary],
             )
         }

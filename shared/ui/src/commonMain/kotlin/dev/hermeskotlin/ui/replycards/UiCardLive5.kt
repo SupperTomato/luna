@@ -1,19 +1,11 @@
 package dev.hermeskotlin.ui.replycards
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Minus
-import com.composables.icons.lucide.Plus
-import dev.hermeskotlin.designsystem.components.IconButton
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -26,16 +18,19 @@ import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.uicards4.UiCardNode
-import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Chip
-import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.sidewaysScroll
+import dev.hermeskotlin.designsystem.heading
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Minus
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.typography
-import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.round
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The parts only a live card (one with a program, UiProgramCard5) draws: `tabs` (each child a tab, named by its
@@ -88,9 +83,9 @@ private fun UiCardTabs5(
     }
     val open = picked.coerceIn(0, tabs.lastIndex)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ReplyCardGap)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().sidewaysScroll(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             tabs.forEach { (index, name) ->
-                Chip(text = name, selected = index == open, modifier = Modifier.heightIn(min = 40.dp), onClick = {
+                Chip(text = name, selected = index == open, onClick = {
                     if (index != open) {
                         picked = index
                         input(path, JsonPrimitive(name))
@@ -130,15 +125,15 @@ private fun UiCardStepper5(
             input(path, JsonPrimitive(next))
         }
     }
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(caption, style = Theme[typography][body], color = Theme[colors][dev.hermeskotlin.designsystem.text], modifier = Modifier.weight(1f))
-        val tint = Theme[colors][dev.hermeskotlin.designsystem.accentText]
-        val fill = Theme[colors][dev.hermeskotlin.designsystem.surface2]
-        IconButton(Lucide.Minus, contentDescription = "$caption −".trim(), onClick = { move(-step) }, enabled = value > min, tint = tint, containerColor = fill, iconSize = 18.dp)
-        Box(Modifier.widthIn(min = 36.dp), contentAlignment = Alignment.Center) {
-            Text(shown, style = Theme[typography][dev.hermeskotlin.designsystem.heading], color = Theme[colors][dev.hermeskotlin.designsystem.text])
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        CardWords(caption, Modifier.weight(1f))
+        val tint = Theme[colors][accentText]
+        IconButton(Glyphs.Minus, contentDescription = "$caption −".trim(), onClick = { move(-step) }, enabled = value > min, tint = tint, iconSize = 19.dp)
+        // As wide for one digit as for two, so the keys stay under the finger while it counts.
+        Box(Modifier.widthIn(min = 40.dp), contentAlignment = Alignment.Center) {
+            Text(shown, style = Theme[typography][heading].copy(fontFeatureSettings = "tnum, lnum"), color = Theme[colors][text])
         }
-        IconButton(Lucide.Plus, contentDescription = "$caption +".trim(), onClick = { move(step) }, enabled = value < max, tint = tint, containerColor = fill, iconSize = 18.dp)
+        IconButton(Glyphs.Plus, contentDescription = "$caption +".trim(), onClick = { move(step) }, enabled = value < max, tint = tint, iconSize = 19.dp)
     }
 }
 

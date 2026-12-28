@@ -75,8 +75,8 @@ class AttentionTracker(
     backgroundEnabled: Flow<Boolean> = flowOf(true),
 ) {
 
-    /** Processes and subagents each chat had going beside its turns, as last seen ([trackBackgroundWork]). */
-    val background: StateFlow<Map<String, BackgroundWork>> = trackBackgroundWork(host, active, backgroundEnabled, scope, clock)
+    /** Shared by the visible list and chat, never merged across profiles. */
+    val background = BackgroundWorkTracker(connection, host, active, backgroundEnabled, scope)
 
     /** Runtime session id to stored session id, for every chat opened while the app runs. */
     private val links = MutableStateFlow<Map<String, String>>(emptyMap())

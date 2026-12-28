@@ -1,133 +1,30 @@
 package dev.hermeskotlin.ui.preview
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Archive
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.Plus
-import dev.hermeskotlin.ui.components.EmptyState
-import dev.hermeskotlin.ui.sessions.InsightsUiState
-import dev.hermeskotlin.ui.sessions.SubpageHeader
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
-import dev.hermeskotlin.designsystem.components.BottomSheet
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.LocalGlow
-import dev.hermeskotlin.designsystem.components.SheetHeader
-import dev.hermeskotlin.ui.chat.PendingComment
-import dev.hermeskotlin.ui.connect.AccessToken
-import dev.hermeskotlin.ui.connect.ClientCert
-import dev.hermeskotlin.ui.connect.ConnectUiState
-import dev.hermeskotlin.ui.connect.ConnectView
-import dev.hermeskotlin.ui.connect.ConnectionChecklist
-import dev.hermeskotlin.ui.signin.SignInMethods
-import dev.hermeskotlin.ui.signin.SignInUiState
-import dev.hermeskotlin.ui.signin.SignInView
-import dev.hermeskotlin.core.chat.SubagentTranscriptRead
-import dev.hermeskotlin.core.gateway.GatewayStatus
-import dev.hermeskotlin.core.gateway.GatewayUrl
-import dev.hermeskotlin.core.gateway.ProbeResult
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.hermeskotlin.ui.chat.AttachSheet
-import dev.hermeskotlin.ui.chat.rememberAttachmentPicker
-import dev.hermeskotlin.ui.chat.ImageViewer
-import dev.hermeskotlin.ui.chat.LocalMediaLoader
-import dev.hermeskotlin.ui.chat.ViewerImage
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import dev.hermeskotlin.designsystem.components.Toast
-import dev.hermeskotlin.core.capabilities.McpServer
-import dev.hermeskotlin.core.capabilities.Skill
-import dev.hermeskotlin.core.capabilities.Toolset
-import dev.hermeskotlin.core.phone.AgentScreens
-import dev.hermeskotlin.ui.chat.AgentScreenContext
-import dev.hermeskotlin.ui.chat.CheckpointsSheetView
-import dev.hermeskotlin.ui.chat.LocalAgentScreens
-import dev.hermeskotlin.ui.chat.FileDownload
-import dev.hermeskotlin.ui.chat.FileLoad
-import dev.hermeskotlin.ui.chat.FileViewerPage
-import dev.hermeskotlin.ui.chat.ProcessesSheetView
-import dev.hermeskotlin.ui.chat.SessionControlSheetView
-import dev.hermeskotlin.ui.chat.UsageSheetView
-import dev.hermeskotlin.ui.sessions.CapabilitiesActions
-import dev.hermeskotlin.ui.sessions.CapabilitiesView
-import dev.hermeskotlin.ui.sessions.SkillsHubActions
-import dev.hermeskotlin.ui.sessions.SkillsHubView
-import dev.hermeskotlin.core.capabilities.HubSkill
-import dev.hermeskotlin.ui.sessions.ConfigActions
-import dev.hermeskotlin.ui.sessions.ConfigPlace
-import dev.hermeskotlin.ui.sessions.ConfigView
-import dev.hermeskotlin.core.config.ConfigCatalog
-import dev.hermeskotlin.core.config.ConfigEntry
-import dev.hermeskotlin.ui.sessions.ChoiceSheet
-import kotlinx.serialization.json.JsonElement
-import dev.hermeskotlin.ui.sessions.ScheduledActions
-import dev.hermeskotlin.ui.inbox.FollowView
-import dev.hermeskotlin.ui.inbox.GroupsView
-import dev.hermeskotlin.ui.inbox.InboxView
-import dev.hermeskotlin.ui.inbox.RunView
-import dev.hermeskotlin.ui.sessions.ScheduledView
-import dev.hermeskotlin.ui.sessions.CapabilityTab
-import dev.hermeskotlin.ui.sessions.InsightsView
-import dev.hermeskotlin.ui.sessions.SubscriptionUsageView
-import dev.hermeskotlin.ui.sessions.JobEditorPage
-import dev.hermeskotlin.designsystem.components.SidebarLayout
-import dev.hermeskotlin.designsystem.components.rememberSidebarState
-import dev.hermeskotlin.core.settings.ThemeMode
-import dev.hermeskotlin.ui.sessions.MobileSidebarTab
-import dev.hermeskotlin.ui.sessions.SessionsSidebarSample
-import dev.hermeskotlin.ui.sessions.BotsSidebarSample
-import dev.hermeskotlin.core.rooms.Room
-import dev.hermeskotlin.core.rooms.RoomPendingAction
-import dev.hermeskotlin.ui.bots.BotFaces
-import dev.hermeskotlin.ui.bots.LocalBotFaces
-import dev.hermeskotlin.ui.rooms.RoomActions
-import dev.hermeskotlin.ui.rooms.RoomView
-import dev.hermeskotlin.ui.plugins.PluginsUiState
-import dev.hermeskotlin.ui.gateways.GatewaysSheet
-import dev.hermeskotlin.ui.journey.JourneySheetView
-import dev.hermeskotlin.ui.rooms.CreateRoomDialog
-import dev.hermeskotlin.ui.bots.BotEditor
-import dev.hermeskotlin.core.bots.BotDetails
-import dev.hermeskotlin.ui.plugins.PluginsView
-import dev.hermeskotlin.ui.assistant.AssistantBackdrop
-import dev.hermeskotlin.ui.assistant.AssistantCard
-import dev.hermeskotlin.ui.sessions.ProjectDraft
-import dev.hermeskotlin.core.projects.FolderListing
-import dev.hermeskotlin.core.projects.Project
-import dev.hermeskotlin.core.projects.ProjectsApi
-import dev.hermeskotlin.core.profiles.Profile
-import dev.hermeskotlin.ui.chat.GreetingPlaces
-import dev.hermeskotlin.ui.sessions.ProjectActionsSheet
-import dev.hermeskotlin.ui.sessions.NewProjectDialog
-import dev.hermeskotlin.ui.settings.AppIconScreen
-import dev.hermeskotlin.ui.settings.ConnectedDevicesView
-import dev.hermeskotlin.ui.settings.VaultForm
-import dev.hermeskotlin.ui.settings.VaultUiState
-import dev.hermeskotlin.ui.settings.VaultView
-import dev.hermeskotlin.core.vault.LoginIdentifier
-import dev.hermeskotlin.ui.settings.CreditsView
-import dev.hermeskotlin.ui.settings.ConnectionCheckSheet
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.composeunstyled.theme.ColorScheme
+import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.backup.BackupHeader
 import dev.hermeskotlin.core.backup.BackupPreview
 import dev.hermeskotlin.core.backup.GatewayBackupEntry
@@ -139,46 +36,148 @@ import dev.hermeskotlin.core.backup.SkipReason
 import dev.hermeskotlin.core.backup.SkippedItem
 import dev.hermeskotlin.core.backup.TurnBackOn
 import dev.hermeskotlin.core.backup.WallpaperSection
+import dev.hermeskotlin.core.bots.BotDetails
+import dev.hermeskotlin.core.capabilities.HubSkill
+import dev.hermeskotlin.core.capabilities.McpServer
+import dev.hermeskotlin.core.capabilities.Skill
+import dev.hermeskotlin.core.capabilities.Toolset
+import dev.hermeskotlin.core.chat.BotReplyThreads
+import dev.hermeskotlin.core.chat.ChatMessage
+import dev.hermeskotlin.core.chat.ChatState
+import dev.hermeskotlin.core.chat.SubagentTranscriptRead
+import dev.hermeskotlin.core.config.ConfigCatalog
+import dev.hermeskotlin.core.config.ConfigEntry
+import dev.hermeskotlin.core.gateway.GatewayStatus
+import dev.hermeskotlin.core.gateway.GatewayUrl
+import dev.hermeskotlin.core.gateway.ProbeResult
+import dev.hermeskotlin.core.models.PickerScope
+import dev.hermeskotlin.core.models.SubscriptionUsage
+import dev.hermeskotlin.core.models.SubscriptionWindow
+import dev.hermeskotlin.core.phone.AgentScreens
+import dev.hermeskotlin.core.profiles.Profile
+import dev.hermeskotlin.core.projects.FolderListing
+import dev.hermeskotlin.core.projects.Project
+import dev.hermeskotlin.core.projects.ProjectsApi
+import dev.hermeskotlin.core.rooms.Room
+import dev.hermeskotlin.core.rooms.RoomPendingAction
+import dev.hermeskotlin.core.settings.AppSettings
+import dev.hermeskotlin.core.settings.DEFAULT_ACCENT
+import dev.hermeskotlin.core.settings.ThemeMode
+import dev.hermeskotlin.core.vault.LoginIdentifier
+import dev.hermeskotlin.core.voice.LiveAudioOutput
+import dev.hermeskotlin.core.voice.LiveAudioRoute
+import dev.hermeskotlin.core.voice.LiveAudioRouteKind
+import dev.hermeskotlin.core.voice.LiveAudioRoutes
+import dev.hermeskotlin.designsystem.AccentPalette
+import dev.hermeskotlin.designsystem.LocalAccentPalette
+import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.LocalGlow
+import dev.hermeskotlin.designsystem.components.Toast
+import dev.hermeskotlin.designsystem.hermesTheme
+import dev.hermeskotlin.designsystem.icons.Archive
+import dev.hermeskotlin.designsystem.icons.CalendarClock
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.SidebarPage
+import dev.hermeskotlin.ui.assistant.AssistantBackdrop
+import dev.hermeskotlin.ui.assistant.AssistantCard
 import dev.hermeskotlin.ui.backup.BackupFields
 import dev.hermeskotlin.ui.backup.BackupPageActions
 import dev.hermeskotlin.ui.backup.BackupPageView
 import dev.hermeskotlin.ui.backup.BackupStep
 import dev.hermeskotlin.ui.backup.BackupTarget
-import dev.hermeskotlin.ui.settings.GatewayInfo
-import dev.hermeskotlin.ui.settings.SettingsView
-import dev.hermeskotlin.ui.settings.StartInstructionView
-import dev.hermeskotlin.ui.settings.SidebarPagesView
-import dev.hermeskotlin.ui.SidebarPage
-import dev.hermeskotlin.ui.update.LocalSupportOffer
-import dev.hermeskotlin.ui.update.SupportOffer
-import androidx.compose.ui.tooling.preview.Preview
-import com.composeunstyled.theme.ColorScheme
-import dev.hermeskotlin.core.chat.BotReplyThreads
-import dev.hermeskotlin.core.chat.ChatMessage
-import dev.hermeskotlin.core.chat.ChatState
-import dev.hermeskotlin.core.models.PickerScope
-import dev.hermeskotlin.core.models.SubscriptionUsage
-import dev.hermeskotlin.core.models.SubscriptionWindow
-import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.core.settings.DEFAULT_ACCENT
-import dev.hermeskotlin.designsystem.AccentPalette
-import dev.hermeskotlin.designsystem.LocalAccentPalette
-import dev.hermeskotlin.designsystem.hermesTheme
-import dev.hermeskotlin.ui.LocalAppSettings
-import dev.hermeskotlin.ui.chat.ChatView
-import dev.hermeskotlin.ui.chat.ModelPickerState
+import dev.hermeskotlin.ui.bots.BotEditor
+import dev.hermeskotlin.ui.bots.BotFaces
+import dev.hermeskotlin.ui.bots.LocalBotFaces
+import dev.hermeskotlin.ui.chat.AgentScreenContext
+import dev.hermeskotlin.ui.chat.AttachSheet
 import dev.hermeskotlin.ui.chat.BotReplyThreadPane
 import dev.hermeskotlin.ui.chat.BotThreadList
+import dev.hermeskotlin.ui.chat.ChatView
+import dev.hermeskotlin.ui.chat.CheckpointsSheetView
+import dev.hermeskotlin.ui.chat.FileDownload
+import dev.hermeskotlin.ui.chat.FileLoad
+import dev.hermeskotlin.ui.chat.FileViewerPage
+import dev.hermeskotlin.ui.chat.GreetingPlaces
+import dev.hermeskotlin.ui.chat.ImageViewer
+import dev.hermeskotlin.ui.chat.LocalAgentScreens
+import dev.hermeskotlin.ui.chat.LocalMediaLoader
+import dev.hermeskotlin.ui.chat.ModelPickerState
 import dev.hermeskotlin.ui.chat.ModelSheet
+import dev.hermeskotlin.ui.chat.PendingComment
+import dev.hermeskotlin.ui.chat.ProcessesSheetView
+import dev.hermeskotlin.ui.chat.SessionControlSheetView
 import dev.hermeskotlin.ui.chat.ShareTargetSheet
-import dev.hermeskotlin.core.voice.LiveAudioOutput
-import dev.hermeskotlin.core.voice.LiveAudioRoute
-import dev.hermeskotlin.core.voice.LiveAudioRouteKind
-import dev.hermeskotlin.core.voice.LiveAudioRoutes
+import dev.hermeskotlin.ui.chat.UsageSheetView
+import dev.hermeskotlin.ui.chat.ViewerImage
+import dev.hermeskotlin.ui.chat.rememberAttachmentPicker
+import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.connect.AccessToken
+import dev.hermeskotlin.ui.connect.ClientCert
+import dev.hermeskotlin.ui.connect.ConnectUiState
+import dev.hermeskotlin.ui.connect.ConnectView
+import dev.hermeskotlin.ui.gateways.GatewaysSheet
+import dev.hermeskotlin.ui.inbox.FollowView
+import dev.hermeskotlin.ui.inbox.GroupsView
+import dev.hermeskotlin.ui.inbox.InboxView
+import dev.hermeskotlin.ui.inbox.RunView
+import dev.hermeskotlin.ui.journey.JourneySheetView
+import dev.hermeskotlin.ui.plugins.PluginsUiState
+import dev.hermeskotlin.ui.plugins.PluginsView
+import dev.hermeskotlin.ui.rooms.CreateRoomDialog
+import dev.hermeskotlin.ui.rooms.RoomActions
+import dev.hermeskotlin.ui.rooms.RoomView
+import dev.hermeskotlin.ui.sessions.BotsSidebarSample
+import dev.hermeskotlin.ui.sessions.CapabilitiesActions
+import dev.hermeskotlin.ui.sessions.CapabilitiesView
+import dev.hermeskotlin.ui.sessions.CapabilityTab
+import dev.hermeskotlin.ui.sessions.ChoiceSheet
+import dev.hermeskotlin.ui.sessions.ConfigActions
+import dev.hermeskotlin.ui.sessions.ConfigPlace
+import dev.hermeskotlin.ui.sessions.ConfigView
+import dev.hermeskotlin.ui.sessions.InsightsUiState
+import dev.hermeskotlin.ui.sessions.InsightsView
+import dev.hermeskotlin.ui.sessions.JobEditorPage
+import dev.hermeskotlin.ui.sessions.MobileSidebarTab
+import dev.hermeskotlin.ui.sessions.NewProjectDialog
+import dev.hermeskotlin.ui.sessions.ProjectActionsSheet
+import dev.hermeskotlin.ui.sessions.ProjectDraft
+import dev.hermeskotlin.ui.sessions.ScheduledActions
+import dev.hermeskotlin.ui.sessions.ScheduledView
+import dev.hermeskotlin.ui.sessions.SessionsSidebarSample
+import dev.hermeskotlin.ui.sessions.SkillsHubActions
+import dev.hermeskotlin.ui.sessions.SkillsHubView
+import dev.hermeskotlin.ui.sessions.SubpageHeader
+import dev.hermeskotlin.ui.sessions.SubscriptionUsageView
+import dev.hermeskotlin.ui.settings.AppIconScreen
+import dev.hermeskotlin.ui.settings.ConnectedDevicesView
+import dev.hermeskotlin.ui.settings.ConnectionCheckSheet
+import dev.hermeskotlin.ui.settings.CreditsView
+import dev.hermeskotlin.ui.settings.GatewayInfo
+import dev.hermeskotlin.ui.settings.SettingsView
+import dev.hermeskotlin.ui.settings.SidebarPagesView
+import dev.hermeskotlin.ui.settings.StartInstructionView
+import dev.hermeskotlin.ui.settings.VaultForm
+import dev.hermeskotlin.ui.settings.VaultUiState
+import dev.hermeskotlin.ui.settings.VaultView
+import dev.hermeskotlin.ui.shell.LocalLunaListMode
+import dev.hermeskotlin.ui.shell.LunaListMode
+import dev.hermeskotlin.ui.signin.SignInMethods
+import dev.hermeskotlin.ui.signin.SignInUiState
+import dev.hermeskotlin.ui.signin.SignInView
+import dev.hermeskotlin.ui.update.LocalSupportOffer
+import dev.hermeskotlin.ui.update.SupportOffer
 import dev.hermeskotlin.ui.voice.DictationState
 import dev.hermeskotlin.ui.voice.ReadAloudState
 import dev.hermeskotlin.ui.voice.VoiceChatState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.JsonElement
 
 /** The screens the README shows, drawn from [ChatSamples]. */
 enum class PreviewScene(val label: String) {
@@ -197,8 +196,10 @@ enum class PreviewScene(val label: String) {
     Undelivered("Messages that lost their reply"),
     Subagents("Subagents"),
     Clips("Audio and video a reply delivered"),
+    Scratchpad("A private chat scratchpad"),
     AgentScreen("A screen the agent drew, waiting for a tap"),
     Voice("Voice chat"),
+    CallHandoff("Move a live call"),
     VoiceCutIn("A reply read in the voice chat, talking over it on"),
     ReadAloud("A reply being read aloud"),
     ReadAloudPaused("A reply being read aloud, paused"),
@@ -208,14 +209,14 @@ enum class PreviewScene(val label: String) {
     SidebarHub("The sessions sidebar on the Hub tab"),
     SidebarMultiSelect("The sessions sidebar in multi-select mode"),
     SidebarProfiles("The sidebar's profile menu"),
-    SupportCard("The sidebar asking once for a star or a tip"),
+    SupportCard("The sidebar asking once for a star"),
     Bots("The bots and rooms"),
     Room("A room of bots"),
     NewRoom("A new room"),
     BotEditor("Editing a bot"),
     Settings("Settings"),
     AppIcons("The app icons"),
-    Credits("Contributors and supporters"),
+    Credits("Contributors"),
     StartInstruction("The starting instruction for new chats"),
     BackupExport("Exporting a backup: what to include, and its passphrase"),
     BackupPreview("A backup about to be restored: where it's from and what it changes"),
@@ -338,6 +339,7 @@ fun LunaPreview(
                 PreviewScene.VaultSaveLogin -> SampleChat(ChatSamples.vaultSaveLogin)
                 PreviewScene.Undelivered -> SampleChat(ChatSamples.undelivered)
                 PreviewScene.Subagents -> SampleChat(ChatSamples.subagents, loadSubagentTranscript = { id, _ -> ChatSamples.subagentTranscript(id) })
+                PreviewScene.Scratchpad -> dev.hermeskotlin.ui.scratch.ScratchPreview()
                 PreviewScene.Clips -> SampleChat(ChatSamples.clips, clips = true)
                 PreviewScene.AgentScreen -> CompositionLocalProvider(
                     LocalAgentScreens provides AgentScreenContext(
@@ -347,6 +349,7 @@ fun LunaPreview(
                         onFail = { _, _, _, _ -> },
                     ),
                 ) { SampleChat(ChatSamples.agentScreen) }
+                PreviewScene.CallHandoff -> dev.hermeskotlin.ui.voice.HandoffPreview()
                 PreviewScene.Voice -> SampleChat(
                     ChatSamples.voice,
                     voiceChat = ChatSamples.listening.copy(audioOutput = remember { SampleAudioOutput() }),
@@ -443,7 +446,7 @@ fun LunaPreview(
                     }
                     Toast(
                         "Archived “${ChatSamples.sessions().first { it.id == "s3" }.displayTitle}”",
-                        icon = Lucide.Archive,
+                        icon = Glyphs.Archive,
                         modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp).fillMaxWidth(),
                         actionLabel = "Undo",
                     )
@@ -507,10 +510,10 @@ fun LunaPreview(
                         Column {
                             SubpageHeader("Scheduled", onBack = {})
                             EmptyState(
-                                Lucide.CalendarClock,
+                                Glyphs.CalendarClock,
                                 "No scheduled jobs",
                                 "Have the agent do something on a schedule, like a morning briefing.",
-                            ) { Button("New job", onClick = {}, leadingIcon = Lucide.Plus) }
+                            ) { Button("New job", onClick = {}, leadingIcon = Glyphs.Plus) }
                         }
                     }
                 }
@@ -518,8 +521,8 @@ fun LunaPreview(
                     SidebarPage {
                         Column {
                             SubpageHeader("Capabilities", onBack = {})
-                            EmptyState(Lucide.CloudOff, "Couldn't load", "The gateway didn't answer in time.", error = true) {
-                                Button("Try again", onClick = {}, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
+                            EmptyState(Glyphs.CloudOff, "Couldn't load", "The gateway didn't answer in time.", error = true) {
+                                Button("Try again", onClick = {}, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.RefreshCw)
                             }
                         }
                     }
@@ -858,12 +861,12 @@ fun LunaPreview(
     }
 }
 
-/** The sidebar opened as on a phone: the drawer over the chat. A static preview shows it closed. */
+/** Home and the pages it holds as a phone shows them: the whole window, one at a time. */
 @Composable
 private fun OpenSidebar(content: @Composable () -> Unit) {
-    val sidebar = rememberSidebarState()
-    LaunchedEffect(sidebar) { sidebar.open() }
-    SidebarLayout(state = sidebar, sidebar = content) { SampleChat(ChatSamples.reply) }
+    CompositionLocalProvider(LocalLunaListMode provides LunaListMode.Home) {
+        Box(Modifier.fillMaxSize().background(Theme[colors][background])) { content() }
+    }
 }
 
 /** One of the sidebar's pages, inset as the sidebar insets them. */

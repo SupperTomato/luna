@@ -1,0 +1,22 @@
+<resources>
+    <string name="tasks85_open_task">Ouvrir la tâche</string>
+    <string name="tasks85_recovery">Vérification et reprise</string>
+    <string name="tasks85_block_kind">Bloquée : %1$s</string>
+    <string name="tasks85_blocks">Blocages pour ce motif : %1$d</string>
+    <string name="tasks85_failures">Échecs consécutifs : %1$d</string>
+    <string name="tasks85_parents">Dépend de</string>
+    <string name="tasks85_children">Tâches dépendantes</string>
+    <string name="tasks85_unblock">Débloquer la tâche</string>
+    <string name="tasks85_reclaim">Reprendre la main sur l’exécution %1$d</string>
+    <string name="tasks85_unblock_warning">Ne débloquez %1$s sur %2$s qu’après avoir corrigé le problème. Le compteur d’échecs sera remis à zéro. La passerelle pourra relancer la tâche et entraîner des frais.</string>
+    <string name="tasks85_reclaim_warning">Arrêter le processus de %1$s sur %2$s et libérer la tâche ? Le travail non enregistré risque d’être perdu. Le compteur d’échecs sera remis à zéro. La passerelle pourra relancer la tâche et entraîner des frais.</string>
+    <string name="tasks85_changed">La tâche a changé. Rien n’a été envoyé. Vérifiez d’abord son état actuel.</string>
+    <string name="tasks85_invalid">La passerelle n’a pas confirmé la tâche et l’exécution. Actualisez avant toute autre action.</string>
+    <string name="tasks85_unblocked">Tâche débloquée.</string>
+    <string name="tasks85_reclaimed">La passerelle a libéré la tâche.</string>
+    <string name="tasks85_replay">Revoir l’exécution %1$d</string>
+    <string name="tasks85_replay_hint">Événements enregistrés uniquement. Rien ne sera exécuté.</string>
+    <string name="tasks85_replace">Remplacer cette personnalité ?</string>
+    <string name="tasks85_replace_hint">La personnalité saisie sera remplacée. Le bot ne sera créé qu’après confirmation dans l’éditeur.</string>
+    <string name="tasks85_no_templates">Impossible de lire le catalogue des personnalités.</string>
+</resources>

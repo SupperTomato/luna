@@ -1,20 +1,15 @@
 package dev.hermeskotlin.ui.rooms
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,18 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Repeat
-import com.composables.icons.lucide.SlidersHorizontal
-import com.composables.icons.lucide.Users
 import com.composeunstyled.DropdownMenuPanelScope
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
@@ -52,10 +37,43 @@ import dev.hermeskotlin.core.rooms.RoomPendingAction
 import dev.hermeskotlin.core.rooms.RoomRouting
 import dev.hermeskotlin.core.rooms.RoomsBotsNote
 import dev.hermeskotlin.core.rooms.roomMemberEdit
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.ui.bots.BotAvatar
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.MenuAction
+import dev.hermeskotlin.designsystem.components.SheetSection
+import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.Surface
+import dev.hermeskotlin.designsystem.icons.Download
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Repeat
+import dev.hermeskotlin.designsystem.icons.SlidersHorizontal
+import dev.hermeskotlin.designsystem.icons.Users
+import dev.hermeskotlin.designsystem.surface2
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.bots.BotFaces
+import dev.hermeskotlin.ui.bots.DialogBody
+import dev.hermeskotlin.ui.bots.PlainField
+import dev.hermeskotlin.ui.chat.LunaChatSheet
+import dev.hermeskotlin.ui.chat.LunaSheetCardEdge
+import dev.hermeskotlin.ui.chat.LunaSheetDivider
+import dev.hermeskotlin.ui.chat.LunaSheetRowEdge
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.chat.rememberMediaActions
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.memorybots.SheetItemTitle
+import dev.hermeskotlin.ui.memorybots.SheetKey
+import dev.hermeskotlin.ui.memorybots.SheetReading
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -76,116 +94,129 @@ internal val LocalRoomsBots = compositionLocalOf<RoomsBotsLocal?> { null }
 /** Rooms-bots' rows in a room's menu: settings and members where the gateway has them, and the bot rounds. */
 @Composable
 internal fun DropdownMenuPanelScope.RoomsBotsMenuActions(extras: RoomExtras, onAsk: (RoomsBotsAsk) -> Unit) {
-    if (extras.contextSupported) MenuAction(stringResource(Res.string.roomsbots_settings), Lucide.SlidersHorizontal) { onAsk(RoomsBotsAsk.Settings) }
-    if (extras.membersMethod != null) MenuAction(stringResource(Res.string.roomsbots_members), Lucide.Users) { onAsk(RoomsBotsAsk.Members) }
+    if (extras.contextSupported) MenuAction(stringResource(Res.string.roomsbots_settings), Glyphs.SlidersHorizontal) { onAsk(RoomsBotsAsk.Settings) }
+    if (extras.membersMethod != null) MenuAction(stringResource(Res.string.roomsbots_members), Glyphs.Users) { onAsk(RoomsBotsAsk.Members) }
     MenuAction(
         if (extras.maxRounds <= ROOM_BOT_ROUNDS_OFF) stringResource(Res.string.roomsbots_rounds_menu_off)
         else stringResource(Res.string.roomsbots_rounds_menu, extras.maxRounds),
-        Lucide.Repeat,
+        Glyphs.Repeat,
     ) { onAsk(RoomsBotsAsk.Rounds) }
 }
 
-/** The dialog for [ask]: room settings, members, bot rounds, or a Discard to confirm. */
+/** The sheet for [ask]: room settings, members or bot rounds; or a Discard to confirm. */
 @Composable
-internal fun RoomsBotsDialogs(ask: RoomsBotsAsk?, room: OpenRoom, bots: List<Bot>, actions: RoomsBotsActions, onDismiss: () -> Unit) {
-    when (ask) {
-        RoomsBotsAsk.Settings -> RoomSettingsDialog(room, onDismiss) { purpose, notes, routing, lead ->
-            onDismiss()
-            actions.saveSettings(purpose, notes, routing, lead)
+internal fun RoomsBotsDialogs(ask: RoomsBotsAsk?, room: OpenRoom, faces: BotFaces, actions: RoomsBotsActions, onDismiss: () -> Unit) {
+    Asked(ask) { asked, open ->
+        when (asked) {
+            RoomsBotsAsk.Settings -> RoomSettingsSheet(open, room, faces, onDismiss) { purpose, notes, routing, lead ->
+                onDismiss()
+                actions.saveSettings(purpose, notes, routing, lead)
+            }
+            RoomsBotsAsk.Members -> RoomMembersSheet(open, room, faces, onDismiss) { picked ->
+                onDismiss()
+                actions.updateMembers(picked)
+            }
+            RoomsBotsAsk.Rounds -> RoomRoundsSheet(open, room.extras.maxRounds, onDismiss) { rounds ->
+                onDismiss()
+                actions.setMaxRounds(rounds)
+            }
+            is RoomsBotsAsk.Discard -> Dialog(
+                visible = open,
+                onDismissRequest = onDismiss,
+                title = stringResource(Res.string.roomsbots_discard_title),
+                message = stringResource(Res.string.roomsbots_discard_detail),
+                actions = {
+                    Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+                    Button(stringResource(Res.string.roomsbots_discard), onClick = { onDismiss(); actions.discard(asked.action) }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
+                },
+            )
         }
-        RoomsBotsAsk.Members -> RoomMembersDialog(room, bots, onDismiss) { picked ->
-            onDismiss()
-            actions.updateMembers(picked)
-        }
-        RoomsBotsAsk.Rounds -> RoomRoundsDialog(room.extras.maxRounds, onDismiss) { rounds ->
-            onDismiss()
-            actions.setMaxRounds(rounds)
-        }
-        is RoomsBotsAsk.Discard -> Dialog(
-            visible = true,
-            onDismissRequest = onDismiss,
-            title = stringResource(Res.string.roomsbots_discard_title),
-            message = stringResource(Res.string.roomsbots_discard_detail),
-            actions = {
-                Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-                Button(stringResource(Res.string.roomsbots_discard), onClick = { onDismiss(); actions.discard(ask.action) }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
-            },
-        )
-        null -> Unit
     }
 }
 
 /** The room's purpose, shared notes and who answers; Save first says what changes, then sends it. */
 @Composable
-private fun RoomSettingsDialog(room: OpenRoom, onDismiss: () -> Unit, onSave: (String, String, String, String?) -> Unit) {
+private fun RoomSettingsSheet(open: Boolean, room: OpenRoom, faces: BotFaces, onDismiss: () -> Unit, onSave: (String, String, String, String?) -> Unit) {
     val current = room.extras.context ?: RoomContext()
-    val purpose = rememberTextFieldState(current.purpose)
-    val notes = rememberTextFieldState(current.notes)
+    val purpose = remember { TextFieldState(current.purpose) }
+    val notes = remember { TextFieldState(current.notes) }
     var routing by remember { mutableStateOf(current.routing) }
     var lead by remember { mutableStateOf(current.leadMemberId.ifBlank { room.room.members.firstOrNull()?.memberId.orEmpty() }) }
     var confirming by remember { mutableStateOf(false) }
-    LaunchedEffect(room.room.roomId) {
-        purpose.setTextAndPlaceCursorAtEnd(current.purpose)
-        notes.setTextAndPlaceCursorAtEnd(current.notes)
-    }
     val purposeText = purpose.text.toString().trim()
     val notesText = notes.text.toString().trim()
-    val tooLong = purposeText.length > RoomContext.MAX_PURPOSE_CHARS || notesText.encodeToByteArray().size > RoomContext.MAX_NOTES_BYTES
+    val noteBytes = notesText.encodeToByteArray().size
+    val tooLong = purposeText.length > RoomContext.MAX_PURPOSE_CHARS || noteBytes > RoomContext.MAX_NOTES_BYTES
     val leadId = lead.takeIf { routing == RoomRouting.LEAD && it.isNotBlank() }
     val changes = roomSettingsChanges(current, purposeText, notesText, routing, leadId, room.room.members)
-    val ready = changes.isNotEmpty() && !tooLong && (routing != RoomRouting.LEAD || leadId != null) && !room.extras.saving
-    if (confirming) {
-        Dialog(
-            visible = true,
-            onDismissRequest = { confirming = false },
-            title = stringResource(Res.string.roomsbots_settings_confirm_title),
-            message = changes.map { roomSettingsChangeText(it) }.joinToString("\n") + "\n\n" + stringResource(Res.string.roomsbots_settings_confirm_detail),
-            actions = {
-                Button(stringResource(Res.string.roomsbots_back), onClick = { confirming = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-                Button(stringResource(Res.string.roomsbots_save_to_gateway), onClick = { onSave(purposeText, notesText, routing, leadId) }, variant = ButtonVariant.Primary, size = ButtonSize.Small)
-            },
-        )
-        return
-    }
-    Dialog(
-        visible = true,
-        onDismissRequest = onDismiss,
-        title = stringResource(Res.string.roomsbots_settings_title),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.roomsbots_save), onClick = { confirming = true }, variant = ButtonVariant.Primary, size = ButtonSize.Small, enabled = ready)
-        },
-    ) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScrollWithBar(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextField(
-                state = purpose,
-                label = stringResource(Res.string.roomsbots_purpose),
-                placeholder = stringResource(Res.string.roomsbots_purpose_hint),
-                singleLine = false,
-                maxLines = 3,
-                supportingText = "${purposeText.length} / ${RoomContext.MAX_PURPOSE_CHARS}",
-                error = stringResource(Res.string.roomsbots_too_long).takeIf { purposeText.length > RoomContext.MAX_PURPOSE_CHARS },
+    val ready = room.canAct && changes.isNotEmpty() && !tooLong && (routing != RoomRouting.LEAD || leadId != null) && !room.extras.saving
+    LunaChatSheet(visible = open, onDismiss = onDismiss, onEscape = if (confirming) ({ confirming = false }) else null) {
+        if (confirming) {
+            WhatChanges(
+                stringResource(Res.string.roomsbots_settings_confirm_title),
+                changes.map { roomSettingsChangeText(it) },
+                stringResource(Res.string.roomsbots_settings_confirm_detail),
+                onBack = { confirming = false },
             )
-            val noteBytes = notesText.encodeToByteArray().size
-            TextField(
-                state = notes,
-                label = stringResource(Res.string.roomsbots_notes),
-                placeholder = stringResource(Res.string.roomsbots_notes_hint),
-                singleLine = false,
-                maxLines = 8,
-                supportingText = "$noteBytes / ${RoomContext.MAX_NOTES_BYTES}",
-                error = stringResource(Res.string.roomsbots_too_long).takeIf { noteBytes > RoomContext.MAX_NOTES_BYTES },
-            )
-            SectionLabel(stringResource(Res.string.roomsbots_routing))
-            room.extras.routingModes.forEach { mode ->
-                ChoiceRow(routingLabel(mode), routingDetail(mode), selected = routing == mode) { routing = mode }
-            }
-            if (routing == RoomRouting.LEAD) {
-                SectionLabel(stringResource(Res.string.roomsbots_lead))
-                room.room.members.filter { it.memberId != null }.forEach { member ->
-                    ChoiceRow(member.label, null, selected = lead == member.memberId) { lead = member.memberId.orEmpty() }
+            SheetKey(stringResource(Res.string.roomsbots_save_to_gateway), onClick = { onSave(purposeText, notesText, routing, leadId) }, enabled = ready)
+            return@LunaChatSheet
+        }
+        LunaSheetTitle(stringResource(Res.string.roomsbots_settings_title))
+        DialogBody(spacing = 0.dp) {
+            Surface(Modifier.fillMaxWidth().padding(horizontal = LunaSheetCardEdge), color = Theme[colors][surface2]) {
+                Column {
+                    LimitedField(purpose, stringResource(Res.string.roomsbots_purpose), stringResource(Res.string.roomsbots_purpose_hint), purposeText.length, RoomContext.MAX_PURPOSE_CHARS, lines = 3)
+                    LunaSheetDivider(start = LunaSheetRowEdge)
+                    LimitedField(notes, stringResource(Res.string.roomsbots_notes), stringResource(Res.string.roomsbots_notes_hint), noteBytes, RoomContext.MAX_NOTES_BYTES, lines = 8)
                 }
             }
+            SheetSection(stringResource(Res.string.roomsbots_routing)) {
+                Column(Modifier.selectableGroup()) {
+                    room.extras.routingModes.forEach { mode ->
+                        ChoiceRow(routingLabel(mode), routingDetail(mode), selected = routing == mode) { routing = mode }
+                    }
+                }
+            }
+            if (routing == RoomRouting.LEAD) SheetSection(stringResource(Res.string.roomsbots_lead)) {
+                Column(Modifier.selectableGroup()) {
+                    room.room.members.filter { it.memberId != null }.forEach { member ->
+                        ChoiceRow(
+                            member.label,
+                            null,
+                            selected = lead == member.memberId,
+                            face = { RoomMemberFace(faces.roomBot(member.profile ?: member.memberId), faces, 36.dp) },
+                        ) { lead = member.memberId.orEmpty() }
+                    }
+                }
+            }
+        }
+        SheetKey(stringResource(Res.string.roomsbots_save), onClick = { confirming = true }, enabled = ready)
+    }
+}
+
+/** A field of the room's settings that takes at most [most]; it says how much of that is [used] once half of it is. */
+@Composable
+private fun LimitedField(state: TextFieldState, label: String, hint: String, used: Int, most: Int, lines: Int) {
+    val count = "$used / $most"
+    PlainField(
+        state,
+        label,
+        Modifier.padding(horizontal = LunaSheetRowEdge),
+        placeholder = hint,
+        note = count.takeIf { used * 2 > most },
+        error = if (used > most) stringResource(Res.string.roomsbots_too_long) + ", " + count else null,
+        maxLines = lines,
+    )
+}
+
+/** What is about to change, a line for each, and for whom, with the way back to where it was chosen. */
+@Composable
+private fun ColumnScope.WhatChanges(title: String, changes: List<String>, detail: String, onBack: () -> Unit) {
+    SheetItemTitle(title, subtitle = null, onBack = onBack)
+    SheetReading {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            changes.forEach { Text(it, style = Theme[typography][body], color = Theme[colors][text]) }
+            Text(detail, modifier = Modifier.padding(top = 8.dp), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
         }
     }
 }
@@ -233,7 +264,8 @@ private fun routingDetail(mode: String): String? = when (mode) {
 
 /** Which bots are in the room (2 to 6); Save first says who comes in and who goes, then sends it. */
 @Composable
-private fun RoomMembersDialog(room: OpenRoom, bots: List<Bot>, onDismiss: () -> Unit, onSave: (List<Bot>) -> Unit) {
+private fun RoomMembersSheet(open: Boolean, room: OpenRoom, faces: BotFaces, onDismiss: () -> Unit, onSave: (List<Bot>) -> Unit) {
+    val bots = faces.bots
     val members = room.room.members
     val selected = remember(room.room.roomId, members) {
         members.mapNotNull { it.profile ?: it.memberId }.toMutableStateList()
@@ -246,112 +278,56 @@ private fun RoomMembersDialog(room: OpenRoom, bots: List<Bot>, onDismiss: () -> 
     val picked = choices.filter { it.name in selected }
     val edit = roomMemberEdit(members, picked.map { it.name to it.label })
     val ready = edit.changes && picked.size in ROOM_MEMBER_RANGE && !room.extras.saving
-    if (confirming) {
-        Dialog(
-            visible = true,
-            onDismissRequest = { confirming = false },
-            title = stringResource(Res.string.roomsbots_members_confirm_title),
-            message = listOfNotNull(
-                edit.added.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.roomsbots_members_adding, it.joinToString(", ")) },
-                edit.removed.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.roomsbots_members_removing, it.joinToString(", ")) },
+    LunaChatSheet(visible = open, onDismiss = onDismiss, onEscape = if (confirming) ({ confirming = false }) else null) {
+        if (confirming) {
+            WhatChanges(
+                stringResource(Res.string.roomsbots_members_confirm_title),
+                listOfNotNull(
+                    edit.added.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.roomsbots_members_adding, it.joinToString(", ")) },
+                    edit.removed.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.roomsbots_members_removing, it.joinToString(", ")) },
+                ),
                 stringResource(Res.string.roomsbots_members_confirm_detail),
-            ).joinToString("\n\n"),
-            actions = {
-                Button(stringResource(Res.string.roomsbots_back), onClick = { confirming = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-                Button(stringResource(Res.string.roomsbots_save_to_gateway), onClick = { onSave(picked) }, variant = ButtonVariant.Primary, size = ButtonSize.Small)
-            },
-        )
-        return
-    }
-    Dialog(
-        visible = true,
-        onDismissRequest = onDismiss,
-        title = stringResource(Res.string.roomsbots_members_title),
-        message = stringResource(Res.string.roomsbots_members_detail, ROOM_MEMBER_RANGE.first, ROOM_MEMBER_RANGE.last),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.roomsbots_save), onClick = { confirming = true }, variant = ButtonVariant.Primary, size = ButtonSize.Small, enabled = ready)
-        },
-    ) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScrollWithBar()) {
-            choices.forEach { bot ->
-                val on = bot.name in selected
-                val full = !on && selected.size >= ROOM_MEMBER_RANGE.last
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = MinTouchTarget)
-                        .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
-                        .background(if (on) Theme[colors][accentSoft] else Color.Transparent)
-                        .handCursor(!full)
-                        .toggleable(value = on, enabled = !full, role = Role.Checkbox) { if (on) selected.remove(bot.name) else selected.add(bot.name) }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BotAvatar(bot, null, size = 28.dp)
-                    Text(
-                        bot.label,
-                        style = Theme[typography][body].copy(fontWeight = FontWeight.Medium),
-                        color = Theme[colors][if (full) textTertiary else text],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(on)
-                }
-            }
-            // A bot of another signed-in gateway, where both gateways can (projects5, RoomPeers5Ui.kt).
-            RoomPeers5AddRow(room.room.roomId, onDismiss)
+                onBack = { confirming = false },
+            )
+            SheetKey(stringResource(Res.string.roomsbots_save_to_gateway), onClick = { onSave(picked) }, enabled = ready)
+            return@LunaChatSheet
         }
+        LunaSheetTitle(
+            stringResource(Res.string.roomsbots_members_title),
+            stringResource(Res.string.roomsbots_members_detail, ROOM_MEMBER_RANGE.first, ROOM_MEMBER_RANGE.last),
+        )
+        DialogBody(spacing = 2.dp) {
+            BotPicks(choices, selected, faces)
+            // A bot of another signed-in gateway, where both gateways can (projects5, RoomPeers5Ui.kt).
+            // RoomLink seats on the launch profile only. Never send it a profile-scoped room id.
+            if (room.room.route == null) RoomPeers5AddRow(room.room.roomId, onDismiss)
+        }
+        PickedCount(picked.size)
+        SheetKey(stringResource(Res.string.roomsbots_save), onClick = { confirming = true }, enabled = ready)
     }
 }
 
 /** The room's max bot rounds, with what each one costs. Kept on this device; nothing goes to the gateway. */
 @Composable
-private fun RoomRoundsDialog(current: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+private fun RoomRoundsSheet(open: Boolean, current: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     var picked by remember { mutableStateOf(current) }
-    Dialog(
-        visible = true,
-        onDismissRequest = onDismiss,
-        title = stringResource(Res.string.roomsbots_rounds_title),
-        message = stringResource(Res.string.roomsbots_rounds_detail, ROOM_MAX_BOT_MESSAGES_PER_SEND),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.roomsbots_save), onClick = { onPick(picked) }, variant = ButtonVariant.Primary, size = ButtonSize.Small, enabled = picked != current)
-        },
-    ) {
-        ROOM_BOT_ROUNDS_CHOICES.forEach { rounds ->
-            ChoiceRow(
-                if (rounds <= ROOM_BOT_ROUNDS_OFF) stringResource(Res.string.roomsbots_rounds_off) else stringResource(Res.string.roomsbots_rounds_up_to, rounds),
-                if (rounds <= ROOM_BOT_ROUNDS_OFF) stringResource(Res.string.roomsbots_rounds_off_detail)
-                else stringResource(Res.string.roomsbots_rounds_cost, rounds - 1),
-                selected = picked == rounds,
-            ) { picked = rounds }
+    LunaChatSheet(visible = open, onDismiss = onDismiss) {
+        LunaSheetTitle(stringResource(Res.string.roomsbots_rounds_title))
+        DialogBody(spacing = 12.dp) {
+            // Scrolls with the choices: it's long enough to fill a short window by itself.
+            SheetWords(stringResource(Res.string.roomsbots_rounds_detail, ROOM_MAX_BOT_MESSAGES_PER_SEND))
+            Column(Modifier.selectableGroup()) {
+                ROOM_BOT_ROUNDS_CHOICES.forEach { rounds ->
+                    ChoiceRow(
+                        if (rounds <= ROOM_BOT_ROUNDS_OFF) stringResource(Res.string.roomsbots_rounds_off) else stringResource(Res.string.roomsbots_rounds_up_to, rounds),
+                        if (rounds <= ROOM_BOT_ROUNDS_OFF) stringResource(Res.string.roomsbots_rounds_off_detail)
+                        else stringResource(Res.string.roomsbots_rounds_cost, rounds - 1),
+                        selected = picked == rounds,
+                    ) { picked = rounds }
+                }
+            }
         }
-    }
-}
-
-/** A radio-like row: [title], an optional [detail] under it, picked when [selected]. */
-@Composable
-private fun ChoiceRow(title: String, detail: String?, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = MinTouchTarget)
-            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
-            .background(if (selected) Theme[colors][accentSoft] else Color.Transparent)
-            .handCursor()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text])
-            detail?.let { Text(it, style = Theme[typography][caption], color = Theme[colors][textSecondary]) }
-        }
-        Switch(selected)
+        SheetKey(stringResource(Res.string.roomsbots_save), onClick = { onPick(picked) }, enabled = picked != current)
     }
 }
 
@@ -364,27 +340,18 @@ internal fun RoomRoundsBar(room: OpenRoom, actions: RoomsBotsActions?) {
     val extras = room.extras
     val paused = extras.pausedDiscussion.takeIf { actions != null && !room.working }
     val chained = extras.maxRounds > ROOM_BOT_ROUNDS_OFF && extras.round > 1
-    if (paused == null && !chained) return
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (chained) {
-            Text(
-                stringResource(Res.string.roomsbots_round_of, extras.round.coerceAtMost(extras.maxRounds), extras.maxRounds),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-                modifier = Modifier.padding(horizontal = 12.dp),
-            )
-        }
-        if (paused != null && actions != null) {
-            Surface(Modifier.fillMaxWidth(), elevated = true) {
-                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(Res.string.roomsbots_continue_detail),
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textSecondary],
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(stringResource(Res.string.roomsbots_continue), onClick = actions::continueDiscussion, variant = ButtonVariant.Primary, size = ButtonSize.Small)
-                }
+    if (chained) AsideLine(stringResource(Res.string.roomsbots_round_of, extras.round.coerceAtMost(extras.maxRounds), extras.maxRounds))
+    if (paused != null && actions != null) {
+        Surface(Modifier.fillMaxWidth().padding(start = PageCardSide, end = PageCardSide, top = 4.dp, bottom = 10.dp), color = Theme[colors][surface2]) {
+            Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(Res.string.roomsbots_continue_detail),
+                    modifier = Modifier.weight(1f),
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][textSecondary],
+                )
+                // Never lit: every further round is paid for.
+                Button(stringResource(Res.string.roomsbots_continue), onClick = actions::continueDiscussion, variant = ButtonVariant.Secondary)
             }
         }
     }
@@ -395,7 +362,7 @@ internal fun RoomRoundsBar(room: OpenRoom, actions: RoomsBotsActions?) {
 internal fun RoomDiscardButton(room: OpenRoom, action: RoomPendingAction, onAsk: (RoomsBotsAsk) -> Unit) {
     if (!room.extras.discardSupported) return
     val discard = room.pendingActions.firstOrNull { it.kind == DISCARD && it.taskId == action.taskId } ?: action.takeIf { it.kind == DISCARD } ?: return
-    Button(stringResource(Res.string.roomsbots_discard), onClick = { onAsk(RoomsBotsAsk.Discard(discard)) }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+    Button(stringResource(Res.string.roomsbots_discard), onClick = { onAsk(RoomsBotsAsk.Discard(discard)) }, variant = ButtonVariant.Ghost)
 }
 
 /** The waiting actions the room's list draws: a Discard row rides with its Retry, unless it stands alone. */
@@ -427,15 +394,22 @@ internal fun RoomAttachmentDownloads(line: RoomLine.Message) {
             }
         }
     }
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column {
         line.attachments.forEach { file ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(file.name, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(
+                    file.name,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = Theme[typography][caption],
+                    color = Theme[colors][textTertiary],
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (loading == file.attachmentId) Spinner(Modifier.size(14.dp))
-                IconButton(Lucide.ExternalLink, contentDescription = stringResource(Res.string.roomsbots_open_file, file.name), onClick = {
+                IconButton(Glyphs.ExternalLink, contentDescription = stringResource(Res.string.roomsbots_open_file, file.name), iconSize = 18.dp, onClick = {
                     fetch(file) { bytes, name -> media.open(bytes, name)?.let(notify) }
                 })
-                IconButton(Lucide.Download, contentDescription = stringResource(Res.string.roomsbots_save_file, file.name), onClick = {
+                IconButton(Glyphs.Download, contentDescription = stringResource(Res.string.roomsbots_save_file, file.name), iconSize = 18.dp, onClick = {
                     fetch(file) { bytes, name -> media.saveOutcome(bytes, name)?.let { notify(it.text) } }
                 })
             }
@@ -446,7 +420,7 @@ internal fun RoomAttachmentDownloads(line: RoomLine.Message) {
 /** [note] in the app's language; names and the gateway's reasons stay as written. */
 @Composable
 internal fun roomsBotsNoteText(note: RoomsBotsNote): String = when (note) {
-    is RoomsBotsNote.AutoFollowUp -> stringResource(Res.string.roomsbots_note_follow_up, note.summary)
+    is RoomsBotsNote.AutoFollowUp -> stringResource(Res.string.moon_people_note_follow_up, note.summary)
     is RoomsBotsNote.MembersChanged -> when {
         note.added.isNotEmpty() && note.removed.isNotEmpty() ->
             stringResource(Res.string.roomsbots_note_members_both, note.added.joinToString(", "), note.removed.joinToString(", "))
@@ -459,7 +433,7 @@ internal fun roomsBotsNoteText(note: RoomsBotsNote): String = when (note) {
         note.member ?: stringResource(Res.string.rooms_note_member),
         note.error ?: stringResource(Res.string.rooms_note_unknown_error),
     )
-    is RoomsBotsNote.SettingsChanged -> stringResource(Res.string.roomsbots_note_settings, routingLabel(note.routing) + (note.lead?.let { " ($it)" } ?: ""))
+    is RoomsBotsNote.SettingsChanged -> stringResource(Res.string.moon_people_note_settings, routingLabel(note.routing) + (note.lead?.let { " ($it)" } ?: ""))
     RoomsBotsNote.RoundLimit -> stringResource(Res.string.roomsbots_note_round_limit)
     RoomsBotsNote.Continued -> stringResource(Res.string.roomsbots_note_continued)
     is RoomsBotsNote.Routed -> if (note.members.isEmpty()) stringResource(Res.string.roomsbots_note_routed_everyone)

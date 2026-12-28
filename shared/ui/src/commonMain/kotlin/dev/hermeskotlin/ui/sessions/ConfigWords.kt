@@ -1,6 +1,7 @@
 package dev.hermeskotlin.ui.sessions
 
 import androidx.compose.runtime.Composable
+import dev.hermeskotlin.core.config.ConfigCatalog
 import dev.hermeskotlin.core.config.ConfigEntry
 import dev.hermeskotlin.core.config.ConfigSection
 import dev.hermeskotlin.core.config.ConfigSummary
@@ -19,6 +20,37 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun sectionLabel(section: ConfigSection): String =
     SECTION_LABELS[section.id]?.let { stringResource(it) } ?: section.label
+
+/** What one finds in a section, for the line under its name; null for a schema category, which says no more than its name. */
+@Composable
+internal fun sectionLine(section: ConfigSection): String? = SECTION_LINES[section.id]?.let { stringResource(it) }
+
+/** What to know before changing anything in a section. */
+@Composable
+internal fun sectionNote(section: ConfigSection): String? = when (section.id) {
+    "voice" -> stringResource(Res.string.sessions_config_voice_note)
+    "model" -> stringResource(Res.string.sessions_config_model_note)
+    else -> null
+}
+
+/**
+ * What a run of settings that share the key [parent] is called on the page of [category]: `auxiliary.vision` is "Vision"
+ * under Auxiliary, and "Auxiliary, Vision" anywhere else. Null when the page's own title already says it.
+ */
+internal fun groupName(parent: String, category: String?): String? {
+    val parts = parent.split('.').filter(String::isNotEmpty)
+    val own = if (parts.firstOrNull() == category) parts.drop(1) else parts
+    return own.takeIf { it.isNotEmpty() }?.joinToString(", ") { ConfigCatalog.groupLabel(it) }
+}
+
+/**
+ * A page's settings in the runs it shows them in. A section picks its own few and has them in one, without a name; a
+ * schema [category] can hold a hundred, and has one for each name they share, those without one first.
+ */
+internal fun namedGroups(entries: List<ConfigEntry>, category: String?): List<Pair<String?, List<ConfigEntry>>> {
+    if (category == null) return if (entries.isEmpty()) emptyList() else listOf(null to entries)
+    return entries.groupBy { groupName(it.key.substringBeforeLast('.', ""), category) }.toList().sortedBy { (name, _) -> name != null }
+}
 
 /** A setting's name: the curated one in the app's language, else the one made from its key. */
 @Composable
@@ -49,6 +81,17 @@ private val SECTION_LABELS: Map<String, StringResource> = mapOf(
     "memory" to Res.string.config_section_memory,
     "voice" to Res.string.config_section_voice,
     "advanced" to Res.string.config_section_advanced,
+)
+
+private val SECTION_LINES: Map<String, StringResource> = mapOf(
+    "model" to Res.string.moon_skills_config_model,
+    "chat" to Res.string.moon_skills_config_chat,
+    "workspace" to Res.string.moon_skills_config_workspace,
+    "safety" to Res.string.moon_skills_config_safety,
+    "browser" to Res.string.moon_skills_config_browser,
+    "memory" to Res.string.moon_skills_config_memory,
+    "voice" to Res.string.moon_skills_config_voice,
+    "advanced" to Res.string.moon_skills_config_advanced,
 )
 
 private val FIELD_LABELS: Map<String, StringResource> = mapOf(

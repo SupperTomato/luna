@@ -8,7 +8,6 @@ import androidx.a2ui.compose.ui.catalog.A2uiBasicCatalogV1
 import androidx.a2ui.compose.ui.catalog.A2uiBasicCatalogV1.Companion.WeightProperty
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.BorderStroke
 import androidx.a2ui.compose.runtime.observeA2uiComponentState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.a2ui.catalog.MaterialA2uiBasicCatalogV1Defaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,18 +32,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
 import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
+import dev.hermeskotlin.designsystem.radiusSmall
 import dev.hermeskotlin.designsystem.surface2
 import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.well
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,13 +54,40 @@ import org.jetbrains.compose.resources.stringResource
  */
 private val LocalInRow = staticCompositionLocalOf { false }
 
-/** Whether this part of the screen is inside a card: a card in a card is outlined, so it still stands apart. */
+/** Whether this part of the screen is inside a card: a card in a card is a recess, so it still stands apart. */
 private val LocalInCard = staticCompositionLocalOf { false }
 
+/** Whether the screen is one card and nothing else: then the pane it's drawn on is that card, not a frame around it. */
+internal val LocalPaneIsCard = compositionLocalOf { false }
+
+/** The parts that lie on a [CardPane], by the names the agent calls them. */
+internal val PANE_CARDS = setOf("Card", "QuickApproval")
+
 /**
- * A card filled a step above the screen, with no line around it: the screen's own frame is the line. A card
- * inside it has a line and no fill.
+ * What a card on the agent's screen lies on: a fill a step above the pane, or a recess inside another card, never an
+ * outline. The card that is the whole screen has the pane itself ([LocalPaneIsCard]).
  */
+@Composable
+internal fun CardPane(modifier: Modifier, content: @Composable () -> Unit) {
+    val pane = LocalPaneIsCard.current
+    val inner = LocalInCard.current
+    Surface(
+        modifier = modifier,
+        shape = if (pane) RectangleShape else RoundedCornerShape(Theme[radii][if (inner) radiusSmall else radiusMedium]),
+        color = when {
+            pane -> Color.Transparent
+            inner -> Theme[colors][well]
+            else -> Theme[colors][surface2]
+        },
+        contentColor = Theme[colors][text],
+    ) {
+        CompositionLocalProvider(LocalPaneIsCard provides false, LocalInCard provides !pane) {
+            Box(Modifier.padding(if (pane) 0.dp else 16.dp), propagateMinConstraints = true) { content() }
+        }
+    }
+}
+
+/** The agent's card, on a [CardPane]. */
 internal object ScreenCard : A2uiBasicCatalogV1.Card {
     @Composable
     override fun A2uiComponentScope.TypedContent(
@@ -68,25 +96,18 @@ internal object ScreenCard : A2uiBasicCatalogV1.Card {
         modifier: Modifier,
     ) {
         val described = listOfNotNull(accessibility?.label, accessibility?.description).filter { it.isNotBlank() }
-        val inner = LocalInCard.current
-        Surface(
-            modifier = if (described.isEmpty()) modifier else modifier.semantics { contentDescription = described.joinToString(" - ") },
-            color = if (inner) Color.Transparent else Theme[colors][surface2],
-            border = if (inner) BorderStroke(1.dp, Theme[colors][stroke]) else null,
-            shape = RoundedCornerShape(Theme[radii][if (inner) radiusMedium else radiusLarge]),
-        ) {
-            CompositionLocalProvider(LocalInCard provides true) { CardChild(childId) }
+        CardPane(if (described.isEmpty()) modifier else modifier.semantics { contentDescription = described.joinToString(" - ") }) {
+            CardChild(childId)
         }
     }
 
     @Composable
     private fun A2uiComponentScope.CardChild(childId: String) {
         when (val child = observeA2uiComponentState(childId)) {
-            is A2uiComponentState.Success -> A2uiComponent(child.component, Modifier.padding(16.dp))
+            is A2uiComponentState.Success -> A2uiComponent(child.component, Modifier)
             // The agent hears why through the screen's error; the user needn't read it.
             is A2uiComponentState.Error -> Text(
                 stringResource(Res.string.android_screen_part_failed),
-                Modifier.padding(16.dp),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
             )

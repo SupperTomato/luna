@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compare86_title">Comparer deux modèles</string>
+    <string name="compare86_question">Question</string>
+    <string name="compare86_text_only">Luna envoie uniquement ce texte, sans historique ni pièces jointes. Le brouillon et la discussion restent intacts.</string>
+    <string name="compare86_choose">Choisir le modèle %1$s</string>
+    <string name="compare86_distinct">Choisissez deux modèles ou fournisseurs différents dans la liste de cette passerelle.</string>
+    <string name="compare86_limit">Limitez la question à %1$d caractères.</string>
+    <string name="compare86_review">Vérifier</string>
+    <string name="compare86_both_cost">Envoyer une nouvelle requête à chaque modèle ? Les deux peuvent entraîner des frais supplémentaires.</string>
+    <string name="compare86_one_cost">Envoyer une nouvelle requête à ce modèle ? Des frais supplémentaires sont possibles même si la précédente a été facturée.</string>
+    <string name="compare86_policy">Chaque requête ouvre une discussion cachée distincte qui peut rester sur la passerelle. Les outils du profil et des modèles de secours peuvent être utilisés.</string>
+    <string name="compare86_reported">Modèle indiqué : %1$s</string>
+    <string name="compare86_unknown">La passerelle n’a pas indiqué quel modèle a répondu.</string>
+    <string name="compare86_running">En attente de réponse…</string>
+    <string name="compare86_stopped">Arrêt local. La passerelle peut encore terminer et facturer cette requête.</string>
+    <string name="compare86_unverified">Impossible de vérifier la nouvelle discussion avec ce modèle. La question n’a pas été envoyée.</string>
+    <string name="compare86_blocked">Arrêt : cette requête nécessitait un outil ou une décision.</string>
+    <string name="compare86_large">Réponse trop longue. Seul le début s’affiche.</string>
+    <string name="compare86_closing">Fermer arrête les requêtes en cours et efface ces résultats.</string>
+</resources>

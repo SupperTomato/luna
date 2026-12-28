@@ -3,8 +3,7 @@ package dev.hermeskotlin.ui.chatnav4
 import dev.hermeskotlin.core.chat.Waiting
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.designsystem.components.BottomSheet
-import dev.hermeskotlin.ui.sessions.ChatListSortChip
-import dev.hermeskotlin.ui.sessions.ChatSort
+import dev.hermeskotlin.ui.home.LunaNowCard
 import dev.hermeskotlin.ui.sessions.RowStatus
 import kotlin.test.Test
 
@@ -25,16 +24,16 @@ class ChatNav4CatchUpSnapshotsTest {
             for ((size, w, h) in listOf(Triple("phone", 360, 780), Triple("cover", COVER_W, COVER_H))) {
                 chatNav4Snapshot("chatnav4-catchup-$size-$mode", scheme, widthDp = w, heightDp = h) {
                     BottomSheet(visible = true, onDismiss = {}) {
-                        CatchUpDeckView(dealt.decide(CatchUpVerdict.Kept).undo().first.let { if (size == "phone") it else it.decide(CatchUpVerdict.Read) }, statuses, {}, {}, {}, {})
+                        CatchUpDeckView(dealt.decide(CatchUpVerdict.Kept).undo().first.let { if (size == "phone") it else it.decide(CatchUpVerdict.Read) }, statuses, { _, _ -> }, {}, {}, {}, {})
                     }
                 }
             }
             chatNav4Snapshot("chatnav4-catchup-chip-$mode", scheme, widthDp = 360, heightDp = 80) {
-                ChatListSortChip(ChatSort.Recent, changed = false, onClick = {}, catchUp = 3, onCatchUp = {})
+                LunaNowCard(emptyList(), emptyList(), emptyMap(), onOpen = {}, onActions = {}, catchUp = 3)
             }
             chatNav4Snapshot("chatnav4-catchup-done-$mode", scheme, widthDp = 360, heightDp = 400) {
                 BottomSheet(visible = true, onDismiss = {}) {
-                    CatchUpDeckView(dealt.decide(CatchUpVerdict.Read).decide(CatchUpVerdict.Kept).decide(CatchUpVerdict.Read), statuses, {}, {}, {}, {})
+                    CatchUpDeckView(dealt.decide(CatchUpVerdict.Read).decide(CatchUpVerdict.Kept).decide(CatchUpVerdict.Read), statuses, { _, _ -> }, {}, {}, {}, {})
                 }
             }
         }

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The conversation: its head and More, a chat not begun, the line under a reply, the composer and the reply threads. -->
+<resources>
+    <!-- The quiet line under a chat's title. -->
+    <string name="moon_chat_waiting">Waiting for you</string>
+    <string name="moon_chat_working_step">Working, step %1$d of %2$d</string>
+    <plurals name="moon_chat_working_subagents">
+        <item quantity="one">Working, %1$d subagent</item>
+        <item quantity="other">Working, %1$d subagents</item>
+    </plurals>
+
+    <!-- What More holds. -->
+    <string name="moon_chat_approval">When Hermes asks first</string>
+    <string name="moon_chat_here">In this chat</string>
+    <string name="moon_chat_threads_new">Reply threads, new replies</string>
+
+    <!-- A chat not begun: the question, and where it will run. The pieces are joined by commas: "On homelab, work profile, no project". -->
+    <string name="moon_chat_question">What should we work on?</string>
+    <string name="moon_chat_place">On %1$s</string>
+    <string name="moon_chat_profile">%1$s profile</string>
+    <string name="moon_chat_in_project">in %1$s</string>
+    <string name="moon_chat_no_project">no project</string>
+    <string name="moon_chat_talk">Talk it through</string>
+
+    <!-- The conversation. -->
+    <string name="moon_chat_saved_copy_stale">%1$s, couldn’t load the latest</string>
+    <string name="moon_chat_queued">Queued, sends after this task</string>
+    <!-- Facts under a reply, joined by commas; the first of them starts with a capital. -->
+    <string name="moon_chat_took">took %1$s</string>
+    <string name="moon_chat_first_word">first word after %1$s</string>
+    <!-- The providers that answered, one after another. -->
+    <string name="moon_chat_then">%1$s, then %2$s</string>
+
+    <!-- The composer. -->
+    <string name="moon_chat_stop">Stop Hermes</string>
+    <string name="moon_chat_no_reasoning">no reasoning</string>
+
+    <!-- The line under the head that tells how full the chat is: "71% full, 142k of 200k". -->
+    <string name="moon_chat_context">%1$s full, %2$s of %3$s</string>
+    <string name="moon_chat_never_asks">never asks first</string>
+    <string name="moon_chat_cache_live">Cache live, %1$s left</string>
+
+    <!-- Reply threads. -->
+    <string name="moon_chat_answer_in_chat">Answer in the chat</string>
+    <string name="moon_chat_threads_none">No reply threads yet</string>
+    <string name="moon_chat_threads_how">Use Reply in thread on a message to start one.</string>
+    <string name="moon_chat_threads_none_loaded">No reply threads in the latest messages</string>
+</resources>

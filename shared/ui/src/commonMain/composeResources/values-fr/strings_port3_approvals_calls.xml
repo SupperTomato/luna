@@ -29,7 +29,7 @@
     <string name="approvals3_rules_none">Aucune règle « toujours autoriser ».</string>
     <string name="approvals3_rules_failed">Impossible de lire les règles depuis la passerelle.</string>
     <string name="approvals3_rules_unavailable">Connectez-vous à une passerelle pour voir ses règles.</string>
-    <string name="approvals3_rules_no_plugin">Les notes et dates d’expiration demandent le plugin kyllene-approval-rules sur la passerelle.</string>
+    <string name="approvals3_rules_no_plugin">Les notes et dates d’expiration demandent le plugin approval-rules sur la passerelle.</string>
     <string name="approvals3_rules_add">Ajouter une règle</string>
     <string name="approvals3_rules_add_message">Hermes exécutera sans demander ce qui correspond : une commande exacte, un motif comme « git status * » ou le nom d’un modèle.</string>
     <string name="approvals3_rules_add_hint">Commande, motif ou modèle</string>
@@ -43,10 +43,10 @@
     <string name="approvals3_rule_kind_command">Cette commande exacte</string>
     <string name="approvals3_rule_expires">Expire : %1$s</string>
     <string name="approvals3_confirm">Confirmer Autoriser</string>
-    <string name="approvals3_confirm_setting_detail">Empreinte, visage ou verrouillage avant Autoriser, dans l’app et depuis une notification. Refuser ne demande jamais. Chaque Autoriser couvre aussi la désactivation des approbations.</string>
+    <string name="approvals3_confirm_setting_detail">Empreinte, visage ou verrouillage avant Autoriser, dans l’app et depuis une notification. Refuser ne demande jamais. « À chaque fois » couvre aussi la désactivation des approbations.</string>
     <string name="approvals3_confirm_off">Non</string>
-    <string name="approvals3_confirm_first">Premier par chat</string>
-    <string name="approvals3_confirm_every">Chaque Autoriser</string>
+    <string name="approvals3_confirm_first">Une fois par chat</string>
+    <string name="approvals3_confirm_every">À chaque fois</string>
     <string name="approvals3_confirm_title">Confirmez que c’est vous</string>
     <string name="approvals3_confirm_detail">Hermes exécutera cette commande sur votre ordinateur</string>
     <string name="approvals3_confirm_off_title">Désactiver les approbations ?</string>

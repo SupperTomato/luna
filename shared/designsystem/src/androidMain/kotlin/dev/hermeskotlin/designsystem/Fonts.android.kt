@@ -2,21 +2,22 @@ package dev.hermeskotlin.designsystem
 
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 
-internal actual val Geist = FontFamily(
-    Font(R.font.geist_regular, FontWeight.Normal),
-    Font(R.font.geist_medium, FontWeight.Medium),
-    Font(R.font.geist_semibold, FontWeight.SemiBold),
+internal actual val TextFace = FontFamily(
+    Font(R.font.hanken_regular, FontWeight.Normal),
+    Font(R.font.hanken_medium, FontWeight.Medium),
+    Font(R.font.hanken_semibold, FontWeight.SemiBold),
 )
 
-internal actual val GeistMono = FontFamily(
-    Font(R.font.geist_mono_regular, FontWeight.Normal),
-    Font(R.font.geist_mono_medium, FontWeight.Medium),
+internal actual val CodeFace = FontFamily(
+    Font(R.font.plex_mono_regular, FontWeight.Normal),
+    Font(R.font.plex_mono_medium, FontWeight.Medium),
 )
 
-internal actual val Sora = FontFamily(
-    Font(R.font.sora_regular, FontWeight.Normal),
-    Font(R.font.sora_semibold, FontWeight.SemiBold),
-    Font(R.font.sora_bold, FontWeight.Bold),
+internal actual val DisplayFace = FontFamily(
+    Font(R.font.newsreader_display, FontWeight.Normal),
+    Font(R.font.newsreader_display_strong, FontWeight.SemiBold),
+    Font(R.font.newsreader_italic, FontWeight.Normal, FontStyle.Italic),
 )

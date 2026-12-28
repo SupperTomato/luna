@@ -72,7 +72,7 @@
     <string name="rcards_pr_closed">Cerrado</string>
     <string name="rcards_pr_files">%1$d archivos</string>
     <string name="rcards_pr_checks">Comprobaciones: %1$d bien, %2$d fallidas, %3$d en curso</string>
-    <string name="rcards_pr_checks_need_plugin">Las comprobaciones se ven con el plugin kyllene-reply-cards del gateway.</string>
+    <string name="rcards_pr_checks_need_plugin">Las comprobaciones se ven con el plugin reply-cards del gateway.</string>
     <string name="rcards_pr_open_github">Abrir en GitHub</string>
     <string name="rcards_pr_ask_fix">Pedir a %1$s que arregle las comprobaciones</string>
     <string name="rcards_pr_ask_merge">Pedir a %1$s que fusione</string>
@@ -86,7 +86,7 @@
     <string name="rcards_pr_fix_message">Arregla las comprobaciones que fallan en el pull request #%1$d (%2$s) y sube el arreglo.</string>
     <string name="rcards_pr_merge_message">Fusiona el pull request #%1$d si sus comprobaciones pasan y está listo.</string>
     <string name="rcards_pr_gh_missing">Tarjeta de pull request: la CLI de GitHub (gh) no está instalada o con sesión en el gateway.</string>
-    <string name="rcards_pr_unsupported">Tarjeta de pull request: este gateway no tiene el plugin kyllene-reply-cards ni rutas de git.</string>
+    <string name="rcards_pr_unsupported">Tarjeta de pull request: este gateway no tiene el plugin reply-cards ni rutas de git.</string>
     <string name="rcards_react">Componente de React</string>
     <string name="rcards_react_run">Ejecutar</string>
     <string name="rcards_react_retry">Reintentar</string>

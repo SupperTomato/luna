@@ -7,11 +7,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.hermeskotlin.core.capabilities.HubSkill
 import dev.hermeskotlin.core.gateway.SavedGateway
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.ui.admin.*
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.icons.Download
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Link
 import dev.hermeskotlin.ui.resources.*
-import kotlinx.coroutines.flow.update
 import org.jetbrains.compose.resources.stringResource
 
 /** Which of the hub page's extra sheets is open. */
@@ -23,11 +23,11 @@ class HubExtrasState {
 @Composable
 fun rememberHubExtras(): HubExtrasState = remember { HubExtrasState() }
 
-/** The hub header's buttons: Updates (checked before anything is updated) and From link. */
+/** The keys in the hub's head: installing from a link, and the update check, which asks before anything is updated. */
 @Composable
 fun HubExtrasActions(extras: HubExtrasState) {
-    Button(stringResource(Res.string.st3_updates_open), onClick = { extras.updates = true }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-    Button(stringResource(Res.string.st3_import_open), onClick = { extras.import = true }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+    IconButton(Glyphs.Link, contentDescription = stringResource(Res.string.st3_import_title), onClick = { extras.import = true })
+    IconButton(Glyphs.Download, contentDescription = stringResource(Res.string.st3_updates_title), onClick = { extras.updates = true })
 }
 
 /**

@@ -49,7 +49,7 @@
     <string name="p6_at_risk_audio">Graba sonido</string>
     <string name="p6_at_risk_trail">Sigue en el tiempo</string>
     <string name="p6_at_risk_response">Varias a la vez</string>
-    <string name="p6_at_ask_title">«Preguntar antes» puede bloquearlo</string>
+    <string name="p6_at_ask_title">Pregunta antes</string>
     <string name="p6_at_ask_open">Abrir Herramientas del teléfono</string>
     <string name="p6_at_trail_always">Necesita la ubicación todo el tiempo</string>
 </resources>

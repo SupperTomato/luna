@@ -14,11 +14,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChartColumn
-import com.composables.icons.lucide.ChartPie
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.Wrench
+import dev.hermeskotlin.designsystem.icons.ChartColumn
+import dev.hermeskotlin.designsystem.icons.ChartPie
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Sparkles
+import dev.hermeskotlin.designsystem.icons.Wrench
 import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.designsystem.components.SegmentedControl
 import dev.hermeskotlin.ui.PlatformBackHandler
@@ -62,7 +62,7 @@ internal fun LunaInsightsUsageHost(
                 selected = tab,
                 onSelect = { tab = it; onTab(it) },
                 optionLabel = { if (it == LunaInsightsTab.Insights) insights else usage },
-                optionIcon = { if (it == LunaInsightsTab.Insights) Lucide.ChartColumn else Lucide.ChartPie },
+                optionIcon = { if (it == LunaInsightsTab.Insights) Glyphs.ChartColumn else Glyphs.ChartPie },
             )
         },
     ) {
@@ -94,7 +94,7 @@ internal fun LunaSkillsToolsHost(
                 selected = tab,
                 onSelect = { tab = it },
                 optionLabel = { if (it == LunaSkillsTab.Yours) yours else hub },
-                optionIcon = { if (it == LunaSkillsTab.Yours) Lucide.Wrench else Lucide.Sparkles },
+                optionIcon = { if (it == LunaSkillsTab.Yours) Glyphs.Wrench else Glyphs.Sparkles },
             )
         },
     ) {

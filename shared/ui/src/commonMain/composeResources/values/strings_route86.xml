@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route86_title">Automatic model routing</string>
+    <string name="route86_setup">Check account and set up</string>
+    <string name="route86_intro">Luna checks your account with the gateway and chooses locally from your rules. No extra model call. Selected providers can receive this chat and its files, and prices may differ.</string>
+    <string name="route86_scope">Choose at least one model. Routing applies to composer messages while this chat is idle. The first match wins. Unassigned rules keep the current model. Each switch stays in this chat. Picking a model manually turns routing off.</string>
+    <string name="route86_on">Route this chat automatically</string>
+    <string name="route86_current">Keep current model</string>
+    <string name="route86_simple">Everyday questions</string>
+    <string name="route86_code">Programming and debugging</string>
+    <string name="route86_complex">Complex requests</string>
+    <string name="route86_long">Long prompts or chats</string>
+    <string name="route86_attachment">Attachments</string>
+    <string name="route86_preview">Auto · %1$s → %2$s</string>
+    <string name="route86_unavailable">Unavailable: %1$s</string>
+    <string name="route86_failed">Not sent. Check your routing rules or choose a model manually. Your draft is still here.</string>
+    <string name="route86_auth">Connect to a gateway that can verify your account to use routing.</string>
+    <string name="route86_confirm">Not sent. Confirm the model switch, then send your draft again.</string>
+    <string name="route86_keep">Auto · current model</string>
+    <string name="route86_paused">Automatic routing paused</string>
+</resources>

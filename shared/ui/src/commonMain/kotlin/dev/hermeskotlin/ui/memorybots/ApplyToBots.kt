@@ -1,17 +1,16 @@
 package dev.hermeskotlin.ui.memorybots
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,17 +20,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.CircleX
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotsApi
@@ -41,12 +37,49 @@ import dev.hermeskotlin.core.config.configPatch
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.memorybots.ApplyOutcome
 import dev.hermeskotlin.core.memorybots.applyToBots
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Users
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusLarge
+import dev.hermeskotlin.designsystem.surfaceElevated
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.admin.LunaHermesFittedRow
+import dev.hermeskotlin.ui.bots.DialogBody
+import dev.hermeskotlin.ui.bots.LocalBotFaces
+import dev.hermeskotlin.ui.chat.LunaChatSheet
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
+import dev.hermeskotlin.ui.chat.LunaSheetEmpty
+import dev.hermeskotlin.ui.chat.LunaSheetSkeleton
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
+import dev.hermeskotlin.ui.components.LocalPageEnd
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.rooms.Asked
+import dev.hermeskotlin.ui.rooms.BotPicks
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
@@ -61,128 +94,196 @@ private fun JsonElement.shown(): String = (this as? JsonPrimitive)?.content?.ifE
 private sealed interface ApplyStep {
     data object Picking : ApplyStep
     data class Confirm(val targets: List<Bot>) : ApplyStep
-    data class Running(val done: List<ApplyOutcome>, val total: Int) : ApplyStep
-    data class Done(val outcomes: List<ApplyOutcome>) : ApplyStep
+
+    /** The setting goes to each of [targets] in turn; [done] is what came of it at those it has been to. */
+    class Writing(val targets: List<Bot>) : ApplyStep {
+        val done = mutableStateListOf<ApplyOutcome>()
+        val whole: Boolean get() = done.size == targets.size
+    }
 }
 
 /**
- * Under a bot's Config page, after a change was saved: "Apply to other bots…". The user picks bots (or all), sees
- * exactly which setting goes to which bots and says yes; the setting is then written to each in turn, and a summary
- * says which took it and which didn't and why. After hermes-alado's apply-all.
+ * At the foot of a bot's Config page, once a change was saved there: the offer to give it to other bots as well. The user
+ * picks which, reads exactly what goes where and says yes. It is then written to one after another, and a dialog says who
+ * has it and, of who hasn't, why.
  */
 @Composable
 fun ApplyToBotsBar(gateway: GatewayUrl, profile: String, saved: SavedBotSetting?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val config = remember { runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<ConfigApi>() }.getOrNull() } ?: return
     val bots = remember { runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<BotsApi>() }.getOrNull() } ?: return
     var step by remember { mutableStateOf<ApplyStep?>(null) }
-    var roster by remember { mutableStateOf<List<Bot>?>(null) }
+    var roster by remember(gateway, profile) { mutableStateOf<List<Bot>?>(null) }
+    var failed by remember(gateway, profile) { mutableStateOf(false) }
     val chosen = remember { mutableStateListOf<String>() }
     val scope = rememberCoroutineScope()
-    val setting = saved ?: return
-    LaunchedEffect(step is ApplyStep.Picking) {
-        if (step is ApplyStep.Picking && roster == null) {
-            roster = runCatching { bots.roster().bots.filter { it.name != profile } }.getOrDefault(emptyList())
-        }
+    val picking = step == ApplyStep.Picking
+    LaunchedEffect(picking, failed, gateway, profile) {
+        if (!picking || failed || roster != null) return@LaunchedEffect
+        val read = runCatching { bots.roster().bots }
+        // Put away before they came: they are read again when they are next asked for.
+        ensureActive()
+        roster = read.getOrNull()?.filter { it.name != profile }
+        failed = read.isFailure
     }
-    Row(
-        modifier.fillMaxWidth().padding(10.dp).background(Theme[colors][surfaceElevated], RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+
+    // Still drawn while it leaves, once it is taken up or put away.
+    var offered by remember { mutableStateOf(saved) }
+    if (saved != null) offered = saved
+    val motion = lunaMotionAllowed()
+    AnimatedVisibility(
+        visible = saved != null,
+        modifier = modifier,
+        enter = if (motion) slideInVertically { it } else EnterTransition.None,
+        exit = if (motion) slideOutVertically { it } else ExitTransition.None,
     ) {
-        Text(stringResource(Res.string.mbots_apply_bar, setting.label), style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.weight(1f))
-        Button(stringResource(Res.string.mbots_apply_open), onClick = { chosen.clear(); step = ApplyStep.Picking }, size = ButtonSize.Small, leadingIcon = Lucide.Copy)
-        IconButton(Lucide.X, contentDescription = stringResource(Res.string.mbots_close), onClick = onDismiss, iconSize = 16.dp)
-    }
-    val current = step
-    BottomSheet(visible = current is ApplyStep.Picking, onDismiss = { step = null }) {
-        SheetHeader(stringResource(Res.string.mbots_apply_title, setting.label), stringResource(Res.string.mbots_apply_detail, setting.value.shown()))
-        val all = roster
-        if (all == null) {
-            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Spinner() }
-            return@BottomSheet
-        }
-        if (all.isEmpty()) {
-            Text(stringResource(Res.string.mbots_apply_no_bots), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(18.dp))
-            return@BottomSheet
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(stringResource(Res.string.mbots_apply_all), onClick = { chosen.clear(); chosen.addAll(all.map { it.name }) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
-            Button(stringResource(Res.string.mbots_apply_none), onClick = { chosen.clear() }, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
-        }
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
-            items(all, key = { it.name }) { bot ->
-                val on = bot.name in chosen
-                Row(
-                    Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { if (it) chosen.add(bot.name) else chosen.remove(bot.name) }.padding(horizontal = 18.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(bot.label, style = Theme[typography][body], color = Theme[colors][text])
-                        Text("@${bot.name}", style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                    }
-                    Switch(on)
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.End) {
-            Button(
-                stringResource(Res.string.mbots_apply_go, chosen.size),
-                onClick = { step = ApplyStep.Confirm(all.filter { it.name in chosen }) },
-                size = ButtonSize.Small,
-                enabled = chosen.isNotEmpty(),
+        offered?.let {
+            ApplyOffer(
+                stringResource(Res.string.mbots_apply_bar, it.label),
+                onOpen = {
+                    chosen.clear()
+                    failed = false
+                    step = ApplyStep.Picking
+                },
+                onClose = onDismiss,
             )
         }
     }
-    val confirming = current as? ApplyStep.Confirm
-    val apply = stringResource(Res.string.mbots_apply_confirm)
-    Dialog(
-        visible = confirming != null,
-        onDismissRequest = { step = ApplyStep.Picking },
-        title = stringResource(Res.string.mbots_apply_confirm_title, setting.label),
-        message = confirming?.let { stringResource(Res.string.mbots_apply_confirm_detail, setting.key, setting.value.shown(), it.targets.size, it.targets.joinToString(", ") { b -> b.label }) },
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = { step = ApplyStep.Picking }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(apply, onClick = {
-                val targets = confirming?.targets.orEmpty().map { it.name }
-                step = ApplyStep.Running(emptyList(), targets.size)
-                scope.launch {
-                    val outcomes = applyToBots(targets, write = { p -> config.save(gateway, p, configPatch(setting.key, setting.value)) }) { one ->
-                        val running = step as? ApplyStep.Running
-                        if (running != null) step = running.copy(done = running.done + one)
-                    }
-                    step = ApplyStep.Done(outcomes)
-                }
-            }, size = ButtonSize.Small)
-        },
-    )
-    val finished = (current as? ApplyStep.Done)?.outcomes ?: (current as? ApplyStep.Running)?.done
-    Dialog(
-        visible = current is ApplyStep.Running || current is ApplyStep.Done,
-        onDismissRequest = { if (current is ApplyStep.Done) { step = null; onDismiss() } },
-        title = stringResource(Res.string.mbots_apply_result_title, setting.label),
-        message = (current as? ApplyStep.Running)?.let { stringResource(Res.string.mbots_apply_running, it.done.size, it.total) }
-            ?: (current as? ApplyStep.Done)?.outcomes?.let { o -> stringResource(Res.string.mbots_apply_result, o.count { it.ok }, o.count { !it.ok }) },
-        actions = {
-            Button(stringResource(Res.string.mbots_close), onClick = { step = null; onDismiss() }, size = ButtonSize.Small, enabled = current is ApplyStep.Done)
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            finished.orEmpty().forEach { outcome ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    UnstyledIcon(
-                        if (outcome.ok) Lucide.CircleCheck else Lucide.CircleX,
-                        contentDescription = null,
-                        tint = Theme[colors][if (outcome.ok) success else danger],
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        if (outcome.ok) outcome.profile else "${outcome.profile}: ${outcome.error.orEmpty()}",
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textSecondary],
-                    )
+    val setting = offered ?: return
+
+    LunaChatSheet(visible = picking, onDismiss = { step = null }) {
+        LunaSheetTitle(stringResource(Res.string.mbots_apply_title, setting.label), stringResource(Res.string.mbots_apply_detail, setting.value.shown()))
+        val all = roster
+        when {
+            failed -> LunaSheetEmpty(Glyphs.Users, stringResource(Res.string.bots_load_failed), error = true) {
+                Button(stringResource(Res.string.bots_try_again), onClick = { failed = false }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
+            }
+            all == null -> LunaSheetSkeleton()
+            all.isEmpty() -> LunaSheetEmpty(Glyphs.Users, stringResource(Res.string.mbots_apply_no_bots))
+            else -> {
+                DialogBody { BotPicks(all, chosen, LocalBotFaces.current, most = all.size) }
+                PickedOf(all, chosen)
+                SheetKey(
+                    stringResource(Res.string.mbots_apply_go, chosen.size),
+                    onClick = { step = ApplyStep.Confirm(all.filter { it.name in chosen }) },
+                    enabled = chosen.isNotEmpty(),
+                )
+            }
+        }
+    }
+
+    fun write(targets: List<Bot>) {
+        val writing = ApplyStep.Writing(targets)
+        step = writing
+        scope.launch {
+            applyToBots(targets.map { it.name }, write = { bot -> config.save(gateway, bot, configPatch(setting.key, setting.value)) }) { writing.done += it }
+        }
+    }
+
+    Asked(step as? ApplyStep.Confirm) { confirm, open ->
+        Dialog(
+            visible = open,
+            onDismissRequest = { step = ApplyStep.Picking },
+            title = stringResource(Res.string.mbots_apply_confirm_title, setting.label),
+            message = stringResource(Res.string.moon_people_apply_detail, setting.key, setting.value.shown(), confirm.targets.joinToString(", ") { it.label }),
+            actions = {
+                Button(stringResource(Res.string.common_cancel), onClick = { step = ApplyStep.Picking }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+                Button(stringResource(Res.string.mbots_apply_confirm), onClick = { write(confirm.targets) }, size = ButtonSize.Small)
+            },
+        )
+    }
+
+    Asked(step as? ApplyStep.Writing) { writing, open ->
+        fun close() {
+            step = null
+            onDismiss()
+        }
+        val took = writing.done.count { it.ok }
+        Dialog(
+            visible = open,
+            // Not before it has been to all of them: there would be no way back to what came of it.
+            onDismissRequest = { if (writing.whole) close() },
+            title = stringResource(Res.string.mbots_apply_result_title, setting.label),
+            message = if (writing.whole) {
+                stringResource(Res.string.mbots_apply_result, took, writing.done.size - took)
+            } else {
+                stringResource(Res.string.mbots_apply_running, writing.done.size, writing.targets.size)
+            },
+            actions = { Button(stringResource(Res.string.mbots_close), onClick = { close() }, size = ButtonSize.Small, enabled = writing.whole) },
+        ) {
+            DialogBody {
+                writing.targets.forEachIndexed { i, bot ->
+                    WrittenTo(bot, writing.done.firstOrNull { it.profile == bot.name }, underWay = i == writing.done.size)
                 }
             }
+        }
+    }
+}
+
+/** The offer over the page's foot, in [words]: a way to take it up and one to put it away. It comes unasked, so it is read out. */
+@Composable
+private fun ApplyOffer(words: String, onOpen: () -> Unit, onClose: () -> Unit) {
+    LunaHermesFittedRow(
+        Modifier
+            .padding(start = PageCardSide, end = PageCardSide, bottom = 12.dp + LocalPageEnd.current)
+            .widthIn(max = 560.dp)
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(Theme[radii][radiusLarge]), Theme[colors][surfaceElevated], floating = true)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            // The cross stands well inside its own target, which can reach the pane's edge.
+            .padding(start = PageGutter - PageCardSide, top = 8.dp, bottom = 8.dp),
+        controls = {
+            Button(stringResource(Res.string.mbots_apply_open), onClick = onOpen, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
+            IconButton(Glyphs.X, contentDescription = stringResource(Res.string.mbots_close), onClick = onClose, iconSize = 18.dp)
+        },
+        wordsEnd = PageGutter - PageCardSide,
+    ) {
+        Text(words, style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.padding(vertical = 6.dp))
+    }
+}
+
+/** How many of [all] are picked, and beside it the short ways to every one of them and to none. */
+@Composable
+private fun PickedOf(all: List<Bot>, chosen: SnapshotStateList<String>) {
+    Row(
+        // The words of a quiet key stand well inside it: this much further out they end on the sheet's margin.
+        Modifier.fillMaxWidth().padding(start = LunaSheetEdge, end = LunaSheetEdge - ButtonSize.Small.horizontalPadding, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            pluralStringResource(Res.plurals.rooms_picked, chosen.size, chosen.size),
+            style = Theme[typography][caption],
+            color = Theme[colors][textSecondary],
+            modifier = Modifier.weight(1f),
+        )
+        Button(
+            stringResource(Res.string.mbots_apply_all),
+            onClick = {
+                chosen.clear()
+                chosen.addAll(all.map { it.name })
+            },
+            variant = ButtonVariant.Ghost,
+            size = ButtonSize.Small,
+            enabled = chosen.size < all.size,
+        )
+        Button(stringResource(Res.string.mbots_apply_none), onClick = { chosen.clear() }, variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = chosen.isNotEmpty())
+    }
+}
+
+/** One of the bots the setting goes to: a dark moon until it is its turn, half lit while it is written, full once the bot has it, or why it hasn't. */
+@Composable
+private fun WrittenTo(bot: Bot, outcome: ApplyOutcome?, underWay: Boolean) {
+    val took = outcome?.ok == true
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PhaseMark(
+            if (took) 1f else if (underWay) 0.5f else 0f,
+            // On the middle of the name's line.
+            Modifier.padding(top = 6.dp),
+            tone = if (underWay) PhaseTone.Working else PhaseTone.Lit,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(bot.label, style = Theme[typography][body], color = Theme[colors][if (took) text else textSecondary])
+            val why = outcome?.error
+            if (why != null) CopyableOnDesktop { Text(why, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
         }
     }
 }

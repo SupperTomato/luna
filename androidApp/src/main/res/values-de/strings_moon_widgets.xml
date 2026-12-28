@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="moon_widgets_live_at_work">
+        <item quantity="one">%d Chat in Arbeit</item>
+        <item quantity="other">%d Chats in Arbeit</item>
+    </plurals>
+
+    <string name="moon_widgets_sample_now">Zug an die Küste buchen</string>
+    <string name="moon_widgets_sample_now_next">Urlaubsfotos sortieren</string>
+    <string name="moon_widgets_sample_chat">Ein Wochenende am Meer</string>
+    <string name="moon_widgets_sample_chat_next">Abendessen für sechs</string>
+    <string name="moon_widgets_sample_task">Gartentor reparieren</string>
+    <string name="moon_widgets_sample_task_next">Saatgut fürs Frühjahr bestellen</string>
+    <string name="moon_widgets_sample_job">Morgenbriefing</string>
+    <string name="moon_widgets_sample_job_next">Wochenrückblick</string>
+    <string name="moon_widgets_sample_brief">Zwei Termine, dann ein freier Abend</string>
+    <string name="moon_widgets_sample_brief_row">Zahnarzt</string>
+    <string name="moon_widgets_sample_board">Heute</string>
+    <string name="moon_widgets_sample_board_line">Das Paket kommt vor Mittag</string>
+    <string name="moon_widgets_sample_board_next">Regen ab vier Uhr</string>
+    <string name="moon_widgets_sample_panel">Leseliste</string>
+    <string name="moon_widgets_sample_panel_value" formatted="false">64 %</string>
+    <string name="moon_widgets_sample_panel_foot">Kapitel 12 von 19</string>
+</resources>

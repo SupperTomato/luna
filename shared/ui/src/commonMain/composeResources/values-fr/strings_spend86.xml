@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spend86_title">Plafond de dépenses strict</string>
+    <string name="spend86_off">Désactivé. Les alertes seules ne bloquent pas les envois.</string>
+    <string name="spend86_active">Activé · %1$s par mois UTC. Modifier une alerte ne change pas ce plafond.</string>
+    <string name="spend86_scope">Pour les discussions Luna sur cet appareil, ce compte, cette passerelle et ce profil. Le plafond est transmis avec chaque message. Il ne limite pas le fournisseur : les autres clients et tâches peuvent encore entraîner des frais.</string>
+    <string name="spend86_mode">Une réponse texte de 1 024 jetons maximum, sans outils. Nécessite GPT-4o ou GPT-4o mini en direct chez OpenAI et des tarifs vérifiés sur la passerelle. Elle réserve le coût du contexte entier. Les autres modes et les demandes invérifiables sont bloqués.</string>
+    <string name="spend86_edit">Fixez une alerte mensuelle en USD supérieure à zéro avec deux décimales maximum.</string>
+    <string name="spend86_set">Fixer à %1$s</string>
+    <string name="spend86_disable">Désactiver le plafond</string>
+    <string name="spend86_confirm">Les nouveaux messages et les renvois en attente pourraient dépasser le plafond.</string>
+    <string name="spend86_unavailable">Connectez-vous à une passerelle compatible pour gérer ce plafond. Si la protection est active, les envois non vérifiés restent bloqués.</string>
+    <string name="spend86_limit">Budget insuffisant pour le coût maximal. Vérifiez Statistiques → Budgets ou attendez le prochain mois UTC.</string>
+    <string name="spend86_pricing">Tarifs manquants ou périmés. Demandez à la personne qui administre la passerelle de les vérifier avant de réessayer.</string>
+    <string name="spend86_usage">Dépenses invérifiables. Vérifiez la consommation et les demandes en cours avant de réessayer. Voir Statistiques → Budgets.</string>
+    <string name="spend86_update">La protection nécessite une passerelle compatible. Mettez-la à jour et reconnectez-vous. Voir Statistiques → Budgets.</string>
+    <string name="spend86_unsupported">Ce plafond autorise uniquement les réponses texte limitées. Vérifiez le modèle et le mode dans Statistiques → Budgets.</string>
+    <string name="spend86_changed">Discussion ou plafond modifié. Vérifiez Statistiques → Budgets et réessayez.</string>
+</resources>

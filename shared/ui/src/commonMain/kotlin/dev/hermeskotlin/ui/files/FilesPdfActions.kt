@@ -1,8 +1,8 @@
 package dev.hermeskotlin.ui.files
 
 import androidx.compose.runtime.Composable
-import com.composables.icons.lucide.FileDown
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.FileDown
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.designsystem.components.SheetAction
 import dev.hermeskotlin.ui.chat.LocalNotice
@@ -44,7 +44,7 @@ internal fun FilesPdfExportAction(title: String, messages: List<ChatMessage>, di
     val you = stringResource(Res.string.files3_pdf_you)
     val attached = stringResource(Res.string.files3_pdf_attached)
     val failed = stringResource(Res.string.files3_pdf_failed)
-    SheetAction(stringResource(Res.string.files3_pdf_export), Lucide.FileDown, {
+    SheetAction(stringResource(Res.string.files3_pdf_export), Glyphs.FileDown, {
         dismiss()
         val doc = filesChatPdf(title, messages, you, "Hermes", attached)
         filesPdfScope.launch { filesDeliverPdf(media, doc, filesPdfName(title), failed, onOutcome) }
@@ -60,7 +60,7 @@ internal fun filesPdfReplyItems(message: ChatMessage.Assistant, text: String): L
     val title = LocalFilesChat.current?.title?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.files3_pdf_reply_title)
     val failed = stringResource(Res.string.files3_pdf_failed)
     return listOf(
-        RowMenuItem(stringResource(Res.string.files3_pdf_reply), Lucide.FileDown) {
+        RowMenuItem(stringResource(Res.string.files3_pdf_reply), Glyphs.FileDown) {
             val doc = FilesPdfDoc(title, listOf(FilesPdfSection("Hermes", filesPlainText(text.trim()))))
             filesPdfScope.launch { filesDeliverPdf(media, doc, filesPdfName(title), failed) { it?.let { outcome -> notice(outcome.text) } } }
         },

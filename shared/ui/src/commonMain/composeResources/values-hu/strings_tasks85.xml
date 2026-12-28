@@ -1,0 +1,22 @@
+<resources>
+    <string name="tasks85_open_task">Feladat megnyitása</string>
+    <string name="tasks85_recovery">Áttekintés és helyreállítás</string>
+    <string name="tasks85_block_kind">Blokkolva: %1$s</string>
+    <string name="tasks85_blocks">Blokkolások emiatt: %1$d</string>
+    <string name="tasks85_failures">Egymást követő hibák: %1$d</string>
+    <string name="tasks85_parents">Előfeltételek</string>
+    <string name="tasks85_children">Függő feladatok</string>
+    <string name="tasks85_unblock">Feladat feloldása</string>
+    <string name="tasks85_reclaim">%1$d. futás visszavétele</string>
+    <string name="tasks85_unblock_warning">Csak az ok elhárítása után oldd fel a(z) %1$s feladatot a(z) %2$s táblán. A hibaszámláló nullázódik. Az átjáró újra futtathatja a feladatot, ami költségekkel járhat.</string>
+    <string name="tasks85_reclaim_warning">Leállítod a(z) %1$s feladatot végző folyamatot a(z) %2$s táblán, és felszabadítod a feladatot? A nem mentett munka elveszhet. A hibaszámláló nullázódik. Az átjáró újra futtathatja a feladatot, ami költségekkel járhat.</string>
+    <string name="tasks85_changed">A feladat megváltozott. Nem küldtünk el semmit. Előbb nézd át az aktuális állapotát.</string>
+    <string name="tasks85_invalid">Az átjáró nem igazolta vissza a feladatot és a futást. Folytatás előtt frissíts.</string>
+    <string name="tasks85_unblocked">Feladat feloldva.</string>
+    <string name="tasks85_reclaimed">Az átjáró felszabadította a feladatot.</string>
+    <string name="tasks85_replay">%1$d. futás lejátszása</string>
+    <string name="tasks85_replay_hint">Csak a rögzített események láthatók. Semmi nem indul el.</string>
+    <string name="tasks85_replace">Lecseréled ezt a személyiséget?</string>
+    <string name="tasks85_replace_hint">A beírt személyiséget felülírja az új. A bot csak akkor jön létre, ha jóváhagyod a szerkesztőben.</string>
+    <string name="tasks85_no_templates">Nem sikerült beolvasni a személyiségkatalógust.</string>
+</resources>

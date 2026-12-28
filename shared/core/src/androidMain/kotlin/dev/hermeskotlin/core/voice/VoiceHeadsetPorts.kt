@@ -31,10 +31,10 @@ internal object VoiceHeadsetPorts {
         AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_HEARING_AID,
     )
 
-    fun of(audioManager: AudioManager): VoiceHeadsetRouting.Ports {
+    fun of(audioManager: AudioManager, heldHeadsetId: Int? = null): VoiceHeadsetRouting.Ports {
         val outputs = runCatching { audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type } }.getOrDefault(emptyList())
         return VoiceHeadsetRouting.Ports(
-            headsetWithMic = callHeadset(audioManager) != null,
+            headsetWithMic = callHeadset(audioManager, heldHeadsetId) != null,
             privateOutput = outputs.any { it in PRIVATE_OUTPUTS },
             earphonesWithoutUsableMic = outputs.any { it in EARPHONES },
         )
@@ -44,7 +44,11 @@ internal object VoiceHeadsetPorts {
      * The headset a call can be routed to, its microphone and all. Before Android 12 there's no communication device to
      * pick: a Bluetooth headset's microphone isn't reachable, so there's none.
      */
-    fun callHeadset(audioManager: AudioManager): AudioDeviceInfo? = if (Build.VERSION.SDK_INT >= 31) {
-        runCatching { audioManager.availableCommunicationDevices.firstOrNull { it.type in HEADSETS_WITH_MIC } }.getOrNull()
+    fun callHeadset(audioManager: AudioManager, heldHeadsetId: Int? = null): AudioDeviceInfo? = if (Build.VERSION.SDK_INT >= 31) {
+        runCatching {
+            audioManager.availableCommunicationDevices.firstOrNull {
+                it.type in HEADSETS_WITH_MIC && (heldHeadsetId == null || it.id == heldHeadsetId)
+            }
+        }.getOrNull()
     } else null
 }

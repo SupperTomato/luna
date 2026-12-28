@@ -24,12 +24,12 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class ModelPriceLayoutTest {
     @Test
-    fun showsTheFullPriceAtPhoneWidth() {
+    fun showsProviderAndFullPriceAtPhoneWidths() {
         val provider = PageSamples.modelCatalog.providers.single { it.slug == "openrouter" }
         val model = provider.models.single { it.id == "z-ai/glm-5.3-flash" }
         val price = assertNotNull(model.price)
-        for (fontScale in listOf(1f, 1.3f)) {
-            runSkikoComposeUiTest(size = Size(360f, 880f), density = Density(1f, fontScale)) {
+        for (width in listOf(320f, 360f)) for (fontScale in listOf(1f, 1.3f)) {
+            runSkikoComposeUiTest(size = Size(width, 880f), density = Density(1f, fontScale)) {
                 setContent {
                     HermesTheme {
                         Box(Modifier.padding(horizontal = 12.dp)) {
@@ -46,18 +46,20 @@ class ModelPriceLayoutTest {
                         }
                     }
                 }
-                val layouts = mutableListOf<TextLayoutResult>()
-                onNodeWithText(price, useUnmergedTree = true)
-                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                val layout = layouts.single()
-                val lines = 0 until layout.lineCount
-                assertFalse(
-                    lines.any(layout::isLineEllipsized),
-                    "Price clipped at font scale $fontScale: ${layout.size}, ${layout.layoutInput.constraints}",
-                )
-                assertEquals(price.length, layout.getLineEnd(lines.last, visibleEnd = true))
-                // Line bounds can land between pixels while Compose rounds the measured size.
-                assertTrue(lines.all { layout.getLineRight(it) <= layout.size.width + 1f })
+                for (label in listOf("OpenRouter", price)) {
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    onNodeWithText(label, useUnmergedTree = true)
+                        .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                    val layout = layouts.single()
+                    val lines = 0 until layout.lineCount
+                    assertFalse(
+                        lines.any(layout::isLineEllipsized),
+                        "$label clipped at $width dp, font scale $fontScale: ${layout.size}, ${layout.layoutInput.constraints}",
+                    )
+                    assertEquals(label.length, layout.getLineEnd(lines.last, visibleEnd = true))
+                    // Line bounds can land between pixels while Compose rounds the measured size.
+                    assertTrue(lines.all { layout.getLineRight(it) <= layout.size.width + 1f })
+                }
             }
         }
     }

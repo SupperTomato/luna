@@ -1,36 +1,26 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import com.composables.icons.lucide.Info
-import dev.hermeskotlin.designsystem.fade
-import dev.hermeskotlin.ui.frostedPanel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,35 +29,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.HeartPulse
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Repeat
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.Target
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
@@ -83,53 +56,48 @@ import dev.hermeskotlin.core.chat.HeartbeatControl
 import dev.hermeskotlin.core.chat.LoopControl
 import dev.hermeskotlin.core.chat.SessionControl
 import dev.hermeskotlin.core.chat.WaitBarrier
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.BottomSheet
+import dev.hermeskotlin.designsystem.components.Beside
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.components.SheetHeader
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.sectionInk
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.dangerSoft
 import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.navGlass
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.section
 import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.successSoft
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.surfaceElevated
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textMuted
+import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.warningSoft
-import dev.hermeskotlin.designsystem.well
 import dev.hermeskotlin.ui.CopyableOnDesktop
 import dev.hermeskotlin.ui.components.messageTime
 import dev.hermeskotlin.ui.components.relativeTime
 import dev.hermeskotlin.ui.components.uses24HourClock
+import dev.hermeskotlin.ui.frostedPanel
+import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.groupNameStyle
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -138,7 +106,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -185,8 +152,8 @@ class SessionControlController(private val scope: CoroutineScope) {
 }
 
 /**
- * The chat's automation (goal, loop, heartbeat) above the composer: one line per item present, whether
- * or not a turn is running. Tapping it opens [SessionControlSheet].
+ * The chat's automation (goal, loop, heartbeat) above the composer, whether or not a turn is running: what each is about
+ * and how it stands. Tapping it opens [SessionControlSheet].
  */
 @Composable
 fun SessionControlStrip(control: SessionControl?, hazeState: HazeState, onOpen: () -> Unit, onDismiss: (SessionControl) -> Unit) {
@@ -206,20 +173,14 @@ fun SessionControlStrip(control: SessionControl?, hazeState: HazeState, onOpen: 
 @Composable
 private fun Strip(control: SessionControl, hazeState: HazeState, onOpen: () -> Unit, onDismiss: (SessionControl) -> Unit) {
     val use24Hour = uses24HourClock()
-    val rows = listOfNotNull(
-        control.goal?.let { StripItem(Lucide.Target, phaseTint(it.phase), goalLine(it).line(), it.title) },
-        control.loop?.let { loop ->
-            val tint = if (loop.status == "active" && !loop.deferredByGoal) Theme[colors][accentText] else Theme[colors][textSecondary]
-            StripItem(Lucide.Repeat, tint, loopLine(loop, use24Hour).line(), loop.prompt)
-        },
-        control.heartbeat?.let { heartbeat ->
-            val tint = if (heartbeat.status == "paused") Theme[colors][textSecondary] else Theme[colors][accentText]
-            StripItem(Lucide.HeartPulse, tint, heartbeatLine(heartbeat).line(), heartbeat.prompt)
-        },
+    val items = listOfNotNull(
+        control.goal?.let { StripItem(it.mark, it.title, goalLine(it).line(), goalGlance(it).text()) },
+        control.loop?.let { StripItem(it.mark, it.prompt, loopLine(it, use24Hour).line(), loopGlance(it, use24Hour).text()) },
+        control.heartbeat?.let { StripItem(it.mark, it.prompt, heartbeatLine(it).line(), heartbeatStateLabel(it).text()) },
     )
-    val spokenRows = rows.map { if (it.title.isBlank()) it.line else stringResource(Res.string.chat_detail_line, it.line, it.title) }
+    val spokenItems = items.map { if (it.title.isBlank()) it.line else stringResource(Res.string.chat_control_spoken, it.line, it.title) }
     val openLabel = stringResource(Res.string.chat_control_open)
-    val spoken = stringResource(Res.string.chat_control_spoken, spokenRows.joinToString(". "), openLabel)
+    val spoken = stringResource(Res.string.chat_control_spoken, spokenItems.joinToString(". "), openLabel)
     val shape = RoundedCornerShape(Theme[radii][radiusLarge])
     val page = Theme[colors][background]
     val frosted = remember(page) {
@@ -233,53 +194,73 @@ private fun Strip(control: SessionControl, hazeState: HazeState, onOpen: () -> U
         Modifier
             .padding(start = 12.dp, end = 12.dp, top = 6.dp)
             .fillMaxWidth()
-            .frostedPanel(shape, Theme[colors][surfaceElevated].fade(0.85f), Theme[colors][strokeStrong], Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = frosted))
+            .frostedPanel(shape, Theme[colors][navGlass], Theme[colors][stroke], Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = frosted))
+            .lunaTopHighlight(shape)
             .handCursor()
             .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
             .semantics { contentDescription = spoken }
             .heightIn(min = MinTouchTarget)
-            .padding(start = 14.dp, end = 4.dp),
+            .padding(start = 12.dp, end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.Center) {
-            rows.forEach { StripRow(it) }
+        Column(Modifier.weight(1f).clearAndSetSemantics {}.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val only = items.singleOrNull()
+            if (only != null) OnlyItem(only) else items.forEach { ItemLine(it) }
         }
-        UnstyledIcon(
-            Lucide.ChevronRight,
-            contentDescription = null,
-            tint = Theme[colors][textMuted],
-            modifier = Modifier.size(14.dp).clearAndSetSemantics {},
-        )
-        IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = { onDismiss(control) })
+        IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = { onDismiss(control) })
     }
 }
 
-/** One of the strip's lines, worked out once for both the row and what the strip says aloud. */
-private class StripItem(val icon: androidx.compose.ui.graphics.vector.ImageVector, val tint: Color, val line: String, val title: String)
+/** One of the strip's items: its moon, what it is about in the user's words, a [line] on how it stands, and the least of that worth a [glance]. */
+private class StripItem(val mark: WorldMark, val title: String, val line: String, val glance: String)
 
-/** One of the strip's lines: the item's icon, its state summary, and what it's about, ellipsized. */
+/** The strip's item where it is the only one: what it is about, and under that how it stands. */
 @Composable
-private fun StripRow(item: StripItem) {
-    Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics {}.padding(vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UnstyledIcon(item.icon, contentDescription = null, tint = item.tint, modifier = Modifier.size(14.dp))
-        // On a narrow phone the state can fill the row; it ends in an ellipsis then, never cut mid-word.
-        Text(item.line, style = Theme[typography][label], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun OnlyItem(item: StripItem) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        PhaseMark(item.mark.lit, size = 14.dp, tone = item.mark.tone)
+        Column {
+            if (item.title.isNotBlank()) {
+                Text(item.title, style = lunaRowWords, color = Theme[colors][textColor], maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(item.line, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** One of several items, each on a line of its own so that the strip stays low: what it is about, and at the end how it stands. */
+@Composable
+private fun ItemLine(item: StripItem) {
+    val style = Theme[typography][bodySmall]
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        PhaseMark(item.mark.lit, size = 14.dp, tone = item.mark.tone)
+        Text(
+            item.title.ifBlank { item.line },
+            style = style,
+            color = Theme[colors][textColor],
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
         if (item.title.isNotBlank()) {
             Text(
-                item.title,
-                style = Theme[typography][bodySmall],
+                item.glance,
+                style = style,
                 color = Theme[colors][textTertiary],
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.widthAtMost(0.55f),
             )
         }
     }
+}
+
+/** No wider than [share] of the room it's offered. */
+private fun Modifier.widthAtMost(share: Float): Modifier = layout { measurable, constraints ->
+    val most = if (constraints.hasBoundedWidth) (constraints.maxWidth * share).roundToInt() else constraints.maxWidth
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = most))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /**
@@ -301,36 +282,43 @@ internal fun Words.text(): String = when (this) {
     is Words.Said -> text
 }
 
-/** The pieces as one line, "Goal · Working · 4 of 20 turns". */
+/** The pieces as one line, first what it is and then how it stands: "Goal: Working, 4 of 20 turns". */
 @Composable
-internal fun List<Words>.line(): String = map { it.text() }.joinToString(" · ")
+internal fun List<Words>.line(): String {
+    val said = map { it.text() }
+    return if (said.size < 2) said.joinToString() else stringResource(Res.string.chat_detail_line, said.first(), said.drop(1).joinToString(", "))
+}
 
-/** "Goal · Working · 4 of 20 turns". */
+/** "Goal", "Working", "4 of 20 turns". */
 internal fun goalLine(goal: GoalControl): List<Words> =
     listOfNotNull(Words.Of(Res.string.chat_goal), Words.Of(goalPhaseLabel(goal.phase)), turnsLabel(goal.turnsUsed, goal.maxTurns))
 
-/** "Loop · Running · 2 of 6 runs · next 3:45 PM". */
-internal fun loopLine(loop: LoopControl, use24Hour: Boolean, nowMillis: Long = Clock.System.now().toEpochMilliseconds()): List<Words> {
-    val next = if (loop.status == "active" && !loop.deferredByGoal && loop.nextDueAt > 0) {
-        // A past due time reads as now, not as a clock time that already went by.
-        if (loop.nextDueAt * 1000 <= nowMillis) {
-            Words.Of(Res.string.chat_loop_due_now)
-        } else {
-            Words.Of(Res.string.chat_loop_next, listOf(messageTime(loop.nextDueAt, use24Hour, nowMillis)))
-        }
-    } else {
-        null
-    }
-    return listOfNotNull(Words.Of(Res.string.chat_loop), Words.Of(loopStateLabel(loop)), runsLabel(loop.ticksFired, loop.times), next)
-}
+/** "Loop", "Running", "2 of 6 runs", "next 3:45 PM". */
+internal fun loopLine(loop: LoopControl, use24Hour: Boolean, nowMillis: Long = Clock.System.now().toEpochMilliseconds()): List<Words> =
+    listOfNotNull(
+        Words.Of(Res.string.chat_loop),
+        Words.Of(loopStateLabel(loop)),
+        runsLabel(loop.ticksFired, loop.times),
+        loopNextLabel(loop, use24Hour, nowMillis),
+    )
 
-/** "Heartbeat · every 1 h · 3 fired"; "Heartbeat · Paused". */
+/** "Heartbeat", "every 1 h", "3 fired"; "Heartbeat", "Paused". */
 internal fun heartbeatLine(heartbeat: HeartbeatControl): List<Words> =
     if (heartbeat.status == "paused") {
         listOf(Words.Of(Res.string.chat_heartbeat), Words.Of(Res.string.chat_paused))
     } else {
         listOfNotNull(Words.Of(Res.string.chat_heartbeat), everyLabel(heartbeat.intervalSeconds.toDouble()), firedLabel(heartbeat.fireCount))
     }
+
+/** The one thing worth seeing of a goal at a glance: how far it has come while it works, else what it stands at. */
+internal fun goalGlance(goal: GoalControl): Words =
+    turnsLabel(goal.turnsUsed, goal.maxTurns)?.takeIf { goal.phase == GoalPhase.Active } ?: Words.Of(goalPhaseLabel(goal.phase))
+
+/** The one thing worth seeing of a loop at a glance: when it runs next, or how often it has; held, paused or over, that. */
+internal fun loopGlance(loop: LoopControl, use24Hour: Boolean, nowMillis: Long = Clock.System.now().toEpochMilliseconds()): Words {
+    val state = Words.Of(loopStateLabel(loop))
+    return if (loop.running) loopNextLabel(loop, use24Hour, nowMillis) ?: runsLabel(loop.ticksFired, loop.times) ?: state else state
+}
 
 /** How a goal reads at a glance. */
 internal fun goalPhaseLabel(phase: GoalPhase): StringResource = when (phase) {
@@ -356,12 +344,27 @@ internal fun loopStateLabel(loop: LoopControl): StringResource = when {
     else -> Res.string.chat_process_running
 }
 
+/** "next 3:45 PM" for a loop that runs, or "due now" once that went by, since a past clock time would mislead. */
+internal fun loopNextLabel(loop: LoopControl, use24Hour: Boolean, nowMillis: Long = Clock.System.now().toEpochMilliseconds()): Words? = when {
+    !loop.running || loop.nextDueAt <= 0 -> null
+    loop.nextDueAt * 1000 <= nowMillis -> Words.Of(Res.string.chat_loop_due_now)
+    else -> Words.Of(Res.string.chat_loop_next, listOf(messageTime(loop.nextDueAt, use24Hour, nowMillis)))
+}
+
 /** "2 of 6 runs" with a cap, "2 runs" ("1 run") without; nothing before the first run. */
 internal fun runsLabel(ticksFired: Int, times: Int): Words? = when {
     ticksFired <= 0 -> null
     times > 0 -> Words.Count(Res.plurals.chat_loop_runs_of, times, listOf(ticksFired, times))
     else -> Words.Count(Res.plurals.chat_loop_runs, ticksFired)
 }
+
+/** How a heartbeat stands: how often it beats, or that it is paused. */
+internal fun heartbeatStateLabel(heartbeat: HeartbeatControl): Words =
+    if (heartbeat.status == "paused") {
+        Words.Of(Res.string.chat_paused)
+    } else {
+        everyLabel(heartbeat.intervalSeconds.toDouble()) ?: Words.Of(Res.string.chat_process_running)
+    }
 
 /**
  * Why a goal or loop paused, as the gateway sent it. Its own reasons are sentences ("turn budget
@@ -398,7 +401,7 @@ internal fun gateAttemptsLabel(gate: GoalGate): Words {
 internal fun progressPercent(used: Int, max: Int): Int =
     if (max <= 0) 0 else ((used.toFloat() / max).coerceIn(0f, 1f) * 100f).roundToInt()
 
-/** Whether the contract has at least one non-blank field to show in its card. */
+/** Whether the contract has at least one non-blank field to show. */
 internal fun GoalContract.hasVisibleFields(): Boolean =
     outcome.isNotBlank() || verification.isNotBlank() || constraints.isNotBlank() || boundaries.isNotBlank() || stopWhen.isNotBlank()
 
@@ -426,29 +429,36 @@ private fun waitBarrierText(barrier: WaitBarrier, use24Hour: Boolean): String {
     return if (barrier.reason.isBlank()) label else stringResource(Res.string.chat_detail_line, label, barrier.reason)
 }
 
-@Composable
-private fun phaseTint(phase: GoalPhase): Color = Theme[colors][when (phase) {
-    GoalPhase.Active -> accentText
-    GoalPhase.Paused, GoalPhase.Waiting -> warning
-    GoalPhase.Blocked -> danger
-    GoalPhase.Done -> success
-}]
+/** The moon a goal stands under: half while it works, copper once it needs the user, full when done, dark while it waits. */
+private val GoalControl.mark: WorldMark
+    get() = when (phase) {
+        GoalPhase.Active -> UNDER_WAY
+        GoalPhase.Blocked -> WorldMark(1f, PhaseTone.NeedsYou)
+        GoalPhase.Done -> OVER
+        GoalPhase.Paused, GoalPhase.Waiting -> AT_REST
+    }
 
-@Composable
-private fun phaseSoft(phase: GoalPhase): Color = Theme[colors][when (phase) {
-    GoalPhase.Active -> accentSoft
-    GoalPhase.Paused, GoalPhase.Waiting -> warningSoft
-    GoalPhase.Blocked -> dangerSoft
-    GoalPhase.Done -> successSoft
-}]
+private val LoopControl.mark: WorldMark get() = if (running) UNDER_WAY else if (status == "done") OVER else AT_REST
 
-@Composable
-private fun phaseBarFill(phase: GoalPhase): Color = Theme[colors][when (phase) {
-    GoalPhase.Active -> accent
-    GoalPhase.Paused, GoalPhase.Waiting -> warning
-    GoalPhase.Blocked -> danger
-    GoalPhase.Done -> success
-}]
+private val HeartbeatControl.mark: WorldMark get() = if (status == "paused") AT_REST else UNDER_WAY
+
+private val UNDER_WAY = WorldMark(0.5f, PhaseTone.Working)
+private val OVER = WorldMark(1f, PhaseTone.Lit)
+private val AT_REST = WorldMark(0f, PhaseTone.Quiet)
+
+/** Whether a loop's next run will come: the goal holds an active one back while it works. */
+private val LoopControl.running: Boolean get() = status == "active" && !deferredByGoal
+
+/** Whether a goal goes on with Resume: for a blocked one that follows its stored status, as Desktop has it. */
+private val GoalControl.resumes: Boolean get() = phase == GoalPhase.Paused || phase == GoalPhase.Blocked && status == "paused"
+
+/** What the sheet's one lit key does: it sets going again the first thing that was stopped. Nothing is lit while all runs. */
+internal fun SessionControl.litAction(): ControlAction? = when {
+    goal?.resumes == true -> ControlAction.GoalResume
+    loop?.status == "paused" -> ControlAction.LoopResume
+    heartbeat?.status == "paused" -> ControlAction.HeartbeatResume
+    else -> null
+}
 
 @Composable
 fun SessionControlSheet(
@@ -462,7 +472,20 @@ fun SessionControlSheet(
     SessionControlSheetView(visible, control, panel.busy, panel.error, onAction, onDismiss)
 }
 
-/** The sheet's layout, apart from its controller, so previews can draw it from sample data. */
+/** What the sheet's parts can do: [run] an action, or [ask] before one that ends something. One at a time ([busy]); [lit] is the one key that is lit. */
+private class ControlKeys(
+    val busy: ControlAction?,
+    val lit: ControlAction?,
+    val run: (ControlAction, String?, Int?) -> Unit,
+    val ask: (ConfirmAction) -> Unit,
+) {
+    val free: Boolean get() = busy == null
+}
+
+/**
+ * The goal, the loop and the heartbeat one under another, each with its name, how it stands and its own keys. Apart from
+ * its controller, so previews can draw it from sample data.
+ */
 @Composable
 internal fun SessionControlSheetView(
     visible: Boolean,
@@ -482,20 +505,24 @@ internal fun SessionControlSheetView(
     LaunchedEffect(visible) { if (!visible) confirm = null }
     LunaChatSheet(visible = visible, onDismiss = onDismiss) {
         val current = shown ?: return@LunaChatSheet
-        LunaSheetTitle(
-            stringResource(Res.string.chat_control_title),
-            subtitle = stringResource(Res.string.chat_control_subtitle),
-            leading = { TintedIcon(Lucide.Target, Theme[colors][tintRose], size = TintedIconSize.Medium) },
-        )
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScrollWithBar().padding(start = LunaSheetCardEdge, end = LunaSheetCardEdge, top = 0.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            current.goal?.let { GoalSection(it, use24Hour, busy, onAction, onConfirm = { confirm = it }) }
-            current.loop?.let { LoopSection(it, use24Hour, busy, onAction, onConfirm = { confirm = it }) }
-            current.heartbeat?.let { HeartbeatSection(it, busy, onAction, onConfirm = { confirm = it }) }
+        val keys = ControlKeys(busy, current.litAction(), run = onAction, ask = { confirm = it })
+        TallSheet {
+            SheetHead(stringResource(Res.string.chat_control_title), note = stringResource(Res.string.chat_control_subtitle))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .then(if (LocalDesktopLayout.current) Modifier.heightIn(max = 560.dp) else Modifier)
+                    .verticalScrollWithBar()
+                    .padding(top = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(28.dp),
+            ) {
+                current.goal?.let { GoalPart(it, use24Hour, keys) }
+                current.loop?.let { LoopPart(it, use24Hour, keys) }
+                current.heartbeat?.let { HeartbeatPart(it, keys) }
+            }
+            error?.let { CopyableOnDesktop { SheetNote(it, Modifier.padding(top = 12.dp), Theme[colors][danger]) } }
         }
-        error?.let { Note(it, error = true) }
         ConfirmControlAction(confirm, current.goal?.subgoals.orEmpty(), onDismiss = { confirm = null }, onAction = onAction)
     }
 }
@@ -554,7 +581,7 @@ private fun ConfirmControlAction(pending: ConfirmAction?, subgoals: List<String>
         title = stringResource(target.title),
         message = target.message.text(),
         actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
             Button(
                 stringResource(target.confirmLabel),
                 onClick = {
@@ -572,125 +599,75 @@ private fun ConfirmControlAction(pending: ConfirmAction?, subgoals: List<String>
                     }
                 },
                 variant = ButtonVariant.Danger,
-                size = ButtonSize.Small,
             )
         },
     )
 }
 
 @Composable
-private fun GoalSection(goal: GoalControl, use24Hour: Boolean, busy: ControlAction?, onAction: (ControlAction, String?, Int?) -> Unit, onConfirm: (ConfirmAction) -> Unit) {
-    val tint = phaseTint(goal.phase)
-    val soft = phaseSoft(goal.phase)
-    Section(
-        header = stringResource(Res.string.chat_goal),
-        icon = Lucide.Target,
-        iconTint = tint,
-        iconBackground = soft,
-        statusLabel = stringResource(goalPhaseLabel(goal.phase)),
-        statusTint = tint,
-        statusBackground = soft,
-    ) {
+private fun GoalPart(goal: GoalControl, use24Hour: Boolean, keys: ControlKeys) {
+    Part(stringResource(Res.string.chat_goal), stringResource(goalPhaseLabel(goal.phase)), goal.mark) {
         SelectionContainer {
-            Text(
-                goal.title,
-                style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold, lineHeight = 21.sp),
-                color = Theme[colors][text],
-            )
+            Text(goal.title, style = Theme[typography][headingStyle], color = Theme[colors][textColor], modifier = Modifier.inWords())
         }
-        val turns = turnsLabel(goal.turnsUsed, goal.maxTurns)?.text()
-        if (turns != null || goal.maxTurns > 0) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        if (turns != null) {
-                            Text(turns, style = Theme[typography][caption].copy(fontWeight = FontWeight.Medium), color = Theme[colors][textSecondary])
-                        }
-                    }
-                    if (goal.maxTurns > 0) {
-                        val pct = progressPercent(goal.turnsUsed, goal.maxTurns)
-                        Text("$pct%", style = Theme[typography][code].copy(fontSize = 12.sp), color = Theme[colors][textTertiary])
-                    }
-                }
-                if (goal.maxTurns > 0) {
-                    ProgressTrack(
-                        fraction = (goal.turnsUsed.toFloat() / goal.maxTurns).coerceIn(0f, 1f),
-                        fillColor = phaseBarFill(goal.phase),
-                    )
-                }
-            }
-        }
+        Progress(turnsLabel(goal.turnsUsed, goal.maxTurns)?.text(), goal.turnsUsed, goal.maxTurns)
         // The one line that matters now: what it's parked on, why it paused, or the judge's last word.
-        val barrier = goal.waitBarrier
-        val pausedReason = pausedReasonLabel(goal.pausedReason)
-        val relevant = when {
-            barrier != null -> waitBarrierText(barrier, use24Hour)
-            pausedReason != null -> pausedReason
-            !goal.lastReason.isNullOrBlank() -> goal.lastReason
-            else -> null
+        val reason = goal.waitBarrier?.let { waitBarrierText(it, use24Hour) }
+            ?: pausedReasonLabel(goal.pausedReason)
+            ?: goal.lastReason?.takeIf { it.isNotBlank() }
+        if (reason != null) {
+            if (goal.phase == GoalPhase.Blocked) NeedsYou(reason) else Detail(reason, Theme[colors][textColor])
         }
-        relevant?.let { StatusCallout(it, accentBar = tint) }
-        if (goal.contract.hasVisibleFields()) {
-            val contractShape = RoundedCornerShape(Theme[radii][radiusMedium])
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(contractShape)
-                    .background(Theme[colors][surface2])
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ContractLine(stringResource(Res.string.chat_contract_outcome), goal.contract.outcome)
-                ContractLine(stringResource(Res.string.chat_contract_verification), goal.contract.verification, codeValue = true)
-                ContractLine(stringResource(Res.string.chat_contract_constraints), goal.contract.constraints)
-                ContractLine(stringResource(Res.string.chat_contract_boundaries), goal.contract.boundaries)
-                ContractLine(stringResource(Res.string.chat_contract_stop_when), goal.contract.stopWhen)
-            }
-        }
-        Subgoals(goal, busy, onAction, onConfirm)
+        if (goal.contract.hasVisibleFields()) Contract(goal.contract)
+        if (goal.subgoals.isNotEmpty() || goal.phase != GoalPhase.Done) Subgoals(goal, keys)
         if (goal.gates.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(Res.string.chat_goal_checks), style = Theme[typography][label], color = Theme[colors][textTertiary], modifier = Modifier.semantics { heading() })
-                goal.gates.forEach { gate -> GateCard(gate) }
+            Named(stringResource(Res.string.chat_goal_checks), leads = true) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { goal.gates.forEach { Check(it) } }
             }
         }
-        SectionDivider()
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // What Pause and Resume mean for a blocked goal follows its stored status, as Desktop does.
-            val resumable = goal.status == "paused"
-            when (goal.phase) {
-                GoalPhase.Active, GoalPhase.Blocked ->
-                    if (resumable) {
-                        PanelButton(stringResource(Res.string.chat_resume), ControlAction.GoalResume, busy, onAction, leadingIcon = Lucide.Play)
+        PartKeys(
+            ending = { EndingWords(stringResource(Res.string.chat_goal_clear), enabled = keys.free) { keys.ask(ConfirmAction.ClearGoal) } },
+            keys = if (goal.phase == GoalPhase.Done) {
+                null
+            } else {
+                {
+                    if (goal.phase == GoalPhase.Waiting) PartKey(stringResource(Res.string.chat_resume_now), ControlAction.GoalUnwait, keys)
+                    if (goal.resumes) {
+                        PartKey(stringResource(Res.string.chat_resume), ControlAction.GoalResume, keys)
                     } else {
-                        PanelButton(stringResource(Res.string.chat_pause), ControlAction.GoalPause, busy, onAction, leadingIcon = Lucide.Pause)
+                        PartKey(stringResource(Res.string.chat_pause), ControlAction.GoalPause, keys)
                     }
-                GoalPhase.Paused -> PanelButton(stringResource(Res.string.chat_resume), ControlAction.GoalResume, busy, onAction, leadingIcon = Lucide.Play)
-                GoalPhase.Waiting -> {
-                    PanelButton(stringResource(Res.string.chat_resume_now), ControlAction.GoalUnwait, busy, onAction, leadingIcon = Lucide.Play)
-                    PanelButton(stringResource(Res.string.chat_pause), ControlAction.GoalPause, busy, onAction, leadingIcon = Lucide.Pause)
                 }
-                GoalPhase.Done -> {}
-            }
-            Button(
-                stringResource(Res.string.chat_goal_clear),
-                onClick = { onConfirm(ConfirmAction.ClearGoal) },
-                variant = ButtonVariant.Danger,
-                size = ButtonSize.Small,
-                enabled = busy == null,
-                leadingIcon = Lucide.Trash2,
-            )
-        }
+            },
+        )
     }
 }
 
-/** The goal's criteria, each removable, with the inline add field (gone once the goal is done). */
+/** What was agreed on the goal, a clause at a time. */
 @Composable
-private fun Subgoals(goal: GoalControl, busy: ControlAction?, onAction: (ControlAction, String?, Int?) -> Unit, onConfirm: (ConfirmAction) -> Unit) {
+private fun Contract(contract: GoalContract) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Clause(stringResource(Res.string.chat_contract_outcome), contract.outcome)
+        if (contract.verification.isNotBlank()) {
+            Named(stringResource(Res.string.chat_contract_verification)) { Command(contract.verification) }
+        }
+        Clause(stringResource(Res.string.chat_contract_constraints), contract.constraints)
+        Clause(stringResource(Res.string.chat_contract_boundaries), contract.boundaries)
+        Clause(stringResource(Res.string.chat_contract_stop_when), contract.stopWhen)
+    }
+}
+
+@Composable
+private fun Clause(name: String, words: String) {
+    if (words.isBlank()) return
+    Named(name) {
+        CopyableOnDesktop { Text(words, style = Theme[typography][body], color = Theme[colors][textColor], modifier = Modifier.inWords()) }
+    }
+}
+
+/** The goal's criteria, each removable, with the field that adds one (gone once the goal is done). */
+@Composable
+private fun Subgoals(goal: GoalControl, keys: ControlKeys) {
     val newSubgoal = rememberTextFieldState()
     // The field keeps what the user typed until the gateway confirms it: it's cleared only once the
     // submitted text shows up in the goal's sub-goals, so a failed add loses nothing.
@@ -701,71 +678,63 @@ private fun Subgoals(goal: GoalControl, busy: ControlAction?, onAction: (Control
             if (newSubgoal.text.toString().trim() == it) newSubgoal.clearText()
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val add = { addSubgoal(newSubgoal, keys.busy, keys.run, onSubmitted = { submitted = it }) }
+    Column {
         if (goal.subgoals.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.chat_subgoals), style = Theme[typography][label], color = Theme[colors][textTertiary], modifier = Modifier.weight(1f).semantics { heading() })
-                if (goal.subgoals.size > 1) {
-                    Button(
-                        stringResource(Res.string.chat_clear_all),
-                        onClick = { onConfirm(ConfirmAction.ClearSubgoals) },
-                        variant = ButtonVariant.Ghost,
-                        size = ButtonSize.Small,
-                        enabled = busy == null,
-                    )
-                }
-            }
-            val listShape = RoundedCornerShape(Theme[radii][radiusMedium])
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(listShape)
-                    .background(Theme[colors][surface2]),
-            ) {
-                goal.subgoals.forEachIndexed { index, subgoal ->
-                    if (index > 0) {
-                        Box(Modifier.fillMaxWidth().padding(start = 28.dp).height(1.dp).background(Theme[colors][stroke]))
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(Modifier.size(6.dp).background(Theme[colors][accent], CircleShape))
-                        Text(subgoal, style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.weight(1f).padding(vertical = 6.dp))
-                        // Named on hover on the desktop, as every icon button is.
-                        IconButton(
-                            Lucide.X,
-                            contentDescription = stringResource(Res.string.chat_subgoal_remove),
-                            onClick = { onConfirm(ConfirmAction.RemoveSubgoal(subgoal)) },
-                            enabled = busy == null,
-                            tint = Theme[colors][textTertiary],
-                            iconSize = 13.dp,
-                        )
-                    }
-                }
+            Named(stringResource(Res.string.chat_subgoals), leads = true) {
+                Column { goal.subgoals.forEach { Subgoal(it, keys) } }
             }
         }
         if (goal.phase != GoalPhase.Done) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextField(
-                    state = newSubgoal,
-                    placeholder = stringResource(Res.string.chat_subgoal_add_placeholder),
-                    onKeyboardAction = { addSubgoal(newSubgoal, busy, onAction, onSubmitted = { submitted = it }) },
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
-                    stringResource(Res.string.chat_add),
-                    onClick = { addSubgoal(newSubgoal, busy, onAction, onSubmitted = { submitted = it }) },
-                    variant = ButtonVariant.Secondary,
-                    size = ButtonSize.Small,
-                    enabled = busy == null && newSubgoal.text.isNotBlank(),
-                    loading = busy == ControlAction.SubgoalAdd,
-                )
+            TextField(
+                state = newSubgoal,
+                placeholder = stringResource(Res.string.chat_subgoal_add_placeholder),
+                onKeyboardAction = { add() },
+                modifier = Modifier.padding(horizontal = LunaSheetEdge, vertical = 4.dp),
+                trailing = {
+                    Button(
+                        stringResource(Res.string.chat_add),
+                        onClick = add,
+                        modifier = Modifier.heightIn(min = MinTouchTarget),
+                        variant = ButtonVariant.Ghost,
+                        size = ButtonSize.Small,
+                        enabled = keys.free && newSubgoal.text.isNotBlank(),
+                        loading = keys.busy == ControlAction.SubgoalAdd,
+                    )
+                },
+            )
+        }
+        if (goal.subgoals.size > 1) {
+            Box(Modifier.padding(horizontal = LunaSheetCardEdge)) {
+                EndingWords(stringResource(Res.string.chat_clear_all), enabled = keys.free) { keys.ask(ConfirmAction.ClearSubgoals) }
             }
         }
     }
 }
+
+/** One of the goal's criteria and the cross that takes it away. */
+@Composable
+private fun Subgoal(words: String, keys: ControlKeys) {
+    Row(
+        // The cross itself ends on the sheet's margin; the room for a finger round it goes past that.
+        Modifier.fillMaxWidth().padding(start = LunaSheetEdge, end = LunaSheetEdge - (MinTouchTarget - CROSS) / 2),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(words, style = Theme[typography][body], color = Theme[colors][textColor], modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+        // Named on hover on the desktop, as every icon button is.
+        IconButton(
+            Glyphs.X,
+            contentDescription = stringResource(Res.string.chat_subgoal_remove),
+            onClick = { keys.ask(ConfirmAction.RemoveSubgoal(words)) },
+            enabled = keys.free,
+            tint = Theme[colors][textTertiary],
+            iconSize = CROSS,
+        )
+    }
+}
+
+private val CROSS = 18.dp
 
 private fun addSubgoal(field: TextFieldState, busy: ControlAction?, onAction: (ControlAction, String?, Int?) -> Unit, onSubmitted: (String) -> Unit) {
     // The keyboard path bypasses the disabled Add button, so it has to respect busy on its own.
@@ -776,81 +745,36 @@ private fun addSubgoal(field: TextFieldState, busy: ControlAction?, onAction: (C
     onAction(ControlAction.SubgoalAdd, text, null)
 }
 
+/** A command the goal is measured by: what runs, how often it has, and what it last came back with. */
 @Composable
-private fun LoopSection(loop: LoopControl, use24Hour: Boolean, busy: ControlAction?, onAction: (ControlAction, String?, Int?) -> Unit, onConfirm: (ConfirmAction) -> Unit) {
-    val active = loop.status == "active" && !loop.deferredByGoal
-    val tint = Theme[colors][when {
-        active -> accentText
-        loop.status == "done" -> success
-        loop.status == "paused" || loop.deferredByGoal -> warning
-        else -> textSecondary
-    }]
-    val soft = Theme[colors][when {
-        active -> accentSoft
-        loop.status == "done" -> successSoft
-        loop.status == "paused" || loop.deferredByGoal -> warningSoft
-        else -> surface3
-    }]
-    Section(
-        header = stringResource(Res.string.chat_loop),
-        icon = Lucide.Repeat,
-        iconTint = tint,
-        iconBackground = soft,
-        statusLabel = stringResource(loopStateLabel(loop)),
-        statusTint = tint,
-        statusBackground = soft,
-    ) {
-        if (loop.prompt.isNotBlank()) {
-            CopyableOnDesktop {
-                Text(loop.prompt, style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text])
-            }
-        }
-        val cadence = if (loop.selfPaced) stringResource(Res.string.chat_loop_self_paced) else everyLabel(loop.intervalSeconds)?.text()?.replaceFirstChar { it.uppercase() }
-        val runs = runsLabel(loop.ticksFired, loop.times)?.text()
-        val summary = listOfNotNull(cadence, runs).joinToString(" · ")
-        if (summary.isNotEmpty() || loop.times > 0) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (summary.isNotEmpty()) {
-                    Text(summary, style = Theme[typography][caption].copy(fontWeight = FontWeight.Medium), color = Theme[colors][textSecondary])
-                }
-                if (loop.times > 0) {
-                    ProgressTrack(
-                        fraction = (loop.ticksFired.toFloat() / loop.times).coerceIn(0f, 1f),
-                        fillColor = if (active) Theme[colors][accent] else tint,
-                    )
-                }
-            }
-        }
-        if (loop.status == "active" && !loop.deferredByGoal && loop.nextDueAt > 0) {
-            Detail(
-                if (loop.nextDueAt * 1000 <= Clock.System.now().toEpochMilliseconds()) {
-                    stringResource(Res.string.chat_loop_due_now_detail)
-                } else {
-                    stringResource(Res.string.chat_loop_next_run, messageTime(loop.nextDueAt, use24Hour))
-                },
+private fun Check(gate: GoalGate) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Command(gate.command)
+        Row(Modifier.inWords(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                gateAttemptsLabel(gate).text().replaceFirstChar { it.uppercase() },
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textTertiary],
+                modifier = Modifier.weight(1f),
             )
-        }
-        if (loop.until.isNotBlank()) Detail(stringResource(Res.string.chat_loop_until, loop.until))
-        if (loop.deferredByGoal) StatusCallout(stringResource(Res.string.chat_loop_waits_for_goal), accentBar = Theme[colors][warning])
-        if (loop.awaitingResponse) Detail(stringResource(Res.string.chat_loop_awaiting_reply))
-        pausedReasonLabel(loop.pausedReason)?.let { StatusCallout(it, accentBar = Theme[colors][warning]) }
-        loop.lastStopReason?.takeIf { it.isNotBlank() }?.let { Detail(stringResource(Res.string.chat_loop_stopped_reason, it)) }
-        SectionDivider()
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (loop.status) {
-                "active" -> PanelButton(stringResource(Res.string.chat_pause), ControlAction.LoopPause, busy, onAction, leadingIcon = Lucide.Pause)
-                "paused" -> PanelButton(stringResource(Res.string.chat_resume), ControlAction.LoopResume, busy, onAction, leadingIcon = Lucide.Play)
+            gate.lastExitCode?.takeIf { gate.attempts > 0 }?.let { exit ->
+                Text(stringResource(Res.string.chat_gate_exit, exit), style = Theme[typography][bodySmall], color = Theme[colors][if (exit == 0) textSecondary else danger])
             }
-            if (loop.status == "done") {
-                PanelButton(stringResource(Res.string.chat_dismiss), ControlAction.LoopStop, busy, onAction, leadingIcon = Lucide.X)
-            } else {
-                Button(
-                    stringResource(Res.string.chat_stop),
-                    onClick = { onConfirm(ConfirmAction.StopLoop) },
-                    variant = ButtonVariant.Danger,
-                    size = ButtonSize.Small,
-                    enabled = busy == null,
-                    leadingIcon = Lucide.Square,
+        }
+    }
+}
+
+/** What a machine is told to run, whole. */
+@Composable
+private fun Command(words: String) {
+    Box(Modifier.padding(horizontal = LunaSheetCardEdge)) {
+        Well {
+            CopyableOnDesktop {
+                Text(
+                    words,
+                    style = Theme[typography][code],
+                    color = Theme[colors][textColor],
+                    modifier = Modifier.padding(horizontal = LunaSheetRowEdge, vertical = 10.dp),
                 )
             }
         }
@@ -858,270 +782,179 @@ private fun LoopSection(loop: LoopControl, use24Hour: Boolean, busy: ControlActi
 }
 
 @Composable
-private fun HeartbeatSection(heartbeat: HeartbeatControl, busy: ControlAction?, onAction: (ControlAction, String?, Int?) -> Unit, onConfirm: (ConfirmAction) -> Unit) {
-    val paused = heartbeat.status == "paused"
-    val tint = Theme[colors][if (paused) warning else accentText]
-    val soft = Theme[colors][if (paused) warningSoft else accentSoft]
-    val badgeText = if (paused) {
-        stringResource(Res.string.chat_paused)
-    } else {
-        everyLabel(heartbeat.intervalSeconds.toDouble())?.text()?.replaceFirstChar { it.uppercase() } ?: stringResource(Res.string.chat_process_running)
-    }
-    Section(
-        header = stringResource(Res.string.chat_heartbeat),
-        icon = Lucide.HeartPulse,
-        iconTint = tint,
-        iconBackground = soft,
-        statusLabel = badgeText,
-        statusTint = tint,
-        statusBackground = soft,
-    ) {
-        if (heartbeat.prompt.isNotBlank()) {
-            CopyableOnDesktop {
-                Text(heartbeat.prompt, style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text])
-            }
-        }
-        val fired = firedLabel(heartbeat.fireCount)?.text()
-        val lastFired = if (heartbeat.lastFiredAt > 0) {
-            val ago = relativeTime(heartbeat.lastFiredAt)
-            if (ago.isNotEmpty()) {
-                if (ago == "now") stringResource(Res.string.chat_heartbeat_fired_now) else stringResource(Res.string.chat_heartbeat_fired_ago, ago)
-            } else null
-        } else null
-        listOfNotNull(fired, lastFired).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-            Detail(it)
-        }
-        SectionDivider()
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (paused) {
-                PanelButton(stringResource(Res.string.chat_resume), ControlAction.HeartbeatResume, busy, onAction, leadingIcon = Lucide.Play)
-            } else {
-                PanelButton(stringResource(Res.string.chat_pause), ControlAction.HeartbeatPause, busy, onAction, leadingIcon = Lucide.Pause)
-            }
-            Button(
-                stringResource(Res.string.chat_clear),
-                onClick = { onConfirm(ConfirmAction.ClearHeartbeat) },
-                variant = ButtonVariant.Danger,
-                size = ButtonSize.Small,
-                enabled = busy == null,
-                leadingIcon = Lucide.Trash2,
-            )
-        }
+private fun LoopPart(loop: LoopControl, use24Hour: Boolean, keys: ControlKeys) {
+    Part(stringResource(Res.string.chat_loop), stringResource(loopStateLabel(loop)), loop.mark) {
+        Prompt(loop.prompt)
+        val runs = runsLabel(loop.ticksFired, loop.times)?.text()
+        if (loop.times > 0) Progress(runs, loop.ticksFired, loop.times)
+        val cadence = if (loop.selfPaced) stringResource(Res.string.chat_loop_self_paced) else everyLabel(loop.intervalSeconds)?.text()
+        val next = loopNextLabel(loop, use24Hour)?.text()
+        Facts(
+            listOfNotNull(cadence, next).joinToString(", ").replaceFirstChar { it.uppercase() },
+            runs.takeIf { loop.times <= 0 },
+            Modifier.inWords(),
+        )
+        if (loop.until.isNotBlank()) Detail(stringResource(Res.string.chat_loop_until, loop.until))
+        if (loop.deferredByGoal) Detail(stringResource(Res.string.chat_loop_waits_for_goal), Theme[colors][textColor])
+        if (loop.awaitingResponse) Detail(stringResource(Res.string.chat_loop_awaiting_reply))
+        pausedReasonLabel(loop.pausedReason)?.let { Detail(it, Theme[colors][textColor]) }
+        loop.lastStopReason?.takeIf { it.isNotBlank() }?.let { Detail(stringResource(Res.string.chat_loop_stopped_reason, it)) }
+        val done = loop.status == "done"
+        PartKeys(
+            ending = if (done) null else { { EndingWords(stringResource(Res.string.chat_stop), enabled = keys.free) { keys.ask(ConfirmAction.StopLoop) } } },
+            keys = {
+                when (loop.status) {
+                    "active" -> PartKey(stringResource(Res.string.chat_pause), ControlAction.LoopPause, keys)
+                    "paused" -> PartKey(stringResource(Res.string.chat_resume), ControlAction.LoopResume, keys)
+                    "done" -> PartKey(stringResource(Res.string.chat_dismiss), ControlAction.LoopStop, keys)
+                }
+            },
+        )
     }
 }
 
-/** A section of the sheet: its icon tile, eyebrow header and status pill on a ringed card. */
 @Composable
-private fun Section(
-    header: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconTint: Color,
-    iconBackground: Color,
-    statusLabel: String,
-    statusTint: Color,
-    statusBackground: Color,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
-) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .glass(shape)
-            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // The section's colour is its state's (gold while it runs, amber paused, red blocked, green done).
-            TintedIcon(icon, iconTint, size = TintedIconSize.Small)
+private fun HeartbeatPart(heartbeat: HeartbeatControl, keys: ControlKeys) {
+    val state = heartbeatStateLabel(heartbeat).text().replaceFirstChar { it.uppercase() }
+    Part(stringResource(Res.string.chat_heartbeat), state, heartbeat.mark) {
+        Prompt(heartbeat.prompt)
+        val lastFired = when (val ago = relativeTime(heartbeat.lastFiredAt)) {
+            "" -> ""
+            "now" -> stringResource(Res.string.chat_heartbeat_fired_now)
+            else -> stringResource(Res.string.chat_heartbeat_fired_ago, ago)
+        }
+        Facts(lastFired, firedLabel(heartbeat.fireCount)?.text(), Modifier.inWords())
+        PartKeys(
+            ending = { EndingWords(stringResource(Res.string.chat_clear), enabled = keys.free) { keys.ask(ConfirmAction.ClearHeartbeat) } },
+            keys = {
+                if (heartbeat.status == "paused") {
+                    PartKey(stringResource(Res.string.chat_resume), ControlAction.HeartbeatResume, keys)
+                } else {
+                    PartKey(stringResource(Res.string.chat_pause), ControlAction.HeartbeatPause, keys)
+                }
+            },
+        )
+    }
+}
+
+/** On the sheet's text line, from margin to margin. */
+private fun Modifier.inWords(): Modifier = fillMaxWidth().padding(horizontal = LunaSheetEdge)
+
+/** One of the sheet's parts: its [name] in the serif, at the far end how it stands in words and as a moon, and under that all there is to it. */
+@Composable
+private fun Part(name: String, state: String, mark: WorldMark, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.inWords(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                header,
-                style = Theme[typography][dev.hermeskotlin.designsystem.heading].copy(fontSize = 16.sp, lineHeight = 21.sp),
-                color = Theme[colors][text],
+                name,
+                style = groupNameStyle,
+                color = sectionInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
             )
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                StatusPill(statusLabel, tint = statusTint, background = statusBackground)
-            }
+            Text(
+                state,
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textSecondary],
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            PhaseMark(mark.lit, tone = mark.tone)
         }
         content()
     }
 }
 
+/** What a loop or a heartbeat asks each time, as the user put it. */
 @Composable
-private fun StatusPill(text: String, tint: Color, background: Color) {
-    Text(
-        text,
-        style = Theme[typography][label].copy(fontSize = 12.sp, lineHeight = 14.sp),
-        color = tint,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .heightIn(min = 24.dp)
-            .background(background, CircleShape)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+private fun Prompt(words: String) {
+    if (words.isBlank()) return
+    CopyableOnDesktop { Text(words, style = Theme[typography][section], color = Theme[colors][textColor], modifier = Modifier.inWords()) }
+}
+
+/** How many turns or runs of the [most] there are have been [used]: in [words], in per cent, and as a line. Without a cap, only the words. */
+@Composable
+private fun Progress(words: String?, used: Int, most: Int) {
+    if (words == null && most <= 0) return
+    Column(Modifier.inWords(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Facts(words.orEmpty(), if (most > 0) "${progressPercent(used, most)}%" else null)
+        if (most > 0) ShareLine(used.toFloat() / most)
+    }
+}
+
+/** Two facts on one line, the second one at its far end. */
+@Composable
+private fun Facts(first: String, last: String?, modifier: Modifier = Modifier) {
+    if (first.isEmpty() && last == null) return
+    val style = Theme[typography][bodySmall].copy(fontFeatureSettings = "tnum, lnum")
+    Beside(
+        start = { if (first.isNotEmpty()) Text(first, style = style, color = Theme[colors][textSecondary]) },
+        end = { if (last != null) Text(last, style = style, color = Theme[colors][textTertiary]) },
+        modifier = modifier,
     )
 }
 
+/** Something more to know of a part, in [ink] where it is why the part stands still. A desktop selects it to copy. */
 @Composable
-private fun ProgressTrack(fraction: Float, fillColor: Color) {
-    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Theme[colors][surface3])) {
-        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(CircleShape).background(fillColor))
-    }
-}
+private fun Detail(words: String, ink: Color = Theme[colors][textSecondary]) = CopyableOnDesktop { SheetNote(words, color = ink) }
 
-/**
- * The judge's last word, a wait barrier or a pause reason, on a soft raised panel (no coloured rail, as Luna's quotes):
- * a small info mark in the state's colour, then the words.
- */
+/** Why nothing goes on without the user: the one thing here with a pane under it, and the copper moon that asks for them. */
 @Composable
-private fun StatusCallout(text: String, accentBar: Color) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Theme[colors][surface2])
-            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        UnstyledIcon(Lucide.Info, contentDescription = null, tint = accentBar, modifier = Modifier.padding(top = 1.dp).size(16.dp))
-        CopyableOnDesktop {
-            Text(text, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+private fun NeedsYou(words: String) {
+    LunaSheetCard(gold = true, padding = PaddingValues(horizontal = LunaSheetRowEdge, vertical = 12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PhaseMark(1f, Modifier.padding(top = 4.dp), tone = PhaseTone.NeedsYou)
+            CopyableOnDesktop { Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textColor]) }
         }
     }
 }
 
-/** A verification gate in a recessed code well, with semantic exit status styling. */
+/** Something a part is made of, under its quiet [name], which is a heading where it [leads] a list. */
 @Composable
-private fun GateCard(gate: GoalGate) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Theme[colors][well])
-            .border(1.dp, Theme[colors][stroke], shape)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        CopyableOnDesktop {
-            Text(
-                gate.command,
-                style = Theme[typography][code].copy(fontSize = 12.sp, lineHeight = 17.sp),
-                color = Theme[colors][text],
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val attemptsText = gateAttemptsLabel(gate).text()
-            if (gate.attempts <= 0) {
-                Box(Modifier.size(6.dp).background(Theme[colors][textMuted], CircleShape))
-                Text(attemptsText, style = Theme[typography][caption], color = Theme[colors][textMuted])
+private fun Named(name: String, leads: Boolean = false, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            name,
+            style = Theme[typography][eyebrow],
+            color = Theme[colors][textTertiary],
+            modifier = Modifier.inWords().then(if (leads) Modifier.semantics { heading() } else Modifier),
+        )
+        content()
+    }
+}
+
+/** What can be done with a part: its [keys], and at the far end the words that end it for good. */
+@Composable
+private fun PartKeys(ending: (@Composable () -> Unit)?, keys: (@Composable () -> Unit)?) {
+    Beside(
+        start = {
+            if (keys != null) {
+                FlowRow(
+                    Modifier.padding(horizontal = LunaSheetRowEdge),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) { keys() }
             } else {
-                Text(attemptsText, style = Theme[typography][caption], color = Theme[colors][textTertiary], modifier = Modifier.weight(1f, fill = false))
-                gate.lastExitCode?.let { codeVal ->
-                    val passed = codeVal == 0
-                    val exitTint = Theme[colors][if (passed) success else danger]
-                    val exitSoft = Theme[colors][if (passed) successSoft else dangerSoft]
-                    Row(
-                        Modifier
-                            .background(exitSoft, CircleShape)
-                            .padding(horizontal = 7.dp, vertical = 1.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        UnstyledIcon(
-                            if (passed) Lucide.Check else Lucide.X,
-                            contentDescription = null,
-                            tint = exitTint,
-                            modifier = Modifier.size(10.dp),
-                        )
-                        Text(
-                            stringResource(Res.string.chat_gate_exit, codeVal),
-                            style = Theme[typography][code].copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                            color = exitTint,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                ending?.invoke()
             }
-        }
-    }
+        },
+        end = { if (keys != null) ending?.invoke() },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = LunaSheetCardEdge),
+    )
 }
 
+/** A key of a part. It spins while its [action] is on its way. */
 @Composable
-private fun SectionDivider() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-}
-
-/** A quiet line of detail inside a section. */
-@Composable
-private fun Detail(text: String) {
-    // A loop's prompt or why it stopped: the desktop selects it to copy.
-    CopyableOnDesktop { Text(text, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary]) }
-}
-
-@Composable
-private fun ContractLine(name: String, value: String, codeValue: Boolean = false) {
-    if (value.isBlank()) return
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(name, style = Theme[typography][label].copy(fontSize = 12.sp), color = Theme[colors][textTertiary])
-        if (codeValue) {
-            val shape = RoundedCornerShape(Theme[radii][radiusSmall])
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(Theme[colors][well])
-                    .border(1.dp, Theme[colors][stroke], shape)
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
-            ) {
-                CopyableOnDesktop {
-                    Text(
-                        value,
-                        style = Theme[typography][code].copy(fontSize = 12.sp, lineHeight = 17.sp),
-                        color = Theme[colors][textSecondary],
-                    )
-                }
-            }
-        } else {
-            Text(
-                value,
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][text],
-            )
-        }
-    }
-}
-
-/** A section's main action: a small secondary pill that spins while its action is in flight. */
-@Composable
-private fun PanelButton(
-    text: String,
-    action: ControlAction,
-    busy: ControlAction?,
-    onAction: (ControlAction, String?, Int?) -> Unit,
-    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-) {
+private fun PartKey(words: String, action: ControlAction, keys: ControlKeys) {
     Button(
-        text,
-        onClick = { onAction(action, null, null) },
-        variant = ButtonVariant.Secondary,
-        size = ButtonSize.Small,
-        enabled = busy == null,
-        loading = busy == action,
-        leadingIcon = leadingIcon,
+        words,
+        onClick = { keys.run(action, null, null) },
+        modifier = Modifier.heightIn(min = MinTouchTarget),
+        variant = if (action == keys.lit) ButtonVariant.Primary else ButtonVariant.Secondary,
+        enabled = keys.free,
+        loading = keys.busy == action,
     )
 }

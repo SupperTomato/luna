@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="obsidian_activity_inbox_options">Opções da caixa de entrada</string>
+    <string name="obsidian_activity_planning">Planejamento</string>
+    <string name="obsidian_activity_no_reply">Sem resposta</string>
+</resources>

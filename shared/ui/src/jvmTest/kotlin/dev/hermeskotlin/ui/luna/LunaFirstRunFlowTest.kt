@@ -75,8 +75,8 @@ import kotlin.test.assertEquals
 class LunaFirstRunFlowTest {
     @Test
     fun aRestoredGatewayGoesStraightToChatsAfterPasswordSignIn() = flow {
-        click("Get started")
-        awaitText("Find your Hermes")
+        click("Connect to Hermes")
+        awaitText("Where is your Hermes?")
         // Feed the system picker's callback without opening a native file dialog.
         runOnIdle { backup.openFile(byteArrayOf(1)) }
         click("Restore")
@@ -89,8 +89,8 @@ class LunaFirstRunFlowTest {
 
     @Test
     fun connectingForTheFirstTimeOffersTheOptionalFinalStep() = flow {
-        click("Get started")
-        awaitText("Find your Hermes")
+        click("Connect to Hermes")
+        awaitText("Where is your Hermes?")
         enterGateway()
         signIn()
         awaitText("Try Talk")
@@ -101,8 +101,8 @@ class LunaFirstRunFlowTest {
 
     @Test
     fun reselectingASavedGatewayWhileAddingUsesRegularSignIn() = flow {
-        click("Get started")
-        awaitText("Find your Hermes")
+        click("Connect to Hermes")
+        awaitText("Where is your Hermes?")
         saveGateway()
         runOnIdle { app.addGateway() }
         waitUntil(timeoutMillis = 5_000) { (app.route.value as? Route.Connect)?.canCancel == true }
@@ -114,8 +114,8 @@ class LunaFirstRunFlowTest {
 
     @Test
     fun openingAnExternalSetupLinkLeavesTheWelcomeFlow() = flow {
-        click("Get started")
-        awaitText("Find your Hermes")
+        click("Connect to Hermes")
+        awaitText("Where is your Hermes?")
         runOnIdle { ConnectLinkInbox.offer(ConnectLink(gateway.url)) }
         click("Continue to sign in")
         waitUntil(timeoutMillis = 5_000) { app.route.value is Route.SignIn }
@@ -125,19 +125,19 @@ class LunaFirstRunFlowTest {
 
     @Test
     fun tearingDownTheRouteHostDiscardsTheAbandonedWelcomeFlow() = flow {
-        click("Get started")
-        awaitText("Find your Hermes")
+        click("Connect to Hermes")
+        awaitText("Where is your Hermes?")
         runOnIdle { showRoutes = false }
-        waitUntil(timeoutMillis = 5_000) { !hasVisibleText("Find your Hermes") }
+        waitUntil(timeoutMillis = 5_000) { !hasVisibleText("Where is your Hermes?") }
         runOnIdle { showRoutes = true }
-        awaitText("Get started")
+        awaitText("Connect to Hermes")
     }
 
     private fun flow(block: Fixture.() -> Unit) = runSkikoComposeUiTest(size = Size(440f, 960f)) {
         val fixture = Fixture(this)
         try {
             setContent {
-                if (fixture.showRoutes) hermesTheme(AccentPalette.Gold)(ColorScheme.Dark) {
+                if (fixture.showRoutes) hermesTheme(AccentPalette.Moonlight)(ColorScheme.Dark) {
                     val route by fixture.app.route.collectAsStateWithLifecycle()
                     val firstRun = rememberLunaFirstRun(route)
                     when (val current = route) {

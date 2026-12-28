@@ -6,10 +6,7 @@ import androidx.a2ui.compose.runtime.A2uiProperty
 import androidx.a2ui.compose.ui.A2uiComponent
 import androidx.a2ui.compose.ui.catalog.A2uiBasicCatalogV1
 import androidx.a2ui.compose.ui.tooling.preview.rememberA2uiPreviewSurface
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,14 +15,11 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.DisableSelection
@@ -34,8 +28,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.a2ui.A2uiSurface
 import androidx.compose.runtime.Composable
@@ -56,46 +48,42 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SquareTerminal
 import com.composeunstyled.UnstyledButton
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.HermesTheme
 import dev.hermeskotlin.designsystem.LocalDesignWords
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.CodeSpan
 import dev.hermeskotlin.designsystem.components.CodeToken
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.SyntaxColors
 import dev.hermeskotlin.designsystem.components.highlightedCode
 import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.components.sidewaysScroll
 import dev.hermeskotlin.designsystem.danger
 import dev.hermeskotlin.designsystem.dangerSoft
+import dev.hermeskotlin.designsystem.icons.Check
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
 import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.radiusXSmall
-import dev.hermeskotlin.designsystem.stroke
+import dev.hermeskotlin.designsystem.section
 import dev.hermeskotlin.designsystem.success
 import dev.hermeskotlin.designsystem.successSoft
 import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface2
 import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
@@ -114,7 +102,7 @@ internal val lunaCustomA2uiComponents: List<A2uiComponent> = listOf(
     ScreenQuickApproval,
 )
 
-/** Bordered syntax-highlighted code block with optional title or file name, language badge, and local copy pill. */
+/** Code in a well. Over it stand its title or file name, the language in a quieter ink, and a way to copy it. */
 internal object ScreenCodeBlock : A2uiComponent {
     val CodeProperty = A2uiProperty.dynamicString("code", required = true, description = "Source code or command text to display.")
     val LanguageProperty = A2uiProperty.dynamicString("language", description = "Optional language label shown in the header.")
@@ -138,50 +126,38 @@ internal object ScreenCodeBlock : A2uiComponent {
         val shown = remember(rawCode) { normalizeCodeLines(rawCode) }
         val syntaxProfile = remember(language, heading) { resolveCodeSyntaxProfile(language, heading) }
         val highlighted = rememberHighlightedCodeText(shown, syntaxProfile)
-        val shape = RoundedCornerShape(Theme[radii][radiusMedium])
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Column(modifier.fillMaxWidth().clip(shape).background(Theme[colors][well]).border(1.dp, Theme[colors][stroke], shape)) {
+            Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Theme[radii][radiusMedium])).background(Theme[colors][well])) {
                 DisableSelection {
                     Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(Theme[colors][surface2])
-                            .padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        UnstyledIcon(Lucide.SquareTerminal, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(13.dp))
                         Text(
                             text = heading ?: language ?: DEFAULT_CODE_LABEL,
-                            style = Theme[typography][caption].copy(fontWeight = if (heading != null) FontWeight.Medium else FontWeight.Normal),
-                            color = if (heading != null) Theme[colors][text] else Theme[colors][textTertiary],
+                            style = Theme[typography][label],
+                            color = Theme[colors][if (heading != null) text else textTertiary],
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         if (heading != null && language != null) {
-                            val badgeShape = RoundedCornerShape(Theme[radii][radiusXSmall])
                             Text(
                                 text = language,
                                 style = Theme[typography][caption],
-                                color = Theme[colors][textSecondary],
+                                color = Theme[colors][textTertiary],
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .widthIn(max = MAX_LANGUAGE_BADGE_WIDTH)
-                                    .clip(badgeShape)
-                                    .background(Theme[colors][surface3])
-                                    .border(1.dp, Theme[colors][stroke], badgeShape)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                modifier = Modifier.widthIn(max = MAX_LANGUAGE_WIDTH),
                             )
                         }
-                        CodeCopyPill(text = shown, enabled = LocalAgentScreenAllowsInput.current)
+                        CodeCopyKey(text = shown, enabled = LocalAgentScreenAllowsInput.current)
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
                 SelectionContainer {
-                    Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp)) {
+                    Box(Modifier.fillMaxWidth().sidewaysScroll().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
                         BasicText(
                             text = highlighted,
                             style = Theme[typography][code].copy(color = Theme[colors][text], textDirection = TextDirection.Ltr),
@@ -382,8 +358,9 @@ private fun rememberHighlightedCodeText(code: String, profile: CodeSyntaxProfile
     return remember(code, spans, palette) { highlightedCode(code, spans, palette) }
 }
 
+/** Copies [text], and says so in the word's place for a moment. */
 @Composable
-private fun CodeCopyPill(text: String, enabled: Boolean) {
+private fun CodeCopyKey(text: String, enabled: Boolean) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val words = LocalDesignWords.current
@@ -401,25 +378,17 @@ private fun CodeCopyPill(text: String, enabled: Boolean) {
             scope.launch { runCatching { clipboard.setClipEntry(plainTextClipEntry(text)) }.onSuccess { copied = true } }
         },
         enabled = enabled,
-        modifier = Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(Theme[radii][radiusSmall])),
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
+        modifier = Modifier.heightIn(min = MinTouchTarget).clip(RoundedCornerShape(Theme[radii][radiusMedium])),
+        contentPadding = PaddingValues(horizontal = 8.dp),
     ) {
-        Row(
-            Modifier
-                .clip(CircleShape)
-                .background(Theme[colors][surface3])
-                .border(1.dp, Theme[colors][stroke], CircleShape)
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UnstyledIcon(if (copied) Lucide.Check else Lucide.Copy, contentDescription = null, tint = tint, modifier = Modifier.size(11.dp))
-            Text(if (copied) words.copied else words.copy, style = Theme[typography][caption], color = tint)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            UnstyledIcon(if (copied) Glyphs.Check else Glyphs.Copy, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+            Text(if (copied) words.copied else words.copy, style = Theme[typography][label], color = tint)
         }
     }
 }
 
-/** Unified diff card with file header, addition and removal counts, and theme-aware line tinting. */
+/** An edit in a well: over it the file with how many lines came and went, then the lines, each tinted by what became of it. */
 internal object ScreenDiffCard : A2uiComponent {
     val DiffProperty = A2uiProperty.dynamicString("diff", required = true, description = "Unified diff lines (+, -, @@, or context).")
     val FilePathProperty = A2uiProperty.dynamicString("filePath", description = "Optional file path shown in the header.")
@@ -439,12 +408,11 @@ internal object ScreenDiffCard : A2uiComponent {
         val filePath = properties.bind(FilePathProperty)?.trim()?.takeIf { it.isNotEmpty() }
         val summary = properties.bind(SummaryProperty)?.trim()?.takeIf { it.isNotEmpty() }
         val parsed = remember(rawDiff) { parseDiff(rawDiff) }
-        val shape = RoundedCornerShape(Theme[radii][radiusMedium])
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Column(modifier.fillMaxWidth().clip(shape).background(Theme[colors][well]).border(1.dp, Theme[colors][stroke], shape)) {
+            Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Theme[radii][radiusMedium])).background(Theme[colors][well]).padding(vertical = 12.dp)) {
                 Column(
-                    Modifier.fillMaxWidth().background(Theme[colors][surface2]).padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -457,31 +425,28 @@ internal object ScreenDiffCard : A2uiComponent {
                             modifier = Modifier.weight(1f),
                         )
                         if (parsed.added > 0 || parsed.removed > 0) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("+${parsed.added}", style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][success])
-                                Text("-${parsed.removed}", style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][danger])
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("+${parsed.added}", style = Theme[typography][caption], color = Theme[colors][success])
+                                Text("-${parsed.removed}", style = Theme[typography][caption], color = Theme[colors][danger])
                             }
                         }
                     }
                     if (summary != null) {
-                        Text(summary, style = Theme[typography][caption], color = Theme[colors][textSecondary])
+                        Text(summary, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).widthIn(min = maxWidth).width(IntrinsicSize.Max)) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().sidewaysScroll().widthIn(min = maxWidth).width(IntrinsicSize.Max)) {
                         parsed.lines.forEach { line ->
                             val bg = when (line.kind) {
                                 DiffLineKind.Added -> Theme[colors][successSoft]
                                 DiffLineKind.Removed -> Theme[colors][dangerSoft]
-                                DiffLineKind.Hunk -> Theme[colors][accentSoft]
-                                DiffLineKind.FileHeader, DiffLineKind.Context -> Color.Transparent
+                                DiffLineKind.Hunk, DiffLineKind.FileHeader, DiffLineKind.Context -> Color.Transparent
                             }
                             val fg = when (line.kind) {
                                 DiffLineKind.Added -> Theme[colors][success]
                                 DiffLineKind.Removed -> Theme[colors][danger]
-                                DiffLineKind.Hunk -> Theme[colors][accentText]
-                                DiffLineKind.FileHeader -> Theme[colors][textTertiary]
+                                DiffLineKind.Hunk, DiffLineKind.FileHeader -> Theme[colors][textTertiary]
                                 DiffLineKind.Context -> Theme[colors][text]
                             }
                             Text(
@@ -516,7 +481,7 @@ private fun parseDiff(rawDiff: String): ParsedDiff {
     )
 }
 
-/** Approval prompt card with title, optional details, and Deny and Approve buttons routed through A2UI dispatchAction. */
+/** A question with two answers side by side, Deny in the quiet fill and Approve lit, both sent through A2UI's dispatchAction. */
 internal object ScreenQuickApproval : A2uiComponent {
     val TitleProperty = A2uiProperty.dynamicString("title", required = true, description = "Short heading for the approval prompt.")
     val DetailsProperty = A2uiProperty.dynamicString("details", description = "Optional supporting details for the prompt.")
@@ -549,35 +514,30 @@ internal object ScreenQuickApproval : A2uiComponent {
         val currentApprove by rememberUpdatedState(approveAction)
         val currentDeny by rememberUpdatedState(denyAction)
 
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            color = Theme[colors][surface2],
-            border = BorderStroke(1.dp, Theme[colors][stroke]),
-            shape = RoundedCornerShape(Theme[radii][radiusLarge]),
-        ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Both answers go quiet together on a screen that takes no taps.
+        val quiet = ButtonDefaults.buttonColors(
+            containerColor = Theme[colors][surface3],
+            contentColor = Theme[colors][if (LocalAgentScreenAllowsInput.current) text else textSecondary],
+        )
+        CardPane(modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = Theme[colors][text])
+                    Text(title, style = Theme[typography][section], color = Theme[colors][text])
                     if (details != null) {
-                        Text(details, style = MaterialTheme.typography.bodySmall, color = Theme[colors][textSecondary])
+                        Text(details, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(
-                        onClick = { dispatchAction(currentDeny) },
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(denyLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Button(onClick = { dispatchAction(currentApprove) }, modifier = Modifier.weight(1f)) {
-                        Text(approveLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    Button(onClick = { dispatchAction(currentDeny) }, colors = quiet, modifier = Modifier.weight(1f)) { AnswerWords(denyLabel) }
+                    Button(onClick = { dispatchAction(currentApprove) }, modifier = Modifier.weight(1f)) { AnswerWords(approveLabel) }
                 }
             }
         }
     }
+
+    /** The agent's own words for an answer, on two lines when they're long. */
+    @Composable
+    private fun AnswerWords(words: String) = Text(words, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 private const val DEFAULT_CODE_LABEL = "code"
@@ -588,7 +548,7 @@ private const val COPY_CONFIRM_MS = 1_500L
 private const val SYNC_HIGHLIGHT_LIMIT = 4_000
 private const val MAX_HIGHLIGHT_CHARS = 32_000
 private const val DIFF_CARD_MAX_LINES = 400
-private val MAX_LANGUAGE_BADGE_WIDTH = 96.dp
+private val MAX_LANGUAGE_WIDTH = 96.dp
 
 @Preview(name = "Custom A2UI Catalog Light", widthDp = 360)
 @Composable

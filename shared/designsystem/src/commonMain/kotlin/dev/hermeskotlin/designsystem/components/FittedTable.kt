@@ -3,50 +3,24 @@ package dev.hermeskotlin.designsystem.components
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.stateDescription
-import com.composables.icons.lucide.ArrowDown
-import com.composables.icons.lucide.ArrowUp
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.UnstyledIcon
-import com.composeunstyled.theme.Theme
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.selection.DisableSelection
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.text.style.TextOverflow as Overflow
-import com.composables.icons.lucide.X
-import com.composeunstyled.Text
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.background as backgroundToken
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.fade
-import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.typography
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,29 +29,54 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextOverflow as Overflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.composeunstyled.Text
+import com.composeunstyled.UnstyledIcon
+import com.composeunstyled.theme.Theme
 import com.mikepenz.markdown.compose.LocalMarkdownColors
 import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.elements.MarkdownTableBasicText
+import dev.hermeskotlin.designsystem.accent
+import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.background as backgroundToken
+import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.fade
+import dev.hermeskotlin.designsystem.icons.ArrowDown
+import dev.hermeskotlin.designsystem.icons.ArrowUp
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.getTextInNode
 import org.intellij.markdown.flavours.gfm.GFMElementTypes.HEADER
@@ -86,7 +85,7 @@ import org.intellij.markdown.flavours.gfm.GFMTokenTypes.CELL
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes.TABLE_SEPARATOR
 
 private val CELL_PADDING_X = 12.dp
-private val CELL_PADDING_Y = 8.dp
+private val CELL_PADDING_Y = 10.dp
 
 /**
  * A Markdown table whose columns are as wide as their cells need, not all the same. The library gives
@@ -140,9 +139,7 @@ internal fun FittedTable(content: String, node: ASTNode, style: TextStyle) {
     }
     BoxWithConstraints(
         Modifier
-            .background(LocalMarkdownColors.current.tableBackground, shape)
-            .border(dimens.dividerThickness, faint, shape)
-            .clip(shape),
+            .glass(shape, LocalMarkdownColors.current.tableBackground),
     ) {
         val available = if (constraints.hasBoundedWidth) constraints.maxWidth else Int.MAX_VALUE
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
@@ -158,6 +155,7 @@ internal fun FittedTable(content: String, node: ASTNode, style: TextStyle) {
                             sort = sort,
                             onSort = if (sortable) { column -> sort = ReplyTableSortOrder.next(sort, column) } else null,
                             words = options.words,
+                            sides = remember(rows, node, content) { columnSides(rows, node, content) },
                             // Pinned only left to right: a right-to-left table keeps scrolling whole.
                             pinned = if (options.pinFirstColumn && !rtl) sideways else null,
                         )
@@ -289,7 +287,7 @@ private fun RowScope.SortedByChip(name: String, descending: Boolean, words: Repl
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(if (descending) Lucide.ArrowDown else Lucide.ArrowUp, contentDescription = null, tint = ink, modifier = Modifier.size(11.dp))
+            UnstyledIcon(if (descending) Glyphs.ArrowDown else Glyphs.ArrowUp, contentDescription = null, tint = ink, modifier = Modifier.size(11.dp))
             Text(
                 words.sortedBy.replace("%1\$s", name),
                 style = Theme[typography][caption],
@@ -298,10 +296,33 @@ private fun RowScope.SortedByChip(name: String, descending: Boolean, words: Repl
                 overflow = Overflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            UnstyledIcon(Lucide.X, contentDescription = null, tint = ink, modifier = Modifier.size(11.dp))
+            UnstyledIcon(Glyphs.X, contentDescription = null, tint = ink, modifier = Modifier.size(11.dp))
         }
     }
 }
+
+/** The side each column keeps to: the one the reply gives it (`---:`), and the end where it holds nothing but figures. */
+private fun columnSides(rows: List<List<ASTNode>>, node: ASTNode, content: String): List<TextAlign> {
+    val separator = node.children.firstOrNull { it.type == TABLE_SEPARATOR }?.getTextInNode(content)?.toString().orEmpty()
+    val given = ReplyTableText.alignments(separator)
+    return List(rows.maxOf { it.size }) { column ->
+        val side = given.getOrNull(column).orEmpty()
+        val cells = rows.drop(1).mapNotNull { row -> row.getOrNull(column)?.let { ReplyTableSorting.plain(ReplyTableText.cellSource(it.getTextInNode(content).toString())).trim() } }.filter { it.isNotEmpty() }
+        when {
+            side.startsWith(':') && side.endsWith(':') && side.length > 1 -> TextAlign.Center
+            side.endsWith(':') -> TextAlign.End
+            side.startsWith(':') -> TextAlign.Start
+            cells.size > 1 && cells.all(FIGURES::matches) -> TextAlign.End
+            else -> TextAlign.Start
+        }
+    }
+}
+
+/** A number, with the sign, the currency or the percent it is written with. */
+private val FIGURES = Regex("""[+\u2212-]?\s?[$\u20AC\u00A3\u00A5]?\s?\d[\d.,\u00A0\u202F]*\s?[%$\u20AC\u00A3\u00A5]?""")
+
+/** The columns' names against the cells' own size. */
+private const val HEAD_SIZE = 0.86f
 
 /** The table as Markdown (its alignments kept) and as tab-separated text, from its cells as written. */
 private fun tableCopies(rows: List<List<ASTNode>>, node: ASTNode, content: String): Pair<String, String> {
@@ -324,8 +345,12 @@ private fun TableGrid(
     /** The table's sideways scroll, when its first column stays in place as the rest scrolls; null: it scrolls too. */
     pinned: ScrollState? = null,
     grid: GridOffsets = remember { GridOffsets() },
+    /** The side each column's cells keep to. */
+    sides: List<TextAlign> = emptyList(),
 ) {
     val columnCount = rows.maxOf { it.size }
+    // The columns' names, quieter and smaller than what stands under them.
+    val headStyle = style.copy(fontSize = style.fontSize * HEAD_SIZE, fontWeight = FontWeight.SemiBold, color = Theme[colors][textSecondary])
     val sortInk = Theme[colors][accentText]
     val sortWash = Theme[colors][accent].fade(0.14f)
     Layout(
@@ -344,11 +369,17 @@ private fun TableGrid(
                             // The row and column are enough for TalkBack; a heading per header cell would crowd
                             // out the reply's real headings when moving by heading.
                             .semantics { collectionItemInfo = CollectionItemInfo(rowIndex, 1, columnIndex, 1) },
+                        horizontalAlignment = when (sides.getOrNull(columnIndex)) {
+                            TextAlign.End -> Alignment.End
+                            TextAlign.Center -> Alignment.CenterHorizontally
+                            else -> Alignment.Start
+                        },
                     ) {
+                        val side = sides.getOrNull(columnIndex) ?: TextAlign.Start
                         if (sortedHere) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f, fill = false)) {
-                                    MarkdownTableBasicText(content = content, cell = cell, style = style.copy(fontWeight = FontWeight.Bold, color = sortInk), maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
+                                    MarkdownTableBasicText(content = content, cell = cell, style = headStyle.copy(color = sortInk, textAlign = side), maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
                                 }
                                 SortArrow(sort?.descending == true, sortInk)
                             }
@@ -356,7 +387,7 @@ private fun TableGrid(
                             MarkdownTableBasicText(
                                 content = content,
                                 cell = cell,
-                                style = if (header) style.copy(fontWeight = FontWeight.Bold) else style,
+                                style = (if (header) headStyle else style).copy(textAlign = side),
                                 maxLines = Int.MAX_VALUE,
                                 overflow = TextOverflow.Clip,
                             )
@@ -388,7 +419,7 @@ private fun TableGrid(
         val cap = (availableWidth * 0.6f).toInt()
         val unwrapped = IntArray(columnCount) { maxOf(narrowest[it].coerceAtMost(availableWidth.coerceAtMost(MAX_COLUMN_WIDTH)), minOf(widest[it], cap)) }
         val pin = pinned != null && columnCount >= 2 && fitted.sum() > availableWidth && unwrapped[0] <= availableWidth * 0.45f
-        val widths = if (pin) unwrapped else fitted
+        val widths = if (pin) unwrapped else filledColumnWidths(fitted, availableWidth)
 
         next = 0
         val placeables = arrayOfNulls<Placeable>(measurables.size)
@@ -486,7 +517,7 @@ private fun Modifier.sortableHeader(
 @Composable
 private fun SortArrow(descending: Boolean, tint: Color) {
     UnstyledIcon(
-        if (descending) Lucide.ArrowDown else Lucide.ArrowUp,
+        if (descending) Glyphs.ArrowDown else Glyphs.ArrowUp,
         contentDescription = null,
         tint = tint,
         modifier = Modifier.padding(start = 4.dp).size(14.dp),

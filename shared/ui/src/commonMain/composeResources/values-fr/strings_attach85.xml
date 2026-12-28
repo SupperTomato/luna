@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach85_missing">Hermes ne trouve pas cette discussion pour la reprendre. Vérifiez la liste des discussions.</string>
+    <string name="attach85_denied">Vous n’avez pas l’autorisation de reprendre cette discussion.</string>
+    <string name="attach85_profile">Cette discussion appartient à un autre profil. Changez de profil pour la reprendre.</string>
+</resources>

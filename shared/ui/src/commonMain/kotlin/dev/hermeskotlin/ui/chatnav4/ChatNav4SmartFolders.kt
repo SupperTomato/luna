@@ -1,50 +1,69 @@
 package dev.hermeskotlin.ui.chatnav4
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.FolderClosed
-import com.composables.icons.lucide.FolderOpen
-import com.composables.icons.lucide.Lucide
+import androidx.compose.ui.unit.sp
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.settings.ChatNav4SmartFolder
 import dev.hermeskotlin.core.settings.SettingsStore
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.color
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.section
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.home.LunaGutter
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.sessions.RowStatus
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /*
  * Smart folders (chatnav4, R4-2-12): folders the user makes in the chat list that gather the chats whose titles start
  * with a prefix ("Standup", "[cron]"), moving them out of the list or showing them in both, with their counts of chats,
- * unread replies and waits, each remembered open or folded. After iris's smartFolders.ts (SmelterLabs/iris @d8a2f0d,
- * MIT), written afresh for the Kotlin list. With none made, the list is as it was.
+ * unread replies and waits, each remembered open or folded. With none made, the list is as it was.
  */
 
 /** One folder as the list shows it: its chats, and how many have an unread reply or wait on the user. */
@@ -131,52 +150,66 @@ fun smartFolderItems(
     return rest
 }
 
-/** A folder's heading: its icon and name, how many chats, unread and waiting, and a chevron; a tap folds it. */
+/**
+ * A folder's heading: its name in the serif of the list's other headings, a chevron, and in words what waits in it, or
+ * how many chats it holds; a tap folds it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SmartFolderHeader(group: SmartFolderGroup, open: Boolean, onToggle: () -> Unit) {
-    // What needs the user first; the number of chats only when nothing does, so the line stays short.
-    val counts = listOfNotNull(
-        group.waiting.takeIf { it > 0 }?.let { stringResource(Res.string.port4_chatnav4_folders_waiting, it) },
-        group.unread.takeIf { it > 0 }?.let { stringResource(Res.string.port4_chatnav4_folders_unread, it) },
-    ).ifEmpty {
-        listOf(
-            if (group.chats.size == 1) stringResource(Res.string.port4_chatnav4_folders_one_chat)
-            else stringResource(Res.string.port4_chatnav4_folders_chats, group.chats.size),
-        )
-    }.joinToString(" \u00B7 ")
     val state = stringResource(if (open) Res.string.port4_chatnav4_folders_open else Res.string.port4_chatnav4_folders_folded)
-    Row(
+    // Folded, the chevron points on along the line, whichever way the layout runs.
+    val folded = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 90f else -90f
+    val turn by animateFloatAsState(if (open) 0f else folded, tween(160))
+    val desktop = LocalDesktopLayout.current
+    val named = Theme[typography][section]
+    val ink = Theme[colors][textSecondary]
+    Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clip(CircleShape)
+            // Nearer the chats it heads than what comes before it, as the list's other headings are.
+            .padding(top = if (desktop) 8.dp else 10.dp)
+            .heightIn(min = MinTouchTarget)
+            .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
             .handCursor()
             .clickable(onClick = onToggle)
             .semantics(mergeDescendants = true) {
                 heading()
                 stateDescription = state
             }
-            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = LunaGutter),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        UnstyledIcon(if (open) Lucide.FolderOpen else Lucide.FolderClosed, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(16.dp))
-        Text(
-            group.folder.name,
-            style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold),
-            color = Theme[colors][text],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 180.dp),
-        )
-        Text(
-            counts,
-            style = Theme[typography][caption],
-            color = Theme[colors][if (group.waiting > 0) warning else textTertiary],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        UnstyledIcon(Lucide.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp).rotate(if (open) 0f else -90f))
+        // Beside a long name, or in large text, the counts go under it whole rather than being cut to fit.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val onLine = Modifier.align(Alignment.CenterVertically)
+            Row(onLine, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    group.folder.name,
+                    style = if (desktop) named.copy(fontSize = 17.sp, lineHeight = 22.sp) else named,
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                UnstyledIcon(Glyphs.ChevronDown, contentDescription = null, tint = ink, modifier = Modifier.size(14.dp).rotate(turn))
+            }
+            // What needs the user first, and alone in colour; the number of chats only when nothing does, so the line stays short.
+            if (group.waiting > 0) FolderCount(pluralStringResource(Res.plurals.moon_home_need_you, group.waiting, group.waiting), PhaseTone.NeedsYou.color(), onLine)
+            if (group.unread > 0) FolderCount(stringResource(Res.string.port4_chatnav4_folders_unread, group.unread), ink, onLine)
+            if (group.waiting == 0 && group.unread == 0) {
+                FolderCount(
+                    if (group.chats.size == 1) stringResource(Res.string.port4_chatnav4_folders_one_chat)
+                    else stringResource(Res.string.port4_chatnav4_folders_chats, group.chats.size),
+                    Theme[colors][textTertiary],
+                    onLine,
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun FolderCount(words: String, ink: Color, modifier: Modifier) {
+    Text(words, style = Theme[typography][caption], color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }

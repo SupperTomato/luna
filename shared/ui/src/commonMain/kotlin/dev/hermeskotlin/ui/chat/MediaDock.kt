@@ -1,10 +1,7 @@
 package dev.hermeskotlin.ui.chat
 
 import dev.hermeskotlin.designsystem.components.glass
-import dev.hermeskotlin.designsystem.onAccent
 import dev.hermeskotlin.designsystem.surfaceElevated
-import dev.hermeskotlin.designsystem.body
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -15,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollable
@@ -29,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,12 +58,12 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,28 +71,31 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Maximize2
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Maximize2
+import dev.hermeskotlin.designsystem.icons.Pause
+import dev.hermeskotlin.designsystem.icons.Play
+import dev.hermeskotlin.designsystem.icons.RotateCcw
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.components.Surface
 import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusLarge
 import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.strokeStrong
 import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.KeepScreenOn
+import dev.hermeskotlin.ui.components.PageCardSide
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
@@ -130,46 +132,70 @@ internal fun MiniPlayer(player: ChatMediaPlayer, rows: ClipRows, starting: () ->
     }
 }
 
+/**
+ * One row over the composer: play or pause, the clip's name and time over a thin line that fills, and Close. Its keys are
+ * quiet, as the lit one down here is the composer's.
+ */
 @Composable
 private fun MiniPlayerBar(state: PlaybackState, onToggle: () -> Unit, onShow: () -> Unit, onClose: () -> Unit) {
     val name = state.media?.name.orEmpty()
-    val duration = state.durationMs?.takeIf { it > 0 }
-    val fraction = duration?.let { (state.positionMs.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
     val pause = stringResource(Res.string.portmedia_media_pause_named, name)
-    // A floating glass pill over the composer: the gold play button, the clip, and Close; how far, as a gold hairline.
-    val gold = Theme[colors][accent]
-    val onGold = Theme[colors][onAccent]
-    Column(
+    val ink = Theme[colors][textColor]
+    Row(
         Modifier
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = PageCardSide, vertical = 4.dp)
             .fillMaxWidth()
-            .glass(RoundedCornerShape(Theme[radii][dev.hermeskotlin.designsystem.radiusLarge]), Theme[colors][surfaceElevated], floating = true),
+            .glass(RoundedCornerShape(Theme[radii][radiusLarge]), Theme[colors][surfaceElevated], floating = true)
+            .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-            Row(Modifier.padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                when (state.phase) {
-                    PlaybackPhase.Loading -> Box(
-                        Modifier.size(48.dp).clickable(onClick = onToggle).semantics { contentDescription = pause },
-                        contentAlignment = Alignment.Center,
-                    ) { Spinner(Modifier.size(18.dp)) }
-                    PlaybackPhase.Playing -> IconButton(Lucide.Pause, contentDescription = pause, onClick = onToggle, tint = onGold, containerColor = gold, iconSize = 18.dp)
-                    PlaybackPhase.Ended -> IconButton(Lucide.RotateCcw, contentDescription = stringResource(Res.string.portmedia_media_replay_named, name), onClick = onToggle, tint = onGold, containerColor = gold, iconSize = 18.dp)
-                    else -> IconButton(Lucide.Play, contentDescription = stringResource(Res.string.portmedia_media_play_named, name), onClick = onToggle, tint = onGold, containerColor = gold, iconSize = 18.dp)
-                }
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clickable(onClickLabel = stringResource(Res.string.portmedia_media_show_in_chat), onClick = onShow)
-                        .padding(horizontal = 6.dp, vertical = 8.dp),
-                ) {
-                    Text(name, style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = Theme[colors][textColor], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(playTimeLabel(state.positionMs, state.durationMs), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
-                }
-                IconButton(Lucide.X, contentDescription = stringResource(Res.string.portmedia_media_stop_named, name), onClick = onClose)
+        when (state.phase) {
+            // As large as the key it turns into, so a clip starting doesn't change the row's shape.
+            PlaybackPhase.Loading -> Box(
+                Modifier.size(MinTouchTarget).clip(CircleShape).clickable(role = Role.Button, onClick = onToggle).semantics { contentDescription = pause },
+                contentAlignment = Alignment.Center,
+            ) { Spinner(Modifier.size(18.dp), color = ink) }
+            PlaybackPhase.Playing -> IconButton(Glyphs.Pause, contentDescription = pause, onClick = onToggle, tint = ink)
+            PlaybackPhase.Ended -> IconButton(Glyphs.RotateCcw, contentDescription = stringResource(Res.string.portmedia_media_replay_named, name), onClick = onToggle, tint = ink)
+            else -> IconButton(Glyphs.Play, contentDescription = stringResource(Res.string.portmedia_media_play_named, name), onClick = onToggle, tint = ink)
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+                .clickable(onClickLabel = stringResource(Res.string.portmedia_media_show_in_chat), onClick = onShow)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+        ) {
+            Row {
+                Text(
+                    name,
+                    style = Theme[typography][label],
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.MiddleEllipsis,
+                    modifier = Modifier.weight(1f).alignByBaseline(),
+                )
+                Text(
+                    playTimeLabel(state.positionMs, state.durationMs),
+                    style = Theme[typography][caption],
+                    color = Theme[colors][textTertiary],
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 10.dp).alignByBaseline(),
+                )
             }
-            // How far through, as a gold hairline along the bottom; the row in the chat has the seek bar.
-            Box(Modifier.padding(horizontal = 18.dp).padding(bottom = 6.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(Theme[colors][surface3])) {
-                Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(CircleShape).background(Theme[colors][accent]))
-            }
+            PlayedLine(state, Theme[colors][surface3], Modifier)
+        }
+        IconButton(Glyphs.X, contentDescription = stringResource(Res.string.portmedia_media_stop_named, name), onClick = onClose)
+    }
+}
+
+/** How far through a clip is, as a thin line over [track]; the row in the chat has the seek bar. */
+@Composable
+private fun PlayedLine(state: PlaybackState, track: Color, modifier: Modifier) {
+    Box(modifier.fillMaxWidth().height(2.dp).clip(CircleShape).background(track)) {
+        Box(Modifier.fillMaxWidth(state.played).fillMaxHeight().clip(CircleShape).background(Theme[colors][accent]))
     }
 }
 
@@ -181,6 +207,15 @@ private val POPUP_MARGIN = 12.dp
 
 /** How long the window's buttons stay after a tap while the video plays. */
 private const val VIDEO_CONTROLS_MS = 3_000L
+
+/** From here up, the window has room for three lines under the button at its centre. */
+private val POPUP_TALL = 160.dp
+
+/**
+ * Whether the window is too narrow for Close and Full screen side by side, [target] wide each, as a portrait clip's can
+ * be above the keyboard: Full screen then takes the bottom corner instead of lying over Close.
+ */
+internal fun expandBelow(width: Dp, target: Dp): Boolean = width < target * 2
 
 /**
  * The video the player holds, in a small window over the chat that the user can read and type under. It can be
@@ -248,7 +283,8 @@ internal fun VideoPopup(player: ChatMediaPlayer, bottomInset: Dp, starting: () -
         val inWindow = stringResource(Res.string.portmedia_media_video_in_window, media.name)
         val waitForVoice = stringResource(Res.string.portmedia_media_wait_for_voice)
         val bounds by rememberUpdatedState(area)
-        val shape = RoundedCornerShape(if (inline) Theme[radii][radiusMedium] else 12.dp)
+        // In its row, the corners of the slot it fills (MediaCard).
+        val shape = RoundedCornerShape(Theme[radii][if (inline) radiusLarge else radiusMedium])
         val clipping = if (following) readable else area
         Box(Modifier.fillMaxSize().clip(GenericShape { _, _ -> addRect(clipping) })) {
             Box(
@@ -260,7 +296,9 @@ internal fun VideoPopup(player: ChatMediaPlayer, bottomInset: Dp, starting: () -
                     .size(with(density) { frameSize.width.toDp() }, with(density) { frameSize.height.toDp() })
                     .graphicsLayer { alpha = if (shown.mode != VideoMode.Full && placed && (if (following) rowBounds() != null else target != null)) 1f else 0f }
                     .shadow(if (following) 0.dp else 12.dp, shape)
-                    .clip(shape).background(Color.Black)
+                    .clip(shape).background(MediaStage.backdrop)
+                    // A shadow can't lift the window off a black chat; a fine edge does.
+                    .then(if (inline) Modifier else Modifier.border(1.dp, Theme[colors][strokeStrong], shape))
                     .then(rows?.scrollState?.let { scroll ->
                         Modifier.scrollable(scroll, Orientation.Vertical, reverseDirection = true, enabled = inline || scroll.isScrollInProgress)
                     } ?: Modifier),
@@ -271,8 +309,10 @@ internal fun VideoPopup(player: ChatMediaPlayer, bottomInset: Dp, starting: () -
                 }
                 if (state.phase == PlaybackPhase.Failed) Text(
                     state.failure?.text() ?: stringResource(Res.string.portmedia_media_video_failed),
-                    style = Theme[typography][caption], color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 12.dp),
+                    style = Theme[typography][caption], color = MediaStage.ink, overflow = TextOverflow.Ellipsis,
+                    // The window has its button to try again at the centre, so the reason goes under it.
+                    maxLines = if (inline || frameSize.height >= with(density) { POPUP_TALL.toPx() }) 3 else 1,
+                    modifier = Modifier.align(if (inline) Alignment.Center else Alignment.BottomCenter).padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
             val drag = if (inline) Modifier else Modifier.pointerInput(media.key) {
@@ -280,7 +320,7 @@ internal fun VideoPopup(player: ChatMediaPlayer, bottomInset: Dp, starting: () -
                 detectDragGestures(
                     onDragStart = { dragging = true; player.showVideo(VideoMode.Popup) },
                     onDragEnd = { corner = nearestCorner(motion.value.topLeft, bounds, motion.value.size); settle() },
-                    onDragCancel = ::settle,
+                    onDragCancel = { settle() },
                     onDrag = { change, amount ->
                         change.consume()
                         val current = motion.value
@@ -380,18 +420,28 @@ internal fun VideoControls(
         // Inline buffers in the chat footer; floating video still buffers in the center.
         if (state.phase == PlaybackPhase.Loading) {
             val loading = stringResource(Res.string.portmedia_media_loading)
-            Box(Modifier.align(Alignment.Center).size(48.dp), contentAlignment = Alignment.Center) {
-                Spinner(Modifier.size(24.dp).semantics { contentDescription = loading }, color = Color.White)
+            Box(Modifier.align(Alignment.Center).size(48.dp).background(MediaStage.scrim, CircleShape), contentAlignment = Alignment.Center) {
+                Spinner(Modifier.size(24.dp).semantics { contentDescription = loading }, color = MediaStage.ink)
             }
         }
         AnimatedVisibility(modifier = Modifier.fillMaxSize(), visible = visible, enter = fadeIn(), exit = fadeOut()) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))) {
+            // Each button has a dark disc of its own: over a bright frame the veil alone leaves white on pale grey.
+            BoxWithConstraints(Modifier.fillMaxSize().background(MediaStage.veil)) {
+                val below = expandBelow(maxWidth, MinTouchTarget)
+                // The bottom edge is free for it unless Full screen or the reason a clip failed is there.
+                if (!below && state.durationMs != null && state.phase != PlaybackPhase.Failed) {
+                    PlayedLine(state, MediaStage.rim, Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp, vertical = 8.dp))
+                }
                 IconButton(
-                    Lucide.Maximize2, contentDescription = stringResource(Res.string.portmedia_media_full_screen),
-                    onClick = onExpand, tint = Color.White,
-                    modifier = Modifier.align(Alignment.TopEnd).then(interactionModifier),
+                    Glyphs.Maximize2, contentDescription = stringResource(Res.string.portmedia_media_full_screen),
+                    onClick = onExpand, tint = MediaStage.ink, containerColor = MediaStage.scrim, iconSize = 18.dp,
+                    modifier = Modifier.align(if (below) Alignment.BottomEnd else Alignment.TopEnd).then(interactionModifier),
                 )
-                IconButton(Lucide.X, contentDescription = stringResource(Res.string.portmedia_media_close_named, media.name), onClick = onClose, tint = Color.White, modifier = Modifier.align(Alignment.TopStart))
+                IconButton(
+                    Glyphs.X, contentDescription = stringResource(Res.string.portmedia_media_close_named, media.name),
+                    onClick = onClose, tint = MediaStage.ink, containerColor = MediaStage.scrim, iconSize = 18.dp,
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
                 if (state.phase != PlaybackPhase.Loading) {
                     val words = when (state.phase) {
                         PlaybackPhase.Playing -> Res.string.portmedia_media_pause_named
@@ -400,12 +450,14 @@ internal fun VideoControls(
                         else -> Res.string.portmedia_media_play_named
                     }
                     val description = stringResource(words, media.name)
+                    val again = state.phase.startsOver
                     IconButton(
-                        videoPlayIcon(state.phase == PlaybackPhase.Playing),
+                        if (again) Glyphs.RotateCcw else videoPlayIcon(state.phase == PlaybackPhase.Playing),
                         contentDescription = description,
                         onClick = onToggle,
-                        tint = Color.White,
-                        iconSize = 40.dp,
+                        tint = MediaStage.ink,
+                        containerColor = MediaStage.scrim,
+                        iconSize = if (again) 20.dp else 32.dp,
                         modifier = Modifier.align(Alignment.Center).clip(CircleShape),
                     )
                 }

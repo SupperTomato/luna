@@ -1,15 +1,9 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,35 +17,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.LayoutDashboard
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RotateCw
-import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.extractGenUiBoards
-import dev.hermeskotlin.core.plugins.board
 import dev.hermeskotlin.core.gateway.*
 import dev.hermeskotlin.core.plugins.GenUiApi
 import dev.hermeskotlin.core.plugins.GenUiPage
+import dev.hermeskotlin.core.plugins.board
 import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MarkdownText
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.Spinner
 import dev.hermeskotlin.designsystem.components.glass
-import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.designsystem.icons.ArrowLeft
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.History
+import dev.hermeskotlin.designsystem.icons.LayoutDashboard
+import dev.hermeskotlin.designsystem.icons.RotateCw
+import dev.hermeskotlin.ui.replycards.CardFrameHead
+import dev.hermeskotlin.ui.replycards.CardFrameKey
+import dev.hermeskotlin.ui.replycards.CardHairline
+import dev.hermeskotlin.ui.replycards.CardQuiet
+import dev.hermeskotlin.ui.replycards.CardRow
+import dev.hermeskotlin.ui.replycards.ReplyCardPadding
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.lunaMirrored
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
@@ -113,34 +103,36 @@ internal fun GenUiBoard(
     var details by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     val previewKey = GenUiPreviewKey(messageKey, active)
-    val reloadLabel = stringResource(Res.string.port4_genui4_reload)
-    val detailsLabel = stringResource(if (details) Res.string.chat_hide_details else Res.string.chat_show_details)
     GenUiBoardFrame(
         actions = {
-            IconButton(Lucide.RotateCw, contentDescription = reloadLabel, onClick = {
+            CardFrameKey(Glyphs.RotateCw, stringResource(Res.string.port4_genui4_reload)) {
                 cache.remove(previewKey)
                 reload++
-            }, modifier = Modifier.size(GenUiHeaderButton), tint = Theme[colors][textTertiary], iconSize = 16.dp)
-            IconButton(Lucide.History, contentDescription = detailsLabel, onClick = { details = !details },
-                modifier = Modifier.size(GenUiHeaderButton), tint = Theme[colors][if (details) accentText else textTertiary], iconSize = 16.dp)
+            }
+            CardFrameKey(
+                Glyphs.History,
+                stringResource(if (details) Res.string.chat_hide_details else Res.string.chat_show_details),
+                lit = details,
+            ) { details = !details }
         },
     ) {
         if (active != boardId) {
-            Box(Modifier.padding(start = 8.dp, top = 6.dp)) {
-                Button(stringResource(Res.string.port4_genui4_original), { active = boardId }, variant = ButtonVariant.Ghost, size = ButtonSize.Small, leadingIcon = Lucide.ArrowLeft)
-            }
+            CardRow(
+                stringResource(Res.string.port4_genui4_original),
+                Modifier.padding(horizontal = ReplyCardPadding),
+                mark = {
+                    UnstyledIcon(Glyphs.ArrowLeft, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(19.dp).lunaMirrored())
+                },
+                onClick = { active = boardId },
+            )
         }
         key(active) { GenUiPageCard(previewKey, source, cache, reload) }
         if (details) key(active, reload) {
-            Spacer(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
+            CardHairline(Modifier.padding(horizontal = ReplyCardPadding))
             GenUiBoardDetails(active, source) { active = it }
         }
     }
 }
-
-/** The header's icon buttons: the touch size on a phone, the desktop's quieter size there. */
-private val GenUiHeaderButton: androidx.compose.ui.unit.Dp
-    @Composable get() = if (isDesktop) 32.dp else MinTouchTarget
 
 /**
  * The page of the board at [previewKey]: from the cache when the chat already read it (scrolling back keeps its page
@@ -173,29 +165,16 @@ internal fun GenUiPageCard(
     }
 }
 
-/** The board's card: a glass frame like a file preview's, headed by what it is and its [actions]. */
+/** The board's card: the pane every card of a reply has, headed by what it is and its [actions]. */
 @Composable
 internal fun GenUiBoardFrame(actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(Modifier.widthIn(max = READING_WIDTH).fillMaxWidth().glass(shape)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp).heightIn(min = 36.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UnstyledIcon(Lucide.LayoutDashboard, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-            Text(
-                stringResource(Res.string.port4_genui4_board), style = Theme[typography][caption], color = Theme[colors][textSecondary],
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-            )
-            actions()
-        }
-        Spacer(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
+    Column(Modifier.widthIn(max = READING_WIDTH).fillMaxWidth().glass(RoundedCornerShape(Theme[radii][radiusMedium]))) {
+        CardFrameHead(Glyphs.LayoutDashboard, stringResource(Res.string.port4_genui4_board), actions)
         content()
     }
 }
 
-/** What a board shows for [page]: a spinner while it loads, the page once it's here, or why not with a retry. */
+/** What a board shows for [page]: the outline of one while it loads, the page once it's here, or why not with a retry. */
 @Composable
 internal fun GenUiPageBody(
     page: GenUiPage?,
@@ -219,7 +198,7 @@ internal fun GenUiPageBody(
             is GenUiPage.Ready, is GenUiPage.Text, null -> null
         }
         when {
-            problem != null -> GenUiBoardProblem(problem, onRetry, missing = page == GenUiPage.PluginMissing || page == GenUiPage.NotServed || page == GenUiPage.Missing)
+            problem != null -> WidgetProblem(problem, onRetry, missing = page == GenUiPage.PluginMissing || page == GenUiPage.NotServed || page == GenUiPage.Missing)
             page is GenUiPage.Text -> GenUiBoardAsText(page)
             page is GenUiPage.Ready -> {
                 val sizing = remember(page, theme, width) { WidgetHeightTracker() }
@@ -236,26 +215,8 @@ internal fun GenUiPageBody(
                     onFailure = { browserFailure = it },
                 )
             }
-            else -> Box(Modifier.fillMaxWidth().height(restored ?: 160.dp), contentAlignment = Alignment.Center) { Spinner() }
+            else -> WidgetSkeleton(Modifier.fillMaxWidth().height(restored ?: 160.dp))
         }
-    }
-}
-
-/** Why a board can't show, as a widget says it, with the whole line a retry. */
-@Composable
-internal fun GenUiBoardProblem(problem: String, onRetry: () -> Unit, missing: Boolean = false) {
-    Row(
-        Modifier.fillMaxWidth().handCursor().clickable(onClick = onRetry).padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        // Something missing says so with an info mark; a failed read shows the retry it offers.
-        UnstyledIcon(if (missing) Lucide.Info else Lucide.RotateCw, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.padding(top = 2.dp).size(16.dp))
-        Text(
-            stringResource(if (isDesktop) Res.string.chat_widget_retry_click else Res.string.chat_widget_retry_tap, problem),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textSecondary],
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 
@@ -265,12 +226,11 @@ internal fun GenUiBoardProblem(problem: String, onRetry: () -> Unit, missing: Bo
  */
 @Composable
 internal fun GenUiBoardAsText(page: GenUiPage.Text) {
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MarkdownText(remember(page.markdown) { page.markdown })
-        Text(
-            stringResource(if (page.cut) Res.string.port4_genui4_as_text_cut else Res.string.port4_genui4_as_text),
-            style = Theme[typography][caption],
-            color = Theme[colors][textTertiary],
-        )
+    Column(
+        Modifier.fillMaxWidth().padding(start = ReplyCardPadding, end = ReplyCardPadding, top = 4.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        MarkdownText(page.markdown)
+        CardQuiet(stringResource(if (page.cut) Res.string.port4_genui4_as_text_cut else Res.string.port4_genui4_as_text), color = Theme[colors][textTertiary])
     }
 }

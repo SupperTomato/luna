@@ -1,40 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The tile as the tile picker shows it: Luna's gold moon with the voice wave, on the night sky of a round face. -->
+<!-- The tile as the tile picker shows it: the Moon, a line, and the lit key that starts a call, on the black of a round face. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <solid android:color="#05070C" />
+            <solid android:color="#000000" />
             <size
                 android:width="192dp"
                 android:height="192dp" />
         </shape>
     </item>
     <item
-        android:width="112dp"
-        android:height="112dp"
-        android:gravity="center">
-        <shape android:shape="oval">
-            <solid android:color="#40F2CE86" />
+        android:width="54dp"
+        android:height="54dp"
+        android:top="22dp"
+        android:gravity="top|center_horizontal"
+        android:drawable="@drawable/moon_06" />
+    <!-- The line's place: a picture in XML has no words. -->
+    <item
+        android:width="84dp"
+        android:height="7dp"
+        android:top="86dp"
+        android:gravity="top|center_horizontal">
+        <shape android:shape="rectangle">
+            <corners android:radius="3.5dp" />
+            <solid android:color="#4DF7F2E8" />
         </shape>
     </item>
     <item
-        android:width="88dp"
-        android:height="88dp"
-        android:gravity="center">
-        <shape android:shape="oval">
-            <gradient
-                android:type="radial"
-                android:centerX="0.34"
-                android:centerY="0.28"
-                android:gradientRadius="90%"
-                android:startColor="#FFF6DC"
-                android:centerColor="#F2CE86"
-                android:endColor="#C2913F" />
-        </shape>
-    </item>
+        android:width="72dp"
+        android:height="72dp"
+        android:top="101dp"
+        android:gravity="top|center_horizontal"
+        android:drawable="@drawable/tile_moon" />
     <item
-        android:width="36dp"
-        android:height="36dp"
-        android:gravity="center"
+        android:width="27dp"
+        android:height="27dp"
+        android:top="123.5dp"
+        android:gravity="top|center_horizontal"
         android:drawable="@drawable/ic_wave_on_gold" />
 </layer-list>

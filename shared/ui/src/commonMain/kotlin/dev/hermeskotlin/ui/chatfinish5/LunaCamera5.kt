@@ -2,58 +2,74 @@ package dev.hermeskotlin.ui.chatfinish5
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Camera
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MicOff
-import com.composables.icons.lucide.SwitchCamera
-import com.composables.icons.lucide.Video
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.SwitchCamera
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.OutgoingAttachment
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.SegmentedControl
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.fade
+import dev.hermeskotlin.designsystem.heading
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.rememberHoverIndication
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.chat.MediaStage
+import dev.hermeskotlin.ui.chat.tabular
+import dev.hermeskotlin.ui.chat.viewerShade
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -109,8 +125,9 @@ fun lunaCamera5Megabytes(bytes: Long): String {
 fun lunaCamera5Wanted(settings: AppSettings?): Boolean = !isDesktop && settings?.lunaCamera5 == true
 
 /**
- * The screen over the camera's [preview]: Close and Flip at the top, Photo or Video, the shutter, and while recording
- * the timer and how much of the upload cap it has used; with a shot taken, the shot and Use or Retake.
+ * The camera's [preview] from edge to edge and little over it: at the top Close and Flip and, while a video records, how
+ * long it is; at the foot Photo or Video as words over the shutter, and how much of the upload cap a video has used. With
+ * a shot taken, the shot and Use or Retake. In both themes it is drawn in white on black, as film is ([MediaStage]).
  */
 @Composable
 fun LunaCamera5View(
@@ -123,71 +140,92 @@ fun LunaCamera5View(
     onUse: () -> Unit,
     onRetake: () -> Unit,
 ) {
-    // A camera's picture is shown on black, as the photo viewer does, in either theme.
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(MediaStage.backdrop)) {
         val shot = state.review
         if (shot == null) {
             Box(Modifier.fillMaxSize()) { preview() }
         } else {
             shot.picture?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
         }
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(Lucide.X, stringResource(Res.string.cf5_cam_close), onClose, modifier = OverPicture, tint = Color.White)
-                Spacer(Modifier.weight(1f))
-                if (state.recording) LunaCamera5Pill(lunaCamera5Timer(state.recordedMs), dot = Theme[colors][danger])
-                Spacer(Modifier.weight(1f))
-                if (shot == null && state.canFlip && !state.recording) {
-                    IconButton(Lucide.SwitchCamera, stringResource(Res.string.cf5_cam_flip), onFlip, modifier = OverPicture, enabled = !state.busy, tint = Color.White)
-                } else {
-                    Spacer(Modifier.size(48.dp))
-                }
+        Box(
+            Modifier.fillMaxWidth().viewerShade(MediaStage.backdrop, top = true)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 32.dp),
+        ) {
+            IconButton(Glyphs.X, stringResource(Res.string.cf5_cam_close), onClose, modifier = Modifier.align(Alignment.CenterStart), tint = MediaStage.ink)
+            if (state.recording) {
+                Text(
+                    lunaCamera5Timer(state.recordedMs),
+                    style = Theme[typography][heading].copy(fontFeatureSettings = "tnum, lnum"),
+                    color = MediaStage.ink,
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.Center),
+                )
             }
-            Spacer(Modifier.weight(1f))
-            if (shot == null) {
-                CaptureControls(state, onMode, onShutter)
-            } else {
-                ReviewControls(shot, onUse, onRetake)
+            if (shot == null && state.canFlip && !state.recording) {
+                IconButton(
+                    Glyphs.SwitchCamera, stringResource(Res.string.cf5_cam_flip), onFlip,
+                    modifier = Modifier.align(Alignment.CenterEnd), enabled = !state.busy, tint = MediaStage.ink,
+                )
             }
+        }
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().viewerShade(MediaStage.backdrop)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .padding(start = PageGutter, end = PageGutter, top = 40.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (shot == null) CaptureControls(state, onMode, onShutter) else ReviewControls(shot, onUse, onRetake)
         }
     }
 }
 
 @Composable
 private fun CaptureControls(state: LunaCamera5State, onMode: (LunaCamera5Mode) -> Unit, onShutter: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        if (state.mode == LunaCamera5Mode.Video) {
-            val used = stringResource(
+    if (state.mode == LunaCamera5Mode.Video) {
+        CameraWords(
+            stringResource(
                 Res.string.cf5_cam_cap,
                 lunaCamera5Megabytes(state.recordedBytes),
                 lunaCamera5Megabytes(OutgoingAttachment.MAX_BYTES.toLong()),
-            )
-            LunaCamera5Pill(used)
-            if (state.noMic) LunaCamera5Pill(stringResource(Res.string.cf5_cam_no_mic), Lucide.MicOff)
-        }
-        val labels = mapOf(
-            LunaCamera5Mode.Photo to stringResource(Res.string.cf5_cam_photo),
-            LunaCamera5Mode.Video to stringResource(Res.string.cf5_cam_video),
+            ),
         )
-        // While a video records, the mode stays as it is: the switch goes away until it stops.
-        if (!state.recording) SegmentedControl(
-            options = LunaCamera5Mode.entries,
-            selected = state.mode,
-            onSelect = onMode,
-            optionLabel = { labels.getValue(it) },
-            optionIcon = { if (it == LunaCamera5Mode.Photo) Lucide.Camera else Lucide.Video },
-            enabled = !state.busy,
-            modifier = Modifier.widthIn(max = 280.dp),
-        )
-        Shutter(state, onShutter)
+        if (state.noMic) CameraWords(stringResource(Res.string.cf5_cam_no_mic))
+    }
+    // While a video records, the mode stays as it is: the words go until it stops, and leave their place to it.
+    if (state.recording) Spacer(Modifier.height(ModeHeight)) else Row(Modifier.selectableGroup()) {
+        CameraMode(stringResource(Res.string.cf5_cam_photo), LunaCamera5Mode.Photo, state, onMode)
+        CameraMode(stringResource(Res.string.cf5_cam_video), LunaCamera5Mode.Video, state, onMode)
+    }
+    Shutter(state, onShutter)
+}
+
+/** A line about the video, readable over any picture. */
+@Composable
+private fun CameraWords(words: String, color: Color = MediaStage.inkQuiet) =
+    Text(words, style = Theme[typography][bodySmall].tabular(), color = color, textAlign = TextAlign.Center)
+
+/** One of the camera's modes, a word over the shutter; under the picked one stands a small light. */
+@Composable
+private fun CameraMode(name: String, mode: LunaCamera5Mode, state: LunaCamera5State, onMode: (LunaCamera5Mode) -> Unit) {
+    val picked = state.mode == mode
+    Box(
+        Modifier.heightIn(min = ModeHeight).clip(CircleShape)
+            .selectable(picked, enabled = !state.busy, role = Role.Tab, onClick = { onMode(mode) })
+            .drawBehind { if (picked) drawCircle(MediaStage.ink, 2.dp.toPx(), Offset(size.width / 2, size.height - 8.dp.toPx())) }
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(name, style = lunaRowWords, color = if (picked) MediaStage.ink else MediaStage.inkQuiet, maxLines = 1)
     }
 }
 
-/** The round shutter: white for a photo, red for a video, a square while recording. */
+private val ModeHeight = 48.dp
+
+/**
+ * The shutter, a full moon: white for a photo, with a red dot in it for a video, which is a square while it records. The
+ * line round it then fills as the video nears the upload cap.
+ */
 @Composable
 private fun Shutter(state: LunaCamera5State, onClick: () -> Unit) {
     val label = stringResource(
@@ -197,56 +235,77 @@ private fun Shutter(state: LunaCamera5State, onClick: () -> Unit) {
             else -> Res.string.cf5_cam_record
         },
     )
-    val enabled = !state.busy
+    val press = remember { MutableInteractionSource() }
+    val held by press.collectIsPressedAsState()
+    val red = Theme[colors][danger]
+    val used = (state.recordedBytes.toFloat() / OutgoingAttachment.MAX_BYTES).coerceIn(0f, 1f)
     Box(
-        Modifier.size(76.dp).clip(CircleShape).border(4.dp, Color.White, CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        val fill = when {
-            state.mode == LunaCamera5Mode.Photo -> Color.White
-            else -> Theme[colors][danger]
-        }
-        val inner = if (state.recording) Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)) else Modifier.size(60.dp).clip(CircleShape)
-        Box(inner.background(if (enabled) fill else fill.copy(alpha = 0.5f)))
-    }
+        Modifier.size(80.dp).clip(CircleShape)
+            .clickable(press, rememberHoverIndication(MediaStage.ink, CircleShape), enabled = !state.busy, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label }
+            .drawBehind {
+                if (state.recording) {
+                    val line = 3.dp.toPx()
+                    val corner = Offset(line / 2, line / 2)
+                    val round = Size(size.width - line, size.height - line)
+                    drawArc(MediaStage.rim, 0f, 360f, useCenter = false, topLeft = corner, size = round, style = Stroke(line))
+                    drawArc(MediaStage.ink, -90f, 360f * used, useCenter = false, topLeft = corner, size = round, style = Stroke(line, cap = StrokeCap.Round))
+                }
+                val strength = if (state.busy) 0.5f else 1f
+                drawCircle(MediaStage.ink.fade(strength), radius = (if (held) 31.dp else 34.dp).toPx())
+                if (state.mode == LunaCamera5Mode.Video) {
+                    val half = 12.dp.toPx()
+                    drawRoundRect(
+                        red.fade(strength),
+                        topLeft = Offset(center.x - half, center.y - half),
+                        size = Size(half * 2, half * 2),
+                        cornerRadius = CornerRadius(if (state.recording) 5.dp.toPx() else half),
+                    )
+                }
+            },
+    )
 }
 
 @Composable
 private fun ReviewControls(shot: LunaCamera5Shot, onUse: () -> Unit, onRetake: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (shot.mode == LunaCamera5Mode.Video) {
-            val stats = stringResource(Res.string.cf5_cam_review_video, lunaCamera5Timer(shot.seconds * 1000), lunaCamera5Megabytes(shot.bytes))
-            if (shot.withSound) LunaCamera5Pill(stats) else LunaCamera5Pill(stats + " · " + stringResource(Res.string.cf5_cam_no_sound), Lucide.MicOff)
-            if (shot.tooLarge) LunaCamera5Pill(stringResource(Res.string.cf5_cam_too_large))
-        }
-        // Equal halves, Use on the right where the thumb is.
-        Row(Modifier.widthIn(max = 340.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(stringResource(Res.string.cf5_cam_retake), onClick = onRetake, modifier = Modifier.weight(1f), variant = ButtonVariant.Secondary, size = ButtonSize.Large)
-            Button(stringResource(Res.string.cf5_cam_use), onClick = onUse, modifier = Modifier.weight(1f), enabled = !shot.tooLarge, size = ButtonSize.Large)
-        }
+    if (shot.mode == LunaCamera5Mode.Video) {
+        CameraWords(stringResource(Res.string.moon_media_camera_shot, lunaCamera5Timer(shot.seconds * 1000), lunaCamera5Megabytes(shot.bytes)))
+        if (!shot.withSound) CameraWords(stringResource(Res.string.cf5_cam_no_sound))
+        if (shot.tooLarge) CameraWords(stringResource(Res.string.cf5_cam_too_large), MediaStage.ink)
+    }
+    // Equal halves, Use at the end where the thumb is.
+    Row(Modifier.padding(top = 12.dp).widthIn(max = 380.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        CameraKey(stringResource(Res.string.cf5_cam_retake), lit = false, onRetake, Modifier.weight(1f))
+        CameraKey(stringResource(Res.string.cf5_cam_use), lit = true, onUse, Modifier.weight(1f), enabled = !shot.tooLarge)
     }
 }
 
-/** A short line on a dark pill, readable over any picture. */
+/** A key over the shot, the one to press in white. The app's own keys follow the theme and are dark by day, on black here. */
 @Composable
-private fun LunaCamera5Pill(words: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, dot: Color? = null) {
-    Row(
-        Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun CameraKey(words: String, lit: Boolean, onClick: () -> Unit, modifier: Modifier, enabled: Boolean = true) {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val press = remember { MutableInteractionSource() }
+    val held by press.collectIsPressedAsState()
+    val ground = when {
+        lit && enabled -> if (held) MediaStage.inkQuiet else MediaStage.ink
+        lit || held -> MediaStage.rim
+        else -> Color.Transparent
+    }
+    Box(
+        modifier.heightIn(min = 54.dp).clip(shape).background(ground)
+            .clickable(press, rememberHoverIndication(MediaStage.ink, shape), enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        if (dot != null) Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
-        if (icon != null) UnstyledIcon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-        Text(words, style = Theme[typography][if (icon == null) bodySmall else caption], color = Color.White, textAlign = TextAlign.Center)
+        Text(
+            words,
+            style = lunaRowWords,
+            color = when {
+                !enabled -> MediaStage.inkQuiet
+                lit -> MediaStage.backdrop
+                else -> MediaStage.ink
+            },
+            textAlign = TextAlign.Center,
+        )
     }
 }
-
-/** A control over the camera's picture: a dark disc behind it, so it reads over any picture. */
-private val OverPicture = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)

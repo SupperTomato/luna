@@ -2,23 +2,13 @@ package dev.hermeskotlin.wear
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.wear.compose.material3.ButtonDefaults
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,24 +16,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import dev.hermeskotlin.wearlink.HistoryFailure
 import dev.hermeskotlin.wearlink.HistoryMessage
@@ -51,13 +37,27 @@ import dev.hermeskotlin.wearlink.HistoryMessage
 // A reply can be visible inline while its root is on an older page.
 internal val HistoryMessage.threadActionRow: Long? get() = replyThreadRow.takeIf { replyThreadRoot == null }
 
-/** Gateway-backed reading with the watch's existing local voice for optional read-aloud. */
+/**
+ * Gateway-backed reading with the watch's existing local voice for optional read-aloud. [onTalk] talks in this chat, and
+ * [onTalkPage] shows what goes on in it. [onThreadAsk] is given the ask that a reply into a thread became.
+ */
 @Composable
-internal fun WatchHistoryScreen(link: WatchLink, store: WatchStore, speech: SpeechOut) {
+internal fun WatchHistoryScreen(
+    link: WatchLink,
+    store: WatchStore,
+    speech: SpeechOut,
+    onTalk: () -> Unit,
+    onTalkPage: () -> Unit,
+    onThreadAsk: (String) -> Unit,
+) {
     val page by link.history.collectAsState()
     val loading by link.historyLoading.collectAsState()
     val chat by store.chat.collectAsState()
     val phone by link.phone.collectAsState()
+    val speaking by speech.speaking.collectAsState()
+    val replyPlaying by speech.sounding.collectAsState()
+    val live by store.live.collectAsState()
+    val liveVoice by link.liveVoice.collectAsState()
     val state = rememberTransformingLazyColumnState()
     var refreshOnEntry by rememberSaveable { mutableStateOf(true) }
     var positioned by rememberSaveable(chat.id, chat.botProfile, chat.scope) { mutableStateOf(false) }
@@ -113,13 +113,14 @@ internal fun WatchHistoryScreen(link: WatchLink, store: WatchStore, speech: Spee
     }
     LaunchedEffect(page?.request?.requestId, pieces.size, loading, refreshOnEntry) {
         if (!refreshOnEntry && !positioned && !link.historyLoading.value && pieces.isNotEmpty()) {
-            state.scrollToItem(pieces.size + 1)
+            // The end of the page: before it come its top, the title, the way to older messages and the pieces.
+            state.scrollToItem(pieces.size + 3)
             positioned = true
         }
     }
     LaunchedEffect(state, positioned) {
         snapshotFlow {
-            if (positioned && state.isScrollInProgress && state.lastScrolledBackward && state.anchorItemIndex <= 1 &&
+            if (positioned && state.isScrollInProgress && state.lastScrolledBackward && state.anchorItemIndex <= 2 &&
                 !loading && page?.error == null) page?.nextOffset else null
         }.collect { if (it != null) link.readHistory(older = true) }
     }
@@ -129,9 +130,14 @@ internal fun WatchHistoryScreen(link: WatchLink, store: WatchStore, speech: Spee
     val empty = if (page == null) {
         if (phone == PhoneState.Ready) stringResource(R.string.wear_history_prompt) else stringResource(R.string.wear_phone_not_connected_detail)
     } else if (page?.nextOffset != null) stringResource(R.string.wear_history_empty_page) else stringResource(R.string.wear_history_empty)
+    val busy = turn?.running == true
+    // Read aloud starts here, so it stops here; a turn at work is stopped where it shows.
+    val key = if (speaking) FootKey(R.drawable.ic_stop, stringResource(R.string.wear_stop), lit = false, link::stop)
+        else talkKey(live && liveVoice, onClick = if (busy) onTalkPage else onTalk)
     LunaHistoryView(
         title = chat.title ?: stringResource(R.string.wear_history_title),
         replier = replier,
+        facts = chatFacts(chat),
         pieces = pieces,
         loading = loading,
         error = error,
@@ -141,42 +147,65 @@ internal fun WatchHistoryScreen(link: WatchLink, store: WatchStore, speech: Spee
         onOlder = { link.readHistory(older = true) },
         onRefresh = { positioned = false; link.readHistory() },
         onRead = { id, text -> speech.say("history:$id", spokenText(text)) },
+        // A thread is written in; its page needs the room of the key that talks to the whole chat.
+        foot = if (thread != null) null else WatchFoot(
+            key,
+            mood = if (speaking) WatchMood.Speaking else if (busy) WatchMood.Working else WatchMood.Idle,
+            moving = lightMoves(WatchMedia(playing = replyPlaying), pageShown()),
+            stays = speaking,
+        ),
         inThread = thread != null,
         onOpenThread = if (chat.botProfile != null) { root: Long -> thread = root } else null,
         threadComposer = if (thread == null) null else {
             {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    replyError?.let { Text(it, style = geist(13, color = Danger)) }
-                    val label = stringResource(R.string.wear_reply_in_thread)
-                    BasicTextField(
-                        draft, { draft = it },
-                        textStyle = geist(14, color = Text1, line = 20),
-                        modifier = Modifier.fillMaxWidth(),
-                        decorationBox = { field ->
-                            Column {
-                                if (draft.isEmpty()) Text(label, style = geist(14, color = Text2))
-                                field()
-                            }
-                        },
-                    )
-                    LunaWatchPill(stringResource(R.string.wear_reply_send), icon = null, gold = true, onClick = send@{
+                ThreadComposer(
+                    draft = draft,
+                    onDraft = { draft = it },
+                    error = replyError,
+                    canSend = draft.isNotBlank() && pendingAsk == null && phone == PhoneState.Ready && turn?.running != true,
+                    onSend = send@{
                         val root = thread ?: return@send
                         if (draft.isBlank() || pendingAsk != null || phone != PhoneState.Ready || turn?.running == true) return@send
-                        pendingAsk = link.replyInThread(root, draft)
+                        pendingAsk = link.replyInThread(root, draft)?.also(onThreadAsk)
                         pendingRoot = root.takeIf { pendingAsk != null }
                         replyError = threadChanged.takeIf { pendingAsk == null }
-                    })
-                    LunaWatchPill(stringResource(R.string.wear_thread_back), icon = null, gold = false, onClick = { thread = null })
-                }
+                    },
+                    onBack = { thread = null },
+                )
             }
         },
     )
 }
 
+/** Where a reply to a thread is written: a recessed line, the key that sends it, and the way back to the chat. */
+@Composable
+private fun ThreadComposer(draft: String, onDraft: (String) -> Unit, error: String?, canSend: Boolean, onSend: () -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = WatchGutter.onDial - RowReach).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (error != null) WatchQuiet(error, Danger)
+        val label = stringResource(R.string.wear_reply_in_thread)
+        BasicTextField(
+            draft, onDraft,
+            textStyle = sans(14, line = 19),
+            modifier = Modifier.fillMaxWidth().heightIn(min = WatchTarget.onDial).clip(WatchKeyShape).background(Pane)
+                .semantics { contentDescription = label }.padding(horizontal = RowReach, vertical = 8.dp),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            decorationBox = { field ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (draft.isEmpty()) Text(label, style = sans(14, color = InkQuiet))
+                    field()
+                }
+            },
+        )
+        WatchKey(stringResource(R.string.wear_reply_send), onSend, Modifier.fillMaxWidth(), look = KeyLook.Lit, enabled = canSend)
+        WatchKey(stringResource(R.string.wear_thread_back), onBack, Modifier.fillMaxWidth(), look = KeyLook.Bare)
+    }
+}
+
 /**
- * A chat read on the watch: its title in Sora, Earlier and Refresh as glass buttons, what you said in warm gold bubbles
- * and the replies as plain text under the moon and the replier's name, as on the phone. [empty] is what shows when
- * there's nothing to read.
+ * A chat read on the watch, set as on the phone: its name in the serif and who answers in it under that, then each thing
+ * you asked as a headline in the serif with the reply under it, all on one margin and none of it in a bubble. It opens at
+ * its end, where the Moon's edge stands with the key that talks on ([foot]); while one reads back the edge sets. [empty] is
+ * what shows when there's nothing to read.
  */
 @Composable
 internal fun LunaHistoryView(
@@ -191,96 +220,86 @@ internal fun LunaHistoryView(
     onRefresh: () -> Unit,
     onRead: (id: String, text: String) -> Unit,
     state: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
+    facts: String? = null,
+    foot: WatchFoot? = null,
     inThread: Boolean = false,
     onOpenThread: ((Long) -> Unit)? = null,
     threadComposer: (@Composable () -> Unit)? = null,
 ) {
-    val glass = ButtonDefaults.buttonColors(containerColor = LunaWatchGlass2, contentColor = Text1)
-    ScreenScaffold(
-        scrollState = state,
-        modifier = Modifier.halo(OrbMood.Idle, MaterialTheme.colorScheme.primaryContainer),
-        contentPadding = LunaWatchScrollPadding,
-    ) { padding ->
-        TransformingLazyColumn(
-            state = state,
-            contentPadding = padding,
-            modifier = Modifier.fillMaxSize().watchScrollEdges(state),
-        ) {
-            item(key = "title") {
-                Text(if (inThread) stringResource(R.string.wear_reply_thread) else title, modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 4.dp),
-                    style = sora(15), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    LunaWatchList(state, foot = foot) {
+        item(key = "title") {
+            WatchHeading(
+                if (inThread) stringResource(R.string.wear_reply_thread) else title,
+                if (facts == null) replier else stringResource(R.string.moon_watch_facts, replier, facts),
+            )
+        }
+        item(key = "older") {
+            // Centred, as the round screen narrows towards its top; what happened reads before Refresh.
+            Column(Modifier.fillMaxWidth().padding(horizontal = WatchGutter.onDial), verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                if (canLoadOlder) WatchKey(stringResource(R.string.wear_history_earlier), onOlder, Modifier.fillMaxWidth(), enabled = !loading)
+                if (loading) WatchQuiet(stringResource(R.string.wear_history_loading))
+                if (error != null) WatchQuiet(error, Danger)
+                if (!loading && pieces.isEmpty() && error == null) WatchQuiet(empty)
+                if (!loading) WatchKey(stringResource(R.string.wear_history_refresh), onRefresh, look = KeyLook.Bare)
             }
-            item(key = "older") {
-                // Centred, as the round screen narrows towards its top and bottom; what happened reads before Refresh.
-                Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (canLoadOlder) Button(onClick = onOlder, enabled = !loading, colors = glass,
-                        label = { Text(stringResource(R.string.wear_history_earlier), style = geist(14, FontWeight.Medium)) })
-                    if (loading) Text(stringResource(R.string.wear_history_loading), modifier = Modifier.fillMaxWidth(), style = geist(13, color = Text2), textAlign = TextAlign.Center)
-                    if (error != null) Text(error, style = geist(13, color = Danger), textAlign = TextAlign.Center)
-                    if (!loading && pieces.isEmpty() && error == null) Text(empty, style = geist(13, color = Text2), textAlign = TextAlign.Center)
-                    if (!loading) LunaWatchPill(stringResource(R.string.wear_history_refresh), icon = null, gold = false, onClick = onRefresh)
-                }
-            }
-            pieces.forEach { (id, role, text, readAloud, threadRow, count) ->
-                item(key = id) {
-                    Column(Modifier.fillMaxWidth()) {
-                        if (role == "user") {
-                            HistoryYou(stringResource(R.string.wear_history_you), text)
-                        } else {
-                            HistoryReply(replier, text, readAloud?.let { { onRead(id, it) } })
-                        }
-                        // A Bot Chat reply opens its reply thread (PR #678): Reply in thread, or View (n) once it has one.
-                        if (!inThread && threadRow != null && onOpenThread != null) {
-                            Box(Modifier.fillMaxWidth().padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
-                                LunaWatchPill(
-                                    if (count == 0) stringResource(R.string.wear_reply_in_thread)
-                                    else stringResource(R.string.wear_view_reply_thread, count),
-                                    icon = null, gold = false, onClick = { onOpenThread(threadRow) },
-                                )
-                            }
-                        }
+        }
+        pieces.forEach { (id, role, text, readAloud, threadRow, count) ->
+            item(key = id) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (role == "user") {
+                        HistoryYou(stringResource(R.string.wear_history_you), text)
+                    } else {
+                        HistoryReply(replier, text, readAloud?.let { { onRead(id, it) } })
+                    }
+                    // A Bot Chat reply opens its reply thread (PR #678): Reply in thread, or View (n) once it has one.
+                    if (!inThread && threadRow != null && onOpenThread != null) {
+                        WatchRow(
+                            if (count == 0) stringResource(R.string.wear_reply_in_thread)
+                            else stringResource(R.string.wear_view_reply_thread, count),
+                            { onOpenThread(threadRow) },
+                            end = { RowSign(R.drawable.ic_chats) },
+                        )
                     }
                 }
             }
-            if (threadComposer != null) item(key = "thread-composer") { threadComposer() }
         }
+        if (threadComposer != null) item(key = "thread-composer") { threadComposer() }
     }
 }
 
-/** What you said: a warm gold bubble at the right, as the phone's user bubbles. */
+/** What you asked: a headline in the serif, with air over it where the last reply ends. */
 @Composable
 private fun HistoryYou(label: String, text: String) {
-    Box(Modifier.fillMaxWidth().padding(start = 48.dp, end = 34.dp, top = 6.dp, bottom = 2.dp), contentAlignment = Alignment.CenterEnd) {
-        Text(
-            text,
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp))
-                .background(LunaGoldSoft)
-                .semantics { contentDescription = "$label: $text" }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            style = geist(14, color = LunaOnUserBubble, line = 19),
+    Text(
+        text,
+        Modifier.fillMaxWidth().padding(horizontal = WatchGutter.onDial).padding(top = 12.dp, bottom = 2.dp)
+            .semantics { contentDescription = "$label: $text" },
+        style = serif(17, line = 21),
+    )
+}
+
+/**
+ * Hermes's (or a bot's) reply: plain words, with read-aloud under its last part. Who answers is said to a screen reader
+ * each time; on the page its head says so once.
+ */
+@Composable
+private fun HistoryReply(name: String, text: String, onRead: (() -> Unit)?) {
+    val words = remember(text) { readText(text) }
+    Text(
+        words,
+        Modifier.fillMaxWidth().padding(horizontal = WatchGutter.onDial, vertical = 2.dp).semantics { contentDescription = "$name: $words" },
+        style = sans(15, line = 21),
+    )
+    if (onRead != null) {
+        MoonKey(
+            R.drawable.ic_volume, stringResource(R.string.wear_history_read), onRead,
+            // The sign's own edge stands on the margin, not the edge of what a finger hits.
+            Modifier.padding(start = WatchGutter.onDial - 13.dp.onDial),
+            look = KeyLook.Bare,
         )
     }
 }
-
-/** Hermes's (or a bot's) reply: plain text under its name and a small moon, with read-aloud on its last part. */
-@Composable
-private fun HistoryReply(name: String, text: String, onRead: (() -> Unit)?) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.size(14.dp).drawBehind { drawMoonDisc(center, size.minDimension / 2, WatchMoonPhase.Full, craters = false) })
-            Text(name, style = geist(12, FontWeight.SemiBold, Text2), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(text, style = geist(14, color = Text1, line = 20))
-        if (onRead != null) IconButton(onClick = onRead) {
-            Icon(painterResource(R.drawable.ic_volume), stringResource(R.string.wear_history_read), tint = Text2, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-/** The text on a user bubble (`--on-user` at Night): cream. */
-private val LunaOnUserBubble = Color(0xFFF8EEDA)
 
 private fun HistoryFailure.messageRes(): Int = when (this) {
     HistoryFailure.SignIn -> R.string.wear_history_sign_in

@@ -1,10 +1,13 @@
 package dev.hermeskotlin.ui.chat
 
+import dev.hermeskotlin.core.chat.ControlAction
 import dev.hermeskotlin.core.chat.GoalContract
+import dev.hermeskotlin.core.chat.GoalControl
 import dev.hermeskotlin.core.chat.GoalGate
 import dev.hermeskotlin.core.chat.GoalPhase
 import dev.hermeskotlin.core.chat.HeartbeatControl
 import dev.hermeskotlin.core.chat.LoopControl
+import dev.hermeskotlin.core.chat.SessionControl
 import dev.hermeskotlin.core.chat.WaitBarrier
 import dev.hermeskotlin.ui.resources.*
 import kotlin.test.Test
@@ -163,6 +166,55 @@ class SessionControlLabelsTest {
         assertEquals(Res.string.chat_loop_next, next.res)
         val time = next.args.single() as String
         assert(time.contains("AM") || time.contains("PM")) { time }
+    }
+
+    private fun goal(status: String = "active", turnsUsed: Int = 4, lastVerdict: String? = null, waitBarrier: WaitBarrier? = null) = GoalControl(
+        title = "Keep the backup green",
+        status = status,
+        turnsUsed = turnsUsed,
+        maxTurns = 20,
+        contract = GoalContract("", "", "", "", ""),
+        subgoals = emptyList(),
+        gates = emptyList(),
+        pausedReason = null,
+        lastVerdict = lastVerdict,
+        lastReason = null,
+        waitBarrier = waitBarrier,
+        updatedAt = null,
+    )
+
+    @Test
+    fun aGlanceShowsHowFarAGoalHasComeOnlyWhileItWorks() {
+        assertEquals(turnsLabel(4, 20), goalGlance(goal()))
+        assertEquals(Words.Of(Res.string.chat_goal_working), goalGlance(goal(turnsUsed = 0)))
+        assertEquals(Words.Of(Res.string.chat_paused), goalGlance(goal(status = "paused")))
+        assertEquals(Words.Of(Res.string.chat_goal_blocked), goalGlance(goal(lastVerdict = "blocked")))
+        assertEquals(Words.Of(Res.string.chat_subagent_done), goalGlance(goal(status = "done")))
+    }
+
+    @Test
+    fun aGlanceShowsWhenALoopRunsNextElseHowOftenItHas() {
+        val now = 1791810000000L
+        val next = assertIs<Words.Of>(loopGlance(loop(ticksFired = 2, times = 6, nextDueAt = 1791819900.0), use24Hour = true, nowMillis = now))
+        assertEquals(Res.string.chat_loop_next, next.res)
+        assertEquals(runsLabel(2, 6), loopGlance(loop(ticksFired = 2, times = 6), use24Hour = true, nowMillis = now))
+        assertEquals(Words.Of(Res.string.chat_process_running), loopGlance(loop(), use24Hour = true, nowMillis = now))
+        // What keeps it from running comes before when it would have.
+        val held = loop(deferredByGoal = true, ticksFired = 2, times = 6, nextDueAt = 1791819900.0)
+        assertEquals(Words.Of(Res.string.chat_loop_held), loopGlance(held, use24Hour = true, nowMillis = now))
+        assertEquals(Words.Of(Res.string.chat_paused), loopGlance(loop(status = "paused", ticksFired = 2), use24Hour = true, nowMillis = now))
+    }
+
+    @Test
+    fun onlyTheFirstThingThatWasStoppedHasTheLitKey() {
+        val heartbeat = HeartbeatControl("Check in", "paused", 3600, lastFiredAt = 0.0, fireCount = 0)
+        fun lit(goal: GoalControl?, loop: LoopControl?) = SessionControl(goal, loop, heartbeat, "r1").litAction()
+        assertEquals(ControlAction.GoalResume, lit(goal(status = "paused"), loop(status = "paused")))
+        // A blocked goal goes on with Resume only where its stored status says that it's paused.
+        assertEquals(ControlAction.GoalResume, lit(goal(status = "paused", lastVerdict = "blocked"), null))
+        assertEquals(ControlAction.LoopResume, lit(goal(lastVerdict = "blocked"), loop(status = "paused")))
+        assertEquals(ControlAction.HeartbeatResume, lit(goal(waitBarrier = WaitBarrier.OnSession("s_abc", "")), loop()))
+        assertNull(SessionControl(goal(), loop(), null, "r1").litAction())
     }
 
     @Test

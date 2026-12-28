@@ -3,6 +3,7 @@ package dev.hermeskotlin.ui.chats3
 import dev.hermeskotlin.core.sessions.ChatFolderBook
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.ui.sessions.ChatListLens
+import dev.hermeskotlin.ui.sessions.SessionDateBucket
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,14 +26,6 @@ class Chats3UiTest {
     }
 
     @Test
-    fun aTagKeepsItsColourAndTheRailItsLetter() {
-        assertEquals(tagColour("Work"), tagColour("work"))
-        assertEquals("R", railInitial("  router fix"))
-        assertEquals("7", railInitial("#7 things"))
-        assertEquals("•", railInitial("!!!"))
-    }
-
-    @Test
     fun aChatOfAnotherProfileOpensInThatProfile() {
         val here = mutableListOf<String>()
         val elsewhere = mutableListOf<Pair<String, String>>()
@@ -42,5 +35,21 @@ class Chats3UiTest {
         opener.open("coder", SessionSummary("s3"))
         assertEquals(listOf("s1", "s2"), here)
         assertEquals(listOf("coder" to "s3"), elsewhere)
+    }
+
+    @Test
+    fun chatsStandUnderTheirDaysAndKeepTheirOrder() {
+        val now = 1_750_000_000_000L
+        fun chat(id: String, daysAgo: Int?) = SessionSummary(id, lastActive = daysAgo?.let { (now - it * 86_400_000L) / 1000.0 })
+        // Whole days off and none of them yesterday, so it holds in every time zone.
+        val days = byDay(listOf(chat("old", 40), chat("now", 0), chat("week", 3), chat("never", null), chat("again", 0)), now) { it }
+        assertEquals(
+            listOf(
+                SessionDateBucket.Today to listOf("now", "again"),
+                SessionDateBucket.Previous7Days to listOf("week"),
+                SessionDateBucket.Older to listOf("old", "never"),
+            ),
+            days.map { (day, chats) -> day to chats.map { it.id } },
+        )
     }
 }

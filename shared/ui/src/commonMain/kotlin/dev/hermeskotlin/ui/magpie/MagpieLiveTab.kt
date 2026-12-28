@@ -1,7 +1,6 @@
 package dev.hermeskotlin.ui.magpie
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,13 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import dev.hermeskotlin.designsystem.components.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,47 +23,28 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Ban
-import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.CircleX
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.ListOrdered
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Repeat
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.Timer
-import com.composables.icons.lucide.TriangleAlert
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.core.magpie.LIVE_LONG_WAIT_MS
-import dev.hermeskotlin.core.magpie.LIVE_PHASES
 import dev.hermeskotlin.core.magpie.LIVE_ROLL_MS
-import dev.hermeskotlin.core.magpie.LiveChat
+import dev.hermeskotlin.core.magpie.LiveEvent
 import dev.hermeskotlin.core.magpie.LiveEventGroup
+import dev.hermeskotlin.core.magpie.LiveHealthApp
 import dev.hermeskotlin.core.magpie.LiveHealthBlock
 import dev.hermeskotlin.core.magpie.LiveHealthKind
 import dev.hermeskotlin.core.magpie.LiveHealthReply
 import dev.hermeskotlin.core.magpie.LiveLane
-import dev.hermeskotlin.core.magpie.LiveLoopChat
 import dev.hermeskotlin.core.magpie.LiveProblem
 import dev.hermeskotlin.core.magpie.LiveProblemKind
 import dev.hermeskotlin.core.magpie.LiveReply
@@ -82,30 +57,31 @@ import dev.hermeskotlin.core.magpie.liveMergeReadings
 import dev.hermeskotlin.core.magpie.liveProblems
 import dev.hermeskotlin.core.magpie.liveRollingSlots
 import dev.hermeskotlin.core.magpie.liveSlowModel
-import dev.hermeskotlin.core.magpie.liveTimelineScale
 import dev.hermeskotlin.core.magpie.overviewEpochMs
 import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.Skeleton
-import dev.hermeskotlin.designsystem.components.Switch
+import dev.hermeskotlin.designsystem.components.LedgerRow
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.WorldMark
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.heading
 import dev.hermeskotlin.designsystem.stroke
 import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.textMuted
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.ui.home.ledgerTime
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.SwitchRow
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.floor
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** How the Live tab reads and shows: every [poll] seconds, other apps' requests listed too, health over [days], whose. */
 internal data class MagpieLiveControls(
@@ -117,9 +93,11 @@ internal data class MagpieLiveControls(
 
 private val POLLS = listOf(2, 5, 10, 30)
 private val HEALTH_DAYS = listOf(1, 7, 30)
-private const val TIMELINE_ROWS = 8
 
-/** The Live tab: Hermes's requests in flight, read again every few seconds while shown, and its health. */
+/** How many requests under way stand open; the rest are a tap away. */
+private const val LISTED = 8
+
+/** The Live tab: Hermes's requests under way, read again every few seconds while shown, and its health. */
 @Composable
 internal fun MagpieLiveTab() {
     var poll by rememberSaveable { mutableIntStateOf(5) }
@@ -130,11 +108,18 @@ internal fun MagpieLiveTab() {
     val live = rememberMagpie("live", every = poll.seconds) { it.decodeMagpie<LiveReply>() }
     val health = rememberMagpie("health", mapOf("days" to days.toString()), every = 120.seconds) { it.decodeMagpie<LiveHealthReply>() }
     val now = rememberLiveClock(1000)
-    // Every reading while the tab is open, for the ten-minute chart (each reply brings the plugin's own too).
+    // Every reading while the tab is open, for the ten-minute chart (each reply brings the plugin's own too), and what
+    // was under way at one of them and gone at the next.
     var readings by remember { mutableStateOf(emptyList<LiveSample>()) }
+    var done by remember { mutableStateOf(emptyList<LiveDone>()) }
+    var seen by remember { mutableStateOf<LiveReply?>(null) }
     val latest = live.value
     LaunchedEffect(latest?.fetchedAt) {
-        if (latest != null) readings = liveMergeReadings(readings, latest.rolling(overviewEpochMs(latest.fetchedAt)))
+        if (latest != null) {
+            readings = liveMergeReadings(readings, latest.rolling(overviewEpochMs(latest.fetchedAt)))
+            done = liveDone(done, seen, latest)
+            seen = latest
+        }
     }
     MagpieLoaded(live, Modifier.fillMaxSize()) { reply ->
         MagpieLiveView(
@@ -154,11 +139,16 @@ internal fun MagpieLiveTab() {
             healthError = health.error,
             onRefresh = live.retry,
             onTab = { magpie?.select(it) },
+            done = done,
         )
     }
 }
 
-/** The Live tab drawn from a [reply] (and [health]) at [nowMs]: the timers run on from the reply's reading. */
+/**
+ * The Live tab drawn from a [reply] (and [health]) at [nowMs]: the timers run on from the reply's reading. What Hermes does
+ * is said in a sentence, then what is wrong at this moment, the requests under way and, once they end, the ledger they
+ * sink into ([done]). How the last minutes, the last hour and the last days went stands under them.
+ */
 @Composable
 internal fun MagpieLiveView(
     reply: LiveReply,
@@ -173,457 +163,291 @@ internal fun MagpieLiveView(
     healthError: String? = null,
     onRefresh: () -> Unit = {},
     onTab: (MagpieTab) -> Unit = {},
+    done: List<LiveDone> = emptyList(),
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 792.dp
         MagpieTabScroll {
-            LiveHeader(controls, onControls, onRefresh)
-            MagpieNotes(notes)
             if (reply.configured == false) {
-                MagpieCard { MagpieEmpty(stringResource(Res.string.magpie_live_not_configured)) }
+                MagpieSentence(stringResource(Res.string.magpie_live_now), line = stringResource(Res.string.magpie_live_now_detail))
+                MagpieNotes(notes)
+                MagpieEmpty(stringResource(Res.string.magpie_live_not_configured))
             } else {
-                LiveBody(reply, readings, nowMs, controls, wide, onTab)
+                LiveNow(reply, readings, done, nowMs, controls, onControls, notes, wide, onTab)
             }
-            LiveHealthSection(health, controls, onControls, healthNotes, healthError, wide)
-            MagpieUpdated(reply.fetchedAt)
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LiveHeader(controls: MagpieLiveControls, onControls: (MagpieLiveControls) -> Unit, onRefresh: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        MagpieSectionTitle(stringResource(Res.string.magpie_live_now)) {
-            IconButton(Lucide.RefreshCw, contentDescription = stringResource(Res.string.magpie_live_refresh), onClick = onRefresh, iconSize = 18.dp)
-        }
-        Text(stringResource(Res.string.magpie_live_now_detail), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = 12.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                Modifier.toggleable(controls.others, role = Role.Switch) { onControls(controls.copy(others = it)) }.padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Switch(controls.others)
-                Text(stringResource(Res.string.magpie_live_show_others), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            }
-            MagpieChoices(POLLS, controls.poll, { onControls(controls.copy(poll = it)) }, { stringResource(Res.string.magpie_live_every, it) })
+            LiveHealth(health, controls, onControls, healthNotes, healthError, wide)
+            LiveReads(reply.fetchedAt, controls, onControls, onRefresh)
         }
     }
 }
 
 @Composable
-private fun LiveBody(reply: LiveReply, readings: List<LiveSample>?, nowMs: Long, controls: MagpieLiveControls, wide: Boolean, onTab: (MagpieTab) -> Unit) {
+private fun LiveNow(
+    reply: LiveReply,
+    readings: List<LiveSample>?,
+    done: List<LiveDone>,
+    nowMs: Long,
+    controls: MagpieLiveControls,
+    onControls: (MagpieLiveControls) -> Unit,
+    notes: List<String>,
+    wide: Boolean,
+    onTab: (MagpieTab) -> Unit,
+) {
     val fetchedMs = overviewEpochMs(reply.fetchedAt)
     val drift = liveDrift(fetchedMs, nowMs)
     val problems = liveProblems(reply, drift)
-    val mine = reply.hermes.inflight
-    val others = reply.others.inflight
-    val listed = if (controls.others) mine + others else mine
-    val hidden = if (!controls.others && others.isNotEmpty()) pluralStringResource(Res.plurals.magpie_live_others_hidden, others.size, others.size) else null
-    LiveHero(reply, problems, wide)
-    if (problems.isNotEmpty()) LiveProblemsCard(reply, problems, drift, onTab)
-    val side: @Composable () -> Unit = {
-        LiveRollingCard(readings ?: reply.rolling(fetchedMs), nowMs)
-        LiveChatsCard(reply.chats, reply.loops.chats, nowMs)
-        LiveLanesCard(reply.lanes)
-    }
-    val flight: @Composable () -> Unit = {
-        MagpieCard(title = stringResource(Res.string.magpie_live_in_flight), subtitle = stringResource(Res.string.magpie_live_in_flight_detail)) {
-            if (listed.isEmpty()) {
-                MagpieEmpty(stringResource(if (controls.others) Res.string.magpie_live_nothing_gateway else Res.string.magpie_live_nothing_hermes))
-            } else {
-                LiveTimeline(listed, drift, controls.others)
-            }
-            if (hidden != null) LiveFoot(hidden)
-            reply.filter?.how?.takeIf { it.isNotBlank() }?.let { LiveFoot(it) }
-        }
-    }
+    val points = readings ?: reply.rolling(fetchedMs)
+    LiveStanding(reply, clear = problems.isEmpty())
+    MagpieNotes(notes)
+    LiveTrouble(reply, problems.filter { it.kind in WRONG_NOW }, drift)
     if (wide) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.weight(1.6f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                flight()
-                LiveHourCard(reply, nowMs, wide)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MagpieColumnAir)) {
+            Column(Modifier.weight(1.6f), verticalArrangement = Arrangement.spacedBy(MagpieGap)) {
+                LiveUnderWay(reply, drift, controls, onControls)
+                LiveEnded(done, nowMs)
+                LiveHour(reply, onTab)
+                LiveWentWrong(reply.recent, nowMs)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { side() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MagpieGap)) {
+                LiveTenMinutes(points, nowMs)
+                LiveChats(reply, liveInstant(nowMs))
+                LiveAccounts(reply.lanes)
+                LiveGatewayPart(reply)
+            }
         }
     } else {
-        flight()
-        side()
-        LiveHourCard(reply, nowMs, wide)
+        LiveUnderWay(reply, drift, controls, onControls)
+        LiveEnded(done, nowMs)
+        LiveTenMinutes(points, nowMs)
+        LiveChats(reply, liveInstant(nowMs))
+        LiveAccounts(reply.lanes)
+        LiveHour(reply, onTab)
+        LiveWentWrong(reply.recent, nowMs)
+        LiveGatewayPart(reply)
     }
 }
 
-@Composable
-private fun LiveFoot(words: String) {
-    Text(words, style = Theme[typography][caption], color = Theme[colors][textTertiary])
-}
+// ── this moment ─────────────────────────────────────────────────────────────────────────────
 
-// ── hero ────────────────────────────────────────────────────────────────────────────────────
-
+/** What Hermes does at this moment, in a sentence, with what its requests are at; [clear] when nothing went wrong lately either. */
 @Composable
-private fun LiveHero(reply: LiveReply, problems: List<LiveProblem>, wide: Boolean) {
+private fun LiveStanding(reply: LiveReply, clear: Boolean) {
     val count = reply.hermes.count
     val looping = reply.loops.now
-    val gw = reply.gateway
-    val lim = reply.limit
-    val tone = when {
-        looping || lim.limited -> MagpieTone.Bad
-        (gw.waiting ?: 0) > 0 -> MagpieTone.Warn
-        count > 0 -> MagpieTone.Good
-        else -> MagpieTone.Neutral
+    val at = when {
+        count > 0 -> livePhaseSummary(reply.hermes.inflight).joinToString(", ")
+        looping -> ""
+        else -> stringResource(Res.string.magpie_live_idle_detail)
     }
-    val worst = when {
-        problems.any { it.bad } -> MagpieTone.Bad
-        problems.any { it.warn } -> MagpieTone.Warn
-        else -> MagpieTone.Good
-    }
-    MagpieCard(padding = 16.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Hermes is the moon: its working arc while its requests are in flight, calm when idle; a loop or a
-            // rate limit shows as a warning instead.
-            when {
-                looping || lim.limited -> TintedIcon(if (looping) Lucide.Repeat else Lucide.Timer, Theme[colors][tintRose], size = TintedIconSize.Large)
-                else -> MoonOrb(44.dp, if (count > 0) MoonOrbState.Thinking else MoonOrbState.Idle)
+    MagpieSentence(
+        when {
+            looping -> stringResource(Res.string.magpie_live_looping)
+            count > 0 -> pluralStringResource(Res.plurals.magpie_live_requests_in_flight, count, count)
+            else -> stringResource(Res.string.magpie_live_idle)
+        },
+        line = listOf(at, if (clear) stringResource(Res.string.magpie_live_no_problems) else "").filter { it.isNotBlank() }.joinToString("\n"),
+    )
+}
+
+/** The problems that hold Hermes up at this moment; the others are the last hour's and stand in its table. */
+private val WRONG_NOW = setOf(LiveProblemKind.Loop, LiveProblemKind.Limit, LiveProblemKind.Queue, LiveProblemKind.Slow)
+
+/** What a kind of problem means for Hermes, and whether it passes by itself. */
+@Composable
+private fun problemText(kind: LiveProblemKind, windowMin: Int): String = when (kind) {
+    LiveProblemKind.Loop -> stringResource(Res.string.magpie_live_problem_loop_text, windowMin)
+    LiveProblemKind.Limit -> stringResource(Res.string.magpie_live_problem_limit_text)
+    LiveProblemKind.Queue -> stringResource(Res.string.magpie_live_problem_queue_text)
+    LiveProblemKind.Slow -> stringResource(Res.string.magpie_live_problem_slow_text)
+    LiveProblemKind.Errors -> stringResource(Res.string.magpie_live_problem_errors_text)
+    LiveProblemKind.LoopsEarlier -> stringResource(Res.string.magpie_live_problem_loops_earlier_text)
+    LiveProblemKind.Retries -> stringResource(Res.string.magpie_live_problem_retries_text)
+    LiveProblemKind.Canceled -> stringResource(Res.string.magpie_live_problem_canceled_text)
+}
+
+/** What is wrong at this moment ([problems], of [WRONG_NOW]), worst first, on the tab's one pane. */
+@Composable
+private fun LiveTrouble(reply: LiveReply, problems: List<LiveProblem>, drift: Long) {
+    if (problems.isEmpty()) return
+    MagpiePane(Modifier.padding(vertical = 4.dp)) {
+        problems.forEachIndexed { i, problem ->
+            if (i > 0) MagpieDivider(Modifier.padding(start = MagpieStateWords))
+            val n = problem.count.toInt()
+            val which = when (problem.kind) {
+                LiveProblemKind.Loop -> reply.loops.chats.firstOrNull()?.let { stringResource(Res.string.magpie_live_quoted, liveChatName(it.title, it.chat)) }.orEmpty()
+                LiveProblemKind.Slow -> liveSlowModel(reply, drift)
+                else -> ""
             }
-            Text(
-                when {
-                    looping -> stringResource(Res.string.magpie_live_looping)
-                    count > 0 -> pluralStringResource(Res.plurals.magpie_live_requests_in_flight, count, count)
-                    else -> stringResource(Res.string.magpie_live_idle)
+            MagpieState(
+                when (problem.kind) {
+                    LiveProblemKind.Loop -> pluralStringResource(Res.plurals.magpie_live_problem_loop, n, n)
+                    LiveProblemKind.Limit -> stringResource(Res.string.magpie_live_problem_limit)
+                    LiveProblemKind.Queue -> pluralStringResource(Res.plurals.magpie_live_problem_queue, n, n)
+                    else -> pluralStringResource(Res.plurals.magpie_live_problem_slow, n, n)
                 },
-                style = Theme[typography][title],
-                color = Theme[colors][text],
-                modifier = Modifier.weight(1f),
+                line = listOf(which, problemText(problem.kind, reply.loops.windowMin)).filter { it.isNotBlank() }.joinToString("\n"),
+                tone = if (problem.bad) MagpieTone.Bad else MagpieTone.Warn,
             )
         }
-        Text(
-            when {
-                looping -> pluralStringResource(Res.plurals.magpie_live_looping_detail, reply.loops.chats.size, reply.loops.chats.size)
-                count > 0 -> livePhaseSummary(reply.hermes.inflight).joinToString(" · ")
-                else -> stringResource(Res.string.magpie_live_idle_detail)
-            },
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textSecondary],
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            UnstyledIcon(
-                if (worst == MagpieTone.Good) Lucide.CircleCheck else Lucide.TriangleAlert,
-                contentDescription = null,
-                tint = worst.color(),
-                modifier = Modifier.size(13.dp),
-            )
-            Text(
-                if (worst == MagpieTone.Good) {
-                    stringResource(Res.string.magpie_live_no_problems)
-                } else {
-                    pluralStringResource(Res.plurals.magpie_live_things_to_look_at, problems.size, problems.size)
-                },
-                style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold),
-                color = worst.color(),
-            )
-        }
-        MagpieDivider(Modifier.padding(vertical = 2.dp))
-        val waiting = gw.waiting ?: 0
-        val minis = listOf<@Composable (Modifier) -> Unit>(
-            {
-                MagpieLiveMini(
-                    stringResource(Res.string.magpie_live_whole_gateway),
-                    gw.inflight?.let(::magpieCount) ?: "—",
-                    it,
-                    sub = stringResource(Res.string.magpie_live_whole_gateway_sub),
-                )
-            },
-            {
-                MagpieLiveMini(
-                    stringResource(Res.string.magpie_live_queue),
-                    gw.waiting?.let(::magpieCount) ?: "—",
-                    it,
-                    sub = stringResource(if (waiting > 0) Res.string.magpie_live_queue_waiting else Res.string.magpie_live_queue_empty),
-                    tone = if (waiting > 0) MagpieTone.Warn else MagpieTone.Neutral,
-                )
-            },
-            {
-                MagpieLiveMini(
-                    stringResource(Res.string.magpie_live_rate_limit),
-                    when {
-                        !lim.known -> "—"
-                        lim.limited -> stringResource(Res.string.magpie_live_limited)
-                        else -> stringResource(Res.string.magpie_live_ok)
-                    },
-                    it,
-                    sub = if (lim.keyName.isNotBlank()) stringResource(Res.string.magpie_live_key, lim.keyName) else stringResource(Res.string.magpie_live_hermes_key),
-                    tone = if (lim.limited) MagpieTone.Bad else if (lim.known) MagpieTone.Good else MagpieTone.Neutral,
-                )
-            },
-            {
-                MagpieLiveMini(
-                    stringResource(Res.string.magpie_live_tools),
-                    gw.tools?.let(::magpieCount) ?: "—",
-                    it,
-                    sub = stringResource(Res.string.magpie_live_tools_sub),
-                )
-            },
-        )
-        MagpieLiveGrid(minis, if (wide) 4 else 2) { cell, modifier -> cell(modifier) }
     }
 }
 
-// ── problems ────────────────────────────────────────────────────────────────────────────────
+// ── the requests ────────────────────────────────────────────────────────────────────────────
 
+/** The requests under way, the longest running first, with the switch that lists the other apps' among them. */
 @Composable
-private fun LiveProblemsCard(reply: LiveReply, problems: List<LiveProblem>, drift: Long, onTab: (MagpieTab) -> Unit) {
-    MagpieCard(title = stringResource(Res.string.magpie_live_needs_look), subtitle = stringResource(Res.string.magpie_live_needs_look_detail)) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            problems.forEach { p ->
-                val n = p.count.toInt()
-                val tone = if (p.bad) MagpieTone.Bad else if (p.warn) MagpieTone.Warn else MagpieTone.Neutral
-                val (icon, headline, detail) = when (p.kind) {
-                    LiveProblemKind.Loop -> {
-                        val first = reply.loops.chats.firstOrNull()
-                        val lead = first?.let { stringResource(Res.string.magpie_live_quoted, liveChatName(it.title, it.chat)) + " · " }.orEmpty()
-                        Triple(
-                            Lucide.Repeat,
-                            pluralStringResource(Res.plurals.magpie_live_problem_loop, n, n),
-                            lead + stringResource(Res.string.magpie_live_problem_loop_text, reply.loops.windowMin),
-                        )
-                    }
-                    LiveProblemKind.Limit -> Triple(Lucide.Timer, stringResource(Res.string.magpie_live_problem_limit), stringResource(Res.string.magpie_live_problem_limit_text))
-                    LiveProblemKind.Queue -> Triple(
-                        Lucide.ListOrdered,
-                        pluralStringResource(Res.plurals.magpie_live_problem_queue, n, n),
-                        stringResource(Res.string.magpie_live_problem_queue_text),
-                    )
-                    LiveProblemKind.Slow -> Triple(
-                        Lucide.Clock,
-                        pluralStringResource(Res.plurals.magpie_live_problem_slow, n, n),
-                        listOf(liveSlowModel(reply, drift), stringResource(Res.string.magpie_live_problem_slow_text)).filter { it.isNotBlank() }.joinToString(" · "),
-                    )
-                    LiveProblemKind.Errors -> Triple(
-                        Lucide.CircleX,
-                        pluralStringResource(Res.plurals.magpie_live_problem_errors, n, n),
-                        stringResource(Res.string.magpie_live_problem_errors_text),
-                    )
-                    LiveProblemKind.LoopsEarlier -> Triple(
-                        Lucide.Repeat,
-                        pluralStringResource(Res.plurals.magpie_live_problem_loops_earlier, n, n),
-                        stringResource(Res.string.magpie_live_problem_loops_earlier_text),
-                    )
-                    LiveProblemKind.Retries -> Triple(
-                        Lucide.RotateCcw,
-                        pluralStringResource(Res.plurals.magpie_live_problem_retries, n, n),
-                        stringResource(Res.string.magpie_live_problem_retries_text),
-                    )
-                    LiveProblemKind.Canceled -> Triple(
-                        Lucide.Ban,
-                        pluralStringResource(Res.plurals.magpie_live_problem_canceled, n, n),
-                        stringResource(Res.string.magpie_live_problem_canceled_text),
+private fun LiveUnderWay(reply: LiveReply, drift: Long, controls: MagpieLiveControls, onControls: (MagpieLiveControls) -> Unit) {
+    var all by remember { mutableStateOf(false) }
+    val mine = reply.hermes.inflight
+    val others = reply.others.inflight
+    val listed = if (controls.others) (mine + others).sortedByDescending { it.elapsedMs } else mine
+    val shown = if (all) listed else listed.take(LISTED)
+    MagpieCard(title = if (listed.isEmpty()) null else stringResource(Res.string.moon_magpiea_live_longest)) {
+        if (listed.isNotEmpty()) {
+            Column {
+                shown.forEachIndexed { i, item ->
+                    RequestRow(
+                        item,
+                        drift,
+                        other = controls.others && item.match.isBlank(),
+                        // A chat's speed is told once.
+                        same = item.chat.isNotBlank() && item.speed != null && shown.take(i).any { it.chat == item.chat },
                     )
                 }
-                val seeRequests = stringResource(Res.string.magpie_live_see_requests)
-                MagpieLiveProblemRow(
-                    icon,
-                    tone,
-                    headline,
-                    detail,
-                    extra = if (p.kind == LiveProblemKind.Errors) {
-                        { MagpieLiveLink(seeRequests, { onTab(MagpieTab.Requests) }) }
-                    } else null,
-                )
             }
+        } else if (controls.others) {
+            MagpieEmpty(stringResource(Res.string.magpie_live_nothing_gateway))
         }
+        if (listed.size > LISTED) {
+            MagpieLink(
+                if (all) stringResource(Res.string.magpie_live_show_longest, LISTED) else stringResource(Res.string.magpie_live_show_all, listed.size),
+                { all = !all },
+            )
+        }
+        Column(Modifier.magpieReach()) {
+            SwitchRow(
+                stringResource(Res.string.magpie_live_show_others),
+                if (controls.others || others.isEmpty()) null else pluralStringResource(Res.plurals.moon_magpiea_live_others, others.size, others.size),
+                controls.others,
+                { onControls(controls.copy(others = it)) },
+            )
+        }
+        reply.filter?.how?.takeIf { it.isNotBlank() }?.let { MagpieQuiet(it) }
     }
 }
 
-// ── timeline ────────────────────────────────────────────────────────────────────────────────
-
-private fun tick(ms: Long): String = when {
-    ms == 0L -> "0"
-    ms < 60_000 -> "${ms / 1000}s"
-    ms < 3_600_000 -> trimmed(ms / 60_000.0) + "m"
-    else -> trimmed(ms / 3_600_000.0) + "h"
-}
-
-private fun trimmed(v: Double): String = if (v == floor(v)) v.toLong().toString() else magpieFixed(v, 1)
-
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * One request under way: a moon that waxes as it comes along, the model asked, how long it has run, and in words what it is
+ * at and who serves it. Its chat's speed stands under the time, once for each chat ([same]: told above). An [other] app's
+ * request steps back and starts with whose it is.
+ */
 @Composable
-private fun LiveTimeline(items: List<LiveRequest>, drift: Long, othersShown: Boolean) {
-    var all by remember { mutableStateOf(false) }
-    val longest = items.maxOf { it.elapsedMs + drift }
-    val scale = liveTimelineScale(longest)
-    val shown = if (all) items else items.take(TIMELINE_ROWS)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LiveTicks(listOf(0.0, 0.25, 0.5, 0.75, 1.0).map { tick((it * scale).toLong()) })
-        shown.forEachIndexed { n, item ->
-            val same = item.chat.isNotBlank() && item.speed != null && shown.take(n).any { it.chat == item.chat }
-            LiveTimelineRow(item, drift, scale, other = othersShown && item.match.isBlank(), same = same)
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            LIVE_PHASES.filter { phase -> items.any { it.phase == phase } }.forEach { MagpieLegend(livePhaseColor(it), livePhaseName(it)) }
-            if (items.size > TIMELINE_ROWS) {
-                MagpieLiveLink(
-                    if (all) stringResource(Res.string.magpie_live_show_longest, TIMELINE_ROWS) else stringResource(Res.string.magpie_live_show_all, items.size),
-                    { all = !all },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LiveTimelineRow(item: LiveRequest, drift: Long, scale: Long, other: Boolean, same: Boolean) {
-    val color = livePhaseColor(item.phase)
+private fun RequestRow(item: LiveRequest, drift: Long, other: Boolean, same: Boolean) {
     val ms = item.elapsedMs + drift
-    val pre = Theme[colors][accent]
-    val track = Theme[colors][well]
-    val grid = Theme[colors][stroke]
-    val ttft = item.ttftMs
-    val ttftShare = if (item.phase == "answering" && ttft != null) (ttft.toFloat() / ms.coerceAtLeast(1)).coerceIn(0.04f, 1f) else 0f
-    val where = listOf(if (other) item.agent else "", item.providerName).filter { it.isNotBlank() }.joinToString(" · ")
-    Column(Modifier.fillMaxWidth().then(if (other) Modifier.alpha(0.6f) else Modifier), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(8.dp).background(color, RoundedCornerShape(50)))
+    val facts = listOfNotNull(
+        if (other) item.agent.takeIf { it.isNotBlank() } else null,
+        livePhaseName(item.phase),
+        magpieAccountName(item.providerName, item.account).takeIf { it.isNotBlank() },
+        if (item.attempt > 1) stringResource(Res.string.moon_magpiea_live_try, item.attempt) else null,
+        if (item.fallback) stringResource(Res.string.moon_magpiea_live_fallback) else null,
+        if (item.phase == "thinking" && ms > LIVE_LONG_WAIT_MS) stringResource(Res.string.moon_magpiea_live_slow) else null,
+        item.ttftMs?.let { stringResource(Res.string.magpie_live_first_word, liveSeconds(it.toDouble())) },
+        if (same) stringResource(Res.string.moon_magpiea_live_same_chat) else null,
+    )
+    val first = with(LocalDensity.current) { lunaRowWords.lineHeight.toDp() }
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
+        Box(Modifier.width(MagpieStateWords).height(first), contentAlignment = Alignment.CenterStart) {
+            PhaseMark(livePhaseLit(item.phase), tone = if (other) PhaseTone.Quiet else PhaseTone.Working)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 item.model.ifBlank { stringResource(Res.string.magpie_live_no_model) },
-                style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium),
-                color = Theme[colors][text],
-                maxLines = 1,
+                style = lunaRowWords,
+                color = Theme[colors][if (other) textSecondary else text],
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
-            Text(liveElapsed(ms), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][textSecondary], maxLines = 1)
+            Text(facts.joinToString(", "), style = Theme[typography][bodySmall], color = Theme[colors][if (other) textTertiary else textSecondary])
         }
-        val slow = item.phase == "thinking" && ms > LIVE_LONG_WAIT_MS
-        if (item.attempt > 1 || item.fallback || slow) {
-            Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (item.attempt > 1) MagpiePill(stringResource(Res.string.magpie_live_try, item.attempt), MagpieTone.Warn)
-                if (item.fallback) MagpiePill(stringResource(Res.string.magpie_live_fallback), MagpieTone.Warn)
-                if (slow) MagpiePill(stringResource(Res.string.magpie_live_slow_start), MagpieTone.Warn)
-            }
-        }
-        Canvas(Modifier.fillMaxWidth().height(10.dp)) {
-            val r = CornerRadius(size.height / 2)
-            drawRoundRect(track, cornerRadius = r)
-            for (q in 1..3) drawRect(grid, topLeft = Offset(size.width * q / 4f, 0f), size = Size(1f, size.height))
-            val w = (size.width * (ms.toFloat() / scale).coerceIn(0.008f, 1f)).coerceAtLeast(size.height)
-            drawRoundRect(Brush.horizontalGradient(listOf(color.copy(alpha = 0.55f), color), startX = 0f, endX = w), size = Size(w, size.height), cornerRadius = r)
-            if (ttftShare > 0f) drawRoundRect(pre, size = Size((w * ttftShare).coerceAtLeast(size.height), size.height), cornerRadius = r)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    where.ifBlank { livePhaseName(item.phase) },
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                MagpieLiveTag(item.account)
-                if (ttft != null) {
-                    Text(stringResource(Res.string.magpie_live_first_word, liveSeconds(ttft.toDouble())), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
-                }
-            }
-            LiveSpeedCell(item, same)
-        }
-    }
-}
-
-@Composable
-private fun LiveSpeedCell(item: LiveRequest, same: Boolean) {
-    val sp = item.speed
-    val style = Theme[typography][caption]
-    when {
-        same -> Text(stringResource(Res.string.magpie_live_same_chat), style = style, color = Theme[colors][textTertiary], maxLines = 1)
-        sp != null && sp.rated -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val curve = sp.curve.map { it ?: 0.0 }
-            if (curve.size > 1) {
-                MagpieSparkline(curve, Modifier.width(52.dp), color = if (sp.live) MagpieTone.Good.color() else Theme[colors][textTertiary], height = 16.dp)
-            }
+        Column(Modifier.padding(start = 14.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
-                liveTps(if (sp.live) sp.now else sp.avg),
-                style = style.copy(fontWeight = FontWeight.Medium),
-                color = if (sp.live) Theme[colors][text] else Theme[colors][textTertiary],
+                liveElapsed(ms),
+                style = lunaRowWords.copy(fontWeight = FontWeight.Normal).magpieFigures(),
+                color = Theme[colors][if (other) textSecondary else text],
                 maxLines = 1,
             )
+            if (!same) RequestSpeed(item)
         }
-        else -> Text(
-            if (item.phase == "answering") stringResource(Res.string.magpie_live_measuring) else "—",
-            style = style,
-            color = Theme[colors][textTertiary],
-            maxLines = 1,
-        )
     }
 }
 
-// ── side cards ──────────────────────────────────────────────────────────────────────────────
-
+/** How fast a request's chat writes, over a thin line of its last two minutes; brighter while it is writing. */
 @Composable
-private fun LiveRollingCard(points: List<LiveSample>, nowMs: Long) {
-    val lastT = points.lastOrNull()?.at
+private fun RequestSpeed(item: LiveRequest) {
+    val speed = item.speed
+    val rated = speed != null && speed.rated
+    if (!rated && item.phase != "answering") return
+    val live = speed?.live == true
+    Text(
+        if (speed != null && rated) liveTps(if (live) speed.now else speed.avg) else stringResource(Res.string.magpie_live_measuring),
+        style = Theme[typography][caption].magpieFigures(),
+        color = Theme[colors][if (live) textSecondary else textTertiary],
+        maxLines = 1,
+    )
+    val curve = speed?.curve.orEmpty().map { it ?: 0.0 }
+    if (rated && curve.size > 1) {
+        MagpieSparkline(curve, Modifier.width(52.dp), color = Theme[colors][if (live) accent else textMuted], height = 16.dp)
+    }
+}
+
+/** The requests that were under way here and have ended, as the ledger they sink into; nothing while none has. */
+@Composable
+private fun LiveEnded(done: List<LiveDone>, nowMs: Long) {
+    if (done.isEmpty()) return
+    MagpieCard(title = stringResource(Res.string.moon_magpiea_live_done), subtitle = stringResource(Res.string.moon_magpiea_live_done_detail)) {
+        Column {
+            done.forEach { ended ->
+                val request = ended.request
+                LedgerRow(
+                    time = ledgerTime(ended.at / 1000.0, nowMs),
+                    title = request.model.ifBlank { stringResource(Res.string.magpie_live_a_request) },
+                    modifier = Modifier.semantics(mergeDescendants = true) {},
+                    detail = listOf(magpieAccountName(request.providerName, request.account), stringResource(Res.string.moon_magpiea_live_ran, liveElapsed(ended.ms)))
+                        .filter { it.isNotBlank() }.joinToString(", "),
+                    detailLines = 2,
+                    gutter = 0.dp,
+                )
+            }
+        }
+    }
+}
+
+// ── the last ten minutes ────────────────────────────────────────────────────────────────────
+
+/** How many requests were under way over the last ten minutes: Hermes's as the lit line, the whole gateway's quieter behind it. */
+@Composable
+private fun LiveTenMinutes(points: List<LiveSample>, nowMs: Long) {
+    val last = points.lastOrNull()?.at
     // An old reading shows its own ten minutes.
-    val end = if (lastT != null && nowMs - lastT > 90_000) lastT else nowMs
+    val end = if (last != null && nowMs - last > 90_000) last else nowMs
     val inSpan = points.filter { it.at >= end - LIVE_ROLL_MS && it.at <= end }
-    val values = inSpan.map { it.hermes }
+    val mine = inSpan.map { it.hermes }
     MagpieCard(
         title = stringResource(Res.string.magpie_live_rolling),
-        subtitle = if (values.size > 1) stringResource(Res.string.magpie_live_rolling_peak, values.max(), magpieFixed(values.average(), 1)) else null,
+        subtitle = if (mine.size > 1) stringResource(Res.string.moon_magpiea_live_peak, mine.max(), magpieFixed(mine.average(), 1)) else null,
     ) {
-        if (values.size > 1) {
-            val slots = liveRollingSlots(inSpan, end)
-            val accentColor = Theme[colors][accent]
-            val gatewayColor = Theme[colors][textTertiary]
-            val grid = Theme[colors][stroke]
-            val peak = slots.filterNotNull().maxOfOrNull { maxOf(it.first, it.second) }?.coerceAtLeast(1) ?: 1
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Column(Modifier.height(110.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
-                    LiveAxis(peak.toString())
-                    LiveAxis("0")
-                }
-                Canvas(Modifier.weight(1f).height(110.dp)) {
-                    val step = size.width / (slots.size - 1).coerceAtLeast(1)
-                    val pad = 6f
-                    fun y(v: Int) = size.height - pad - (v.toFloat() / peak) * (size.height - 2 * pad)
-                    drawLine(grid, Offset(0f, y(0)), Offset(size.width, y(0)), strokeWidth = 1f)
-                    drawLine(grid, Offset(0f, y(peak)), Offset(size.width, y(peak)), strokeWidth = 1f)
-                    listOf(false, true).forEach { hermes ->
-                        val path = Path()
-                        var open = false
-                        slots.forEachIndexed { i, s ->
-                            if (s == null) {
-                                open = false
-                            } else {
-                                val v = if (hermes) s.first else s.second
-                                if (open) path.lineTo(i * step, y(v)) else path.moveTo(i * step, y(v))
-                                open = true
-                            }
-                        }
-                        drawPath(path, if (hermes) accentColor else gatewayColor, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                        // A lone reading between gaps shows as a dot.
-                        slots.forEachIndexed { i, s ->
-                            if (s != null && slots.getOrNull(i - 1) == null && slots.getOrNull(i + 1) == null) {
-                                drawCircle(if (hermes) accentColor else gatewayColor, 2.dp.toPx(), Offset(i * step, y(if (hermes) s.first else s.second)))
-                            }
-                        }
-                    }
-                }
+        if (mine.size > 1) {
+            MagpiePlot {
+                TwoLines(liveRollingSlots(inSpan, end))
+                MagpieAxis(listOf(stringResource(Res.string.magpie_live_ten_min_ago), stringResource(Res.string.magpie_now)))
             }
-            Row(Modifier.fillMaxWidth().padding(start = 18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                LiveAxis(stringResource(Res.string.magpie_live_ten_min_ago))
-                LiveAxis(stringResource(Res.string.magpie_now))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MagpieLegend(accentColor, stringResource(Res.string.magpie_live_hermes))
-                MagpieLegend(gatewayColor, stringResource(Res.string.magpie_live_whole_gateway))
+            TrafficLegendRow {
+                MagpieLegend(Theme[colors][accent], stringResource(Res.string.magpie_live_hermes))
+                MagpieLegend(
+                    Theme[colors][textMuted],
+                    stringResource(Res.string.magpie_live_whole_gateway),
+                    value = stringResource(Res.string.moon_magpiea_at_most, magpieCount(inSpan.maxOf { it.gateway })),
+                )
             }
         } else {
             MagpieEmpty(stringResource(Res.string.magpie_live_collecting))
@@ -631,237 +455,292 @@ private fun LiveRollingCard(points: List<LiveSample>, nowMs: Long) {
     }
 }
 
-/** Axis labels at equal steps across the width, each centred on its step (the ends kept inside). */
+/** Two thin lines over one ground: each slot's Hermes and gateway count, broken where nothing was read. */
 @Composable
-private fun LiveTicks(labels: List<String>) {
-    Layout(content = { labels.forEach { LiveAxis(it) } }, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
-        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0)) }
-        val width = constraints.maxWidth
-        layout(width, placeables.maxOfOrNull { it.height } ?: 0) {
-            placeables.forEachIndexed { i, p ->
-                val f = if (placeables.size > 1) i.toFloat() / (placeables.size - 1) else 0f
-                p.place((f * width - p.width / 2f).toInt().coerceIn(0, (width - p.width).coerceAtLeast(0)), 0)
+private fun TwoLines(slots: List<Pair<Int, Int>?>) {
+    val lit = Theme[colors][accent]
+    val quiet = Theme[colors][textMuted]
+    val ground = Theme[colors][stroke]
+    val peak = slots.filterNotNull().maxOfOrNull { maxOf(it.first, it.second) }?.coerceAtLeast(1) ?: 1
+    Canvas(Modifier.fillMaxWidth().height(76.dp)) {
+        val step = size.width / (slots.size - 1).coerceAtLeast(1)
+        val air = 3.dp.toPx()
+        fun y(count: Int) = size.height - air - count.toFloat() / peak * (size.height - air * 2)
+        drawLine(ground, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.dp.toPx())
+        // The gateway's first, so that Hermes's lies over it.
+        for (hermes in listOf(false, true)) {
+            val ink = if (hermes) lit else quiet
+            val path = Path()
+            var open = false
+            slots.forEachIndexed { i, slot ->
+                if (slot == null) {
+                    open = false
+                    return@forEachIndexed
+                }
+                val at = Offset(i * step, y(if (hermes) slot.first else slot.second))
+                if (open) path.lineTo(at.x, at.y) else path.moveTo(at.x, at.y)
+                // A lone reading between two gaps is a dot.
+                if (!open && slots.getOrNull(i + 1) == null) drawCircle(ink, 1.5.dp.toPx(), at)
+                open = true
             }
+            drawPath(path, ink, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }
 
-@Composable
-private fun LiveAxis(words: String) {
-    Text(words, style = Theme[typography][caption].copy(fontSize = 12.sp), color = Theme[colors][textTertiary], maxLines = 1)
-}
+// ── chats and accounts ──────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun LiveChatsCard(chats: List<LiveChat>, looping: List<LiveLoopChat>, nowMs: Long) {
+private fun LiveChats(reply: LiveReply, now: Instant) {
+    val lines = remember(reply) { liveChatLines(reply.chats, reply.loops.chats) }
     MagpieCard(title = stringResource(Res.string.magpie_live_chats), subtitle = stringResource(Res.string.magpie_live_chats_detail)) {
-        looping.forEach { c ->
-            val facts = listOfNotNull(
-                c.loops.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.magpie_live_replies_stopped, it, it) },
-                c.caught.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_live_caught, it) },
-                c.model.takeIf { it.isNotBlank() },
-                c.last?.let { magpieAgo(it, liveInstant(nowMs)) },
-            )
-            val said = c.text
-            MagpieLiveProblemRow(
-                Lucide.Repeat,
-                MagpieTone.Bad,
-                stringResource(Res.string.magpie_live_looping_chat, liveChatName(c.title, c.chat)),
-                facts.joinToString(" · "),
-                extra = if (said.isNotBlank()) {
-                    { Text(said, style = Theme[typography][caption], color = Theme[colors][textTertiary]) }
-                } else null,
-            )
-        }
-        if (chats.isEmpty()) {
+        if (lines.isEmpty()) {
             MagpieEmpty(stringResource(Res.string.magpie_live_chats_empty))
         } else {
-            Column {
-                chats.forEach { c ->
-                    val state = if (c.inFlight > 0) {
-                        stringResource(Res.string.magpie_live_chat_in_flight, c.inFlight)
-                    } else {
-                        stringResource(
-                            when (c.state) {
-                                "working" -> Res.string.magpie_live_chat_working
-                                "tool" -> Res.string.magpie_live_chat_tool
-                                "between" -> Res.string.magpie_live_chat_between
-                                else -> Res.string.magpie_live_chat_idle
-                            },
-                        )
-                    }
-                    val detail = listOfNotNull(
-                        state,
-                        pluralStringResource(Res.plurals.magpie_live_chat_requests, c.requests, c.requests),
-                        c.last?.let { magpieAgo(it, liveInstant(nowMs)) },
-                    )
-                    val dot = when {
-                        c.looping -> MagpieTone.Bad
-                        c.inFlight > 0 -> MagpieTone.Good
-                        else -> MagpieTone.Neutral
-                    }
-                    MagpieRow(
-                        liveChatName(c.title, c.chat),
-                        detail = detail.joinToString(" · "),
-                        value = c.avgTps?.takeIf { it > 0 }?.let(::liveTps),
-                        leading = {
-                            if (dot == MagpieTone.Neutral) {
-                                Box(Modifier.size(8.dp).background(Theme[colors][textTertiary].copy(alpha = 0.5f), RoundedCornerShape(50)))
-                            } else {
-                                MagpieDot(dot)
-                            }
+            Column { lines.forEach { ChatRow(it, now) } }
+        }
+    }
+}
+
+/** A chat as its world, with what it is at under its name and its average speed at the end; a loop is told under that. */
+@Composable
+private fun ChatRow(line: LiveChatLine, now: Instant) {
+    val chat = line.chat
+    val loop = line.loop
+    val id = chat?.chat ?: loop?.chat.orEmpty()
+    val name = liveChatName(chat?.title.orEmpty().ifBlank { loop?.title.orEmpty() }, id)
+    val speed = chat?.avgTps ?: 0.0
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        World(
+            id.ifBlank { name },
+            size = 42.dp,
+            mark = when {
+                loop != null || chat?.looping == true -> WorldMark(1f, PhaseTone.NeedsYou)
+                chat != null && chat.inFlight > 0 -> WorldMark(0.5f, PhaseTone.Working)
+                else -> null
+            },
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(name, style = lunaRowWords, color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (chat != null) {
+                val state = if (chat.inFlight > 0) {
+                    stringResource(Res.string.magpie_live_chat_in_flight, chat.inFlight)
+                } else {
+                    stringResource(
+                        when (chat.state) {
+                            "working" -> Res.string.magpie_live_chat_working
+                            "tool" -> Res.string.magpie_live_chat_tool
+                            "between" -> Res.string.magpie_live_chat_between
+                            else -> Res.string.magpie_live_chat_idle
                         },
                     )
                 }
+                val requests = pluralStringResource(Res.plurals.magpie_live_chat_requests, chat.requests, chat.requests)
+                MagpieQuiet(listOfNotNull(state, requests, chat.last?.let { magpieAgo(it, now) }).joinToString(", ").replaceFirstChar { it.uppercase() })
             }
-        }
-    }
-}
-
-@Composable
-private fun LiveLanesCard(lanes: List<LiveLane>) {
-    MagpieCard(title = stringResource(Res.string.magpie_live_lanes), subtitle = stringResource(Res.string.magpie_live_lanes_detail)) {
-        if (lanes.isEmpty()) {
-            MagpieEmpty(stringResource(Res.string.magpie_live_lanes_empty))
-        } else {
-            val max = lanes.maxOf { maxOf(it.limit ?: 0, it.busy) }.coerceAtLeast(1)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                lanes.forEach { lane ->
-                    val limit = lane.limit
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    lane.providerName.ifBlank { stringResource(Res.string.magpie_live_account) },
-                                    style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium),
-                                    color = Theme[colors][text],
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                MagpieLiveTag(lane.account)
-                            }
-                            if (lane.waiting > 0) MagpiePill(stringResource(Res.string.magpie_live_lane_waiting, lane.waiting), MagpieTone.Warn)
-                            Text(
-                                if (limit != null) stringResource(Res.string.magpie_live_lane_busy_of, lane.busy, limit) else stringResource(Res.string.magpie_live_lane_busy, lane.busy),
-                                style = Theme[typography][caption],
-                                color = Theme[colors][textSecondary],
-                                maxLines = 1,
-                            )
-                        }
-                        MagpieMeter((lane.busy.toDouble() / max).coerceAtLeast(0.03), tone = if (lane.waiting > 0) MagpieTone.Warn else MagpieTone.Accent)
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ── last hour ───────────────────────────────────────────────────────────────────────────────
-
-private class HourNumber(val name: String, val mine: Long, val theirs: Long?, val bad: Boolean)
-
-@Composable
-private fun LiveHourCard(reply: LiveReply, nowMs: Long, wide: Boolean) {
-    val hour = reply.hour
-    val me = hour.hermes
-    val gw = hour.gateway
-    val since = overviewEpochMs(hour.since)
-    MagpieCard(
-        title = stringResource(Res.string.magpie_live_hour),
-        subtitle = since?.let { stringResource(Res.string.magpie_live_since, liveClockTime(it)) },
-    ) {
-        val nums = listOf(
-            HourNumber(stringResource(Res.string.magpie_live_hour_requests), me.calls, gw.calls, false),
-            HourNumber(stringResource(Res.string.magpie_live_hour_retried), me.retried, gw.retried, false),
-            HourNumber(stringResource(Res.string.magpie_live_hour_handed_on), me.handedOn, null, false),
-            HourNumber(stringResource(Res.string.magpie_live_hour_failed), me.errors, gw.errors, true),
-            HourNumber(stringResource(Res.string.magpie_live_hour_canceled), me.canceled, gw.canceled, false),
-            HourNumber(stringResource(Res.string.magpie_live_hour_loops), me.loops, gw.loops, true),
-        )
-        val hermesOnly = stringResource(Res.string.magpie_live_hermes_only)
-        val subs = nums.map { n -> n.theirs?.let { stringResource(Res.string.magpie_live_gateway_count, magpieCount(it)) } ?: hermesOnly }
-        MagpieLiveGrid(nums.indices.toList(), if (wide) 6 else 3) { i, modifier ->
-            val n = nums[i]
-            MagpieLiveMini(
-                n.name,
-                magpieCount(n.mine),
-                modifier,
-                sub = subs[i],
-                tone = if (n.mine > 0 && n.bad) MagpieTone.Bad else MagpieTone.Neutral,
-                faint = n.mine == 0L,
-            )
-        }
-        if (!hour.complete) LiveFoot(stringResource(Res.string.magpie_live_hour_partial, hour.rowsRead))
-        MagpieDivider()
-        Text(stringResource(Res.string.magpie_live_went_wrong), style = Theme[typography][dev.hermeskotlin.designsystem.label], color = Theme[colors][textTertiary])
-        val groups = liveGroupEvents(reply.recent)
-        if (groups.isEmpty()) {
-            MagpieEmpty(stringResource(Res.string.magpie_live_went_wrong_none))
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { groups.forEach { LiveEventRow(it, nowMs) } }
-        }
-    }
-}
-
-@Composable
-private fun LiveEventRow(group: LiveEventGroup, nowMs: Long) {
-    val e = group.event
-    val (kindWord, tone) = when (e.kind) {
-        "loop" -> stringResource(Res.string.magpie_live_kind_loop) to MagpieTone.Bad
-        "canceled" -> stringResource(Res.string.magpie_live_kind_canceled) to MagpieTone.Neutral
-        "handed_on" -> stringResource(Res.string.magpie_live_kind_handed_on) to MagpieTone.Warn
-        "retried" -> stringResource(Res.string.magpie_live_kind_retried) to MagpieTone.Warn
-        else -> stringResource(Res.string.magpie_live_kind_error) to MagpieTone.Bad
-    }
-    val name = listOf(e.model, e.providerName).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { stringResource(Res.string.magpie_live_a_request) }
-    val facts = listOfNotNull(
-        e.text.takeIf { it.isNotBlank() },
-        e.tries.takeIf { it > 1 }?.let { stringResource(Res.string.magpie_live_tries, it) },
-        e.status?.takeIf { it != 200 }?.let { stringResource(Res.string.magpie_live_status, it) },
-        e.ms.takeIf { it > 0 }?.let { liveSeconds(it.toDouble()) },
-    )
-    val ago = e.t?.let { magpieAgo(it, liveInstant(nowMs)) }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-        Box(Modifier.widthIn(min = 76.dp)) { MagpiePill(kindWord, tone) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    name,
-                    style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium),
-                    color = Theme[colors][text],
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+            if (loop != null || chat?.looping == true) {
+                val facts = listOfNotNull(
+                    loop?.loops?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.magpie_live_replies_stopped, it, it) },
+                    loop?.caught?.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_live_caught, it) },
+                    loop?.model?.takeIf { it.isNotBlank() },
+                    loop?.last?.let { magpieAgo(it, now) },
                 )
-                if (group.times > 1) Text("×${group.times}", style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][textSecondary])
-            }
-            if (facts.isNotEmpty()) {
-                Text(facts.joinToString(" · "), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (facts.isEmpty()) stringResource(Res.string.magpie_live_kind_loop) else stringResource(Res.string.magpie_live_looping_chat, facts.joinToString(", ")),
+                    style = Theme[typography][bodySmall],
+                    color = MagpieTone.Bad.color(),
+                )
+                loop?.text?.takeIf { it.isNotBlank() }?.let { MagpieQuiet(it) }
             }
         }
-        if (ago != null) {
+        if (speed > 0) {
             Text(
-                if (group.times > 1) stringResource(Res.string.magpie_live_latest, ago) else ago,
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
+                liveTps(speed),
+                style = Theme[typography][bodySmall].copy(lineHeight = lunaRowWords.lineHeight).magpieFigures(),
+                color = Theme[colors][textSecondary],
                 maxLines = 1,
             )
         }
     }
 }
 
+/** The accounts every app's requests go to at this moment: how much of each is taken, and who waits for it. */
+@Composable
+private fun LiveAccounts(lanes: List<LiveLane>) {
+    MagpieCard(title = stringResource(Res.string.moon_magpiea_live_accounts), subtitle = stringResource(Res.string.moon_magpiea_live_accounts_detail)) {
+        if (lanes.isEmpty()) {
+            MagpieEmpty(stringResource(Res.string.magpie_live_lanes_empty))
+        } else {
+            // One without a limit is measured against the busiest.
+            val most = lanes.maxOf { it.busy }.coerceAtLeast(1)
+            Column {
+                lanes.forEach { lane ->
+                    val limit = lane.limit
+                    MagpieShareRow(
+                        magpieAccountName(lane.providerName, lane.account).ifBlank { stringResource(Res.string.magpie_live_account) },
+                        if (limit != null) stringResource(Res.string.moon_magpiea_live_busy_of, lane.busy, limit) else stringResource(Res.string.magpie_live_lane_busy, lane.busy),
+                        lane.busy.toDouble() / (limit?.takeIf { it > 0 } ?: most),
+                        detail = if (lane.waiting > 0) stringResource(Res.string.magpie_live_lane_waiting, lane.waiting) else null,
+                        tone = if (lane.waiting > 0) MagpieTone.Warn else MagpieTone.Neutral,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The gateway as a whole: every app's requests, the queue, whether Hermes's key is held back, the tool calls running. */
+@Composable
+private fun LiveGatewayPart(reply: LiveReply) {
+    val gateway = reply.gateway
+    val limit = reply.limit
+    val waiting = gateway.waiting
+    MagpieCard(title = stringResource(Res.string.magpie_live_whole_gateway)) {
+        Column {
+            MagpieKeyValue(stringResource(Res.string.magpie_live_in_flight), magpieCount(gateway.inflight))
+            MagpieKeyValue(
+                stringResource(Res.string.magpie_live_queue),
+                when {
+                    waiting == null -> "—"
+                    waiting > 0 -> stringResource(Res.string.magpie_live_lane_waiting, waiting)
+                    else -> stringResource(Res.string.magpie_live_queue_empty)
+                },
+                tone = if ((waiting ?: 0) > 0) MagpieTone.Warn else MagpieTone.Neutral,
+            )
+            val key = if (limit.keyName.isNotBlank()) stringResource(Res.string.magpie_live_key, limit.keyName) else stringResource(Res.string.magpie_live_hermes_key)
+            MagpieKeyValue(
+                stringResource(Res.string.magpie_live_rate_limit),
+                when {
+                    !limit.known -> "—"
+                    limit.limited -> stringResource(Res.string.magpie_live_limited) + ", " + key
+                    else -> stringResource(Res.string.magpie_live_ok) + ", " + key
+                },
+                tone = if (limit.limited) MagpieTone.Bad else MagpieTone.Neutral,
+            )
+            MagpieKeyValue(stringResource(Res.string.magpie_live_tools_sub).replaceFirstChar { it.uppercase() }, magpieCount(gateway.tools))
+        }
+    }
+}
+
+// ── tables of two sides ─────────────────────────────────────────────────────────────────────
+
+/**
+ * One side's figure in a table of two: whose it is ([who]), how many, and what [share] of all its requests that is. A count of
+ * nothing steps back beside those that count something.
+ */
+private fun side(who: String, count: Long?, share: String? = null, tone: MagpieTone = MagpieTone.Neutral) =
+    MagpieCell(who, magpieCount(count), share, tone, faint = (count ?: 0L) == 0L)
+
+// ── the last hour ───────────────────────────────────────────────────────────────────────────
+
+/** The last hour in figures, Hermes's beside the whole gateway's; what met Hermes says what that means. */
+@Composable
+private fun LiveHour(reply: LiveReply, onTab: (MagpieTab) -> Unit) {
+    val hour = reply.hour
+    val me = hour.hermes
+    val everyone = hour.gateway
+    val window = reply.loops.windowMin
+    val mine = stringResource(Res.string.magpie_live_hermes)
+    val theirs = stringResource(Res.string.magpie_live_whole_gateway)
+    val since = overviewEpochMs(hour.since)
+    MagpieCard(
+        title = stringResource(Res.string.magpie_live_hour),
+        subtitle = since?.let { stringResource(Res.string.moon_magpiea_live_since, liveClockTime(it)) },
+    ) {
+        Column {
+            MagpieTableHead(listOf(mine to null, theirs to null))
+            MagpieTableRow(stringResource(Res.string.magpie_live_hour_requests), listOf(side(mine, me.calls), side(theirs, everyone.calls)))
+            MagpieTableRow(
+                stringResource(Res.string.magpie_live_hour_retried),
+                listOf(side(mine, me.retried), side(theirs, everyone.retried)),
+                words = if (me.retried > 0) problemText(LiveProblemKind.Retries, window) else null,
+            )
+            MagpieTableRow(
+                stringResource(Res.string.magpie_live_hour_handed_on),
+                // Only counted for Hermes.
+                listOf(side(mine, me.handedOn), side(theirs, null)),
+                words = if (me.handedOn > 0 && me.retried == 0L) problemText(LiveProblemKind.Retries, window) else null,
+            )
+            MagpieTableRow(
+                stringResource(Res.string.magpie_live_hour_failed),
+                listOf(side(mine, me.errors, tone = MagpieTone.Bad), side(theirs, everyone.errors)),
+                words = if (me.errors > 0) problemText(LiveProblemKind.Errors, window) else null,
+            )
+            MagpieTableRow(
+                stringResource(Res.string.magpie_live_hour_canceled),
+                listOf(side(mine, me.canceled), side(theirs, everyone.canceled)),
+                words = if (me.canceled > 0) problemText(LiveProblemKind.Canceled, window) else null,
+            )
+            MagpieTableRow(
+                stringResource(Res.string.magpie_live_hour_loops),
+                listOf(side(mine, me.loops, tone = MagpieTone.Bad), side(theirs, everyone.loops)),
+                // A loop of this moment is told at the head of the page.
+                words = if (me.loops > 0 && !reply.loops.now) problemText(LiveProblemKind.LoopsEarlier, window) else null,
+            )
+        }
+        if (!hour.complete) MagpieQuiet(stringResource(Res.string.magpie_live_hour_partial, hour.rowsRead))
+        if (me.errors > 0) MagpieLink(stringResource(Res.string.magpie_live_see_requests), { onTab(MagpieTab.Requests) })
+    }
+}
+
+/** Every request of Hermes's that met trouble in the last hour, as a ledger; the same trouble again and again is one line. */
+@Composable
+private fun LiveWentWrong(recent: List<LiveEvent>, nowMs: Long) {
+    val groups = remember(recent) { liveGroupEvents(recent) }
+    MagpieCard(title = stringResource(Res.string.magpie_live_went_wrong)) {
+        if (groups.isEmpty()) {
+            MagpieEmpty(stringResource(Res.string.magpie_live_went_wrong_none), tone = MagpieTone.Good)
+        } else {
+            Column { groups.forEach { EventRow(it, nowMs) } }
+        }
+    }
+}
+
+/** One of them: when it last happened, the model, and in words what happened. Only what left Hermes without its answer has a mark. */
+@Composable
+private fun EventRow(group: LiveEventGroup, nowMs: Long) {
+    val e = group.event
+    val kind = stringResource(
+        when (e.kind) {
+            "loop" -> Res.string.magpie_live_kind_loop
+            "canceled" -> Res.string.magpie_live_kind_canceled
+            "handed_on" -> Res.string.magpie_live_kind_handed_on
+            "retried" -> Res.string.magpie_live_kind_retried
+            else -> Res.string.magpie_live_kind_error
+        },
+    )
+    val lost = e.kind !in setOf("canceled", "handed_on", "retried")
+    LedgerRow(
+        time = ledgerTime(overviewEpochMs(e.t)?.let { it / 1000.0 }, nowMs),
+        title = e.model.ifBlank { stringResource(Res.string.magpie_live_a_request) },
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        detail = listOfNotNull(
+            kind,
+            e.providerName.takeIf { it.isNotBlank() },
+            e.text.takeIf { it.isNotBlank() },
+            e.tries.takeIf { it > 1 }?.let { stringResource(Res.string.magpie_live_tries, it) },
+            e.status?.takeIf { it != 200 }?.let { stringResource(Res.string.magpie_live_status, it) },
+            e.ms.takeIf { it > 0 }?.let { liveSeconds(it.toDouble()) },
+            group.times.takeIf { it > 1 }?.let { pluralStringResource(Res.plurals.moon_magpiea_times, it, it) },
+        ).joinToString(", "),
+        detailLines = 4,
+        gutter = 0.dp,
+        mark = if (lost) ({ MagpieDot(MagpieTone.Bad) }) else null,
+    )
+}
+
 // ── health ──────────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun healthKindColor(kind: LiveHealthKind): Color = when (kind) {
+private fun healthColor(kind: LiveHealthKind): Color = when (kind) {
     LiveHealthKind.Errors -> Theme[colors][danger]
-    LiveHealthKind.Retried -> Theme[colors][warning]
+    LiveHealthKind.Retried -> magpieSeriesColor(5)
     LiveHealthKind.Canceled -> magpieSeriesColor(7)
-    LiveHealthKind.Loops -> LIVE_VIOLET
+    LiveHealthKind.Loops -> magpieSeriesColor(4)
 }
 
 @Composable
-private fun healthKindName(kind: LiveHealthKind): String = stringResource(
+private fun healthName(kind: LiveHealthKind): String = stringResource(
     when (kind) {
         LiveHealthKind.Errors -> Res.string.magpie_live_health_failed
         LiveHealthKind.Retried -> Res.string.magpie_live_health_retried
@@ -871,7 +750,7 @@ private fun healthKindName(kind: LiveHealthKind): String = stringResource(
 )
 
 @Composable
-private fun healthKindText(kind: LiveHealthKind): String = stringResource(
+private fun healthText(kind: LiveHealthKind): String = stringResource(
     when (kind) {
         LiveHealthKind.Errors -> Res.string.magpie_live_health_failed_text
         LiveHealthKind.Retried -> Res.string.magpie_live_health_retried_text
@@ -880,9 +759,10 @@ private fun healthKindText(kind: LiveHealthKind): String = stringResource(
     },
 )
 
+/** How the last day, week or month went, for Hermes or the whole gateway. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LiveHealthSection(
+private fun LiveHealth(
     health: LiveHealthReply?,
     controls: MagpieLiveControls,
     onControls: (MagpieLiveControls) -> Unit,
@@ -891,142 +771,141 @@ private fun LiveHealthSection(
     wide: Boolean,
 ) {
     val days = controls.days
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         MagpieSectionTitle(stringResource(Res.string.magpie_live_health))
-        Text(
-            if (days == 1) stringResource(Res.string.magpie_live_health_detail_hours) else stringResource(Res.string.magpie_live_health_detail_days, days),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textTertiary],
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            MagpieChoices(listOf(false, true), controls.wholeGateway, { onControls(controls.copy(wholeGateway = it)) }, {
-                stringResource(if (it) Res.string.magpie_live_whole_gateway else Res.string.magpie_live_hermes)
-            })
-            MagpieChoices(HEALTH_DAYS, days, { onControls(controls.copy(days = it)) }, {
-                if (it == 1) stringResource(Res.string.magpie_live_range_day) else stringResource(Res.string.magpie_live_range_days, it)
-            })
-        }
+        MagpieQuiet(stringResource(if (days == 1) Res.string.moon_magpiea_live_health_hours else Res.string.moon_magpiea_live_health_days))
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(magpieChipRows)) {
+        MagpieChoices(listOf(false, true), controls.wholeGateway, { onControls(controls.copy(wholeGateway = it)) }, {
+            stringResource(if (it) Res.string.magpie_live_whole_gateway else Res.string.magpie_live_hermes)
+        })
+        MagpieChoices(HEALTH_DAYS, days, { onControls(controls.copy(days = it)) }, {
+            if (it == 1) stringResource(Res.string.magpie_live_range_day) else stringResource(Res.string.magpie_live_range_days, it)
+        })
     }
     val block = health?.let { if (controls.wholeGateway) it.gateway else it.hermes }
     when {
         health == null && error != null -> MagpieNotice(error, MagpieTone.Bad)
-        health == null -> Skeleton(Modifier.fillMaxWidth().height(140.dp))
-        block == null -> MagpieCard { MagpieEmpty(notes.joinToString(" · ").ifBlank { stringResource(Res.string.magpie_live_health_none_data) }) }
+        health == null -> MagpieSkeleton(cards = 1)
+        block == null -> MagpieEmpty(notes.joinToString("\n").ifBlank { stringResource(Res.string.magpie_live_health_none_data) })
         else -> {
             MagpieNotes(notes)
-            LiveHealthBody(health, block, controls.wholeGateway, days, wide)
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LiveHealthBody(health: LiveHealthReply, block: LiveHealthBlock, wholeGateway: Boolean, days: Int, wide: Boolean) {
-    val other = if (wholeGateway) health.hermes else health.gateway
-    val otherName = stringResource(if (wholeGateway) Res.string.magpie_live_hermes else Res.string.magpie_live_whole_gateway)
-    MagpieLiveGrid(LiveHealthKind.entries, if (wide) 4 else 2, gap = 10.dp, equalHeight = true) { kind, modifier ->
-        LiveHealthTile(kind, block, other, otherName, modifier)
-    }
-    val daily = block.series.map { it.problems }
-    val active = daily.count { it > 0 }
-    val firstDay = block.series.getOrNull(daily.indexOfFirst { it > 0 })?.label.orEmpty()
-    val chart: @Composable () -> Unit = {
-        MagpieCard(title = stringResource(if (days == 1) Res.string.magpie_live_by_hour else Res.string.magpie_live_by_day)) {
-            MagpieStackedBars(
-                block.series.map { p -> listOf(p.errors, p.retried, p.canceled, p.loops).map { it.toDouble() } },
-                LiveHealthKind.entries.map { healthKindColor(it) },
-                height = 140.dp,
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                LiveAxis(block.series.firstOrNull()?.label.orEmpty())
-                LiveAxis(block.series.lastOrNull()?.label.orEmpty())
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                LiveHealthKind.entries.forEach { MagpieLegend(healthKindColor(it), healthKindName(it)) }
-            }
-        }
-    }
-    val apps: @Composable () -> Unit = {
-        MagpieCard(
-            title = stringResource(Res.string.magpie_live_apps),
-            subtitle = when {
-                active > 1 -> stringResource(Res.string.magpie_live_apps_detail)
-                active == 1 -> stringResource(Res.string.magpie_live_health_one_day, firstDay)
-                else -> stringResource(Res.string.magpie_live_health_clean)
-            },
-        ) {
-            if (health.apps.isEmpty()) {
-                MagpieEmpty(stringResource(Res.string.magpie_live_apps_empty))
-            } else {
-                Column {
-                    health.apps.forEach { a ->
-                        val facts = listOfNotNull(
-                            a.loops.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.magpie_live_loops, it.toInt(), it.toInt()) },
-                            a.errors.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_live_n_failed, magpieCount(it)) },
-                            a.retried.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_live_n_retried, magpieCount(it)) },
-                            a.canceled.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_live_n_canceled, magpieCount(it)) },
-                        )
-                        val failShare = if (a.calls > 0) a.errors.toDouble() / a.calls else 0.0
-                        MagpieRow(
-                            a.name.ifBlank { a.id },
-                            modifier = if (a.hermes) Modifier.background(MagpieTone.Accent.soft(), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp) else Modifier,
-                            detail = facts.joinToString(" · ").ifBlank { null },
-                            value = if (failShare >= 0.05) stringResource(Res.string.magpie_live_pct_failed, livePercent(failShare)) else null,
-                            valueDetail = stringResource(Res.string.magpie_live_of, magpieCount(a.calls)),
-                            tone = if (failShare >= 0.05) MagpieTone.Bad else MagpieTone.Neutral,
-                        )
+            if (wide) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MagpieColumnAir)) {
+                    Column(Modifier.weight(1.6f)) { HealthTable(health, block, controls.wholeGateway) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MagpieGap)) {
+                        HealthDays(block, days)
+                        HealthApps(health.apps, block)
                     }
                 }
+            } else {
+                HealthTable(health, block, controls.wholeGateway)
+                HealthDays(block, days)
+                HealthApps(health.apps, block)
             }
         }
     }
-    if (active > 1 && wide) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.weight(1.6f)) { chart() }
-            Column(Modifier.weight(1f)) { apps() }
+}
+
+/** The four kinds of trouble, each with what it is, how often it came and what share of the requests that was, for both sides. */
+@Composable
+private fun HealthTable(health: LiveHealthReply, block: LiveHealthBlock, wholeGateway: Boolean) {
+    val other = if (wholeGateway) health.hermes else health.gateway
+    val hermes = stringResource(Res.string.magpie_live_hermes)
+    val gateway = stringResource(Res.string.magpie_live_whole_gateway)
+    val mine = if (wholeGateway) gateway else hermes
+    val theirs = if (wholeGateway) hermes else gateway
+    Column {
+        MagpieTableHead(
+            listOfNotNull(
+                mine to stringResource(Res.string.magpie_live_of, magpieCount(block.calls)),
+                other?.let { theirs to stringResource(Res.string.magpie_live_of, magpieCount(it.calls)) },
+            ),
+        )
+        LiveHealthKind.entries.forEach { kind ->
+            val rate = block.rate(kind) ?: 0.0
+            val tone = when {
+                kind == LiveHealthKind.Loops -> MagpieTone.Bad
+                kind == LiveHealthKind.Errors && rate >= 0.05 -> MagpieTone.Bad
+                kind == LiveHealthKind.Errors && rate >= 0.01 -> MagpieTone.Warn
+                else -> MagpieTone.Neutral
+            }
+            MagpieTableRow(
+                healthName(kind),
+                listOfNotNull(
+                    side(mine, block.count(kind), livePercent(block.rate(kind)), tone),
+                    other?.let { side(theirs, it.count(kind), livePercent(it.rate(kind))) },
+                ),
+                words = healthText(kind),
+                mark = healthColor(kind),
+            )
         }
-    } else {
-        if (active > 1) chart()
-        apps()
+    }
+}
+
+/** When the trouble came, by day or by hour, in the colours of the table; nothing while it all came at once. */
+@Composable
+private fun HealthDays(block: LiveHealthBlock, days: Int) {
+    if (block.series.count { it.problems > 0 } <= 1) return
+    MagpieCard(title = stringResource(if (days == 1) Res.string.magpie_live_by_hour else Res.string.magpie_live_by_day)) {
+        MagpiePlot {
+            MagpieStackedBars(
+                block.series.map { p -> listOf(p.errors, p.retried, p.canceled, p.loops).map { it.toDouble() } },
+                LiveHealthKind.entries.map { healthColor(it) },
+                height = 88.dp,
+            )
+            MagpieAxis(listOf(block.series.first().label, block.series.last().label))
+        }
     }
 }
 
 @Composable
-private fun LiveHealthTile(kind: LiveHealthKind, block: LiveHealthBlock, other: LiveHealthBlock?, otherName: String, modifier: Modifier) {
-    val count = block.count(kind)
-    val rate = block.rate(kind)
-    val tone = when {
-        kind == LiveHealthKind.Loops && count > 0 -> MagpieTone.Bad
-        kind == LiveHealthKind.Errors && (rate ?: 0.0) >= 0.05 -> MagpieTone.Bad
-        kind == LiveHealthKind.Errors && (rate ?: 0.0) >= 0.01 -> MagpieTone.Warn
-        else -> MagpieTone.Neutral
-    }
-    val stripe = healthKindColor(kind)
-    MagpieCard(modifier, padding = 12.dp) {
-        Box(Modifier.fillMaxWidth().height(3.dp).background(Brush.horizontalGradient(listOf(stripe, Color.Transparent)), RoundedCornerShape(2.dp)))
-        MagpieLiveMini(
-            healthKindName(kind),
-            magpieCount(count),
-            sub = stringResource(Res.string.magpie_live_rate_of, livePercent(rate), magpieCount(block.calls)),
-            tone = tone,
-        )
-        Text(
-            healthKindText(kind),
-            style = Theme[typography][caption].copy(fontSize = 12.sp),
-            color = Theme[colors][textTertiary],
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (other != null) {
-            Text(
-                stringResource(Res.string.magpie_live_other_side, otherName, magpieCount(other.count(kind)), livePercent(other.rate(kind))),
-                style = Theme[typography][caption].copy(fontSize = 12.sp),
-                color = Theme[colors][textSecondary],
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+private fun HealthApps(apps: List<LiveHealthApp>, block: LiveHealthBlock) {
+    val troubled = block.series.filter { it.problems > 0 }
+    MagpieCard(
+        title = stringResource(Res.string.magpie_live_apps),
+        subtitle = when (troubled.size) {
+            0 -> stringResource(Res.string.magpie_live_health_clean)
+            1 -> stringResource(Res.string.magpie_live_health_one_day, troubled.first().label)
+            else -> stringResource(Res.string.magpie_live_apps_detail)
+        },
+    ) {
+        if (apps.isEmpty()) {
+            MagpieEmpty(stringResource(Res.string.magpie_live_apps_empty), tone = MagpieTone.Good)
+        } else {
+            Column { apps.forEach { HealthApp(it) } }
         }
+    }
+}
+
+@Composable
+private fun HealthApp(app: LiveHealthApp) {
+    val facts = listOfNotNull(
+        app.loops.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.magpie_live_loops, it.toInt(), it.toInt()) },
+        app.errors.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_live_n_failed, magpieCount(it)) },
+        app.retried.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_live_n_retried, magpieCount(it)) },
+        app.canceled.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_live_n_canceled, magpieCount(it)) },
+    )
+    val failing = if (app.calls > 0) app.errors.toDouble() / app.calls else 0.0
+    MagpieRow(
+        app.name.ifBlank { app.id },
+        detail = facts.joinToString(", ").ifBlank { null },
+        value = if (failing >= 0.05) stringResource(Res.string.magpie_live_pct_failed, livePercent(failing)) else null,
+        valueDetail = stringResource(Res.string.magpie_live_of, magpieCount(app.calls)),
+        tone = if (failing >= 0.05) MagpieTone.Bad else MagpieTone.Neutral,
+    )
+}
+
+// ── how it is read ──────────────────────────────────────────────────────────────────────────
+
+/** How often the page reads, when it last did, and the way to have it read at once. */
+@Composable
+private fun LiveReads(fetchedAt: String?, controls: MagpieLiveControls, onControls: (MagpieLiveControls) -> Unit, onRefresh: () -> Unit) {
+    MagpieCard(
+        title = stringResource(Res.string.moon_magpiea_live_reads),
+        subtitle = fetchedAt?.let { stringResource(Res.string.magpie_updated, magpieAgo(it)) },
+        trailing = { MagpieLink(stringResource(Res.string.magpie_live_refresh), onRefresh) },
+    ) {
+        MagpieChoices(POLLS, controls.poll, { onControls(controls.copy(poll = it)) }, { stringResource(Res.string.magpie_live_every, it) })
     }
 }

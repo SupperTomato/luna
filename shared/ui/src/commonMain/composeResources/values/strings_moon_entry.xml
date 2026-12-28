@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first minutes: the welcome, finding Hermes, signing in, pairing a computer and the first question. -->
+<resources>
+    <string name="moon_entry_step">Step %1$d of %2$d: %3$s</string>
+    <string name="moon_entry_welcome_line">Your own Hermes,\nclose by day and night.</string>
+    <string name="moon_entry_welcome_connect">Connect to Hermes</string>
+    <string name="moon_entry_welcome_scan">Scan a pairing code</string>
+    <string name="moon_entry_welcome_how">New to Hermes? See how it works</string>
+    <string name="moon_entry_how_title">How it works</string>
+    <string name="moon_entry_how_home_title">Hermes lives on your computer</string>
+    <string name="moon_entry_how_home">At home or in the cloud. That’s where your chats, its tools and its memory are kept.</string>
+    <string name="moon_entry_how_start_title">Start its dashboard</string>
+    <string name="moon_entry_how_start">Once Hermes is installed there, run this on it:</string>
+    <string name="moon_entry_how_connect_title">Connect Luna to it</string>
+    <string name="moon_entry_how_connect">On the same Wi‑Fi Luna can find it for you. From anywhere else, type its address.</string>
+    <string name="moon_entry_find_title">Where is your Hermes?</string>
+    <string name="moon_entry_find_detail">Type the address of the computer it runs on, or let Luna look for it.</string>
+    <string name="moon_entry_link_title">Is this your Hermes?</string>
+    <string name="moon_entry_restore_detail">Your gateways and settings, from a file</string>
+    <string name="moon_entry_scan_detail">Luna shows one on your other device, in Settings under “Set up another device”.</string>
+    <string name="moon_entry_scan_misread">That code doesn’t lead to a Hermes</string>
+    <string name="moon_entry_search_none">No Hermes answered on this network</string>
+    <string name="moon_entry_search_none_detail">It answers other devices only when its dashboard was started with --host 0.0.0.0.</string>
+    <string name="moon_entry_from_phone_detail">Your phone scans a code here and signs this computer in.</string>
+    <string name="moon_entry_agent_on">Its agent is running.</string>
+    <string name="moon_entry_agent_off">Its agent is stopped.</string>
+    <string name="moon_entry_takes_both">You can sign in with a password or in the browser.</string>
+    <string name="moon_entry_takes_password">You sign in with a username and password.</string>
+    <string name="moon_entry_takes_browser">You sign in in the browser.</string>
+    <string name="moon_entry_takes_token">You sign in with its session token.</string>
+    <string name="moon_entry_profiles">Profiles: %1$s.</string>
+    <string name="moon_entry_problem_silent">Nothing answers at this address</string>
+    <string name="moon_entry_problem_other">Something answers there, but it isn’t Hermes</string>
+    <string name="moon_entry_problem_access">Cloudflare Access stands in front of this address</string>
+    <string name="moon_entry_problem_access_refused">Cloudflare Access turned your token down</string>
+    <string name="moon_entry_problem_pangolin">Pangolin turned your token down</string>
+    <string name="moon_entry_problem_certificate">The server wants to see a certificate first</string>
+    <string name="moon_entry_problem_network">Android keeps Luna off your local network</string>
+    <string name="moon_entry_problem_untrusted">This device doesn’t know the server’s certificate</string>
+    <string name="moon_entry_problem_changed">The server shows another certificate than before</string>
+    <string name="moon_entry_fix_access">Create a service token in Cloudflare Zero Trust, under Access, Service credentials, and add a Service Auth policy for it to the Access application. Then enter it here.</string>
+    <string name="moon_entry_fix_certificate">Pick the one it gave you, then check again.</string>
+    <string name="moon_entry_signin_title">Who’s signing in?</string>
+    <string name="moon_entry_signin_password">Use the username and password of your Hermes dashboard.</string>
+    <string name="moon_entry_signin_browser">Your browser opens your dashboard’s sign-in page.</string>
+    <string name="moon_entry_signin_token">Paste the session token of your Hermes dashboard.</string>
+    <string name="moon_entry_signin_token_given">Your setup link brought the session token along, so there’s nothing to type.</string>
+    <string name="moon_entry_other_ways">Other ways</string>
+    <string name="moon_entry_use_password">Use a username and password</string>
+    <string name="moon_entry_try_title">What shall we start with?</string>
+    <string name="moon_entry_try_detail">Hermes is ready on %1$s. Ask it something, or just talk.</string>
+    <string name="moon_entry_ask_help">What can you do for me?</string>
+    <string name="moon_entry_ask_know">What do you know about me?</string>
+    <string name="moon_entry_ask_computer">How is your computer doing today?</string>
+</resources>

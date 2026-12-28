@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files, changes, the terminal and result cards: the few words their redesign added. -->
+<resources>
+    <string name="obsidian_studio_diff_cut">Mostrando as primeiras %1$d de %2$d linhas. Copiar leva a alteração inteira.</string>
+    <string name="obsidian_studio_open_chat_named">Abrir a conversa “%1$s”</string>
+</resources>

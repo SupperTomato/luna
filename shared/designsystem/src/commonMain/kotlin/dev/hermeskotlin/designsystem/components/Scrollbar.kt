@@ -3,13 +3,13 @@ package dev.hermeskotlin.designsystem.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +36,6 @@ import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.text
 
 /**
  * A scrollbar to drag on the desktop, for a column scrolled with [state]; a phone shows a thin thumb only while it
@@ -51,12 +50,14 @@ expect fun VerticalScrollbar(state: LazyListState, modifier: Modifier = Modifier
 
 /**
  * A list scrolled with [state] ([content]), with the desktop's scrollbar along its right edge; [bottomInset] keeps
- * the bar clear of a footer floating over the list's end. A phone shows the list alone.
+ * the bar clear of a footer floating over the list's end. A phone shows the list alone. What an edge cuts fades out there,
+ * and the page's head folds away for it ([HeadFold]).
  */
 @Composable
 fun ScrollbarBox(state: LazyListState, modifier: Modifier = Modifier, bottomInset: Dp = 0.dp, content: @Composable () -> Unit) {
+    TellsTheHead(state)
     Box(modifier) {
-        content()
+        Box(Modifier.fadeWhereMore(state, length = edgeFade())) { content() }
         // As tall as the list, however it's sized: a list capped at a height doesn't grow to fit the bar.
         Box(Modifier.matchParentSize().padding(top = 2.dp, bottom = bottomInset, end = 1.dp)) {
             VerticalScrollbar(state, Modifier.align(Alignment.TopEnd).fillMaxHeight())
@@ -74,8 +75,9 @@ fun ScrollbarBox(modifier: Modifier = Modifier, bottomInset: Dp = 0.dp, content:
 /** The same for a column scrolled with [state]. */
 @Composable
 fun ScrollbarBox(state: ScrollState, modifier: Modifier = Modifier, bottomInset: Dp = 0.dp, content: @Composable () -> Unit) {
+    TellsTheHead(state)
     Box(modifier) {
-        content()
+        Box(Modifier.fadeWhereMore(state, length = edgeFade())) { content() }
         Box(Modifier.matchParentSize().padding(top = 2.dp, bottom = bottomInset, end = 1.dp)) {
             VerticalScrollbar(state, Modifier.align(Alignment.TopEnd).fillMaxHeight())
         }
@@ -85,12 +87,15 @@ fun ScrollbarBox(state: ScrollState, modifier: Modifier = Modifier, bottomInset:
 /**
  * The desktop's scrollbar drawn over the right edge of a column scrolled with [state], for a column that can't be
  * wrapped in a [ScrollbarBox]: put it just before `verticalScroll(state)`, so it measures what's in view. The same
- * thin thumb, faint until the mouse is on it; dragged, or clicked beside it to jump there. A phone shows none.
+ * thin thumb, faint until the mouse is on it; dragged, or clicked beside it to jump there. A phone shows none. What an edge
+ * cuts fades out there, under the bar.
  */
 fun Modifier.scrollbar(state: ScrollState): Modifier = composed {
+    TellsTheHead(state)
     // A phone: the fading thumb over the column's end edge, shown while it scrolls.
     if (!LocalDesktopLayout.current) {
         return@composed fadingScrollThumb(state.isScrollInProgress) { view -> scrollThumb(view, state.value.toFloat(), state.maxValue.toFloat(), view) }
+            .fadeWhereMore(state, length = edgeFade())
     }
     // Thin and quiet in the strong hairline's colour, firmer under the mouse.
     val ink = Theme[colors][strokeStrong]
@@ -139,7 +144,7 @@ fun Modifier.scrollbar(state: ScrollState): Modifier = composed {
                 }
             }
         }
-    }
+    }.fadeWhereMore(state, length = edgeFade())
 }
 
 /** `verticalScroll(rememberScrollState())` with the desktop's [scrollbar] over its right edge. */

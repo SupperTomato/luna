@@ -1,5 +1,13 @@
 package dev.hermeskotlin.ui.magpie
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.magpie.ContextAgent
 import dev.hermeskotlin.core.magpie.ContextChat
 import dev.hermeskotlin.core.magpie.ContextHermes
@@ -7,8 +15,11 @@ import dev.hermeskotlin.core.magpie.ContextReply
 import dev.hermeskotlin.core.magpie.ContextScore
 import dev.hermeskotlin.core.magpie.ContextSession
 import dev.hermeskotlin.core.magpie.ContextTag
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.surface
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -81,5 +92,19 @@ class MagpieContextSnapshotTest {
         val a = magpieLunaSnapshot("context-phone-no-hermes", heightDp = 1400) { MagpieContextView(others) }
         val b = magpieLunaSnapshot("context-phone-empty", heightDp = 500) { MagpieContextView(ContextReply()) }
         listOf(a, b).forEach { assertTrue(it.length() > 1000) }
+    }
+
+    /** What a tapped session, one whose window nobody knows and a tapped agent open. */
+    @Test
+    fun drawsASessionAndAnAgent() {
+        val session = sheet("context-session") { MagpieContextSession(reply.sessions[0]) }
+        val unknown = sheet("context-session-no-window") { MagpieContextSession(reply.sessions[3]) }
+        val agent = sheet("context-agent") { MagpieContextAgent(reply.agents[0], hermes = true) }
+        listOf(session, unknown, agent).forEach { assertTrue(it.length() > 1000, "nothing drawn to $it") }
+    }
+
+    /** [content] on the ground a sheet gives it. */
+    private fun sheet(name: String, content: @Composable () -> Unit): File = magpieLunaSnapshot(name, heightDp = 1700) {
+        Column(Modifier.fillMaxWidth().background(Theme[colors][surface]).padding(vertical = 20.dp)) { content() }
     }
 }

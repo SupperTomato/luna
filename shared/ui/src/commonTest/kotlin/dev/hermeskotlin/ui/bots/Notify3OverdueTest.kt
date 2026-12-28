@@ -42,6 +42,6 @@ class Notify3OverdueTest {
         for (event in listOf("on_session_end", "on_human_input_request", "kanban_task_completed", "kanban_task_blocked")) {
             assertTrue("  $event:\n" in snippet, event)
         }
-        assertEquals(4, Regex("kyllene-hook-push.py https://ntfy.example/hp-0123456789abcdef0123456789abcdef").findAll(snippet).count())
+        assertEquals(4, Regex("luna-hook-push.py https://ntfy.example/hp-0123456789abcdef0123456789abcdef").findAll(snippet).count())
     }
 }

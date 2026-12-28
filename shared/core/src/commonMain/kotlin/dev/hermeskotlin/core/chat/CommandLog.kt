@@ -13,7 +13,7 @@ data class CommandEntry(
     /** The command (or the call's input for another tool); null when the gateway sent none. */
     val command: String?,
     val output: String?,
-    /** The exit code the terminal reported: 0 when it succeeded without saying, null when unknown (still running). */
+    /** The exit code the terminal reported: 0 when it succeeded without saying, null when unknown (running or partial). */
     val exitCode: Int?,
     val durationSeconds: Double?,
     val failed: Boolean,
@@ -49,7 +49,7 @@ object CommandLog {
     private fun entry(tool: ToolActivity): CommandEntry {
         val output = tool.output
         // ToolDetails keeps a non-zero exit code under the output it explains.
-        val code = output?.let { EXIT_SUFFIX.find(it) }?.groupValues?.get(1)?.toIntOrNull()
+        val code = output?.takeIf { tool.completed }?.let { EXIT_SUFFIX.find(it) }?.groupValues?.get(1)?.toIntOrNull()
         val shown = if (code != null) output.replace(EXIT_SUFFIX, "") else output
         val exit = code ?: if (!tool.running && tool.completed && !tool.failed && tool.name in COMMAND_TOOLS) 0 else null
         return CommandEntry(

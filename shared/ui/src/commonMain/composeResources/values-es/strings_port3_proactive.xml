@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_activity_no_plugin">Leído de los propios chats. Con el plugin kyllene-proactive del gateway, cada turno recibe un resumen al terminar.</string>
+    <string name="proactive_activity_no_plugin">Leído de los propios chats. Con el plugin proactive del gateway, cada turno recibe un resumen al terminar.</string>
     <string name="proactive_activity_none">Aún no se ha hecho nada en este periodo.</string>
     <string name="proactive_activity_today">Hoy</string>
     <string name="proactive_activity_week">Últimos 7 días</string>
@@ -92,7 +92,7 @@
     <string name="proactive_goals_lead">Dirigido por %1$s</string>
     <string name="proactive_goals_milestones">Hitos, uno por línea</string>
     <string name="proactive_goals_mine">Mis objetivos</string>
-    <string name="proactive_goals_no_plugin">Los objetivos necesitan el plugin kyllene-proactive del gateway</string>
+    <string name="proactive_goals_no_plugin">Los objetivos necesitan el plugin proactive del gateway</string>
     <string name="proactive_goals_no_plugin_detail">Guarda los objetivos en el gateway y da al agente herramientas para seguirlos y actualizarlos entre chats. Sin él, aquí no se guarda nada.</string>
     <string name="proactive_goals_none">Aún no tienes objetivos.</string>
     <string name="proactive_goals_none_agent">El agente aún no sigue ningún objetivo.</string>

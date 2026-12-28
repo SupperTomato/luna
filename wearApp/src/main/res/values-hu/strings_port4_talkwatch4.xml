@@ -2,7 +2,7 @@
 <!-- Talk on the watch, round 4 (talkwatch4): the wake phrase on the watch. -->
 <resources>
     <string name="port4_talkwatch4_wake_background">Figyelés a háttérben</string>
-    <string name="port4_talkwatch4_wake_background_detail">1 óra · több akku</string>
+    <string name="port4_talkwatch4_wake_background_detail">1 óráig, több akkut használ</string>
     <string name="port4_talkwatch4_wake_unavailable">Nincs helyi felismerés</string>
     <string name="port4_talkwatch4_wake_channel">Ébresztő kifejezés készenlétben</string>
     <string name="port4_talkwatch4_wake_standby">Ébresztő kifejezés készenlétben</string>

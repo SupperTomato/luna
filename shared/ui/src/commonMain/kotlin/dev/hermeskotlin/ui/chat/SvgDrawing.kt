@@ -7,23 +7,27 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ReplyMedia
 import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.Skeleton
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.ui.replycards.CardQuiet
+import dev.hermeskotlin.ui.replycards.ReplyCardPadding
 import dev.hermeskotlin.ui.resources.*
 import kotlin.io.encoding.Base64
 import org.jetbrains.compose.resources.stringResource
@@ -55,15 +59,20 @@ internal fun svgDocument(svg: String): String {
 }
 
 /**
- * The drawing in the feed: a fixed-height card on white under the file's name (with Save and Share), and a tap
- * opens it in the viewer, where it can be zoomed or read as source. Where the platform has no browser to draw
- * it with, only the card shows.
+ * The drawing in the feed: a fixed height of paper under the file's name (with Save and Share), and a tap opens it in
+ * the viewer, where it can be zoomed or read as source. Where the platform has no browser to draw it with, a line on
+ * the card says so and opens the same; one that didn't come can be asked for again.
  */
 @Composable
 internal fun ReplySvg(item: ReplyMedia) {
     val load = LocalMediaLoader.current
-    val bytes by produceState<ByteArray?>(null, item.source) {
-        value = if (item.source.startsWith("data:", ignoreCase = true)) svgDataBytes(item.source) else load(item.source)
+    var bytes by remember(item.source) { mutableStateOf<ByteArray?>(null) }
+    var missing by remember(item.source) { mutableStateOf(false) }
+    var attempt by remember(item.source) { mutableIntStateOf(0) }
+    LaunchedEffect(item.source, attempt) {
+        missing = false
+        bytes = if (item.source.startsWith("data:", ignoreCase = true)) svgDataBytes(item.source) else load(item.source)
+        missing = bytes == null
     }
     var preview by remember(item) { mutableStateOf<ChatPreview?>(null) }
     val name = item.name.ifBlank { "drawing.svg" }.let { if (it.lowercase().endsWith(".svg")) it else "$it.svg" }
@@ -73,27 +82,41 @@ internal fun ReplySvg(item: ReplyMedia) {
         download = { bytes?.let { FileDownload.Ready(it) } ?: load(item.source)?.let { FileDownload.Ready(it) } ?: FileDownload.Failed(FileProblem.CouldNotOpen) },
     ) {
         val current = bytes
-        val document = remember(current) { current?.let { svgDocument(it.decodeToString()) } }
-        Box(
-            Modifier.fillMaxWidth().height(SVG_FEED_HEIGHT).background(Color.White)
-                .semantics { contentDescription = name }
-                .clickable(enabled = current != null) { current?.let { preview = ChatPreview(name, it) } },
-            contentAlignment = Alignment.Center,
-        ) {
-            when {
-                document == null -> Spinner()
-                !HtmlBody(document, rememberWidgetTheme(), Modifier.fillMaxSize()) -> Text(
-                    stringResource(Res.string.portmedia_svg_no_drawing),
-                    style = Theme[typography][bodySmall],
-                    color = Color.DarkGray,
-                    modifier = Modifier.padding(12.dp),
-                )
-            }
-            // Over the drawing, taking its touches: a drag scrolls the chat and a tap opens it.
-            Box(Modifier.fillMaxSize().clickable(enabled = current != null) { current?.let { preview = ChatPreview(name, it) } })
+        when {
+            missing -> WidgetProblem(fileProblemText(FileProblem.CouldNotOpen), onRetry = { attempt++ })
+            current == null -> DrawingSkeleton()
+            else -> SvgPaper(current, name) { preview = ChatPreview(name, current) }
         }
     }
     preview?.let { ChatFilePreview(it, onDismiss = { preview = null }) }
+}
+
+/** A drawing on its way, as large as its paper. */
+@Composable
+private fun DrawingSkeleton() {
+    val loading = LocalDesignWords.current.loading
+    Box(Modifier.fillMaxWidth().height(SVG_FEED_HEIGHT).semantics { contentDescription = loading }.padding(ReplyCardPadding)) {
+        Skeleton(Modifier.fillMaxSize(), RoundedCornerShape(Theme[radii][radiusSmall]))
+    }
+}
+
+/** [svg] on white paper, or the line that says it can't be drawn here. Either is one key that opens it. */
+@Composable
+private fun SvgPaper(svg: ByteArray, name: String, onOpen: () -> Unit) {
+    val document = remember(svg) { svgDocument(svg.decodeToString()) }
+    Box(Modifier.fillMaxWidth()) {
+        val drawn = HtmlBody(document, rememberWidgetTheme(), Modifier.fillMaxWidth().height(SVG_FEED_HEIGHT).background(Color.White))
+        val key = Modifier.handCursor().clickable(role = Role.Button, onClick = onOpen)
+        if (drawn) {
+            // Over the drawing, taking its touches: a drag scrolls the chat and a tap opens it.
+            Box(Modifier.matchParentSize().then(key).semantics { contentDescription = name })
+        } else {
+            CardQuiet(
+                stringResource(Res.string.portmedia_svg_no_drawing),
+                Modifier.fillMaxWidth().then(key).padding(horizontal = ReplyCardPadding, vertical = 14.dp),
+            )
+        }
+    }
 }
 
 /** An SVG `data:` URL's bytes, base64 or percent-encoded; null when it isn't one. */

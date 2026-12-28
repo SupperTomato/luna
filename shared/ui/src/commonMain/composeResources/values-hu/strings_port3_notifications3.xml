@@ -57,7 +57,7 @@
     <string name="notify3_section_hooks">Push shell hookokon át</string>
     <string name="notify3_hooks">Push az átjáró shell hookjain át</string>
     <string name="notify3_hooks_detail">Kész válaszok, jóváhagyások és Kanban-kártyák ntfy-on át, átjárós bővítmény nélkül érkeznek: a hookok csak azonosítókat küldenek, a többit a telefon olvassa be</string>
-    <string name="notify3_hooks_setup">Mentsd a docs/notifications3-gateway.md hook-szkriptjét ~/.hermes/hooks/kyllene-hook-push.py néven az átjáró gépén, add ezt a config.yaml-hoz, és egyszer fogadd el a hookokat</string>
+    <string name="notify3_hooks_setup">Mentsd a docs/notifications3-gateway.md hook-szkriptjét ~/.hermes/hooks/luna-hook-push.py néven az átjáró gépén, add ezt a config.yaml-hoz, és egyszer fogadd el a hookokat</string>
     <string name="notify3_hooks_copy">Másolás</string>
     <string name="notify3_hooks_copied">Másolva</string>
     <string name="notify3_cron_match">Csak ha a jelentés illeszkedik</string>

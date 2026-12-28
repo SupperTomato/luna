@@ -3,8 +3,12 @@ package dev.hermeskotlin.android.notify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.RemoteInput
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.push5.Push5OfflineReplies
+import dev.hermeskotlin.core.auth.AuthApi
 import dev.hermeskotlin.core.bots.BotsApi
 import dev.hermeskotlin.core.chat.ApprovalChoice
 import dev.hermeskotlin.core.chat.ChatHost
@@ -13,6 +17,7 @@ import dev.hermeskotlin.core.chat.InputAnswers
 import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.chat.SessionWatcher
 import dev.hermeskotlin.core.chat.TurnOutcome
+import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.inbox.InboxStore
 import dev.hermeskotlin.core.inbox.markNoticeRead
 import dev.hermeskotlin.core.push.PushSetup
@@ -20,12 +25,30 @@ import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.wear.WatchRelay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Keep Android's broadcast alive for a quick action, never for a slow connection or a blocked write.
+ * The app job owns the result (including late failure); the deadline only releases the PendingResult.
+ */
+internal fun BroadcastReceiver.runNotificationAction(scope: CoroutineScope, action: suspend () -> Unit) {
+    val pending = goAsync()
+    val handler = Handler(Looper.getMainLooper())
+    val finished = AtomicBoolean()
+    val release = Runnable { if (finished.compareAndSet(false, true)) pending.finish() }
+    handler.postDelayed(release, 8_000L)
+    scope.launch { action() }.invokeOnCompletion {
+        handler.removeCallbacks(release)
+        release.run()
+    }
+}
 
 /** The buttons and inline replies of [ChatNotifications], applied to the chat [ChatHost] has open or to one [SessionWatcher] follows. */
 class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
@@ -35,6 +58,8 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
     private val notifications: ChatNotifications by inject()
     private val scope: CoroutineScope by inject()
     private val bots: BotsApi by inject()
+    private val auth: AuthApi by inject()
+    private val connection: GatewayConnection by inject()
     private val push: PushSetup by inject()
     private val watcher: SessionWatcher by inject()
     private val relay: WatchRelay by inject()
@@ -43,14 +68,7 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
     private val settings: SettingsStore by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
-        val pending = goAsync()
-        scope.launch {
-            try {
-                handle(intent)
-            } finally {
-                pending.finish()
-            }
-        }
+        runNotificationAction(scope) { handle(intent) }
     }
 
     private suspend fun handle(intent: Intent) {
@@ -74,7 +92,10 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
             }
             ACTION_APPROVE -> {
                 val choice = ApprovalChoice.fromWire(intent.getStringExtra(EXTRA_CHOICE).orEmpty()) ?: return
-                answer(intent.getStringExtra(EXTRA_REQUEST_ID) ?: return) { InputAnswers.approval(choice) }
+                val id = intent.getStringExtra(EXTRA_REQUEST_ID) ?: return
+                if (answers.approve(id, intent.getStringExtra(EXTRA_APPROVAL_ACTION), choice) == RequestAnswers.Outcome.NotConnected) {
+                    notifications.postFailure(id, ChatNotifications.REQUEST_ID, R.string.notification_answer_not_connected)
+                }
             }
             ACTION_CLARIFY -> {
                 if (text.isNullOrEmpty()) return
@@ -98,15 +119,25 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                 val bot = intent.getStringExtra(EXTRA_BOT) ?: return
                 val storedId = intent.getStringExtra(EXTRA_SESSION_ID) ?: return
                 if (text.isNullOrEmpty()) return
+                val owner = gateways.current() ?: return
+                suspend fun current() = auth.hasStoredSession(owner.gatewayUrl) &&
+                    gateways.list.value.currentUrl == owner.url && notifications.owns(intent)
+                if (!current()) return
                 notifications.cancelBot(bot)
-                // push5: with the gateway out of reach and the user's leave, sealed through push instead (Push5Android.kt).
-                if (dev.hermeskotlin.android.push5.Push5OfflineReplies.replied(bot, storedId, text)) return
-                awaitConnection()
-                // The bot's answer comes back as its next notification.
-                val sent = scope.async { notifications.owns(intent) && runCatching { bots.sendToBot(bot, storedId, text) }.isSuccess }
-                if (withTimeoutOrNull(RECEIVER_BUDGET_MS) { sent.await() } == false) {
-                    notifications.postFailure(bot, ChatNotifications.BOT_ID, R.string.notification_bot_send_failed)
+                // The selected account can change while we wait, even with the old socket still up.
+                if (Push5OfflineReplies.replied(bot, storedId, text, ::current)) return
+                val sent = try {
+                    awaitConnection()
+                    if (!current()) return
+                    if (!connection.isConnectedTo(owner.url)) false else {
+                        bots.sendToBot(bot, storedId, text)
+                        true
+                    }
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    false
                 }
+                if (!sent && current()) notifications.postFailure(bot, ChatNotifications.BOT_ID, R.string.notification_bot_send_failed)
             }
             ACTION_REPLY -> {
                 val storedId = intent.getStringExtra(EXTRA_SESSION_ID) ?: return
@@ -127,11 +158,9 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                         return
                     }
                     awaitConnection()
-                    val sent = scope.async {
-                        notifications.owns(intent) && watcher.chats.value[storedId]?.let { it.profile == profile } == true &&
-                            watcher.reply(storedId, text)
-                    }
-                    if (withTimeoutOrNull(RECEIVER_BUDGET_MS) { sent.await() } == false) {
+                    val sent = notifications.owns(intent) && watcher.chats.value[storedId]?.let { it.profile == profile } == true &&
+                        watcher.reply(storedId, text)
+                    if (!sent && notifications.owns(intent)) {
                         notifications.postFailure(storedId, ChatNotifications.REPLY_ID, R.string.notification_reply_send_failed)
                     }
                     return
@@ -140,10 +169,9 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                 val watchChat = chat !== session
                 if (watchChat) relay.phoneTurnStarts(storedId)
                 awaitConnection()
-                // The send itself outlives this receiver's few seconds; only the verdict is waited for.
-                val sent = scope.async { notifications.owns(intent) && chat.send(text) }
-                if (watchChat) scope.launch { tellWatchChat(chat, storedId, sent.await()) }
-                if (withTimeoutOrNull(RECEIVER_BUDGET_MS) { sent.await() } == false) {
+                val sent = notifications.owns(intent) && chat.send(text)
+                if (watchChat) scope.launch { tellWatchChat(chat, storedId, sent) }
+                if (!sent && notifications.owns(intent)) {
                     val error = chat.state.value.error
                     if (error != null) {
                         notifications.postFailure(storedId, ChatNotifications.REPLY_ID, error)
@@ -192,6 +220,7 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
 
         const val EXTRA_REQUEST_ID = "request_id"
         const val EXTRA_CHOICE = "choice"
+        const val EXTRA_APPROVAL_ACTION = "approval_action"
         const val EXTRA_SESSION_ID = "session_id"
         const val KEY_TEXT = "text"
 

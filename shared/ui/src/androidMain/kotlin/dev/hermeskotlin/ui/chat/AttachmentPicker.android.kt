@@ -20,18 +20,14 @@ import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.content.hasMediaType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
 import dev.hermeskotlin.core.chat.OutgoingAttachment
 import dev.hermeskotlin.core.chat.streamedSource
 import dev.hermeskotlin.ui.launchPicker
@@ -57,8 +53,6 @@ actual fun rememberAttachmentPicker(
     val scope = rememberCoroutineScope()
     val picked by rememberUpdatedState(onPicked)
     val failed by rememberUpdatedState(onError)
-    // Survives the activity being recreated while the camera app is in front.
-    var cameraFile by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun read(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -73,38 +67,26 @@ actual fun rememberAttachmentPicker(
         ActivityResultContracts.PickMultipleVisualMedia(OutgoingAttachment.MAX_COUNT),
     ) { read(it) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { read(it) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        val file = cameraFile?.let(::File) ?: return@rememberLauncherForActivityResult
-        cameraFile = null
-        if (!saved) {
-            file.delete()
-            return@rememberLauncherForActivityResult
-        }
+    val systemPhoto = rememberSystemCameraCapture(
+        context, ActivityResultContracts.TakePicture(),
+        denied = Res.string.cf5_cam_no_permission, failure = Res.string.cf5_cam_photo_failed,
+        newFile = { File.createTempFile("photo-", ".jpg", File(context.cacheDir, CAMERA_DIR).apply { mkdirs() }) },
+        onError = onError,
+    ) { file ->
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { readAttachment(context, Uri.fromFile(file), MAX_PICK_BYTES) }.also { file.delete() }
             }
             result.onSuccess { picked(listOf(it)) }
-            result.exceptionOrNull()?.let { failed(said(it, Res.string.android_attach_photo_failed)) }
+            // A camera cache file can disappear between the result and the read. Don't show its private path.
+            result.exceptionOrNull()?.let {
+                failed(if (it is AttachmentProblem) getString(it.words, *it.args) else getString(Res.string.android_attach_photo_failed))
+            }
         }
     }
 
     // Record video, with a review before it's attached (chatextras4/VideoCapture.android.kt).
     val video = dev.hermeskotlin.ui.chatextras4.rememberChatExtras4VideoCapture(context, { picked(listOf(it)) }, { failed(it) })
-
-    // The phone's camera app takes a photo.
-    fun systemPhoto() {
-        val dir = File(context.cacheDir, CAMERA_DIR).apply { mkdirs() }
-        val file = File(dir, "photo-${System.currentTimeMillis()}.jpg")
-        cameraFile = file.absolutePath
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", file)
-        try {
-            camera.launch(uri)
-        } catch (e: Exception) {
-            cameraFile = null
-            scope.launch { failed(getString(Res.string.android_attach_no_camera)) }
-        }
-    }
 
     // Luna's own camera, while Settings › Chats › Composer › Luna's own camera is on (chatfinish5/LunaCamera5.android.kt);
     // the phone's camera app when it can't start or there's no camera.

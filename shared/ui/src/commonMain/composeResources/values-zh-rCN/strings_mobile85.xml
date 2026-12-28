@@ -1,0 +1,8 @@
+<resources>
+    <string name="mobile85_outbox_edit_all">全部编辑</string>
+    <string name="mobile85_outbox_hint">选择一条消息放回输入框，其他消息将继续排队等待发送。</string>
+    <string name="mobile85_outbox_changed">部分消息已不在队列中。</string>
+    <string name="mobile85_mark_shown_read">将显示的报告标为已读</string>
+    <string name="mobile85_read_sync_failed">部分报告的已读状态无法同步，请重试。</string>
+    <string name="mobile85_read_local_only">当前离线。已读状态仅保存在此设备上。</string>
+</resources>

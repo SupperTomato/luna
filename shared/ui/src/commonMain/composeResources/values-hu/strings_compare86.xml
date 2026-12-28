@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compare86_title">Két modell összevetése</string>
+    <string name="compare86_question">Kérdés</string>
+    <string name="compare86_text_only">A Luna csak ezt a szöveget küldi el, előzmények és mellékletek nélkül. A piszkozat és a csevegés nem változik.</string>
+    <string name="compare86_choose">%1$s modell kiválasztása</string>
+    <string name="compare86_distinct">Válassz két különböző modellt vagy szolgáltatót az átjáró listájáról.</string>
+    <string name="compare86_limit">Rövidítsd le a kérdést legfeljebb %1$d karakterre.</string>
+    <string name="compare86_review">Áttekintés</string>
+    <string name="compare86_both_cost">Mehet egy-egy új kérés mindkét modellnek? Mindkettő pluszköltséggel járhat.</string>
+    <string name="compare86_one_cost">Mehet egy új kérés ennek a modellnek? Ez akkor is pluszköltséggel járhat, ha az előzőért már fizettél.</string>
+    <string name="compare86_policy">Minden kérés külön rejtett csevegést indít, amely megmaradhat az átjárón. A profil eszközei és tartalékmodellek is használatba kerülhetnek.</string>
+    <string name="compare86_reported">Jelzett modell: %1$s</string>
+    <string name="compare86_unknown">Az átjáró nem jelezte, melyik modell válaszolt.</string>
+    <string name="compare86_running">Várakozás a válaszra…</string>
+    <string name="compare86_stopped">Itt leállt. Az átjáró még befejezheti és kiszámlázhatja a kérést.</string>
+    <string name="compare86_unverified">Nem sikerült ellenőrizni az új csevegést ezzel a modellel. A kérdés nem lett elküldve.</string>
+    <string name="compare86_blocked">Leállt: a kéréshez eszköz vagy döntés kellett.</string>
+    <string name="compare86_large">Túl hosszú válasz. Csak az eleje látható.</string>
+    <string name="compare86_closing">Bezáráskor leállnak a függő kérések és eltűnnek az eredmények.</string>
+</resources>

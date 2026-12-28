@@ -1,0 +1,14 @@
+<resources>
+    <string name="tools85_preview">Ausgabevorschau</string>
+    <string name="tools85_view">Ganze Ausgabe anzeigen</string>
+    <string name="tools85_loading">Lade ganze Ausgabe…</string>
+    <string name="tools85_unavailable">Für dieses Ergebnis ist keine vollständige Ausgabe verfügbar.</string>
+    <string name="tools85_failed">Die vollständige Ausgabe konnte nicht geladen werden.</string>
+    <string name="tools85_too_large">Die Ausgabe ist zu groß, um sie hier zu öffnen.</string>
+    <string name="tools85_collapse">Vorschau anzeigen</string>
+    <string name="tools85_full">Vollständige Ausgabe</string>
+    <string name="tools85_copy">Ganze Ausgabe kopieren</string>
+    <string name="tools85_copy_page">Seite kopieren</string>
+    <string name="tools85_previous">Vorherige Seite</string>
+    <string name="tools85_next">Nächste Seite</string>
+</resources>

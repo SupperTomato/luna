@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Obsidian / Dawn, desktop: the notes vault while its folder holds no notes. -->
+<resources>
+    <string name="obsidian_desktop_vault_empty">Még nincs jegyzet</string>
+    <string name="obsidian_desktop_vault_empty_detail">Ebben a mappában nincs Markdown-jegyzet. Készítsd el az elsőt, vagy válassz másik mappát.</string>
+</resources>

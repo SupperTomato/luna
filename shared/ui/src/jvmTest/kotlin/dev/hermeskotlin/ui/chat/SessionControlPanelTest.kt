@@ -267,7 +267,7 @@ class SessionControlPanelTest {
     }
 
     @Test
-    fun statusCalloutStripeDrawsOnStartEdgeInRtl() {
+    fun aBlockedGoalsMoonStandsBeforeItsReasonInRtl() {
         val control = SessionControl(
             goal = goal(
                 turnsUsed = 0,
@@ -304,13 +304,14 @@ class SessionControlPanelTest {
             val y = ((textBounds.top + textBounds.bottom) / 2f).toInt().coerceIn(0, pixels.height - 1)
             val row = IntArray(pixels.width)
             pixels.readPixels(row, startX = 0, startY = y, width = pixels.width, height = 1)
-            fun isDangerRed(argb: Int): Boolean {
+            // The colour of what waits for the user, an amber or a copper by palette.
+            fun isEclipse(argb: Int): Boolean {
                 val c = Color(argb)
-                return c.red > 0.75f && c.green < 0.45f && c.blue < 0.45f
+                return c.red > 0.75f && c.green in 0.45f..0.75f && c.blue < 0.45f
             }
-            val redXs = row.indices.filter { isDangerRed(row[it]) }
-            assertTrue(redXs.isNotEmpty(), "Expected danger accent stripe pixels at y=$y")
-            assertTrue(redXs.all { it > 180 }, "In RTL, callout stripe should be on the right (start) edge, found red pixels at $redXs")
+            val litXs = row.indices.filter { isEclipse(row[it]) }
+            assertTrue(litXs.isNotEmpty(), "Expected the moon that asks for the user beside the reason, at y=$y")
+            assertTrue(litXs.all { it > 180 }, "In RTL the moon stands on the right (start) side, found its pixels at $litXs")
         }
     }
 
@@ -339,8 +340,8 @@ class SessionControlPanelTest {
                         LunaPreview(PreviewScene.GoalStrip, dark = dark)
                     }
                 }
-                waitUntil { onAllNodes(hasContentDescription("Goal · Working", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-                val stripNode = onNode(hasContentDescription("Goal · Working", substring = true)).fetchSemanticsNode().boundsInRoot
+                waitUntil { onAllNodes(hasContentDescription("Goal: Working", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+                val stripNode = onNode(hasContentDescription("Goal: Working", substring = true)).fetchSemanticsNode().boundsInRoot
                 assertTrue(stripNode.left >= 0f && stripNode.right <= 360f, "Goal strip overflowed 360dp (dark=$dark): $stripNode")
             }
 

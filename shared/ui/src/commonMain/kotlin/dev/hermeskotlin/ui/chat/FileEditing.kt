@@ -1,15 +1,9 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -23,9 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -40,8 +32,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Pencil
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.files.FileSaveOutcome
 import dev.hermeskotlin.core.files.editable
@@ -54,6 +46,7 @@ import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.CoroutineScope
@@ -191,7 +184,7 @@ private suspend fun saveProblemWords(result: ApiResult<*>): String =
         fileProblemWords(fileError(result, whole = true))
     }
 
-/** The viewer's editor for [file], kept while it's open; [onNotice] shows a line under the toolbar. */
+/** The viewer's editor for [file], kept while it's open; [onNotice] shows a line under the file's name. */
 @Composable
 internal fun rememberFileEditor(file: GatewayFile, saver: FileSaver?, onNotice: (String, Boolean) -> Unit): FileEditor {
     val scope = rememberCoroutineScope()
@@ -202,22 +195,21 @@ internal fun rememberFileEditor(file: GatewayFile, saver: FileSaver?, onNotice: 
     return editor
 }
 
-/** The Edit button in the viewer's toolbar, for a text file that can be written back. */
+/** The Edit button among the viewer's tools, for a text file that can be written back. */
 @Composable
 internal fun FileEditButton(editor: FileEditor, shown: FileText) {
     if (!editor.canEdit(shown)) return
     IconButton(
-        Lucide.Pencil,
+        Glyphs.Pencil,
         contentDescription = stringResource(Res.string.af2_edit),
         onClick = { editor.start(shown) },
         tint = Theme[colors][textSecondary],
     )
 }
 
-/** The toolbar while editing: Cancel and Save. */
+/** The tools while editing: Cancel at one end and Save at the other, too far apart to take one for the other. */
 @Composable
 internal fun RowScope.FileEditToolbar(editor: FileEditor) {
-    Spacer(Modifier.weight(1f))
     Button(
         stringResource(Res.string.common_cancel),
         onClick = { editor.leave() },
@@ -225,6 +217,7 @@ internal fun RowScope.FileEditToolbar(editor: FileEditor) {
         size = ButtonSize.Small,
         enabled = !editor.saving,
     )
+    Spacer(Modifier.weight(1f))
     Button(
         stringResource(Res.string.af2_edit_save),
         onClick = editor::requestSave,
@@ -234,12 +227,11 @@ internal fun RowScope.FileEditToolbar(editor: FileEditor) {
 }
 
 /**
- * The file's text to edit, set as code. On the desktop Ctrl+S (⌘S) saves and Escape stops editing; it
- * takes the focus as it opens.
+ * The file's text to edit, set as code on the page itself, as wide as it reads. On the desktop Ctrl+S (⌘S) saves and
+ * Escape stops editing; it takes the focus as it opens.
  */
 @Composable
 internal fun FileEditorField(editor: FileEditor, name: String) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (isDesktop) runCatching { focus.requestFocus() } }
     val label = stringResource(Res.string.af2_edit_field, name)
@@ -253,10 +245,7 @@ internal fun FileEditorField(editor: FileEditor, name: String) {
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
         modifier = Modifier
             .fillMaxSize()
-            .clip(shape)
-            .background(Theme[colors][well])
-            .border(1.dp, Theme[colors][stroke], shape)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(start = PageGutter, end = PageGutter, top = 6.dp)
             .focusRequester(focus)
             .semantics { contentDescription = label }
             .onPreviewKeyEvent { event ->

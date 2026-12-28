@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="branch85_duplicate">Chat duplizieren</string>
+    <string name="branch85_copying">Chat wird dupliziert…</string>
+    <string name="branch85_copied">Chat dupliziert</string>
+    <string name="branch85_detail">Gespeicherte Nachrichten wurden kopiert. Ein laufender Austausch fehlt möglicherweise. Es wurde keine Anfrage gesendet.</string>
+    <string name="branch85_unsupported">Dieses Gateway kann Chats nicht aus dem Verlauf duplizieren. Versuche es mit /branch im ursprünglichen Chat.</string>
+    <string name="branch85_uncertain">Die Kopie konnte nicht überprüft werden. Sieh vor einem erneuten Versuch in deiner Chatliste nach.</string>
+    <string name="branch85_failed">Dieser Chat konnte nicht dupliziert werden</string>
+    <string name="branch85_busy">Warte auf das Ende der Antwort und versuche es dann erneut.</string>
+    <string name="branch85_changed">Der Chat hat sich geändert. Prüfe ihn vor einem erneuten Versuch.</string>
+</resources>

@@ -18,7 +18,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The notes vault in Night and Dawn: the graph, a note, editing with [[ completion, the wide desktop layout, the cover screen and the folder picker. */
+/** The notes vault in Night and Dawn: the graph, the list, a note, editing with [[ completion, the wide desktop layout, the cover screen and the folder picker. */
 class Vault4SnapshotTest {
     private val modes = listOf("night" to true, "dawn" to false)
 
@@ -51,6 +51,7 @@ class Vault4SnapshotTest {
         for ((mode, dark) in modes) {
             val scenes = listOf(
                 Triple("graph", 412, 900) to model(),
+                Triple("notes", 412, 900) to model(),
                 Triple("note", 412, 900) to model("Garden plan"),
                 Triple("edit", 412, 900) to model("Home", edit = true),
                 Triple("wide", 1100, 760) to model("Garden plan"),
@@ -58,7 +59,7 @@ class Vault4SnapshotTest {
             )
             for ((size, m) in scenes) {
                 val (name, width, height) = size
-                if (name == "cover") m.tab = Vault4Tab.Notes
+                if (name == "notes" || name == "cover") m.tab = Vault4Tab.Notes
                 val file = magpieLunaSnapshot("desktop4-vault-$name-$mode", widthDp = width, heightDp = height, dark = dark) {
                     Vault4Screen(m, onOpenFolder = {})
                 }

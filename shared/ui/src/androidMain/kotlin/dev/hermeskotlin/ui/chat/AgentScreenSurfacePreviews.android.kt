@@ -6,7 +6,6 @@ import androidx.a2ui.compose.ui.tooling.preview.A2uiPreviewParameterProvider
 import androidx.a2ui.compose.ui.tooling.preview.A2uiSurfaceModelFactory
 import androidx.a2ui.compose.ui.tooling.preview.rememberA2uiPreviewSurface
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +59,7 @@ import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.title
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.components.PageGutter
 
 private const val BASIC_CATALOG_ID = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
 
@@ -197,7 +196,6 @@ private fun previewMaterialShapes(): Shapes = Shapes(
 private fun PreviewAgentScreenFrame(dark: Boolean, quiet: Boolean = false, content: @Composable () -> Unit) {
     HermesTheme(if (dark) ColorScheme.Dark else ColorScheme.Light) {
         val mapped = previewMaterialColors(dark)
-        val cardShape = RoundedCornerShape(Theme[radii][radiusLarge])
         MaterialTheme(
             colorScheme = if (quiet) mapped.quieted() else mapped,
             shapes = previewMaterialShapes(),
@@ -208,12 +206,8 @@ private fun PreviewAgentScreenFrame(dark: Boolean, quiet: Boolean = false, conte
                 LocalAgentScreenLoadsRemoteImages provides false,
                 LocalAgentScreenAllowsInput provides !quiet,
             ) {
-                Box(Modifier.fillMaxWidth().background(Theme[colors][background]).padding(12.dp)) {
-                    Box(
-                        Modifier.fillMaxWidth().clip(cardShape).background(Theme[colors][surface])
-                            .border(1.dp, Theme[colors][if (quiet) stroke else accentSoft], cardShape)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                    ) { content() }
+                Box(Modifier.fillMaxWidth().background(Theme[colors][background]).padding(horizontal = PageGutter, vertical = 12.dp)) {
+                    Box(Modifier.agentScreenPane()) { content() }
                 }
             }
         }

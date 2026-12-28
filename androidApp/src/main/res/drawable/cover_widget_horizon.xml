@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget_horizon for the taller foot of the cover-screen widget, drawn at its own height so that the line of light stays fine. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="352dp"
+    android:height="152dp"
+    android:viewportWidth="352"
+    android:viewportHeight="152">
+    <path android:pathData="M0,17Q176,-15 352,17V116A36,36 0 0,1 316,152H36A36,36 0 0,1 0,116Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="0"
+                android:endY="152"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item
+                    android:color="@color/widget_horizon_high"
+                    android:offset="0" />
+                <item
+                    android:color="@color/widget_horizon_mid"
+                    android:offset="0.4" />
+                <item
+                    android:color="@color/widget_horizon_low"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M0,17Q176,-15 352,17"
+        android:strokeWidth="1.4">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="352"
+                android:endY="0"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item
+                    android:color="@color/widget_limb_end"
+                    android:offset="0" />
+                <item
+                    android:color="@color/widget_limb_high"
+                    android:offset="0.3" />
+                <item
+                    android:color="@color/widget_limb_low"
+                    android:offset="0.62" />
+                <item
+                    android:color="@color/widget_limb_end"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

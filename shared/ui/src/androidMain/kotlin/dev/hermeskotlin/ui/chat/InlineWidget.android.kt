@@ -85,11 +85,11 @@ internal fun currentWebViewPackageOrNull(): android.content.pm.PackageInfo? =
 
 internal const val WIDGET_URL = "https://luna-widget.invalid/"
 
-/** Geist as base64, which every widget's document embeds; read once, on the main thread like the widgets. */
+/** The text face as base64, which every widget's document embeds; read once, on the main thread like the widgets. */
 private var cachedFont: String? = null
 
 private fun widgetFont(context: Context): String = cachedFont
-    ?: context.resources.openRawResource(R.font.geist_regular).use { Base64.encode(it.readBytes()) }.also { cachedFont = it }
+    ?: context.resources.openRawResource(R.font.hanken_regular).use { Base64.encode(it.readBytes()) }.also { cachedFont = it }
 
 /** The same restricted host for each widget; its document always arrives as app-supplied text. */
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")

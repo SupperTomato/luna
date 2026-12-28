@@ -1,0 +1,8 @@
+<resources>
+    <string name="mobile85_outbox_edit_all">Editar todas</string>
+    <string name="mobile85_outbox_hint">Escolha uma mensagem para voltar ao campo de texto. As outras continuam na fila.</string>
+    <string name="mobile85_outbox_changed">Algumas mensagens não estão mais na fila.</string>
+    <string name="mobile85_mark_shown_read">Marcar relatórios exibidos como lidos</string>
+    <string name="mobile85_read_sync_failed">Não foi possível sincronizar o status de leitura de alguns relatórios. Tente de novo.</string>
+    <string name="mobile85_read_local_only">Sem conexão. O status de leitura foi salvo apenas neste dispositivo.</string>
+</resources>

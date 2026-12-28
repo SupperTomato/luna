@@ -49,4 +49,11 @@ class ChatExtras4UiLogicTest {
         assertEquals("2026-12-19 07:00", receiptTime("2026-12-19T07:00:00+00:00"))
         assertEquals("tomorrow", receiptTime("tomorrow"))
     }
+
+    @Test
+    fun aReceiptNamesTheAppAnAnswerGoesTo() {
+        assertEquals(listOf("origin", "telegram:-1001"), receiptTargets(listOf("origin, telegram:-1001", "origin", " ")))
+        assertEquals("Telegram", receiptPlace("telegram:-1001"))
+        assertEquals("Slack", receiptPlace("slack"))
+    }
 }

@@ -21,7 +21,7 @@ import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.storage.InMemoryKeyValueStore
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.ui.LocalAppSettings
-import dev.hermeskotlin.ui.chat.runningSegments
+import dev.hermeskotlin.ui.chat.otherSends
 import dev.hermeskotlin.ui.chat.sendModeFor
 import dev.hermeskotlin.ui.preview.PreviewChatActions
 import kotlinx.coroutines.CoroutineScope
@@ -100,7 +100,8 @@ class Composer3ChatUiTest {
 
     @Test
     fun redirectIsAnotherWayToSendThatCarriesNoFiles() {
-        assertEquals(listOf(RunningSend.Queue, RunningSend.Redirect), runningSegments(RunningSend.Redirect))
+        assertTrue(RunningSend.Redirect in otherSends(RunningSend.Queue, attachments = false))
+        assertTrue(RunningSend.Redirect !in otherSends(RunningSend.Queue, attachments = true))
         assertEquals(RunningSend.Queue, sendModeFor(running = true, picked = RunningSend.Redirect, setting = null, withAttachments = true))
         assertEquals(RunningSend.Redirect, sendModeFor(running = true, picked = null, setting = RunningSend.Redirect, withAttachments = false))
     }

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Inbox and Today: what waits for the user, what came earlier, and the day as the Moon's path. -->
+<resources>
+    <!-- The line under the Inbox's name: the first is said for one, the ninth for nine; more are counted in figures. -->
+    <string-array name="moon_feed_things_need_you">
+        <item>One thing needs you</item>
+        <item>Two things need you</item>
+        <item>Three things need you</item>
+        <item>Four things need you</item>
+        <item>Five things need you</item>
+        <item>Six things need you</item>
+        <item>Seven things need you</item>
+        <item>Eight things need you</item>
+        <item>Nine things need you</item>
+    </string-array>
+    <string name="moon_feed_many_need_you">%1$d things need you</string>
+    <plurals name="moon_feed_new_reports">
+        <item quantity="one">%1$d new report</item>
+        <item quantity="other">%1$d new reports</item>
+    </plurals>
+    <string name="moon_feed_nothing_new">Nothing new</string>
+    <string name="moon_feed_type_answer">Type an answer</string>
+    <string name="moon_feed_earlier">Earlier</string>
+    <!-- How a failed run's report starts; and when it failed. -->
+    <string name="moon_feed_failed_because">Failed: %1$s</string>
+    <string name="moon_feed_failed_when">Failed, %1$s</string>
+    <string name="moon_feed_select_several">Select several</string>
+    <!-- Over the choice of "Each job" or "My groups". -->
+    <string name="moon_feed_filters_are">Filters are</string>
+    <string name="moon_feed_groups_hint">Put jobs into groups of your own, such as Work or Personal. Until there is one, each job stands by itself.</string>
+    <string name="moon_feed_follow_off_detail">Its reports stay out of the Inbox</string>
+    <string name="moon_feed_follow_inbox_detail">Its reports wait here quietly</string>
+    <string name="moon_feed_follow_notify_detail">Its reports come here and notify you</string>
+    <!-- The line under Today's name: the month and the day of it; and after that date what tonight's Moon looks like. -->
+    <string name="moon_feed_month_day">%1$s %2$d</string>
+    <string name="moon_feed_date_and_moon">%1$s. %2$s</string>
+    <!-- What a screen reader says of the day's path: when its first and its last thing are, and what time it is. -->
+    <string name="moon_feed_day_from_to">The day from %1$s to %2$s, now %3$s</string>
+    <!-- How the day's words start: the first is said for one, the ninth for nine; more are counted in figures. -->
+    <string-array name="moon_feed_things_left">
+        <item>One thing left.</item>
+        <item>Two things left.</item>
+        <item>Three things left.</item>
+        <item>Four things left.</item>
+        <item>Five things left.</item>
+        <item>Six things left.</item>
+        <item>Seven things left.</item>
+        <item>Eight things left.</item>
+        <item>Nine things left.</item>
+    </string-array>
+    <string name="moon_feed_many_left">%1$d things left.</string>
+    <string name="moon_feed_none_left">Nothing left for today.</string>
+    <string name="moon_feed_nothing_planned">Nothing is planned for the rest of the day.</string>
+    <!-- What comes next and when: something of the user's; a job. -->
+    <string name="moon_feed_next_is">Next is %1$s at %2$s.</string>
+    <string name="moon_feed_hermes_runs">Hermes runs %1$s at %2$s.</string>
+    <string name="moon_feed_still_to_come">Still to come</string>
+    <string name="moon_feed_done_by_hermes">Done by Hermes</string>
+    <!-- Of a job; the second starts with its schedule. -->
+    <string name="moon_feed_runs_alone">Runs on its own</string>
+    <string name="moon_feed_runs_alone_on">%1$s, runs on its own</string>
+    <!-- The daily brief and the job that writes it. -->
+    <string name="moon_feed_brief_paused">Its job is paused, so no new one comes by itself.</string>
+    <string name="moon_feed_brief_waits">The first brief shows here once its job has run. Its schedule: %1$s. Running it now is a paid model turn.</string>
+    <string name="moon_feed_brief_next">The last one is about a day gone by. Its schedule: %1$s. Running it now is a paid model turn.</string>
+    <string name="moon_feed_brief_setup">Hermes writes your day at a glance: what needs a decision, what is due, suggestions you can say yes to, and what is coming up. It feeds the widget on your home screen too.</string>
+    <string name="moon_feed_also_today">Also today</string>
+    <!-- The user's yes to something Hermes suggests. -->
+    <string name="moon_feed_yes">Yes, do it</string>
+    <string name="moon_feed_percent">%1$d%</string>
+    <!-- Of a goal, in a line with its measure: when it is due, and which bot sees to it. -->
+    <string name="moon_feed_goal_due">due %1$s</string>
+    <string name="moon_feed_goal_led_by">led by %1$s</string>
+    <string name="moon_feed_goal_milestones">Milestones</string>
+    <string name="moon_feed_goal_delete_detail">It goes from the gateway, with its milestones.</string>
+    <!-- Over the choice of "My goals" or "The agent tracks", and of "Active", "Done" or "Dropped". -->
+    <string name="moon_feed_goal_whose">Whose goal it is</string>
+    <string name="moon_feed_goal_stands">Where it stands</string>
+    <!-- How long the user was away from a chat: "3 d away". -->
+    <string name="moon_feed_recap_away">%1$s away</string>
+</resources>

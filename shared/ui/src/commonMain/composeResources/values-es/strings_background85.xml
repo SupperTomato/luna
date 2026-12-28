@@ -1,0 +1,8 @@
+<resources>
+    <string name="background85_refresh">Actualizar el trabajo en segundo plano</string>
+    <string name="background85_empty">No hay trabajo en segundo plano en este perfil.</string>
+    <string name="background85_stale">Actualiza para ver qué sigue en curso.</string>
+    <string name="background85_failed">No se pudo consultar el trabajo en segundo plano. Intenta actualizar.</string>
+    <string name="background85_unsupported">Esta puerta de enlace solo puede mostrar el trabajo en segundo plano del chat abierto.</string>
+    <string name="background85_counts">Subagentes: %1$d · Procesos de terminal: %2$d</string>
+</resources>

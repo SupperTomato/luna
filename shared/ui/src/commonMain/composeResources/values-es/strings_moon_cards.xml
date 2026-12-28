@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a reply draws besides text: diagrams, pull requests and what a tool found. -->
+<resources>
+    <string name="moon_cards_board_earlier">Versiones anteriores</string>
+    <string name="moon_cards_diagram_step">de %1$s a %2$s</string>
+    <string name="moon_cards_pr_mark_closed">Marcar como cerrada</string>
+    <string name="moon_cards_pr_in">%1$s en %2$s</string>
+    <string name="moon_cards_pr_into">%1$s hacia %2$s</string>
+    <plurals name="moon_cards_checks_passed">
+        <item quantity="one">%1$d comprobación superada</item>
+        <item quantity="other">Las %1$d comprobaciones superadas</item>
+    </plurals>
+    <plurals name="moon_cards_results">
+        <item quantity="one">%1$d resultado</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
+</resources>

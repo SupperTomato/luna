@@ -39,21 +39,24 @@ class Signin4SnapshotsTest {
         Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) { content() }
     }
 
+    private fun login(address: String, saved: String? = null) =
+        Signin4ProxyLogin(address, TextFieldState(), TextFieldState(), saved, onKeep = { _, _ -> }, onForget = {})
+
     @Test
     fun proxyLoginFields() {
         val url = GatewayUrl.parse("https://gw.fixture.example")
         both("proxy-asks", 520) {
             Box(Modifier.padding(16.dp)) {
-                Signin4ProxyLoginFields("https://gw.fixture.example", ProbeResult.ProxyLoginRequired(url, "Home lab", loginSent = false), null, { _, _ -> }, {})
+                Signin4ProxyLoginFields(login("https://gw.fixture.example"), ProbeResult.ProxyLoginRequired(url, "Home lab", loginSent = false))
             }
         }
         both("proxy-refused", 560) {
             Box(Modifier.padding(16.dp)) {
-                Signin4ProxyLoginFields("https://gw.fixture.example", ProbeResult.ProxyLoginRequired(url, "", loginSent = true), "made-up-user", { _, _ -> }, {})
+                Signin4ProxyLoginFields(login("https://gw.fixture.example", saved = "made-up-user"), ProbeResult.ProxyLoginRequired(url, "", loginSent = true))
             }
         }
         both("proxy-http", 360, cover = false) {
-            Box(Modifier.padding(16.dp)) { Signin4ProxyLoginFields("http://gw.fixture.example", null, null, { _, _ -> }, {}) }
+            Box(Modifier.padding(16.dp)) { Signin4ProxyLoginFields(login("http://gw.fixture.example"), demanded = null) }
         }
     }
 
@@ -76,7 +79,7 @@ class Signin4SnapshotsTest {
     private fun phone(name: String, step: Signin4PhoneStep, height: Int = 560) = both("phone-$name", height) {
         Centered {
             DialogCard(
-                title = "Sign in a computer",
+                title = signin4PhoneTitle(step),
                 actions = { Signin4PairPhoneActions(step, canScan = true, onScan = {}, onSend = {}, onRestart = {}, onClose = {}) },
             ) { Signin4PairPhoneContent(step, "Home", canScan = true, Modifier.weight(1f, fill = false)) }
         }
@@ -101,7 +104,7 @@ class Signin4SnapshotsTest {
                 magpieSnapshot("si4-desk-$name-$mode", 520, height, dark) {
                     Centered {
                         DialogCard(
-                            title = "Sign in from your phone",
+                            title = signin4DesktopTitle(state),
                             actions = { Signin4PairDesktopActions(state, {}, {}, {}, {}) },
                         ) { Signin4PairDesktopContent(state, uri, Modifier.weight(1f, fill = false)) }
                     }

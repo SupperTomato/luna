@@ -11,29 +11,113 @@ import dev.hermeskotlin.ui.voice.VoiceAudioFixtures.gateway
 import dev.hermeskotlin.ui.voice.VoiceAudioFixtures.offlineSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** Luna's voice screens: what the moon does in each moment, and the voice screen's Hands-free / Push to talk / Talk choice. */
+/**
+ * Luna's voice screens: what the light on the Moon's edge does in each moment, and the voice screen's Hands-free / Push to
+ * talk / Talk choice.
+ */
 class LunaVoiceKitTest {
 
+    private fun rimOf(state: VoiceChatState) = voiceRim(voiceSign(state))
+
+    /** [ms] go by in steps of a frame. */
+    private fun RimVoice.pass(ms: Int, rim: VoiceRim, level: Float = 0f) = repeat(ms / 16) { step(16f, rim, level) }
+
     @Test
-    fun theMoonIsFullAndRipplesListensGlowsOrTurnsItsArc() {
-        assertEquals(MoonOrbState.Listening(lunaVoiceLevel(0.1f)), lunaVoiceOrbState(VoiceChatState(VoicePhase.Listening, level = 0.1f), 0.5f))
-        assertEquals(MoonOrbState.Speaking(0.7f), lunaVoiceOrbState(VoiceChatState(VoicePhase.Speaking), 0.7f))
+    fun theLightOnTheMoonsEdgeFollowsTheVoice() {
+        assertEquals(VoiceRim.Listening, rimOf(VoiceChatState(VoicePhase.Listening)))
+        assertEquals(VoiceRim.Listening, rimOf(VoiceChatState(VoicePhase.Listening, hearing = true)))
+        assertEquals(VoiceRim.Speaking, rimOf(VoiceChatState(VoicePhase.Speaking)))
         for (phase in listOf(VoicePhase.Connecting, VoicePhase.Transcribing, VoicePhase.Thinking)) {
-            assertEquals(MoonOrbState.Thinking, lunaVoiceOrbState(VoiceChatState(phase), 0f))
+            assertEquals(VoiceRim.Working, rimOf(VoiceChatState(phase)), "$phase")
         }
-        // Muted, or waiting for a press, it rests full; off, too.
-        assertEquals(MoonOrbState.Full, lunaVoiceOrbState(VoiceChatState(VoicePhase.Listening, muted = true, level = 0.8f), 0f))
-        assertEquals(MoonOrbState.Full, lunaVoiceOrbState(VoiceChatState(VoicePhase.Listening, waitingToTalk = true), 0f))
-        assertEquals(MoonOrbState.Full, lunaVoiceOrbState(VoiceChatState(VoicePhase.Off), 0f))
+        // Waiting for a press it is an even line; muted, held by a phone call or over it gives no light.
+        assertEquals(VoiceRim.Ready, rimOf(VoiceChatState(VoicePhase.Listening, waitingToTalk = true)))
+        assertEquals(VoiceRim.Dark, rimOf(VoiceChatState(VoicePhase.Listening, muted = true, level = 0.8f)))
+        assertEquals(VoiceRim.Dark, rimOf(VoiceChatState(VoicePhase.Speaking, calls3 = LiveCalls3View(otherCall = true))))
+        assertEquals(VoiceRim.Dark, rimOf(VoiceChatState(VoicePhase.Off)))
+        // Only what follows something is drawn anew with every frame.
+        assertEquals(listOf(VoiceRim.Listening, VoiceRim.Working, VoiceRim.Speaking), VoiceRim.entries.filter { it.moves })
+    }
+
+    /** By its shape alone: how much of it is lit. */
+    @Test
+    fun theSmallMoonTellsTheMomentsApart() {
+        val open = listOf(VoiceSign.Connecting, VoiceSign.Listening, VoiceSign.Hearing, VoiceSign.Working, VoiceSign.Speaking).map { voiceMark(it).first }
+        assertEquals(open.size, open.toSet().size, "two moments share a moon: $open")
+        assertTrue(open.all { it > 0f }, "$open")
+        for (sign in listOf(VoiceSign.Ready, VoiceSign.Muted, VoiceSign.Paused, VoiceSign.Off)) assertEquals(0f, voiceMark(sign).first, "$sign")
     }
 
     @Test
-    fun aQuietMicStillMovesTheRingsAndALoudOneTopsOut() {
+    fun aSwellRisesInTheMiddleRunsOutToTheSidesAndDiesAway() {
+        val voice = RimVoice()
+        assertTrue(voice.resting)
+        voice.pass(320, VoiceRim.Listening, level = 1f)
+        assertTrue(voice.at(0) > 0.9f, "the middle is at ${voice.at(0)}")
+        assertEquals(0f, voice.at(RIM_SAMPLES / 2), "it was heard halfway out at once")
+        voice.pass(800, VoiceRim.Listening, level = 1f)
+        assertTrue(voice.at(RIM_SAMPLES / 2) > 0.5f, "halfway out it is at ${voice.at(RIM_SAMPLES / 2)}")
+        assertEquals(0f, voice.at(RIM_SAMPLES), "it stands at the screen's side")
+        assertFalse(voice.resting)
+        voice.pass(3_000, VoiceRim.Listening)
+        assertTrue(voice.resting, "a quiet room keeps it at ${voice.highest}")
+    }
+
+    @Test
+    fun thePointOfLightIsThereOnlyWhileItWorks() {
+        val voice = RimVoice()
+        voice.pass(1_600, VoiceRim.Working)
+        assertTrue(voice.point > 0.9f)
+        repeat(600) {
+            voice.step(16f, VoiceRim.Working, 0f)
+            assertTrue(abs(voice.pointAt()) < 0.9f, "it runs off the edge at ${voice.pointAt()}")
+        }
+        voice.pass(2_000, VoiceRim.Listening)
+        assertTrue(voice.resting, "it still shines at ${voice.point}")
+    }
+
+    @Test
+    fun hermessVoiceSpreadsTheLightAndAMutedMicrophoneGivesNone() {
+        val voice = RimVoice()
+        voice.pass(1_600, VoiceRim.Speaking)
+        val between = voice.spread
+        assertTrue(between > 0.2f, "between two words the light goes out: $between")
+        voice.pass(1_600, VoiceRim.Speaking, level = 0.8f)
+        assertTrue(voice.spread > between + 0.2f, "it doesn't follow the voice: ${voice.spread}")
+
+        val muted = RimVoice()
+        muted.pass(1_600, VoiceRim.Dark, level = 1f)
+        assertTrue(muted.resting)
+    }
+
+    /** A live call's loudness comes over WebRTC and isn't known here: its light rises and falls as speech does. */
+    @Test
+    fun aVoiceWhoseLoudnessIsntKnownStillRisesAndFalls() {
+        val heard = List(1_500) { speechSwell(it * 40f) }
+        assertTrue(heard.all { it in 0f..1f })
+        assertTrue(heard.max() - heard.min() > 0.4f, "${heard.min()} to ${heard.max()}")
+    }
+
+    @Test
+    fun theMoonsEdgeIsHighestInTheMiddleAndFallsAlikeToBothSides() {
+        val edge = HorizonEdge(width = 360f, drop = 63f)
+        assertEquals(0f, edge.below(0f), absoluteTolerance = 0.05f)
+        assertEquals(63f, edge.below(180f), absoluteTolerance = 0.05f)
+        assertEquals(edge.below(-90f), edge.below(90f))
+        assertTrue(edge.radius > 180f, "the Moon fits on the screen")
+        // Before it's measured there is nothing to divide by.
+        assertTrue(HorizonEdge(width = 0f, drop = 0f).radius.isFinite())
+    }
+
+    @Test
+    fun aQuietMicStillMovesTheLightAndALoudOneTopsOut() {
         assertEquals(0f, lunaVoiceLevel(0f))
         assertTrue(lunaVoiceLevel(0.05f) > 0.4f)
         assertEquals(1f, lunaVoiceLevel(0.5f))

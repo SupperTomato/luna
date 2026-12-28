@@ -1,82 +1,67 @@
 package dev.hermeskotlin.ui.plugins
 
-import dev.hermeskotlin.designsystem.components.glass
-
-import dev.hermeskotlin.designsystem.components.handCursor
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.unit.sp
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.code
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.surface
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import dev.hermeskotlin.ui.isDesktop
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import dev.hermeskotlin.designsystem.components.ScrollbarBox
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Puzzle
-import com.composables.icons.lucide.RefreshCw
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.plugins.DashboardPlugin
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.components.ScrollbarBox
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Puzzle
+import dev.hermeskotlin.designsystem.icons.RefreshCw
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.PageFoot
+import dev.hermeskotlin.ui.admin.AdminHint
+import dev.hermeskotlin.ui.admin.AdminRow
+import dev.hermeskotlin.ui.admin.AdminRowsLoading
+import dev.hermeskotlin.ui.admin.LunaHermesBar
+import dev.hermeskotlin.ui.admin.LunaHermesLabel
+import dev.hermeskotlin.ui.admin.inGroups
+import dev.hermeskotlin.ui.admin.tabular
 import dev.hermeskotlin.ui.components.EmptyState
-import dev.hermeskotlin.ui.sessions.CenteredSpinner
-import dev.hermeskotlin.ui.sessions.SubpageHeader
-import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.resources.Res
+import dev.hermeskotlin.ui.resources.app_try_again
+import dev.hermeskotlin.ui.resources.gwadmin_plugins_installed
+import dev.hermeskotlin.ui.resources.luna_settings_about_detail
+import dev.hermeskotlin.ui.resources.moon_skills_plugins_bundled
+import dev.hermeskotlin.ui.resources.moon_skills_plugins_elsewhere
+import dev.hermeskotlin.ui.resources.plugins_detail
+import dev.hermeskotlin.ui.resources.plugins_empty
+import dev.hermeskotlin.ui.resources.plugins_empty_detail
+import dev.hermeskotlin.ui.resources.plugins_error
+import dev.hermeskotlin.ui.resources.plugins_open
+import dev.hermeskotlin.ui.resources.plugins_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The sidebar's Plugins page: the gateway's dashboard plugins that bring a page of their own — Kanban,
- * Achievements. Tapping one opens its page in the app, served by the gateway itself.
+ * The sidebar's Plugins page: the gateway's dashboard plugins that bring a page of their own, such as Kanban. Tapping one
+ * opens its page in the app, served by the gateway itself.
  */
 @Composable
 internal fun PluginsPage(
@@ -110,96 +95,65 @@ internal fun PluginsView(
     onOpenPlugin: (DashboardPlugin) -> Unit,
     onRetry: () -> Unit,
 ) {
+    val parts = remember(state.plugins) { pluginParts(state.openable) }
     Column(Modifier.fillMaxSize()) {
-        dev.hermeskotlin.ui.admin.LunaHermesBar(
-            stringResource(Res.string.plugins_title),
-            onBack = onBack,
-            subtitle = stringResource(Res.string.plugins_detail),
-        )
+        LunaHermesBar(stringResource(Res.string.plugins_title), onBack = onBack, subtitle = stringResource(Res.string.plugins_detail))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            val plugins = state.plugins
             when {
-                plugins == null && state.error != null -> EmptyState(Lucide.CloudOff, stringResource(Res.string.plugins_error), state.error, error = true) {
-                    Button(stringResource(Res.string.app_try_again), onClick = onRetry, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
+                state.plugins == null && state.error != null -> EmptyState(Glyphs.CloudOff, stringResource(Res.string.plugins_error), state.error, error = true) {
+                    Button(stringResource(Res.string.app_try_again), onClick = onRetry, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.RefreshCw)
                 }
-                plugins == null -> dev.hermeskotlin.ui.components.ListSkeleton(rows = 4)
-                state.openable.isEmpty() -> EmptyState(Lucide.Puzzle, stringResource(Res.string.plugins_empty), stringResource(Res.string.plugins_empty_detail))
-                else -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val list = rememberLazyListState()
-                    // A wide desktop page sets the cards side by side, as a desktop's catalogue does; a phone, one a row.
-                    val columns = if (isDesktop) ((maxWidth - 28.dp) / GRID_CELL).toInt().coerceIn(1, 3) else 1
-                    ScrollbarBox(list, Modifier.fillMaxSize(), bottomInset = 24.dp) {
-                        LazyColumn(
-                            Modifier.fillMaxSize(),
-                            state = list,
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            item(key = "label") { dev.hermeskotlin.ui.admin.LunaHermesLabel(stringResource(Res.string.luna_hermes_plugins_pages), count = state.openable.size) }
-                            // A ringed card each, laid out lazily, so a gateway with many plugins scrolls as lightly as one with two.
-                            items(state.openable.chunked(columns), key = { row -> row.first().name }) { row ->
-                                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    row.forEach { plugin -> PluginRow(plugin, Modifier.weight(1f).fillMaxHeight()) { onOpenPlugin(plugin) } }
-                                    // The last row's cards keep the others' width.
-                                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                        }
-                    }
-                }
+                state.plugins == null -> Box(Modifier.padding(horizontal = PageCardSide, vertical = 4.dp)) { AdminRowsLoading(rows = 4) }
+                parts.isEmpty() -> EmptyState(Glyphs.Puzzle, stringResource(Res.string.plugins_empty), stringResource(Res.string.plugins_empty_detail))
+                else -> PluginList(parts, onOpenPlugin)
             }
         }
     }
 }
 
-/** How wide a plugin's card is at the least in the desktop's grid. */
-private val GRID_CELL = 300.dp
+/** Whose a plugin is: put on this gateway by the people who use it, or there because it ships with Hermes. */
+internal enum class PluginOrigin { Installed, Bundled }
 
-/** One plugin: its name and what it does, version and where it comes from, and the way in. */
+/** The plugins in the page's two parts, the installed ones first, each part in the gateway's own order. A part with nothing in it isn't there. */
+internal fun pluginParts(plugins: List<DashboardPlugin>): List<Pair<PluginOrigin, List<DashboardPlugin>>> =
+    plugins.inGroups(PluginOrigin.entries) { if (it.source == "bundled") PluginOrigin.Bundled else PluginOrigin.Installed }
+
 @Composable
-private fun PluginRow(plugin: DashboardPlugin, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
-    val open = stringResource(Res.string.plugins_open, plugin.label)
-    Row(
-        modifier
-            .heightIn(min = 72.dp)
-            .glass(RoundedCornerShape(Theme[radii][radiusLarge]))
-            .handCursor()
-            .clickable(onClickLabel = open) { onClick() }
-            .padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // A tinted circle per plugin, its colour from its name, so two plugins never look alike side by side.
-        dev.hermeskotlin.designsystem.components.TintedIcon(Lucide.Puzzle, pluginTint(plugin.name), size = dev.hermeskotlin.designsystem.components.TintedIconSize.Large)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                plugin.label,
-                style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
-                color = Theme[colors][text],
-            )
-            if (plugin.description.isNotBlank()) {
-                Text(plugin.description, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+private fun PluginList(parts: List<Pair<PluginOrigin, List<DashboardPlugin>>>, onOpen: (DashboardPlugin) -> Unit) {
+    val list = rememberLazyListState()
+    ScrollbarBox(list, Modifier.fillMaxSize(), bottomInset = PageFoot) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = PageCardSide, end = PageCardSide, top = 4.dp, bottom = PageFoot)) {
+            parts.forEachIndexed { i, (origin, plugins) ->
+                item(key = "h-$origin") {
+                    val name = stringResource(if (origin == PluginOrigin.Installed) Res.string.gwadmin_plugins_installed else Res.string.moon_skills_plugins_bundled)
+                    LunaHermesLabel(name, Modifier.padding(top = if (i > 0) 28.dp else 0.dp), count = plugins.size)
+                }
+                items(plugins, key = { "p-${it.name}" }) { plugin -> PluginRow(plugin, onOpen = { onOpen(plugin) }) }
             }
-            Text(
-                listOfNotNull(plugin.version?.takeIf { it.isNotBlank() }?.let { "v$it" }, plugin.source).joinToString(" · "),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-            )
+            // Where the rest of a plugin's life is: this page only opens them.
+            item(key = "elsewhere") { Box(Modifier.padding(top = 28.dp)) { AdminHint(stringResource(Res.string.moon_skills_plugins_elsewhere)) } }
         }
-        UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
     }
 }
 
-/** A plugin's tint, the same one each time from its name. */
+/** One plugin: its world, the same it has in the gateway's admin pages, its name, all of what it adds, and its version at the other margin. */
 @Composable
-private fun pluginTint(name: String): androidx.compose.ui.graphics.Color {
-    val tones = listOf(
-        dev.hermeskotlin.ui.settings.LunaTone.Lilac,
-        dev.hermeskotlin.ui.settings.LunaTone.Mint,
-        dev.hermeskotlin.ui.settings.LunaTone.Periwinkle,
-        dev.hermeskotlin.ui.settings.LunaTone.Rose,
-        dev.hermeskotlin.ui.settings.LunaTone.Amber,
-        dev.hermeskotlin.ui.settings.LunaTone.Sky,
+private fun PluginRow(plugin: DashboardPlugin, onOpen: () -> Unit) {
+    val opens = stringResource(Res.string.plugins_open, plugin.label)
+    val version = plugin.version?.trim().orEmpty()
+    AdminRow(
+        plugin.label, plugin.description,
+        // The row takes the tap; a screen reader is told what it does.
+        Modifier.semantics { onClick(label = opens, action = null) },
+        seed = plugin.name,
+        end = if (version.isNotEmpty()) { { PluginVersion(version) } } else null,
+        onClick = onOpen,
     )
-    return dev.hermeskotlin.ui.admin.lunaHermesTint(tones[(name.hashCode() and 0x7fffffff) % tones.size])
+}
+
+/** A bare figure, as a page number stands in a table of contents; read out, it says what it is. */
+@Composable
+private fun PluginVersion(version: String) {
+    val says = stringResource(Res.string.luna_settings_about_detail, version)
+    Text(version, style = Theme[typography][bodySmall].tabular(), color = Theme[colors][textTertiary], modifier = Modifier.clearAndSetSemantics { contentDescription = says })
 }

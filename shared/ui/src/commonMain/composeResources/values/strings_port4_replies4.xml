@@ -50,7 +50,7 @@
     <string name="replies4_format_approve">Approve</string>
     <string name="replies4_format_update">Update the format</string>
     <string name="replies4_format_sent">Hermes now knows %1$d formats for this profile.</string>
-    <string name="replies4_format_plugin_missing">Luna draws this format. To have Hermes use it on its own, the gateway needs the kyllene-reply-cards plugin’s round-4 update; until then, ask for it by name.</string>
+    <string name="replies4_format_plugin_missing">Luna draws this format. To have Hermes use it on its own, the gateway needs the reply-cards plugin’s round-4 update; until then, ask for it by name.</string>
     <string name="replies4_format_sync_failed">Couldn’t reach the gateway to tell Hermes; Luna still draws the format.</string>
     <string name="replies4_format_design">Design a format…</string>
     <string name="replies4_format_studio_title">Design a reply format</string>

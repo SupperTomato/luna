@@ -10,10 +10,12 @@ import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.core.network.GatewayFailure
 import dev.hermeskotlin.core.reach.LocalNetworkAccess
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.ui.approvals3.AskAnswers
+import dev.hermeskotlin.ui.approvals3.AskDialog
+import dev.hermeskotlin.ui.approvals3.AskKey
+import dev.hermeskotlin.ui.approvals3.AskSaid
+import dev.hermeskotlin.ui.approvals3.AskWord
+import dev.hermeskotlin.ui.approvals3.rememberAsked
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,51 +99,49 @@ internal fun ReachLocalNetworkDialogs() {
     val request = rememberReachLocalNetworkRequest()
     val openSettings = rememberReachAppSettings()
     val current = ask
-    Dialog(
+    val refuse = { if (current != null) ReachLocalNetworkPrompt.answer(current, false) }
+    AskDialog(
         visible = current != null,
-        onDismissRequest = { current?.let { ReachLocalNetworkPrompt.answer(it, false) } },
+        onDismissRequest = refuse,
         title = stringResource(Res.string.reach_lnp_title),
-        message = current?.host?.let { stringResource(Res.string.reach_lnp_explain_host, it) }
-            ?: stringResource(Res.string.reach_lnp_explain_search),
-        actions = {
-            Button(
-                stringResource(Res.string.reach_not_now),
-                onClick = { current?.let { ReachLocalNetworkPrompt.answer(it, false) } },
-                variant = ButtonVariant.Ghost,
-                size = ButtonSize.Small,
-            )
-            Button(
-                stringResource(Res.string.reach_continue),
-                onClick = {
-                    val asked = current ?: return@Button
-                    if (request == null) ReachLocalNetworkPrompt.answer(asked, true)
-                    else request { granted -> ReachLocalNetworkPrompt.answer(asked, granted) }
-                },
-                size = ButtonSize.Small,
-            )
-        },
-    )
-    val refusal = refused
-    Dialog(
-        visible = refusal != null && current == null,
-        onDismissRequest = ReachLocalNetworkPrompt::closeRefusal,
-        title = stringResource(Res.string.reach_lnp_refused_title),
-        message = refusal?.host?.let { stringResource(Res.string.reach_lnp_refused_host, it) }
-            ?: stringResource(Res.string.reach_lnp_refused_search),
-        actions = {
-            Button(stringResource(Res.string.reach_close), onClick = ReachLocalNetworkPrompt::closeRefusal, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            if (openSettings != null) {
-                Button(
-                    stringResource(Res.string.reach_open_settings),
+        foot = {
+            AskAnswers(words = { AskWord(stringResource(Res.string.reach_not_now), onClick = refuse) }) {
+                AskKey(
+                    stringResource(Res.string.reach_continue),
                     onClick = {
-                        ReachLocalNetworkPrompt.closeRefusal()
-                        openSettings()
+                        val asked = current ?: return@AskKey
+                        if (request == null) ReachLocalNetworkPrompt.answer(asked, true)
+                        else request { granted -> ReachLocalNetworkPrompt.answer(asked, granted) }
                     },
-                    size = ButtonSize.Small,
                 )
             }
         },
-    )
+    ) {
+        AskSaid(rememberAsked(current)?.host?.let { stringResource(Res.string.reach_lnp_explain_host, it) } ?: stringResource(Res.string.reach_lnp_explain_search))
+    }
+    val refusal = refused
+    AskDialog(
+        visible = refusal != null && current == null,
+        onDismissRequest = ReachLocalNetworkPrompt::closeRefusal,
+        title = stringResource(Res.string.reach_lnp_refused_title),
+        foot = {
+            if (openSettings == null) {
+                AskAnswers { AskKey(stringResource(Res.string.reach_close), onClick = ReachLocalNetworkPrompt::closeRefusal) }
+            } else {
+                AskAnswers(words = { AskWord(stringResource(Res.string.reach_close), onClick = ReachLocalNetworkPrompt::closeRefusal) }) {
+                    AskKey(
+                        stringResource(Res.string.reach_open_settings),
+                        onClick = {
+                            ReachLocalNetworkPrompt.closeRefusal()
+                            openSettings()
+                        },
+                    )
+                }
+            }
+        },
+    ) {
+        AskSaid(rememberAsked(refusal)?.host?.let { stringResource(Res.string.reach_lnp_refused_host, it) } ?: stringResource(Res.string.reach_lnp_refused_search))
+    }
 }
 
 /**

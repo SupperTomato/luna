@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compare86_title">Compare two models</string>
+    <string name="compare86_question">Question</string>
+    <string name="compare86_text_only">Luna sends only this text, without chat history or attachments. Your draft and chat stay unchanged.</string>
+    <string name="compare86_choose">Choose model %1$s</string>
+    <string name="compare86_distinct">Choose two different models or providers listed by this gateway.</string>
+    <string name="compare86_limit">Shorten the question to %1$d characters or fewer.</string>
+    <string name="compare86_review">Review</string>
+    <string name="compare86_both_cost">Send one new request to each model? Both may incur extra charges.</string>
+    <string name="compare86_one_cost">Send one new request to this model? It may cost extra even if the previous request was billed.</string>
+    <string name="compare86_policy">Each request starts a separate hidden chat that may remain on the gateway. Profile tools and fallback models may apply.</string>
+    <string name="compare86_reported">Reported model: %1$s</string>
+    <string name="compare86_unknown">The gateway didn’t report which model answered.</string>
+    <string name="compare86_running">Waiting for a reply…</string>
+    <string name="compare86_stopped">Stopped here. The gateway may still finish and charge for this request.</string>
+    <string name="compare86_unverified">Couldn’t verify a new chat on this model. No question was sent.</string>
+    <string name="compare86_blocked">Stopped: this turn needed a tool or a decision.</string>
+    <string name="compare86_large">Reply too long. Only the beginning is shown.</string>
+    <string name="compare86_closing">Closing stops pending requests and clears these results.</string>
+</resources>

@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window_background">#F7F2EA</color>
+    <color name="window_background">#ECEDEF</color>
     <!-- The app theme can override the system one; LunaActivity picks between these. -->
-    <color name="window_background_light">#F7F2EA</color>
-    <color name="window_background_dark">#060912</color>
-    <!-- Behind the shortcut and widget glyphs: Luna's night blue, as the launcher icon's sky. -->
-    <color name="launcher_background">#1B2747</color>
-    <color name="notification_accent">#DDA746</color>
-    <!-- The Android 12+ launch screen: the icon on Dawn's paper (values-night: on Night's sky). -->
-    <color name="luna_splash_background">#F7F2EA</color>
+    <color name="window_background_light">#ECEDEF</color>
+    <color name="window_background_dark">#000000</color>
+    <!-- Behind the shortcut and widget glyphs, by day and night alike: the warm black of the launcher icon's edge. -->
+    <color name="launcher_background">#1D1B18</color>
+    <!-- Ink by day; moonlight at night (values-night). -->
+    <color name="notification_accent">#1B1C20</color>
+    <!-- The Android 12+ launch screen: the Moon on Day's silver (values-night: on black). -->
+    <color name="luna_splash_background">#ECEDEF</color>
 </resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route86_title">自动选择模型</string>
+    <string name="route86_setup">验证账号并设置</string>
+    <string name="route86_intro">Luna 会通过网关验证你的账号，然后在本设备上按规则选择模型，不会额外调用模型。所选服务商可能会收到此对话及其文件，费用也可能不同。</string>
+    <string name="route86_scope">请至少选择一个模型。仅适用于此对话空闲时从输入框发送的消息。按顺序使用第一条匹配的规则，未指定模型时保留当前模型。切换只在此对话中生效。手动选择模型会关闭自动选择。</string>
+    <string name="route86_on">为此对话自动选择模型</string>
+    <string name="route86_current">保留当前模型</string>
+    <string name="route86_simple">日常问题</string>
+    <string name="route86_code">编程和调试</string>
+    <string name="route86_complex">复杂请求</string>
+    <string name="route86_long">长消息或长对话</string>
+    <string name="route86_attachment">附件</string>
+    <string name="route86_preview">自动 · %1$s → %2$s</string>
+    <string name="route86_unavailable">不可用：%1$s</string>
+    <string name="route86_failed">未发送。请检查规则或手动选择模型。草稿已保留。</string>
+    <string name="route86_auth">请连接到能够验证你账号的网关，才能自动选择模型。</string>
+    <string name="route86_confirm">未发送。请确认切换模型，然后重新发送草稿。</string>
+    <string name="route86_keep">自动 · 当前模型</string>
+    <string name="route86_paused">自动选择模型已暂停</string>
+</resources>

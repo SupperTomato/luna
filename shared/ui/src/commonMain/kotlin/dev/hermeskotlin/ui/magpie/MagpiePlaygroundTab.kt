@@ -1,18 +1,17 @@
 package dev.hermeskotlin.ui.magpie
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import com.composables.icons.lucide.ArrowUp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,40 +20,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.AudioLines
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.Volume2
-import com.composeunstyled.AnchorAlignment
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.core.magpie.Playground
 import dev.hermeskotlin.core.magpie.PlaygroundChatModel
 import dev.hermeskotlin.core.magpie.PlaygroundChatReply
 import dev.hermeskotlin.core.magpie.PlaygroundReply
 import dev.hermeskotlin.core.magpie.PlaygroundResult
+import dev.hermeskotlin.core.magpie.PlaygroundSpeechModel
 import dev.hermeskotlin.core.magpie.PlaygroundSpeechReply
 import dev.hermeskotlin.core.magpie.decodeMagpie
 import dev.hermeskotlin.core.magpie.magpieErrors
@@ -63,41 +40,42 @@ import dev.hermeskotlin.core.network.errorMessage
 import dev.hermeskotlin.core.voice.SpeechPlayer
 import dev.hermeskotlin.core.voice.SpokenAudio
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.BottomSheet
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.DropdownMenu
-import dev.hermeskotlin.designsystem.components.MenuChoice
-import dev.hermeskotlin.designsystem.components.SheetHeader
+import dev.hermeskotlin.designsystem.components.CopyButton
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.LedgerRow
+import dev.hermeskotlin.designsystem.components.MarkdownText
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.SheetGutter
 import dev.hermeskotlin.designsystem.components.TextField
-import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.icons.AudioLines
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Play
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.Volume2
+import dev.hermeskotlin.designsystem.icons.X
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
+import dev.hermeskotlin.ui.components.ReportSkeleton
 import dev.hermeskotlin.ui.components.localMoment
+import dev.hermeskotlin.ui.components.uses24HourClock
 import dev.hermeskotlin.ui.resources.*
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 /** One run of the playground: the prompt, when, its output limit and each model's result. */
 internal class MagpiePlaygroundRun(
@@ -135,12 +113,11 @@ internal class MagpiePlaygroundState {
     var clip by mutableStateOf<MagpiePlaygroundClip?>(null)
 }
 
-/** What the playground does outside itself: its two paid POSTs, playing audio, copying text. */
+/** What the playground does outside itself: its two paid POSTs and playing audio. */
 internal interface MagpiePlaygroundActions {
     suspend fun chat(body: JsonObject): ApiResult<JsonObject>
     suspend fun speech(body: JsonObject): ApiResult<JsonObject>
     suspend fun play(clip: MagpiePlaygroundClip)
-    fun copy(value: String)
 }
 
 // For this app session only, like the desktop page's atoms.
@@ -148,26 +125,28 @@ private val playgroundSession = MagpiePlaygroundState()
 
 private const val PLAYGROUND_RUNS_KEPT = 6
 
+/** How many models the sheet that picks one opens with, and how many a search in it shows. */
+private const val PICK_FIRST = 30
+private const val PICK_FOUND = 40
+
+/** How much of a long question stands over its answers. */
+private const val ASKED_LENGTH = 400
+
 /** The Playground tab: one prompt to up to three models side by side, and a voice preview. Nothing runs without a tap. */
 @Composable
 internal fun MagpiePlaygroundTab() {
     val load = rememberMagpie(Playground.ROUTE) { it.decodeMagpie<PlaygroundReply>() }
     val magpie = LocalMagpie.current
     val player = koinInject<SpeechPlayer>()
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     val unavailable = stringResource(Res.string.magpie_load_failed)
-    val actions = remember(magpie, player, clipboard) {
+    val actions = remember(magpie, player) {
         object : MagpiePlaygroundActions {
             override suspend fun chat(body: JsonObject) = magpie?.post(Playground.CHAT_ROUTE, body) ?: ApiResult.Unavailable(unavailable)
             override suspend fun speech(body: JsonObject) = magpie?.post(Playground.SPEECH_ROUTE, body) ?: ApiResult.Unavailable(unavailable)
             override suspend fun play(clip: MagpiePlaygroundClip) = player.play(SpokenAudio(clip.audio, clip.mime))
-            override fun copy(value: String) {
-                scope.launch { clipboard.setClipEntry(plainTextClipEntry(value)) }
-            }
         }
     }
-    MagpieLoaded(load) { reply -> MagpiePlaygroundView(reply, playgroundSession, actions, notes = load.notes) }
+    MagpieLoaded(load, skeleton = { ReportSkeleton() }) { reply -> MagpiePlaygroundView(reply, playgroundSession, actions, notes = load.notes) }
 }
 
 /** The Playground drawn from a decoded [reply] and [state]; [actions] null draws it inert (previews, snapshots). */
@@ -180,21 +159,38 @@ internal fun MagpiePlaygroundView(
 ) {
     if (state.models == null && reply.chat.isNotEmpty()) state.models = Playground.defaultModels(reply)
     if (state.speechModel == null) state.speechModel = reply.speech.firstOrNull()?.id
+    if (reply.chat.isEmpty() && reply.speech.isEmpty()) {
+        HandbookNothing(MagpieTab.Playground, stringResource(Res.string.magpie_playground_no_chat), over = { MagpieNotes(notes) })
+        return
+    }
+    var picking by remember { mutableStateOf<Int?>(null) }
     MagpieTabScroll {
         MagpieNotes(notes)
-        Text(stringResource(Res.string.magpie_playground_intro), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+        HandbookWords(stringResource(Res.string.magpie_playground_intro))
         if (reply.chat.isEmpty()) {
-            MagpieCard { MagpieEmpty(stringResource(Res.string.magpie_playground_no_chat)) }
+            HandbookWords(stringResource(Res.string.magpie_playground_no_chat))
         } else {
-            PlaygroundCompare(reply, state, actions)
-            PlaygroundRuns(state, actions)
+            PlaygroundAsk(reply, state, actions) { picking = it }
+            PlaygroundAnswers(reply, state)
         }
-        PlaygroundVoice(reply, state, actions)
+        PlaygroundVoice(reply.speech, state, actions)
+    }
+    HandbookOver(
+        picking,
+        onDismiss = {
+            // A place that was added and left empty goes again.
+            val models = state.models.orEmpty()
+            val slot = picking
+            if (slot != null && models.size > 1 && models.getOrNull(slot)?.isBlank() == true) state.models = models.filterIndexed { i, _ -> i != slot }
+            picking = null
+        },
+    ) { slot ->
+        MagpiePlaygroundPick(reply, state.models.orEmpty().getOrNull(slot)) { id ->
+            state.models = state.models.orEmpty().mapIndexed { i, m -> if (i == slot) id else m }
+            picking = null
+        }
     }
 }
-
-@Composable
-private fun playgroundSeconds(ms: Double?): String = ms?.let { magpieDuration(it) } ?: "—"
 
 /** A run's cost, small ones to the cent's fraction ("$0.00099") so two cheap answers still compare. */
 private fun playgroundCost(v: Double): String = when {
@@ -202,15 +198,7 @@ private fun playgroundCost(v: Double): String = when {
     else -> magpieUsd(v)
 }
 
-/** "$0.15 in · $0.60 out per 1M" or that there's no price, and the context window. */
-@Composable
-private fun playgroundPriceLine(m: PlaygroundChatModel?): String = listOfNotNull(
-    if (m?.priced == true) stringResource(Res.string.magpie_playground_price, playgroundPrice(m.priceIn), playgroundPrice(m.priceOut))
-    else stringResource(Res.string.magpie_playground_no_price),
-    m?.context?.let { stringResource(Res.string.magpie_playground_context, magpieCount(it)) },
-).joinToString(" · ")
-
-/** A per-1M price as listed: "$3", "$0.15", "$0.075". */
+/** The price of a million tokens as listed: "$3", "$0.15", "$0.075". */
 private fun playgroundPrice(v: Double?): String = when {
     v == null -> "0"
     v >= 1 && v == kotlin.math.floor(v) -> "$" + v.toLong()
@@ -218,579 +206,417 @@ private fun playgroundPrice(v: Double?): String = when {
     else -> "$" + magpieFixed(v, 4).trimEnd('0').trimEnd('.')
 }
 
-/** The form: models side by side, the system prompt, the prompt, the output limit and Run. */
+/** Both prices of [m], in and out: "$3 / $15"; null where Magpie lists none. */
+private fun playgroundPrices(m: PlaygroundChatModel?): String? =
+    if (m == null || !m.priced) null else "${playgroundPrice(m.priceIn)} / ${playgroundPrice(m.priceOut)}"
+
+/** When something ran, as short as the other tabs' ledgers say it: the clock for today. */
 @Composable
-private fun PlaygroundCompare(reply: PlaygroundReply, state: MagpiePlaygroundState, actions: MagpiePlaygroundActions?) {
+private fun playgroundWhen(ms: Long): String = handbookStamp(localMoment(ms), localMoment(playgroundNow()), uses24HourClock())
+
+// The question, who is asked, and how they answer.
+
+/** The question, the models it goes to and how they answer; then what that may come to and the page's one lit key, which asks. */
+@Composable
+private fun PlaygroundAsk(reply: PlaygroundReply, state: MagpiePlaygroundState, actions: MagpiePlaygroundActions?, onPick: (Int) -> Unit) {
+    // Out here because the columns are put in anew as a window grows wide enough for two, which must not end a run.
     val scope = rememberCoroutineScope()
-    val models = state.models.orEmpty()
-    val picked = models.filter { it.isNotBlank() }
+    val picked = state.models.orEmpty().filter { it.isNotBlank() }
     val promptText = state.prompt.text.toString()
     val systemText = state.system.text.toString()
     val estimate = Playground.estimate(picked.map { reply.model(it) }, promptText, systemText, state.maxTokens)
     val ready = picked.isNotEmpty() && promptText.isNotBlank() && !state.busy && actions != null
     val failed = stringResource(Res.string.magpie_playground_run_failed_fallback)
-    var picking by remember { mutableStateOf<Int?>(null) }
-    MagpieCard(title = stringResource(Res.string.magpie_playground_compare_title), subtitle = stringResource(Res.string.magpie_playground_compare_hint)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val slots = models.size + if (models.size < Playground.MAX_MODELS) 1 else 0
-            val columns = (maxWidth / 220.dp).toInt().coerceIn(1, 3).coerceAtMost(slots.coerceAtLeast(1))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                (0 until slots).chunked(columns).forEach { row ->
-                    PlaygroundEqualRow(columns, 10.dp, row.size) { cell, modifier ->
-                        val i = row[cell]
-                        if (i < models.size) {
-                            PlaygroundPicker(
-                                n = i + 1,
-                                model = reply.model(models[i]),
-                                id = models[i],
-                                onPick = { picking = i },
-                                onRemove = if (models.size > 1) ({ state.models = models.filterIndexed { j, _ -> j != i } }) else null,
-                                modifier = modifier,
-                            )
-                        } else {
-                            PlaygroundAdd(modifier) {
-                                state.models = models + ""
-                                picking = models.size
-                            }
-                        }
+    val run: () -> Unit = run@{
+        if (!ready || actions == null) return@run
+        val body = Playground.chatBody(picked, promptText, systemText, state.maxTokens)
+        state.busy = true
+        state.error = null
+        scope.launch {
+            try {
+                when (val result = actions.chat(body)) {
+                    is ApiResult.Success -> {
+                        val chat = result.value.decodeMagpie<PlaygroundChatReply>()
+                        val errors = result.value.magpieErrors
+                        if (errors.isNotEmpty() && chat.results.isEmpty()) state.error = errors.joinToString("\n")
+                        else playgroundKeep(state, promptText, chat)
                     }
+                    else -> state.error = result.errorMessage ?: failed
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                state.error = e.message ?: failed
+            } finally {
+                state.busy = false
             }
         }
-        // The system prompt, folded until wanted.
-        Row(
-            Modifier.fillMaxWidth().clickable { state.systemOpen = !state.systemOpen }.padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            UnstyledIcon(if (state.systemOpen) Lucide.ChevronDown else Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-            Text(stringResource(Res.string.magpie_playground_system), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text])
-            Text(
-                if (systemText.isNotBlank()) stringResource(Res.string.magpie_playground_characters, magpieCount(systemText.length)) else stringResource(Res.string.magpie_playground_system_hint),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+    }
+    TextField(
+        state.prompt,
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        label = stringResource(Res.string.magpie_playground_prompt),
+        placeholder = stringResource(Res.string.magpie_playground_prompt_placeholder),
+        singleLine = false,
+        maxLines = 10,
+    )
+    MagpieColumns(
+        left = { PlaygroundModels(reply, state, onPick) },
+        right = {
+            PlaygroundHow(state)
+            if (picked.isNotEmpty()) {
+                HandbookWords(
+                    listOfNotNull(
+                        stringResource(Res.string.magpie_playground_estimate, magpieCount(estimate.tokensIn), magpieCount(state.maxTokens)),
+                        if (estimate.unknown > 0) pluralStringResource(Res.plurals.magpie_playground_unpriced, estimate.unknown, estimate.unknown) else null,
+                    ).joinToString(", "),
+                    ink = Theme[colors][textTertiary],
+                )
+            }
+            val upTo = when {
+                estimate.cost >= 0.01 -> magpieUsd(estimate.cost)
+                estimate.cost > 0 -> "$0.01"
+                else -> "$0"
+            }
+            Button(
+                when {
+                    state.busy -> stringResource(Res.string.magpie_playground_running)
+                    picked.isEmpty() -> stringResource(Res.string.magpie_playground_pick_one)
+                    // With no price listed for any of them there is nothing to say of the cost.
+                    estimate.unknown == picked.size -> pluralStringResource(Res.plurals.moon_magpieb_play_ask, picked.size, picked.size)
+                    else -> pluralStringResource(Res.plurals.moon_magpieb_play_run, picked.size, picked.size, upTo)
+                },
+                onClick = run,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = HandbookInset),
+                size = ButtonSize.Large,
+                enabled = ready,
+                loading = state.busy,
             )
-        }
-        if (state.systemOpen) {
-            TextField(state.system, Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.magpie_playground_system_placeholder), singleLine = false, maxLines = 5)
-        }
-        val upTo = when {
-            estimate.cost >= 0.01 -> magpieUsd(estimate.cost)
-            estimate.cost > 0 -> "$0.01"
-            else -> "$0"
-        }
-        val runWords = if (state.busy) stringResource(Res.string.magpie_playground_running)
-        else stringResource(Res.string.magpie_playground_run, pluralStringResource(Res.plurals.magpie_playground_models_n, picked.size, picked.size), upTo)
-        val run: () -> Unit = run@{
-            if (!ready) return@run
-            val body = Playground.chatBody(picked, promptText, systemText, state.maxTokens)
-            state.busy = true
-            state.error = null
-            scope.launch {
-                try {
-                    when (val result = actions!!.chat(body)) {
-                        is ApiResult.Success -> {
-                            val chat = result.value.decodeMagpie<PlaygroundChatReply>()
-                            val errors = result.value.magpieErrors
-                            if (errors.isNotEmpty() && chat.results.isEmpty()) state.error = errors.joinToString(" · ")
-                            else playgroundKeep(state, promptText, chat)
-                        }
-                        else -> state.error = result.errorMessage ?: failed
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    state.error = e.message ?: failed
-                } finally {
-                    state.busy = false
-                }
-            }
-        }
-        // The prompt as the chat's composer has it: the field, and a round send that turns gold once it can run.
-        TextField(
-            state.prompt,
-            Modifier.fillMaxWidth().heightIn(min = 96.dp),
-            label = stringResource(Res.string.magpie_playground_prompt),
-            placeholder = stringResource(Res.string.magpie_playground_prompt_placeholder),
-            singleLine = false,
-            maxLines = 10,
-            trailing = {
-                if (state.busy) {
-                    Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner() }
-                } else {
-                    IconButton(
-                        Lucide.ArrowUp,
-                        contentDescription = runWords,
-                        onClick = run,
-                        enabled = ready,
-                        tint = if (ready) Theme[colors][onAccent] else Theme[colors][textTertiary],
-                        containerColor = if (ready) Theme[colors][accent] else Theme[colors][surface3],
-                    )
-                }
-            },
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(Res.string.magpie_playground_max_output), style = Theme[typography][dev.hermeskotlin.designsystem.label], color = Theme[colors][textTertiary])
-            MagpieChoices(Playground.OUTPUT_LIMITS, state.maxTokens, { state.maxTokens = it }, { magpieCount(it) })
-        }
-        Text(
-            if (picked.isEmpty()) stringResource(Res.string.magpie_playground_pick_one)
-            else listOfNotNull(
-                stringResource(Res.string.magpie_playground_estimate, magpieCount(estimate.tokensIn), magpieCount(state.maxTokens)),
-                estimate.unknown.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.magpie_playground_unpriced, it, it) },
-            ).joinToString(" · "),
-            style = Theme[typography][caption],
-            color = Theme[colors][textTertiary],
-        )
-        // The gold send is the primary action; this says what a run costs and runs it too.
-        Button(
-            runWords,
-            onClick = run,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = ready,
-            loading = state.busy,
-            leadingIcon = Lucide.Play,
-            variant = ButtonVariant.Secondary,
-        )
-        state.error?.let { MagpieNotice(stringResource(Res.string.magpie_playground_run_failed, it), MagpieTone.Warn) }
-    }
-    picking?.let { slot ->
-        PlaygroundPickSheet(
-            reply = reply,
-            current = models.getOrNull(slot),
-            onPick = { id ->
-                state.models = state.models.orEmpty().mapIndexed { j, m -> if (j == slot) id else m }
-                picking = null
-            },
-            onDismiss = {
-                // A slot added and left empty goes again.
-                if (state.models.orEmpty().getOrNull(slot)?.isBlank() == true && state.models.orEmpty().size > 1) {
-                    state.models = state.models.orEmpty().filterIndexed { j, _ -> j != slot }
-                }
-                picking = null
-            },
-        )
-    }
+            state.error?.let { MagpieNotice(stringResource(Res.string.magpie_playground_run_failed, it), MagpieTone.Bad) }
+        },
+    )
 }
 
-@OptIn(ExperimentalTime::class)
 private fun playgroundKeep(state: MagpiePlaygroundState, prompt: String, chat: PlaygroundChatReply) {
-    val now = Clock.System.now().toEpochMilliseconds()
+    val now = playgroundNow()
     state.runs.add(0, MagpiePlaygroundRun(now, now, prompt, chat.maxTokens.takeIf { it > 0 } ?: state.maxTokens, chat.results))
     while (state.runs.size > PLAYGROUND_RUNS_KEPT) state.runs.removeAt(state.runs.lastIndex)
 }
 
-/** One model slot: its name, id, price and context; a tap changes it. */
+/** The models the question goes to: a tap on one picks another in its place, and there can be three. */
 @Composable
-private fun PlaygroundPicker(n: Int, model: PlaygroundChatModel?, id: String, onPick: () -> Unit, onRemove: (() -> Unit)?, modifier: Modifier) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(
-        modifier.background(Theme[colors][well], shape).border(1.dp, Theme[colors][stroke], shape).clickable(onClick = onPick).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.magpie_playground_model_n, n), style = Theme[typography][dev.hermeskotlin.designsystem.label], color = Theme[colors][textTertiary], modifier = Modifier.weight(1f))
-            if (onRemove != null) {
-                Text(
-                    stringResource(Res.string.magpie_playground_remove),
-                    style = Theme[typography][caption].copy(fontWeight = FontWeight.Medium),
-                    color = MagpieTone.Accent.color(),
-                    modifier = Modifier.clickable(onClick = onRemove).padding(start = 8.dp, top = 2.dp, bottom = 2.dp),
-                )
-            }
+private fun PlaygroundModels(reply: PlaygroundReply, state: MagpiePlaygroundState, onPick: (Int) -> Unit) {
+    val models = state.models.orEmpty()
+    val change = stringResource(Res.string.magpie_playground_change)
+    HandbookPart(stringResource(Res.string.magpie_playground_compare_title), line = stringResource(Res.string.magpie_playground_compare_hint)) {
+        models.forEachIndexed { i, id ->
+            val model = reply.model(id)
+            val name = (model?.label ?: id).ifBlank { stringResource(Res.string.magpie_playground_choose) }
+            HandbookRow(
+                name,
+                Modifier.semantics { onClick(label = change, action = null) },
+                code = id.takeIf { it.isNotBlank() && it != name },
+                stamp = playgroundPrices(model),
+                under = model?.context?.let { stringResource(Res.string.magpie_playground_context, magpieCount(it)) },
+                line = if (id.isNotBlank() && playgroundPrices(model) == null) stringResource(Res.string.magpie_playground_no_price) else null,
+                dim = id.isBlank(),
+                onClick = { onPick(i) },
+                end = if (models.size < 2) {
+                    null
+                } else {
+                    { IconButton(Glyphs.X, stringResource(Res.string.vault_remove, name), { state.models = models.filterIndexed { j, _ -> j != i } }, iconSize = 18.dp) }
+                },
+            )
         }
-        if (id.isBlank()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                UnstyledIcon(Lucide.Search, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-                Text(stringResource(Res.string.magpie_playground_choose), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            }
-        } else {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(model?.label ?: id, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-                    if (model != null && model.name.isNotBlank() && model.name != id) {
-                        Text(id, style = Theme[typography][code].copy(fontSize = 12.sp), color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                UnstyledIcon(Lucide.Pencil, contentDescription = stringResource(Res.string.magpie_playground_change), tint = Theme[colors][textTertiary], modifier = Modifier.size(13.dp).padding(top = 2.dp))
-            }
-            Text(playgroundPriceLine(model), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+        if (models.size < Playground.MAX_MODELS) {
+            MagpieLink(
+                stringResource(Res.string.magpie_playground_add),
+                {
+                    state.models = models + ""
+                    onPick(models.size)
+                },
+                Modifier.padding(horizontal = HandbookInset),
+                icon = Glyphs.Plus,
+            )
         }
     }
 }
 
-/** The dashed slot that adds a model. */
+/** How they answer: what they are told first, folded until it's wanted, and how long an answer may get. */
 @Composable
-private fun PlaygroundAdd(modifier: Modifier, onClick: () -> Unit) {
-    val ring = Theme[colors][strokeStrong]
-    val radius = Theme[radii][radiusMedium]
-    Row(
-        modifier
-            .heightIn(min = 64.dp)
-            .drawBehind {
-                drawRoundRect(
-                    ring,
-                    cornerRadius = CornerRadius(radius.toPx()),
-                    style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-                )
-            }
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UnstyledIcon(Lucide.Plus, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-        Text(stringResource(Res.string.magpie_playground_add), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+private fun PlaygroundHow(state: MagpiePlaygroundState) {
+    val system = state.system.text
+    HandbookPart(stringResource(Res.string.moon_magpieb_play_how)) {
+        HandbookFold(
+            stringResource(Res.string.magpie_playground_system),
+            state.systemOpen,
+            { state.systemOpen = !state.systemOpen },
+            line = (if (system.isNotBlank()) stringResource(Res.string.magpie_playground_characters, magpieCount(system.length)) else stringResource(Res.string.magpie_playground_system_hint))
+                .replaceFirstChar { it.uppercase() },
+        ) {
+            TextField(
+                state.system,
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                placeholder = stringResource(Res.string.magpie_playground_system_placeholder),
+                singleLine = false,
+                maxLines = 5,
+            )
+        }
+        HandbookWords(stringResource(Res.string.moon_magpieb_play_length))
+        MagpieChoices(Playground.OUTPUT_LIMITS, state.maxTokens, { state.maxTokens = it }, { magpieCount(it) })
     }
 }
 
-/** A sheet to find a chat model by name or id. */
+/** The sheet's page that puts a model in a place of the list: what there is to choose from, the search for it at the foot. */
 @Composable
-private fun PlaygroundPickSheet(reply: PlaygroundReply, current: String?, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val search = remember { TextFieldState() }
+internal fun ColumnScope.MagpiePlaygroundPick(reply: PlaygroundReply, current: String?, onPick: (String) -> Unit) {
+    val search = rememberTextFieldState()
     val needle = search.text.toString()
-    val hits = if (needle.isBlank()) reply.chat.take(30) else Playground.search(reply.chat, needle, limit = 40)
-    BottomSheet(visible = true, onDismiss = onDismiss) {
-        SheetHeader(stringResource(Res.string.magpie_playground_pick_title), stringResource(Res.string.magpie_playground_pick_subtitle, magpieCount(reply.chat.size)))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextField(search, Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.magpie_playground_search), leadingIcon = Lucide.Search, clearable = true, autofocus = true)
-            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                if (hits.isEmpty()) MagpieEmpty(stringResource(Res.string.magpie_playground_no_match))
-                hits.forEach { m ->
-                    MagpieRow(
-                        title = m.label,
-                        detail = if (m.name.isNotBlank() && m.name != m.id) m.id else null,
-                        value = if (m.priced) "${playgroundPrice(m.priceIn)} / ${playgroundPrice(m.priceOut)}" else "—",
-                        tone = if (m.id == current) MagpieTone.Accent else MagpieTone.Neutral,
-                        onClick = { onPick(m.id) },
-                    )
-                }
+    val hits = remember(reply, needle) { if (needle.isBlank()) reply.chat.take(PICK_FIRST) else Playground.search(reply.chat, needle, limit = PICK_FOUND) }
+    LunaSheetTitle(stringResource(Res.string.magpie_playground_pick_title), stringResource(Res.string.magpie_playground_pick_subtitle, magpieCount(reply.chat.size)))
+    Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScrollWithBar()) {
+        HandbookLeaf {
+            if (hits.isEmpty()) {
+                HandbookWords(stringResource(Res.string.magpie_playground_no_match))
+            } else {
+                HandbookWords(stringResource(Res.string.moon_magpieb_catalogue_columns), Modifier.padding(bottom = 4.dp), ink = Theme[colors][textTertiary])
             }
-            Spacer(Modifier.height(8.dp))
+            hits.forEach { m ->
+                HandbookRow(
+                    m.label,
+                    Modifier.semantics { selected = m.id == current },
+                    code = m.id.takeIf { it != m.label },
+                    stamp = playgroundPrices(m) ?: "—",
+                    under = m.context?.let { magpieCount(it) },
+                    onClick = { onPick(m.id) },
+                    end = { PhaseMark(if (m.id == current) 1f else 0f, size = 18.dp) },
+                )
+            }
         }
     }
+    TextField(
+        search,
+        Modifier.fillMaxWidth().padding(horizontal = SheetGutter).padding(top = 10.dp, bottom = 4.dp),
+        placeholder = stringResource(Res.string.magpie_playground_search),
+        leadingIcon = Glyphs.Search,
+        clearable = true,
+        autofocus = true,
+    )
 }
 
-/** The last run's answers side by side, and the earlier runs folded. */
-@OptIn(ExperimentalTime::class)
+// What they answered.
+
+/** The last question and what each model said to it, beside each other where there is room; the runs before it folded under them. */
 @Composable
-private fun PlaygroundRuns(state: MagpiePlaygroundState, actions: MagpiePlaygroundActions?) {
+private fun PlaygroundAnswers(reply: PlaygroundReply, state: MagpiePlaygroundState) {
     val last = state.runs.firstOrNull() ?: return
     val older = state.runs.drop(1)
     val best = Playground.best(last.results)
-    val total = last.results.sumOf { it.cost ?: 0.0 }
-    MagpieCard(
-        title = stringResource(Res.string.magpie_playground_answers),
-        subtitle = listOf(playgroundClock(last.atMs), pluralStringResource(Res.plurals.magpie_playground_models_n, last.results.size, last.results.size), stringResource(Res.string.magpie_playground_in_all, playgroundCost(total))).joinToString(" · "),
-        trailing = {
-            Text(
-                stringResource(Res.string.magpie_playground_clear),
-                style = Theme[typography][caption].copy(fontWeight = FontWeight.Medium),
-                color = MagpieTone.Accent.color(),
-                modifier = Modifier.clickable { state.runs.clear() }.padding(4.dp),
-            )
-        },
+    val name: (String) -> String = { id -> reply.model(id)?.label ?: id }
+    HandbookPart(
+        stringResource(Res.string.magpie_playground_answers),
+        line = listOfNotNull(
+            playgroundWhen(last.atMs),
+            pluralStringResource(Res.plurals.magpie_playground_models_n, last.results.size, last.results.size),
+            if (last.results.any { it.cost != null }) stringResource(Res.string.magpie_playground_in_all, playgroundCost(last.results.sumOf { it.cost ?: 0.0 })) else null,
+        ).joinToString(", "),
+        end = { MagpieLink(stringResource(Res.string.magpie_playground_clear), { state.runs.clear() }) },
     ) {
-        Text(
-            "“" + (if (last.prompt.length > 160) last.prompt.take(160) + "…" else last.prompt) + "”",
-            style = Theme[typography][caption],
-            color = Theme[colors][textSecondary],
+        HandbookAsked(
+            if (last.prompt.length > ASKED_LENGTH) last.prompt.take(ASKED_LENGTH).trimEnd() + "…" else last.prompt,
+            Modifier.padding(horizontal = HandbookInset, vertical = 6.dp),
         )
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val columns = (maxWidth / 280.dp).toInt().coerceIn(1, 3).coerceAtMost(last.results.size.coerceAtLeast(1))
-            // Each card's stats in one row of four when it's wide enough, else two by two.
-            val statsPerRow = if ((maxWidth - 10.dp * (columns - 1)) / columns >= 300.dp) 4 else 2
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                last.results.chunked(columns).forEach { row ->
-                    PlaygroundEqualRow(columns, 10.dp, row.size) { i, modifier ->
-                        val r = row[i]
-                        PlaygroundResultCard(r, best.fastest == r.model, best.cheapest == r.model, last.maxTokens, statsPerRow, actions, modifier)
-                    }
-                }
-            }
+        TrafficGrid(last.results, minWidth = 280.dp, maxPerRow = 3, spacing = 20.dp, rowSpacing = 18.dp) { r, each ->
+            PlaygroundAnswer(r, name(r.model), best.fastest == r.model, best.cheapest == r.model, last.maxTokens, each)
         }
         if (older.isNotEmpty()) {
-            MagpieDivider()
-            Row(
-                Modifier.fillMaxWidth().clickable { state.earlierOpen = !state.earlierOpen }.padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            val failed = stringResource(Res.string.magpie_playground_failed)
+            HandbookFold(
+                stringResource(Res.string.moon_magpieb_play_earlier),
+                state.earlierOpen,
+                { state.earlierOpen = !state.earlierOpen },
+                Modifier.padding(top = 10.dp),
+                count = older.size,
+                line = stringResource(Res.string.magpie_playground_earlier_hint).replaceFirstChar { it.uppercase() },
             ) {
-                UnstyledIcon(if (state.earlierOpen) Lucide.ChevronDown else Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-                Text(stringResource(Res.string.magpie_playground_earlier, older.size), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text])
-                Text(stringResource(Res.string.magpie_playground_earlier_hint), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            }
-            if (state.earlierOpen) {
                 older.forEach { run ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(playgroundClock(run.atMs), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                            Text(run.prompt.take(90), style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            run.results.forEach { r ->
-                                MagpiePill(
-                                    r.model.substringAfterLast('/') + " · " + if (r.ok) playgroundSeconds(r.ms) else stringResource(Res.string.magpie_playground_failed),
-                                    if (r.ok) MagpieTone.Neutral else MagpieTone.Bad,
-                                )
-                            }
-                        }
-                    }
+                    LedgerRow(
+                        playgroundWhen(run.atMs),
+                        run.prompt.replace('\n', ' '),
+                        Modifier.semantics(mergeDescendants = true) {},
+                        detail = run.results.joinToString(", ") { r -> name(r.model) + " " + if (r.ok) magpieDuration(r.ms) else failed },
+                        detailLines = 4,
+                        gutter = HandbookInset,
+                    )
                 }
             }
         }
     }
 }
 
-/** "14:05" for [ms], on the device's clock. */
-private fun playgroundClock(ms: Long): String {
-    val at = localMoment(ms)
-    return at.hour.toString().padStart(2, '0') + ":" + at.minute.toString().padStart(2, '0')
-}
-
-/** One model's answer: flags, numbers, the text with Copy, or why there's none. */
+/** One model's answer: its name, in a quiet line what it took, then what it said, set to be read; or why there is nothing. */
 @Composable
-private fun PlaygroundResultCard(
-    r: PlaygroundResult,
-    fastest: Boolean,
-    cheapest: Boolean,
-    maxTokens: Int,
-    statsPerRow: Int,
-    actions: MagpiePlaygroundActions?,
-    modifier: Modifier,
-) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(
-        modifier
-            .background(Theme[colors][well], shape)
-            .border(1.dp, if (r.ok) Theme[colors][stroke] else Theme[colors][danger].copy(alpha = 0.45f), shape)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(r.model, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-            if (fastest) MagpiePill(stringResource(Res.string.magpie_playground_fastest), MagpieTone.Good)
-            if (cheapest) MagpiePill(stringResource(Res.string.magpie_playground_cheapest), MagpieTone.Good)
-            if (!r.ok) MagpiePill(stringResource(Res.string.magpie_playground_failed), MagpieTone.Bad)
-            else if (r.text.isBlank()) MagpiePill(stringResource(Res.string.magpie_playground_no_text), MagpieTone.Warn)
-        }
-        Text(
-            when {
-                !r.ok -> stringResource(Res.string.magpie_playground_gave_up, playgroundSeconds(r.ms))
-                r.served.isNotBlank() && r.served != r.model -> stringResource(Res.string.magpie_playground_served_by, r.served)
-                else -> stringResource(Res.string.magpie_playground_served_as_asked)
-            },
-            style = Theme[typography][caption],
-            color = Theme[colors][textTertiary],
+private fun PlaygroundAnswer(r: PlaygroundResult, name: String, fastest: Boolean, cheapest: Boolean, maxTokens: Int, modifier: Modifier) {
+    val took = if (r.ok) {
+        listOfNotNull(
+            r.ms?.let { magpieDuration(it) },
+            r.cost?.let { playgroundCost(it) } ?: stringResource(Res.string.magpie_playground_no_price),
+            r.tps?.let(::trafficTps),
+            if (fastest) stringResource(Res.string.magpie_playground_fastest) else null,
+            if (cheapest) stringResource(Res.string.magpie_playground_cheapest) else null,
+            if (r.text.isBlank()) stringResource(Res.string.magpie_playground_no_text) else null,
         )
-        if (r.ok) {
-            val cells = listOf(
-                stringResource(Res.string.magpie_playground_time) to playgroundSeconds(r.ms),
-                stringResource(Res.string.magpie_playground_tokens) to "${magpieCount(r.tokensIn)} → ${magpieCount(r.tokensOut)}",
-                stringResource(Res.string.magpie_playground_speed) to (r.tps?.let { stringResource(Res.string.magpie_playground_per_second, magpieFixed(it, 1)) } ?: "—"),
-                stringResource(Res.string.magpie_playground_cost) to (r.cost?.let { playgroundCost(it) } ?: "—"),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                cells.chunked(statsPerRow).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { (label, value) ->
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(label, style = Theme[typography][dev.hermeskotlin.designsystem.label], color = Theme[colors][textTertiary], maxLines = 1)
-                                Text(value, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text], maxLines = 1)
-                            }
-                        }
-                    }
-                }
-            }
-            if (r.cached > 0) {
-                Text(stringResource(Res.string.magpie_playground_cached, magpieCount(r.cached)), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-            }
-        }
+    } else {
+        listOfNotNull(
+            stringResource(Res.string.magpie_playground_failed).replaceFirstChar { it.uppercase() },
+            r.ms?.let { stringResource(Res.string.magpie_playground_gave_up, magpieDuration(it)) },
+        )
+    }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        HandbookRow(name, code = r.model.takeIf { it != name }, line = took.joinToString(", "), lines = 3)
         when {
             r.answered -> {
-                val inner = RoundedCornerShape(Theme[radii][radiusMedium])
-                Column(Modifier.fillMaxWidth().glass(inner).padding(10.dp)) {
-                    Box(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                        SelectionContainer {
-                            Text(r.text, style = Theme[typography][bodySmall], color = Theme[colors][text])
-                        }
-                    }
-                    if (actions != null) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            Button(
-                                stringResource(Res.string.magpie_playground_copy),
-                                onClick = { actions.copy(r.text) },
-                                variant = ButtonVariant.Ghost,
-                                size = ButtonSize.Small,
-                                leadingIcon = Lucide.Copy,
-                            )
-                        }
-                    }
-                }
-                if (r.cutOff) Text(stringResource(Res.string.magpie_playground_cut_off), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+                SelectionContainer { MarkdownText(r.text, Modifier.fillMaxWidth().padding(horizontal = HandbookInset)) }
+                if (r.cutOff) HandbookWords(stringResource(Res.string.magpie_playground_cut_off))
             }
-            r.ok -> MagpieNotice(
+            r.ok -> HandbookWords(
                 when {
                     r.cutOff && r.reasoning -> stringResource(Res.string.magpie_playground_spent_thinking, magpieCount(maxTokens))
                     r.cutOff -> stringResource(Res.string.magpie_playground_spent, magpieCount(maxTokens))
                     else -> stringResource(Res.string.magpie_playground_no_text_detail)
                 },
-                MagpieTone.Warn,
             )
-            else -> MagpieNotice(r.error.ifBlank { stringResource(Res.string.magpie_playground_no_reason) }, MagpieTone.Bad)
+            else -> CopyableOnDesktop { HandbookWords(r.error.ifBlank { stringResource(Res.string.magpie_playground_no_reason) }, ink = Theme[colors][danger]) }
+        }
+        if (r.ok) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = HandbookInset),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    listOfNotNull(
+                        stringResource(Res.string.moon_magpieb_play_tokens, magpieCount(r.tokensIn), magpieCount(r.tokensOut)),
+                        if (r.cached > 0) stringResource(Res.string.magpie_playground_cached, magpieCount(r.cached)) else null,
+                        if (r.served.isNotBlank() && r.served != r.model) stringResource(Res.string.magpie_playground_served_by, r.served) else null,
+                    ).joinToString(", "),
+                    style = Theme[typography][bodySmall].magpieFigures(),
+                    color = Theme[colors][textTertiary],
+                    modifier = Modifier.weight(1f),
+                )
+                if (r.answered) CopyButton(r.text, label = stringResource(Res.string.chat_copy_image_named, name))
+            }
         }
     }
 }
 
-/** The voice preview: a speech model, a voice, a short text, Speak; the clip plays here. */
+// A voice to hear.
+
 @Composable
-private fun PlaygroundVoice(reply: PlaygroundReply, state: MagpiePlaygroundState, actions: MagpiePlaygroundActions?) {
+private fun playgroundVoiceName(m: PlaygroundSpeechModel?): String = when {
+    m == null -> stringResource(Res.string.magpie_playground_choose)
+    m.free -> m.id + ", " + stringResource(Res.string.magpie_playground_free)
+    else -> m.id
+}
+
+/** The voice preview: a speech model, a voice, a sentence for it, and the key that speaks it; what was spoken can be heard again. */
+@Composable
+private fun PlaygroundVoice(speech: List<PlaygroundSpeechModel>, state: MagpiePlaygroundState, actions: MagpiePlaygroundActions?) {
+    HandbookPart(stringResource(Res.string.magpie_playground_voice_title), Modifier.widthIn(max = 560.dp), line = stringResource(Res.string.magpie_playground_voice_hint)) {
+        if (speech.isEmpty()) HandbookWords(stringResource(Res.string.magpie_playground_no_speech)) else PlaygroundSpeak(speech, state, actions)
+    }
+}
+
+@Composable
+private fun PlaygroundSpeak(speech: List<PlaygroundSpeechModel>, state: MagpiePlaygroundState, actions: MagpiePlaygroundActions?) {
     val scope = rememberCoroutineScope()
-    val speech = reply.speech
-    MagpieCard(title = stringResource(Res.string.magpie_playground_voice_title), subtitle = stringResource(Res.string.magpie_playground_voice_hint)) {
-        if (speech.isEmpty()) {
-            MagpieEmpty(stringResource(Res.string.magpie_playground_no_speech))
-            return@MagpieCard
-        }
-        val model = speech.firstOrNull { it.id == state.speechModel }
-        val words = state.speechText.text.toString()
-        val noAudio = stringResource(Res.string.magpie_playground_no_audio_fallback)
-        val free = stringResource(Res.string.magpie_playground_free)
-        var menu by remember { mutableStateOf(false) }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(Res.string.magpie_playground_speech_model), style = Theme[typography][dev.hermeskotlin.designsystem.label], color = Theme[colors][textTertiary])
-            DropdownMenu(
-                expanded = menu,
-                onExpandedChange = { menu = it },
-                alignment = AnchorAlignment.Start,
-                maxHeight = 360.dp,
-                items = {
-                    speech.forEach { s ->
-                        MenuChoice(s.id + if (s.free) " · $free" else "", Lucide.AudioLines, selected = s.id == state.speechModel, onClick = { state.speechModel = s.id })
+    val model = speech.firstOrNull { it.id == state.speechModel }
+    val words = state.speechText.text.toString()
+    val noAudio = stringResource(Res.string.magpie_playground_no_audio_fallback)
+    val ready = model != null && words.isNotBlank() && words.length <= Playground.SPEECH_MAX && !state.speaking && actions != null
+    val speak: () -> Unit = speak@{
+        if (!ready || model == null || actions == null) return@speak
+        val body = Playground.speechBody(model.id, state.voice.text.toString(), words)
+        state.speaking = true
+        state.speechError = null
+        scope.launch {
+            try {
+                when (val result = actions.speech(body)) {
+                    is ApiResult.Success -> {
+                        val spoken = result.value.decodeMagpie<PlaygroundSpeechReply>()
+                        val audio = spoken.audioBytes()
+                        if (audio == null) {
+                            state.speechError = result.value.magpieErrors.joinToString("\n").ifBlank { noAudio }
+                        } else {
+                            val clip = MagpiePlaygroundClip(model.id, audio, spoken.mime, spoken.bytes.takeIf { it > 0 } ?: audio.size.toLong(), spoken.ms, playgroundNow())
+                            state.clip = clip
+                            playgroundPlay(state, actions, clip)
+                        }
                     }
-                },
-            ) {
-                val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 40.dp).background(Theme[colors][well], shape).border(1.dp, Theme[colors][stroke], shape).clickable { menu = true }.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        (model?.id ?: "—") + if (model?.free == true) " · $free" else "",
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][text],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    UnstyledIcon(Lucide.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
+                    else -> state.speechError = result.errorMessage ?: noAudio
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                state.speechError = e.message ?: noAudio
+            } finally {
+                state.speaking = false
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextField(state.voice, Modifier.fillMaxWidth(), label = stringResource(Res.string.magpie_playground_voice), placeholder = Playground.VOICES.first())
-            val voice = state.voice.text.toString()
-            MagpieChoices(
-                Playground.VOICES,
-                voice,
-                { state.voice.setTextAndPlaceCursorAtEnd(it) },
-                { it },
-                Modifier.horizontalScroll(rememberScrollState()),
+    }
+    val speechModel = stringResource(Res.string.magpie_playground_speech_model)
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(horizontal = HandbookInset)) {
+            Text(speechModel, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+            HandbookPick<PlaygroundSpeechModel?>(
+                speech, model, { state.speechModel = it?.id }, { playgroundVoiceName(it) },
+                spoken = stringResource(Res.string.magpie_models_day_requests, speechModel, playgroundVoiceName(model)),
+                icon = Glyphs.AudioLines,
+                end = Glyphs.ChevronDown,
+                atStart = true,
             )
         }
+        TextField(state.voice, Modifier.fillMaxWidth(), label = stringResource(Res.string.magpie_playground_voice), placeholder = Playground.VOICES.first())
+        MagpieChoices(Playground.VOICES, state.voice.text.toString(), { state.voice.setTextAndPlaceCursorAtEnd(it) }, { it })
         TextField(
             state.speechText,
             Modifier.fillMaxWidth(),
             label = stringResource(Res.string.magpie_playground_speak_text),
             placeholder = stringResource(Res.string.magpie_playground_speak_placeholder),
+            supportingText = listOf(
+                stringResource(Res.string.magpie_playground_speech_count, words.length, Playground.SPEECH_MAX),
+                stringResource(if (model?.free == true) Res.string.magpie_playground_free_provider else Res.string.magpie_playground_billed),
+            ).joinToString(", "),
+            error = if (words.length > Playground.SPEECH_MAX) stringResource(Res.string.magpie_playground_too_long, Playground.SPEECH_MAX) else null,
             singleLine = false,
             maxLines = 4,
-            error = if (words.length > Playground.SPEECH_MAX) stringResource(Res.string.magpie_playground_too_long, Playground.SPEECH_MAX) else null,
         )
-        Text(
-            stringResource(Res.string.magpie_playground_speech_count, words.length, Playground.SPEECH_MAX) + " · " +
-                stringResource(if (model?.free == true) Res.string.magpie_playground_free_provider else Res.string.magpie_playground_billed),
-            style = Theme[typography][caption],
-            color = Theme[colors][textTertiary],
-        )
-        val ready = model != null && words.isNotBlank() && words.length <= Playground.SPEECH_MAX && !state.speaking && actions != null
         Button(
             when {
                 state.speaking -> stringResource(Res.string.magpie_playground_speaking)
-                model?.free == true -> stringResource(Res.string.magpie_playground_speak_free)
+                model?.free == true -> stringResource(Res.string.moon_magpieb_play_speak_free)
                 else -> stringResource(Res.string.magpie_playground_speak)
             },
-            onClick = {
-                if (!ready) return@Button
-                val body = Playground.speechBody(model!!.id, state.voice.text.toString(), words)
-                state.speaking = true
-                state.speechError = null
-                scope.launch {
-                    try {
-                        when (val result = actions!!.speech(body)) {
-                            is ApiResult.Success -> {
-                                val spoken = result.value.decodeMagpie<PlaygroundSpeechReply>()
-                                val audio = spoken.audioBytes()
-                                if (audio == null) {
-                                    state.speechError = result.value.magpieErrors.joinToString(" · ").ifBlank { noAudio }
-                                } else {
-                                    val clip = MagpiePlaygroundClip(model.id, audio, spoken.mime, spoken.bytes.takeIf { it > 0 } ?: audio.size.toLong(), spoken.ms, playgroundNow())
-                                    state.clip = clip
-                                    playgroundPlay(state, actions, clip)
-                                }
-                            }
-                            else -> state.speechError = result.errorMessage ?: noAudio
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        state.speechError = e.message ?: noAudio
-                    } finally {
-                        state.speaking = false
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
+            onClick = speak,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = HandbookInset),
+            variant = ButtonVariant.Secondary,
+            size = ButtonSize.Large,
             enabled = ready,
             loading = state.speaking,
-            leadingIcon = Lucide.Volume2,
+            leadingIcon = Glyphs.Volume2,
         )
-        state.speechError?.let { MagpieNotice(stringResource(Res.string.magpie_playground_no_audio, it), MagpieTone.Warn) }
+        state.speechError?.let { MagpieNotice(stringResource(Res.string.magpie_playground_no_audio, it), MagpieTone.Bad) }
         state.clip?.let { clip ->
-            val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-            Row(
-                Modifier.fillMaxWidth().background(Theme[colors][well], shape).padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Button(
-                    stringResource(if (state.playing) Res.string.magpie_playground_playing else Res.string.magpie_playground_play_again),
-                    onClick = {
-                        if (actions != null && !state.playing) scope.launch { playgroundPlay(state, actions, clip) }
-                    },
-                    variant = ButtonVariant.Secondary,
-                    size = ButtonSize.Small,
-                    enabled = actions != null,
-                    leadingIcon = if (state.playing) Lucide.Square else Lucide.Play,
-                )
-                Text(
-                    listOf(clip.model, playgroundSeconds(clip.ms), magpieBytes(clip.size)).joinToString(" · "),
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textTertiary],
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            HandbookRow(
+                stringResource(if (state.playing) Res.string.magpie_playground_playing else Res.string.magpie_playground_play_again),
+                line = listOfNotNull(clip.model, clip.ms?.let { magpieDuration(it) }, magpieBytes(clip.size)).joinToString(", "),
+                onClick = if (actions == null) null else ({ if (!state.playing) scope.launch { playgroundPlay(state, actions, clip) } }),
+                mark = { HandbookMark(if (state.playing) Glyphs.Volume2 else Glyphs.Play) },
+            )
         }
     }
 }
 
-@OptIn(ExperimentalTime::class)
 private fun playgroundNow(): Long = Clock.System.now().toEpochMilliseconds()
 
 private suspend fun playgroundPlay(state: MagpiePlaygroundState, actions: MagpiePlaygroundActions, clip: MagpiePlaygroundClip) {
@@ -803,25 +629,5 @@ private suspend fun playgroundPlay(state: MagpiePlaygroundState, actions: Magpie
         state.speechError = e.message ?: e::class.simpleName.orEmpty()
     } finally {
         state.playing = false
-    }
-}
-
-/**
- * [count] cells in a row of [columns] slots [gap] apart, all as tall as the tallest: each is composed once to
- * measure and once, stretched, to show, so a wrapping row of chips can't be under-measured.
- */
-@Composable
-private fun PlaygroundEqualRow(columns: Int, gap: Dp, count: Int, cell: @Composable (Int, Modifier) -> Unit) {
-    SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
-        val gapPx = gap.roundToPx()
-        val width = ((constraints.maxWidth - gapPx * (columns - 1)) / columns).coerceAtLeast(0)
-        val natural = subcompose("measure") { repeat(count) { cell(it, Modifier) } }
-            .map { it.measure(Constraints(minWidth = width, maxWidth = width)) }
-        val height = natural.maxOfOrNull { it.height } ?: 0
-        val shown = subcompose("show") { repeat(count) { cell(it, Modifier.fillMaxHeight()) } }
-            .map { it.measure(Constraints.fixed(width, height)) }
-        layout(constraints.maxWidth, height) {
-            shown.forEachIndexed { i, p -> p.placeRelative(i * (width + gapPx), 0) }
-        }
     }
 }

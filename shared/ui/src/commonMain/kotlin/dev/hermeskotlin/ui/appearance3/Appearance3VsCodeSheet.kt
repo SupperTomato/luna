@@ -1,18 +1,12 @@
 package dev.hermeskotlin.ui.appearance3
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,42 +14,42 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.appearance3.Appearance3Marketplace
 import dev.hermeskotlin.core.appearance3.Appearance3MarketplaceExtension
+import dev.hermeskotlin.core.appearance3.Appearance3Tokens
 import dev.hermeskotlin.core.appearance3.Appearance3VsCodeTheme
 import dev.hermeskotlin.core.appearance3.appearance3ParsePalette
 import dev.hermeskotlin.core.appearance3.appearance3ParseVsCodeTheme
 import dev.hermeskotlin.core.appearance3.appearance3VsCodeIsDark
 import dev.hermeskotlin.core.appearance3.appearance3VsCodePalette
+import dev.hermeskotlin.core.chat.compactCount
 import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.core.settings.Appearance3Settings
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.BottomSheet
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.SheetGutter
 import dev.hermeskotlin.designsystem.components.SheetHeader
-import dev.hermeskotlin.designsystem.components.Spinner
 import dev.hermeskotlin.designsystem.components.TextField
-import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.text as textColor
-import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.backup.FootKey
+import dev.hermeskotlin.ui.chat.LunaSheetRow
+import dev.hermeskotlin.ui.chat.LunaSheetSkeleton
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -74,9 +68,9 @@ internal sealed interface Appearance3VsCodeStep {
 }
 
 /**
- * Import a colour theme from the VS Code Marketplace (Hermes Desktop's marketplace themes): search on a tap, download an
- * extension on a tap, and apply one of its colour themes to the palette — a dark theme to the dark colours, a light one
- * to the light. Only the theme's JSON is read; the extension is kept in memory and dropped.
+ * Colour themes from the VS Code Marketplace. A search on a tap finds extensions; one of them, fetched on a tap, takes the
+ * sheet over with its themes, each a piece of its own sky; and one of those sets the dark colours of the palette or the
+ * light ones, whichever it is. Only a theme's JSON is read: the extension is kept in memory and dropped.
  */
 @Composable
 internal fun Appearance3VsCodeSheet(
@@ -88,7 +82,9 @@ internal fun Appearance3VsCodeSheet(
     val market = remember(visible) { if (visible) KoinPlatform.getKoinOrNull()?.getOrNull<Appearance3Marketplace>() else null }
     val query = rememberTextFieldState()
     var step by remember { mutableStateOf<Appearance3VsCodeStep>(Appearance3VsCodeStep.Idle) }
-    var applied by remember { mutableStateOf<String?>(null) }
+    // What the last search found: one goes back to it from an extension without asking again.
+    var found by remember { mutableStateOf<Appearance3VsCodeStep.Results?>(null) }
+    var applied by remember { mutableStateOf<ThemeLook?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     fun run(next: Appearance3VsCodeStep, work: suspend () -> Appearance3VsCodeStep) {
@@ -104,87 +100,131 @@ internal fun Appearance3VsCodeSheet(
             }
         }
     }
-    val search = { run(Appearance3VsCodeStep.Searching) { Appearance3VsCodeStep.Results(market!!.search(query.text.toString())) } }
-    BottomSheet(visible = visible, onDismiss = { job?.cancel(); onDismiss() }) {
-        SheetHeader(stringResource(Res.string.a3_vscode_title), stringResource(Res.string.a3_vscode_detail))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    fun search() {
+        if (market == null) return
+        found = null
+        run(Appearance3VsCodeStep.Searching) { Appearance3VsCodeStep.Results(market.search(query.text.toString())).also { found = it } }
+    }
+    fun open(extension: Appearance3MarketplaceExtension) {
+        if (market == null) return
+        run(Appearance3VsCodeStep.Fetching(extension)) {
+            val themes = market.themes(extension.id).themes.mapNotNull { appearance3ParseVsCodeTheme(it.contents, it.label, it.uiTheme) }
+            if (themes.isEmpty()) Appearance3VsCodeStep.Failed(null) else Appearance3VsCodeStep.Themes(extension, themes)
+        }
+    }
+    fun back() {
+        job?.cancel()
+        applied = null
+        step = found ?: Appearance3VsCodeStep.Idle
+    }
+    val extension = when (val now = step) {
+        is Appearance3VsCodeStep.Fetching -> now.extension
+        is Appearance3VsCodeStep.Themes -> now.extension
+        else -> null
+    }
+    BottomSheet(visible = visible, onDismiss = { job?.cancel(); onDismiss() }, onEscape = if (extension != null) ({ back() }) else null) {
+        if (extension != null) {
+            SheetHeader(extension.displayName, extensionLine(extension))
+        } else {
+            SheetHeader(stringResource(Res.string.a3_vscode_title), stringResource(Res.string.a3_vscode_detail))
+            // The hint is a label, not a placeholder: it is too long to stand whole in the field.
             TextField(
                 state = query,
-                placeholder = stringResource(Res.string.a3_vscode_search_hint),
-                leadingIcon = Lucide.Search,
-                modifier = Modifier.weight(1f),
-                onKeyboardAction = { if (market != null) search() },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = SheetGutter),
+                label = stringResource(Res.string.a3_vscode_search_hint),
+                leadingIcon = Glyphs.Search,
+                clearable = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                onKeyboardAction = { search() },
             )
-            Button(stringResource(Res.string.a3_vscode_search), onClick = search, enabled = market != null, size = ButtonSize.Small)
         }
-        applied?.let { Note(it) }
-        Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 460.dp).padding(horizontal = 12.dp)) {
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 140.dp).verticalScrollWithBar()) {
             when (val now = step) {
-                Appearance3VsCodeStep.Idle -> Note(stringResource(Res.string.a3_vscode_idle))
-                Appearance3VsCodeStep.Searching, is Appearance3VsCodeStep.Fetching -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Spinner() }
-                is Appearance3VsCodeStep.Failed -> Note(now.message ?: stringResource(Res.string.a3_vscode_failed), error = true)
-                is Appearance3VsCodeStep.Results -> if (now.found.isEmpty()) Note(stringResource(Res.string.a3_vscode_none)) else LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(now.found, key = { it.id }) { ext ->
-                        Row2(ext.displayName, stringResource(Res.string.a3_vscode_by, ext.publisher, ext.installs.toString())) {
-                            run(Appearance3VsCodeStep.Fetching(ext)) {
-                                val read = market!!.themes(ext.id)
-                                val themes = read.themes.mapNotNull { appearance3ParseVsCodeTheme(it.contents, it.label, it.uiTheme) }
-                                if (themes.isEmpty()) Appearance3VsCodeStep.Failed(null) else Appearance3VsCodeStep.Themes(ext, themes)
-                            }
-                        }
+                Appearance3VsCodeStep.Idle -> SheetNote(stringResource(Res.string.a3_vscode_idle), Modifier.padding(top = 16.dp))
+                Appearance3VsCodeStep.Searching, is Appearance3VsCodeStep.Fetching -> LunaSheetSkeleton(rows = 5)
+                is Appearance3VsCodeStep.Results -> Extensions(now.found, { open(it) })
+                is Appearance3VsCodeStep.Themes -> Themes(now.themes, settings.appearance3) { look ->
+                    val source = "VS Code · ${look.name} (${now.extension.id})"
+                    onUpdate {
+                        val a3 = it.appearance3
+                        it.copy(
+                            appearance3 = if (look.dark) a3.copy(customPalette = true, paletteDark = look.palette, paletteSource = source)
+                            else a3.copy(customPalette = true, paletteLight = look.palette, paletteSource = source),
+                        )
                     }
+                    applied = look
                 }
-                is Appearance3VsCodeStep.Themes -> LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(now.themes) { theme ->
-                        val dark = remember(theme) { appearance3VsCodeIsDark(theme) }
-                        val palette = remember(theme) { appearance3VsCodePalette(theme) }
-                        val swatch = remember(palette) { appearance3ParsePalette(palette) }
-                        val darkLabel = stringResource(Res.string.a3_vscode_dark)
-                        val lightLabel = stringResource(Res.string.a3_vscode_light)
-                        val doneWords = stringResource(if (dark) Res.string.a3_vscode_applied_dark else Res.string.a3_vscode_applied_light, theme.name)
-                        Row2(theme.name, if (dark) darkLabel else lightLabel, swatch["background"], swatch["accent"]) {
-                            val source = "VS Code · ${theme.name} (${now.extension.id})"
-                            onUpdate {
-                                val a3 = it.appearance3
-                                it.copy(
-                                    appearance3 = if (dark) a3.copy(customPalette = true, paletteDark = palette, paletteSource = source)
-                                    else a3.copy(customPalette = true, paletteLight = palette, paletteSource = source),
-                                )
-                            }
-                            applied = doneWords
-                        }
-                    }
+                is Appearance3VsCodeStep.Failed -> {
+                    SheetProblem(now.message ?: stringResource(Res.string.a3_vscode_failed), Modifier.padding(top = 16.dp))
+                    // An extension that can't be read leaves the others to try.
+                    found?.let { Extensions(it.found, { open(it) }) }
                 }
             }
+            if (extension == null) SheetNote(stringResource(Res.string.a3_vscode_privacy), Modifier.padding(top = 16.dp, bottom = 4.dp))
         }
-        if (step is Appearance3VsCodeStep.Themes) {
-            Button(stringResource(Res.string.a3_vscode_back), onClick = { step = Appearance3VsCodeStep.Idle }, variant = ButtonVariant.Ghost, size = ButtonSize.Small, modifier = Modifier.padding(horizontal = 16.dp))
-        }
-        Note(stringResource(Res.string.a3_vscode_privacy))
-    }
-}
-
-@Composable
-private fun Row2(name: String, detail: String, ground: Int? = null, dot: Int? = null, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier.fillMaxWidth().clip(shape).handCursor().clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (ground != null) {
-            Box(Modifier.size(28.dp).clip(shape).background(Color(ground)), contentAlignment = Alignment.Center) {
-                if (dot != null) Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(Color(dot)))
+        Column(Modifier.fillMaxWidth().padding(start = SheetGutter, end = SheetGutter, top = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (extension != null) {
+                applied?.let {
+                    Text(
+                        stringResource(if (it.dark) Res.string.a3_vscode_applied_dark else Res.string.a3_vscode_applied_light, it.name),
+                        style = Theme[typography][bodySmall],
+                        color = Theme[colors][textSecondary],
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                FootKey(stringResource(Res.string.a3_vscode_back), onClick = { back() }, variant = ButtonVariant.Secondary)
+            } else {
+                FootKey(
+                    stringResource(Res.string.a3_vscode_search),
+                    onClick = { search() },
+                    enabled = market != null,
+                    loading = step == Appearance3VsCodeStep.Searching,
+                )
             }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(name, style = Theme[typography][body], color = Theme[colors][textColor], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(detail, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
+/** Who made [extension] and how many have it. */
 @Composable
-private fun Note(words: String, error: Boolean = false) {
-    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][if (error) danger else textTertiary], modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+private fun extensionLine(extension: Appearance3MarketplaceExtension): String =
+    stringResource(Res.string.moon_settings_vscode_by, extension.publisher, compactCount(extension.installs))
+
+@Composable
+private fun Extensions(found: List<Appearance3MarketplaceExtension>, onOpen: (Appearance3MarketplaceExtension) -> Unit) {
+    if (found.isEmpty()) {
+        SheetNote(stringResource(Res.string.a3_vscode_none), Modifier.padding(top = 16.dp))
+        return
+    }
+    Column(Modifier.fillMaxWidth().padding(start = PageCardSide, end = PageCardSide, top = 8.dp)) {
+        for (extension in found) {
+            LunaSheetRow(extension.displayName, subtitle = extensionLine(extension), onClick = { onOpen(extension) }, titleMaxLines = 2, subtitleMaxLines = 2)
+        }
+    }
+}
+
+/** One theme of an extension as the palette would take it: whether it's for the dark colours, and what it makes of them. */
+private class ThemeLook(theme: Appearance3VsCodeTheme) {
+    val name = theme.name
+    val dark = appearance3VsCodeIsDark(theme)
+    val palette = appearance3VsCodePalette(theme)
+    private val seen = appearance3ParsePalette(palette)
+    val ground = Color(seen.getValue(Appearance3Tokens.BACKGROUND))
+    val light = Color(seen.getValue(Appearance3Tokens.ACCENT))
+}
+
+/** An extension's [themes], the dark ones apart from the light, the one in use lit. */
+@Composable
+private fun Themes(themes: List<Appearance3VsCodeTheme>, a3: Appearance3Settings, onPick: (ThemeLook) -> Unit) {
+    val looks = remember(themes) { themes.map(::ThemeLook) }
+    for (dark in listOf(true, false)) {
+        val these = looks.filter { it.dark == dark }
+        if (these.isNotEmpty()) {
+            SheetPart(stringResource(if (dark) Res.string.a3_vscode_dark else Res.string.a3_vscode_light))
+            val worn = if (dark) a3.paletteDark else a3.paletteLight
+            Box(Modifier.padding(horizontal = SheetGutter, vertical = 4.dp)) {
+                SkyChoices(these.map { Sky(it.name, it.ground, it.light, a3.customPalette && worn == it.palette) { onPick(it) } })
+            }
+        }
+    }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="approvals85_expired">Freigabe abgelaufen. Die Anfrage wurde abgelehnt.</string>
+    <string name="approvals85_review">Regel prüfen</string>
+    <string name="approvals85_title">Regel fürs nächste Mal speichern?</string>
+    <string name="approvals85_scope">Profil: %1$s · Gateway: %2$s</string>
+    <string name="approvals85_launch">Startprofil des Gateways</string>
+    <string name="approvals85_impact">Hermes erlaubt künftige Befehle mit diesen Mustern ohne Rückfrage in allen Chats dieses Profils, bis du die Regel entfernst. Der abgelaufene Befehl wird nicht ausgeführt.</string>
+    <string name="approvals85_command">Abgelaufener Befehl (abgelehnt)</string>
+    <string name="approvals85_confirm">Regel speichern</string>
+    <string name="approvals85_auth">Eine dauerhafte Regel nur für künftige Befehle speichern.</string>
+    <string name="approvals85_failed">Identität nicht bestätigt. Es wurde keine Regel gesendet.</string>
+    <string name="approvals85_no_rule">Das Gateway hat für diese Anfrage keine zulässige Regel angeboten.</string>
+    <string name="approvals85_saving">Regel für künftige Befehle wird gespeichert…</string>
+    <string name="approvals85_saved">Regel für künftige Befehle gespeichert.</string>
+    <string name="approvals85_covered">Dieses Profil deckt die Muster bereits ab.</string>
+    <string name="approvals85_already">Diese Regel wurde bereits gespeichert.</string>
+    <string name="approvals85_pending">Die Anfrage ist laut Gateway noch offen. Keine Regel gespeichert.</string>
+    <string name="approvals85_unknown">Das Gateway hat die abgelaufene Anfrage nicht mehr. Keine Regel gespeichert.</string>
+    <string name="approvals85_denied">Das Gateway lässt das Speichern dieser Regel nicht zu.</string>
+    <string name="approvals85_gone">Dieses Profil existiert nicht mehr. Keine Regel gespeichert.</string>
+    <string name="approvals85_not_saved">Das Gateway konnte die Regel nicht speichern. Prüfe sie erneut, um es noch mal zu versuchen.</string>
+    <string name="approvals85_unsupported">Dieses Gateway unterstützt keine Regeln aus abgelaufenen Freigaben. Keine Regel gespeichert.</string>
+    <string name="approvals85_rejected">Das Gateway hat das Speichern abgelehnt. Prüfe Sitzung und Profil.</string>
+    <string name="approvals85_unconfirmed">Speichern nicht bestätigt. Prüfe die Regeln für „Immer erlauben“ im Profil.</string>
+</resources>

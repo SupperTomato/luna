@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="moon_widgets_live_at_work">
+        <item quantity="one">%d conversa em andamento</item>
+        <item quantity="many">%d conversas em andamento</item>
+        <item quantity="other">%d conversas em andamento</item>
+    </plurals>
+
+    <string name="moon_widgets_sample_now">Reservar o trem para o litoral</string>
+    <string name="moon_widgets_sample_now_next">Organizar as fotos das férias</string>
+    <string name="moon_widgets_sample_chat">Um fim de semana na praia</string>
+    <string name="moon_widgets_sample_chat_next">Jantar para seis</string>
+    <string name="moon_widgets_sample_task">Consertar o portão do jardim</string>
+    <string name="moon_widgets_sample_task_next">Encomendar sementes para a primavera</string>
+    <string name="moon_widgets_sample_job">Resumo da manhã</string>
+    <string name="moon_widgets_sample_job_next">Balanço da semana</string>
+    <string name="moon_widgets_sample_brief">Duas reuniões e a noite livre</string>
+    <string name="moon_widgets_sample_brief_row">Dentista</string>
+    <string name="moon_widgets_sample_board">Hoje</string>
+    <string name="moon_widgets_sample_board_line">A encomenda chega antes do meio-dia</string>
+    <string name="moon_widgets_sample_board_next">Chuva a partir das quatro</string>
+    <string name="moon_widgets_sample_panel">Lista de leitura</string>
+    <string name="moon_widgets_sample_panel_value" formatted="false">64%</string>
+    <string name="moon_widgets_sample_panel_foot">Capítulo 12 de 19</string>
+</resources>

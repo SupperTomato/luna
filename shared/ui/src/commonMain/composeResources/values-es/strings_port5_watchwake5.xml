@@ -13,7 +13,7 @@
     <string name="watchwake5_hold_title">Guardar peticiones en cortes breves</string>
     <string name="watchwake5_hold_detail">Si el teléfono se desconecta un momento, el reloj guarda lo que dijiste hasta un minuto y lo envía cuando vuelve. Desactivado hasta probarlo en tu reloj.</string>
     <string name="watchwake5_prompts_title">Peticiones rápidas en el reloj</string>
-    <string name="watchwake5_prompts_detail">Hasta %1$d peticiones guardadas en el reloj; las primeras %2$d, también en su tarjeta. Un toque envía una al chat del reloj.</string>
+    <string name="watchwake5_prompts_detail">Hasta %1$d peticiones guardadas en el reloj; las primeras también en su tarjeta, %2$d como mucho. Un toque envía una al chat del reloj.</string>
     <string name="watchwake5_prompts_none">Aún no hay peticiones guardadas: guarda algunas en el editor y elígelas aquí.</string>
     <string name="watchwake5_prompts_count">%1$d elegidas</string>
 </resources>

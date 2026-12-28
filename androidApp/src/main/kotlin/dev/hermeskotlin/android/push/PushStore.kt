@@ -9,7 +9,9 @@ import dev.hermeskotlin.core.network.HermesJson
 import dev.hermeskotlin.core.push.NtfyClient
 import dev.hermeskotlin.core.push.PushCrypto
 import dev.hermeskotlin.core.push.PushGateway
+import dev.hermeskotlin.core.push.PushGuard
 import dev.hermeskotlin.core.push.PushKeys
+import dev.hermeskotlin.core.push.PushMessage
 import dev.hermeskotlin.core.push.PushRegistration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -201,6 +203,31 @@ class PushStore(context: Context) : PushKeys {
     var sinceSeconds: Long?
         get() = prefs.getLong(KEY_SINCE, 0L).takeIf { it > 0 }
         set(value) = prefs.edit { if (value == null) remove(KEY_SINCE) else putLong(KEY_SINCE, value) }
+
+    /** Changes on sign-out even when the next sign-in is at the same URL. Never create keys for a tap. */
+    @Synchronized
+    internal fun registrationScope(gateway: String): String? {
+        val id = prefs.getString(KEY_ID, null) ?: return null
+        val signer = pinned(gateway) ?: return null
+        return UUID.nameUUIDFromBytes("$id:${signer.sigPub}".encodeToByteArray()).toString()
+    }
+
+    private var guardedId: String? = null
+    private var guard = newGuard()
+    private fun newGuard() = PushGuard(PushMessage.MAX_AGE_G2P_SECONDS) { System.currentTimeMillis() / 1000 }
+
+    /** A late decryption must not restore a retired identity's seen list over its replacement's. */
+    @Synchronized
+    internal fun accept(device: Device, gateway: String, signer: PushGateway, message: PushMessage): Boolean {
+        if (prefs.getString(KEY_ID, null) != device.id || pinned(gateway) != signer) return false
+        if (guardedId != device.id) {
+            guard = newGuard().also { it.remember(seen) }
+            guardedId = device.id
+        }
+        if (!guard.accept(message)) return false
+        seen = guard.snapshot()
+        return true
+    }
 
     /** Recently accepted message ids, so a replayed envelope is refused even after a restart. */
     var seen: Map<String, Long>

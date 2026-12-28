@@ -170,8 +170,9 @@ class MagpieRequestsSnapshotTest {
             Triple("requests-detail-failed", failed, MagpieLoad(value = RequestsTraceReply(found = false, reason = "The dashboard keeps the newest routes of a day; this request is older."))),
             Triple("requests-detail-no-route", RequestsSamples.rows[6], null),
         )) {
-            val file = magpieLunaSnapshot(name, heightDp = 1400) {
-                Column(Modifier.fillMaxWidth().background(Theme[colors][surface]).padding(20.dp)) {
+            // As in its sheet: the detail sets its own margins, and is as tall as all it has to say.
+            val file = magpieLunaSnapshot(name, heightDp = 2600) {
+                Column(Modifier.fillMaxWidth().background(Theme[colors][surface])) {
                     MagpieRequestsDetail(row, trace, RequestsSamples.reply.dashboardUrl)
                 }
             }

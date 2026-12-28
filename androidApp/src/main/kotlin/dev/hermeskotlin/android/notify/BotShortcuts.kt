@@ -89,10 +89,10 @@ object BotShortcuts {
      * other side is only bots out of the Conversations section (NotificationRecord.isOnlyBots), and these
      * are exactly the ones the user wants to read like a contact's.
      */
-    fun person(bot: Bot, picture: ByteArray?): Person = Person.Builder()
+    fun person(context: Context, bot: Bot, picture: ByteArray?): Person = Person.Builder()
         .setName(bot.label)
         .setKey("bot:${bot.name}")
-        .setIcon(BotIcons.icon(bot, picture))
+        .setIcon(BotIcons.icon(context, bot, picture))
         .build()
 
     /** How many bot shortcuts fit: Android's per-activity limit, less the fixed actions and the reserved call action. */
@@ -113,10 +113,10 @@ object BotShortcuts {
             // The conversation's name and face in the shade come from here, so both are just the bot's.
             .setShortLabel(bot.label)
             .setLongLabel(bot.label)
-            .setIcon(BotIcons.icon(bot, picture))
+            .setIcon(BotIcons.shortcut(context, bot, picture))
             .setIntent(Intent(Intent.ACTION_VIEW, Uri.parse("hermes://bot/${Uri.encode(bot.name)}"), context, LunaActivity::class.java))
             .setLongLived(true)
-            .setPerson(person(bot, picture))
+            .setPerson(person(context, bot, picture))
             .setCategories(setOf(SHARE_CATEGORY))
             .setRank(rank)
             .build()

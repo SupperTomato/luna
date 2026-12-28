@@ -1,0 +1,460 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings about this phone, voice and notifications: each page's state in a sentence, and one short line per row. -->
+<resources>
+    <string name="moon_device_does">它做什么</string>
+    <string name="moon_device_stops">如何停止</string>
+    <string name="moon_device_needs_android">Android 尚未允许 Luna 使用此功能。</string>
+    <string name="moon_device_none_picked">还没有</string>
+    <string name="moon_device_from_to">%1$s 到 %2$s</string>
+
+    <!-- Phone tools -->
+    <string name="moon_device_shelf_you">关于你</string>
+    <string name="moon_device_shelf_messages">短信和通知</string>
+    <string name="moon_device_shelf_sound">声音和相机</string>
+    <string name="moon_device_shelf_deep">深层控制</string>
+    <string name="moon_device_tools_short">每个工具在你允许之前都保持关闭。</string>
+    <plurals name="moon_device_tools_on">
+        <item quantity="other">Hermes 可以在这台手机上使用 %1$d 个工具。</item>
+    </plurals>
+    <plurals name="moon_device_tools_ask">
+        <item quantity="other">其中 %1$d 个会先询问你。</item>
+    </plurals>
+    <string name="moon_device_tools_ask_none">使用前不会询问。</string>
+    <string name="moon_device_tools_ask_all">每次都会先询问你。</string>
+    <string name="moon_device_state_asks">先询问</string>
+    <string name="moon_device_state_always">每次都询问</string>
+    <string name="moon_device_leave_off">关闭</string>
+    <string name="moon_device_leave_off_detail">Hermes 无法使用。</string>
+    <string name="moon_device_leave_ask">先询问</string>
+    <string name="moon_device_leave_ask_detail">每次都由你在手机上同意。</string>
+    <string name="moon_device_leave_always">每次都询问</string>
+    <string name="moon_device_leave_allowed">允许</string>
+    <string name="moon_device_leave_allowed_detail">不经询问直接运行。</string>
+    <string name="moon_device_leave_unlocked_detail">手机解锁时，不经询问直接运行。</string>
+    <string name="moon_device_leave_open_detail">Luna 打开且手机解锁时，不经询问直接运行。</string>
+    <string name="moon_device_call_me_short">有事等不了时，代理会给你打电话。</string>
+    <string name="moon_device_rings_short">批准和问题会像来电一样响铃。</string>
+    <string name="moon_device_rings_talk_short">Hermes 用语音提问，你用语音回答。</string>
+    <string name="moon_device_watch_rings_short">手表上的 Luna 也会响铃。</string>
+    <string name="moon_device_in_chats">在你的对话中</string>
+    <string name="moon_device_tiles_short">回复下方的磁贴，点按后才会运行。</string>
+    <string name="moon_device_context_short">本地时间、电量和网络会随每条消息一起发送。</string>
+    <string name="moon_device_context_place_short">Android 所知的最近位置，精确到约 100 米。</string>
+    <string name="moon_device_instant_short">计时器、手电筒、通话和音乐立即执行，仅限英语。</string>
+    <string name="moon_device_alarms_short">由 Luna 自己响铃，勿扰模式下也一样。</string>
+    <string name="moon_device_call_direct_short">你同意后，通话会自动开始。</string>
+    <string name="moon_device_sms_direct_short">你同意后，短信会自动发出。</string>
+    <string name="moon_device_used_ago">%1$s前使用</string>
+    <string name="moon_device_used_now">刚刚使用</string>
+    <string name="moon_device_seen_ago">%1$s前在线</string>
+    <string name="moon_device_seen_now">刚刚在线</string>
+    <string name="moon_device_place_arriving">到达 %1$s 时，%2$d 米以内</string>
+    <string name="moon_device_place_leaving">离开 %1$s 时，超出 %2$d 米</string>
+
+    <!-- What agents may reach here -->
+    <string name="moon_device_connector_short">供没有 Luna 插件的 Hermes 使用。</string>
+    <string name="moon_device_guard_short">链接打开前，你会看到它的完整地址。</string>
+    <string name="moon_device_agent_reach">可用范围</string>
+    <string name="moon_device_needs_health">Health Connect 尚未允许 Luna 读取其中部分数据。</string>
+    <string name="moon_device_people_short">你生活中的人与你是什么关系。</string>
+    <string name="moon_device_log_short">这台手机上运行过什么。记录只留在这里。</string>
+    <string name="moon_device_health_off">已关闭。不会发送任何内容。</string>
+    <string name="moon_device_health_short">每个已结束的一天的总计，每天发送到网关一次。</string>
+    <string name="moon_device_health_sends">发送的内容</string>
+
+    <!-- Anti-theft -->
+    <string name="moon_device_theft_armed">已启用，%2$d 个工具中开启了 %1$d 个。</string>
+    <string name="moon_device_theft_not_armed">未启用。无论谁请求，任何工具都不会动作。</string>
+    <string name="moon_device_theft_does">凭你的防盗码，Hermes 可以定位这台手机、拍照、录音并锁定它。</string>
+    <string name="moon_device_theft_stops">关闭“启用防盗”。在你重新启用前，任何工具都不会动作。</string>
+    <string name="moon_device_theft_arm_short">启用后，你授予这些工具的代理可凭防盗码使用它们。</string>
+    <string name="moon_device_theft_disarm_short">关闭即可解除。防盗码保持不变。</string>
+    <string name="moon_device_theft_code_short">代理必须先给出防盗码，这些工具才会动作。</string>
+    <string name="moon_device_theft_photos_short">用前后摄像头静默拍照。</string>
+    <string name="moon_device_theft_location_short">手机位置、Wi-Fi 和电量，以及一段位置轨迹。</string>
+    <string name="moon_device_theft_audio_short">短暂录下手机周围的声音。</string>
+    <string name="moon_device_theft_lock_short">立即锁屏。</string>
+    <string name="moon_device_theft_response_short">一次性拍照、定位、获取 Wi-Fi 和电量，然后锁屏。</string>
+    <string name="moon_device_theft_ask_short">每个工具行动前都会在手机上询问，手机锁定时没有人能同意。</string>
+    <string name="moon_device_theft_sim_short">SIM 卡更换时，Luna 会通知你并记录时间。</string>
+    <string name="moon_device_theft_trail_short">在轨迹运行期间，最长 48 小时。需要始终允许位置访问。</string>
+    <string name="moon_device_theft_kept">照片：%1$d，录音：%2$d，轨迹位置：%3$d，SIM 卡更换：%4$d。在你分享或删除之前，它们都保存在本机。</string>
+    <string name="moon_device_theft_kept_none">目前没有。</string>
+    <string name="moon_device_theft_file">%1$s，%2$d KB</string>
+    <string name="moon_device_theft_log">每次使用都会显示通知，并记录在“手机工具”的活动日志中。</string>
+
+    <!-- Screen control -->
+    <string name="moon_device_control_does">在你每次允许的会话中，Hermes 会读取屏幕、点按、输入和滚动。它读到的内容会发送到你的网关。</string>
+    <string name="moon_device_control_stops">通知中的“停止”会结束会话。两种方式都关闭时，无法开始任何会话。</string>
+    <string name="moon_device_control_running">剩余 %1$d 分钟，已执行 %2$d 步</string>
+    <string name="moon_device_control_kept">Luna 自身、通知栏、权限请求、银行、支付、密码和身份验证应用、密码输入框，以及标记为安全的窗口。</string>
+    <string name="moon_device_shizuku_rights">它拥有 shell 权限，如同一台通过 USB 调试连接的电脑。</string>
+    <string name="moon_device_separate_short">Hermes 在它自己的隐藏屏幕上打开应用，你的屏幕仍归你使用。</string>
+    <string name="moon_device_separate_rules">本页的所有保护在那里同样有效。停止、锁屏或时间限制会关闭该屏幕及其中的应用。</string>
+    <string name="moon_device_stopkey_short">快速按两次，即可从任何应用中立即停止 Hermes。</string>
+
+    <!-- Keyboard, side key and Termux -->
+    <string name="moon_device_powers_off">三项都已关闭。</string>
+    <string name="moon_device_powers_on">目前开启：%1$s。</string>
+    <string name="moon_device_powers_does">每一项都让 Luna 在这里做到比普通应用更多的事。没有一项让 Hermes 看到或操控手机。</string>
+    <string name="moon_device_powers_stops">在这里关闭即可。每一项还需要在 Android 中完成一步，只有你能完成，也只有你能撤回。</string>
+    <string name="moon_device_keyboard_limit">只有你点按的转换才会发送输入框的文字，并作为一次付费对话。</string>
+    <string name="moon_device_keyboard_other">目前正在使用其他键盘。</string>
+    <string name="moon_device_talk_key_limit">它只能看到按键，永远看不到屏幕。</string>
+    <string name="moon_device_termux_limit">每次运行都会显示代码并先询问。</string>
+
+    <!-- Messages and notifications -->
+    <string name="moon_device_messages_off">全部关闭。</string>
+    <plurals name="moon_device_messages_on">
+        <item quantity="other">其中 %1$d 项已开启。</item>
+    </plurals>
+    <string name="moon_device_messages_does">每一项分享的内容只会交给你网关上的 Hermes，再由它交给模型。</string>
+    <string name="moon_device_messages_stops">关闭某一项，它会立即停止。Android 权限可在 Luna 的应用信息中收回。</string>
+    <string name="moon_device_read_short">仅限这些应用，且需 Hermes 请求并经你允许。</string>
+    <string name="moon_device_sms_keep_short">一份会过期的副本，让手机不在身边时 Hermes 也能搜索。</string>
+    <string name="moon_device_texts_android">其他应用的聊天和大多数 RCS 聊天无法搜索。</string>
+    <string name="moon_device_private_short">Hermes 只知道是谁、何时，绝不会看到原文。</string>
+    <string name="moon_device_reveal_short">验证码始终隐藏。开启后，Hermes 可以请求最新的验证码，每次都需你允许。</string>
+    <string name="moon_device_replies_short">Hermes 会在通知中起草回复。在你点“发送”之前不会发出任何内容。</string>
+    <string name="moon_device_replies_cost">每次起草都是你网关上的一次简短对话</string>
+    <string name="moon_device_forward_short">所选应用的新通知会发到专属聊天，让 Hermes 无需询问即可处理。</string>
+    <string name="moon_device_forward_stats">已发送 %1$d，等待中 %2$d，已过期 %3$d，被挤出 %4$d。</string>
+    <string name="moon_device_watch_short">由 Hermes 添加，例如“电量 15% 时提醒我”，并由手机自行检查。</string>
+    <string name="moon_device_watch_tell_short">只把发件人和时间发到来源聊天，绝不发送原文。</string>
+    <string name="moon_device_relay_short">来自一个你信任的号码的短信会交给 Hermes，它以短信回复。</string>
+    <string name="moon_device_relay_risk">发件号码可以被伪造，所以请只使用你信任的号码。</string>
+    <string name="moon_device_relay_ask_short">每条回复都会等你在本机上允许。</string>
+
+    <!-- What reaches the user, when, and how it sounds -->
+    <string name="moon_device_hear">播放 %1$s</string>
+    <string name="moon_device_notify_usual">通知照常响铃，白天夜晚都一样。</string>
+    <string name="moon_device_notify_silent">%1$s 到 %2$s，所有通知静音送达。</string>
+    <string name="moon_device_notify_digest">%1$s 到 %2$s，只有批准和问题会送达。</string>
+    <string name="moon_device_notify_capped">一天超过 %1$d 条后，其余通知静音送达。</string>
+    <string name="moon_device_notify_gateway_short">断开一分钟时，以及恢复时。</string>
+    <string name="moon_device_notify_subagents_short">Luna 不可见时，打开的对话中有子代理结束。</string>
+    <string name="moon_device_notify_kanban_short">机器人在卡片上向你提问，或卡片停止、完成。</string>
+    <string name="moon_device_notify_kanban_checks">Luna 每隔几分钟查看一次看板。</string>
+    <string name="moon_device_notify_queued_short">排在运行中回合之后的消息，带“立即发送”和“取消”。</string>
+    <string name="moon_device_notify_elsewhere_short">适用于在电脑上发起的回合。批准和问题始终通知。</string>
+    <string name="moon_device_notify_off_about">夜里也会响铃。</string>
+    <string name="moon_device_notify_digest_about">批准和问题会送达，其余在结束时合为一条通知。</string>
+    <string name="moon_device_notify_hours_shared">代理的来电也使用这段时间。</string>
+    <string name="moon_device_notify_cap_short">一天达到此数量后，其余静音送达。</string>
+    <string name="moon_device_notify_sounds">声音和振动</string>
+    <string name="moon_device_notify_sound_short">Luna 在前台时，回复结束会响一声短音。</string>
+    <string name="moon_device_notify_haptics_short">Luna 在前台时，每一步都会短促振动。</string>
+    <string name="moon_device_notify_shows">显示内容</string>
+    <string name="moon_device_notify_hide_short">只提示有新内容，手表上也一样。</string>
+    <string name="moon_device_notify_bubbles_short">机器人的消息悬浮在其他应用上方，点开即是它的对话。</string>
+    <string name="moon_device_notify_hooks_short">回复、批准和卡片通过 ntfy 送达本机，无需插件。</string>
+    <string name="moon_device_notify_hooks_sends">只发送 ID，其余内容由手机自行读取。</string>
+
+    <!-- Push and approvals -->
+    <string name="moon_device_push_all">所有机器人都可以通知本机。</string>
+    <plurals name="moon_device_push_quiet">
+        <item quantity="other">有 %1$d 个机器人对本机关闭。</item>
+    </plurals>
+    <string name="moon_device_push_paired">Hermes 连接器也会推送到这里。</string>
+    <string name="moon_device_push_bots_note">关闭的机器人不能在这里通知、推送或来电。</string>
+    <string name="moon_device_push_outside_short">它们行动前会询问本机。无人回答即拒绝。</string>
+    <string name="moon_device_push_scripts_short">那里的脚本会先问你，例如在修改数据库之前。</string>
+    <string name="moon_device_push_cli_short">终端中的 Hermes 在这里询问，而不是在提示符处。</string>
+    <string name="moon_device_push_away">无法连接时</string>
+    <string name="moon_device_push_offline_short">即使连不上网关，“允许”和“拒绝”也有效。</string>
+    <string name="moon_device_push_reply_short">即使连不上网关，机器人通知上的“回复”也有效。</string>
+    <string name="moon_device_push_sealed">解锁手机后，内容经推送服务器密封发送。</string>
+    <string name="moon_device_push_log_short">最新 200 条在本机保留 30 天，可在收件箱中阅读。</string>
+    <string name="moon_device_push_proposals_short">用于提出建议的消息。你的回答会发到它的对话。</string>
+    <string name="moon_device_push_connector">Hermes 连接器</string>
+    <string name="moon_device_push_connector_short">它的推送经由你在网关电脑上运行的小型中继送达。</string>
+    <string name="moon_device_push_replace_cost">开启后，另一个应用将不再收到 %1$s 的推送。</string>
+    <string name="moon_device_push_distributor_short">由哪个应用维持接收推送的唯一连接。</string>
+
+    <!-- A gateway's computer, and what a chat shows of its work -->
+    <string name="moon_device_host_short">网关的电脑持续过忙或过满，或不再响应时。</string>
+    <string name="moon_device_host_cost">Luna 对每个网关最多每 15 分钟询问一次，每天约 200 KB。</string>
+    <string name="moon_device_host_pick">还没有监控任何网关。请在下方选择一个。</string>
+    <string name="moon_device_host_limits">更改阈值</string>
+    <string name="moon_device_steps_short">统计运行中回复的步数与代理上限。</string>
+    <string name="moon_device_jobs_short">设置过任务的对话会在顶部显示任务状态。</string>
+    <string name="moon_device_screenuse_short">在对话上方提示，每个机器人每几分钟最多一次。</string>
+
+    <!-- Voices and engines -->
+    <string name="moon_device_pack_missing">尚未在本机上，需下载 %1$s。</string>
+    <string name="moon_device_pack_here">已在本机上，%1$s。</string>
+    <string name="moon_device_pack_get">下载 %1$s</string>
+    <string name="moon_device_engine_hermes">在你的网关上，按其服务商的价格计费。</string>
+    <string name="moon_device_engine_whisper">在你自己的 Whisper 服务器上，不收费。连不上时由 Hermes 接替。</string>
+    <string name="moon_device_engine_phone">在本机上，离线且免费，需先下载一个模型。</string>
+    <string name="moon_device_engine_piper">在你自己的 Piper 服务器上，不收费。连不上时换另一个声音。</string>
+    <string name="moon_device_engine_server">在你选择的语音服务器上。连不上时换另一个声音。</string>
+    <string name="moon_device_engine_kokoro">在本机上，离线且免费。支持英语和普通话，其他语言用 Android 的声音。</string>
+    <string name="moon_device_model_whisper">支持多种语言。速度快，生僻词不太准。</string>
+    <string name="moon_device_model_parakeet">仅限英语。准确度接近服务器，更耗电。</string>
+    <string name="moon_device_kokoro_ready">Kokoro 已在本机上。不会有内容发往网关。</string>
+    <string name="moon_device_kokoro_missing">Kokoro 尚未在本机上，所以由 Android 的声音朗读。它从 Hugging Face 下载，每个文件都会校验。</string>
+    <string name="moon_device_kokoro_never">Kokoro 无法在本机运行。它需要 64 位 ARM 处理器，所以由 Android 的声音朗读。</string>
+    <string name="moon_device_test_hears_short">说几个字，最长六秒。</string>
+    <string name="moon_device_recognizer_short">由手机的哪个识别器记录听写。</string>
+    <string name="moon_device_offline_short">要求它离线工作，音频留在本机。</string>
+    <string name="moon_device_phantoms_short">被它写成“谢谢观看”的噪音不会发送。</string>
+    <string name="moon_device_digest_short">长回复会读成简短的摘要，文字保持完整。</string>
+    <string name="moon_device_digest_cost">每条长回复多一次模型调用。语音会等整条回复完成。</string>
+    <string name="moon_device_progress_short">回合较长时，它会说正在做什么、找到了什么。</string>
+    <string name="moon_device_progress_cost">每个回合最多多 4 次模型调用。</string>
+    <string name="moon_device_adaptive_short">深夜更轻，嘈杂环境中更响。</string>
+    <string name="moon_device_silent_mic_short">完全静音 5 秒后，改用手机自带的麦克风。</string>
+    <string name="moon_device_prime_short">让三星手机在熄屏时更快开口。</string>
+    <string name="moon_device_prime_cost">每条回复期间稍微多耗一点电。</string>
+    <string name="moon_device_server_address_short">它的基础地址。加密保存在本设备上。</string>
+    <string name="moon_device_server_key_short">仅用于需要密钥的服务器。加密保存在本设备上。</string>
+    <string name="moon_device_level_short">把轻声的回复提高到正常响度。</string>
+    <string name="moon_device_tone_short">Hermes 静默工作时，偶尔响起一声轻音。</string>
+    <string name="moon_device_missed_short">让 Hermes 知道回复被打断、跳过或重播过。</string>
+    <string name="moon_device_mood_short">让模型标注回复的情绪，用来给语音光球着色。</string>
+    <string name="moon_device_bubble_short">语音聊天进行时，其他应用上方会有一个小气泡。</string>
+    <string name="moon_device_aloud_short">你选择的应用，用手机自带的声音朗读。不会发送任何内容。</string>
+    <string name="moon_device_aloud_apps_none">还没有选择，所以不会朗读。</string>
+    <string name="moon_device_aloud_private_short">验证码、登录和银行提醒绝不朗读。</string>
+    <string name="moon_device_aloud_never_apps">从不朗读这些应用</string>
+    <string name="moon_device_lang_short">手机的声音会跟随回复所用的语言。</string>
+    <string name="moon_device_lang_voices_short">缺少时，你会听到提示说这部分在屏幕上。</string>
+    <string name="moon_device_voice_online">需要联网</string>
+    <string name="moon_device_cushion_short">宁可在句前稍等片刻，也不要卡顿。</string>
+    <string name="moon_device_fallback_short">由它朗读 Hermes 的声音读不了的内容。</string>
+    <string name="moon_device_follow_short">播放器会显示正在朗读的那一行。</string>
+    <string name="moon_device_unplayed_short">在本设备上保留一天，以便聊天提供“重新播放”。</string>
+    <string name="moon_device_waves_short">聊天中的音频播放过后会显示波形。</string>
+    <string name="moon_device_kokoro_short">自然的英语和普通话声音，在本机离线朗读。</string>
+    <string name="moon_device_kokoro_use_short">其他语言仍用手机的声音。</string>
+    <string name="moon_device_kokoro_english">英语声音</string>
+    <string name="moon_device_kokoro_mandarin">普通话声音</string>
+    <string name="moon_device_queue_place">第 %1$d 段，共 %2$d 段，%3$s</string>
+    <string name="moon_device_queue_reading">正在朗读第 %1$d 段，共 %2$d 段，%3$s</string>
+    <string name="moon_device_read_at">以 %1$s 朗读</string>
+    <string name="moon_device_queue_offline">此网关连接后就会播放。</string>
+
+    <!-- Wake phrase and voice match -->
+    <string name="moon_device_wake_short">说出一句短语，无需动手即可开始交谈。</string>
+    <string name="moon_device_wake_on">Luna 出现在屏幕上时说“%1$s”，即可开始语音聊天。</string>
+    <string name="moon_device_wake_cost">它听到的内容不会离开本机。</string>
+    <string name="moon_device_wake_standby_short">屏幕亮着而 Luna 不可见时也会聆听。</string>
+    <string name="moon_device_wake_standby_cost">更耗电，并会显示一条通知。</string>
+    <string name="moon_device_wake_charging_short">充电时一直聆听，亮屏熄屏都一样。</string>
+    <string name="moon_device_wake_resume_short">说“Resume Hermes”会重新打开上次的语音聊天并开始交谈。</string>
+    <string name="moon_device_wake_resume_keeps">只保存那次聊天的 ID。</string>
+    <string name="moon_device_wake_teach_short">手机按你的声音写下的结果也算数。</string>
+    <string name="moon_device_teach_mic">Luna 需要麦克风才能听到你。</string>
+    <string name="moon_device_teach_heard">已听到 %1$d 次，共 %2$d 次</string>
+    <string name="moon_device_teach_making">正在生成你的声纹…</string>
+    <string name="moon_device_shake_short">用力摇一下即可按下“说话”，或开始语音聊天。</string>
+    <string name="moon_device_prebuffer_short">麦克风立即打开，不会漏掉你开头的几个字。</string>
+    <string name="moon_device_look_short">语音聊天等待“说话”时，看向手机即可按下。</string>
+    <string name="moon_device_look_cost">前置摄像头只在此时开启，不保存任何内容。会耗一些电。</string>
+    <string name="moon_device_end_short">Luna 如何知道你已经说完。</string>
+    <string name="moon_device_end_loudness">声音停顿后结束你的回合。无需下载。</string>
+    <string name="moon_device_end_detector">把你的声音和噪音区分开。稍微多耗一点电。</string>
+    <string name="moon_device_end_smart">还能听出你的句子是否说完。稍微多耗一点电。</string>
+    <string name="moon_device_model_local">全部在本机上完成。你说的话不会保存，也不会发送。</string>
+    <string name="moon_device_voice_match_short">只有你的声音能唤醒 Luna 或打断回复。</string>
+    <string name="moon_device_voice_match_cost">在这些时刻稍微多耗一点电。</string>
+    <string name="moon_device_voice_match_cutin_short">只有你的声音能停止回复，比不开启时晚约一秒。</string>
+    <string name="moon_device_listen_recognizer">在说出的话中寻找短语，支持它认识的任何语言。</string>
+    <string name="moon_device_listen_keyword">更省电，在噪音中更稳定。仅限英文字母。</string>
+    <string name="moon_device_listen_sensitivity_short">“容易”也能听到远处的短语，“严格”只听清晰的。</string>
+    <string name="moon_device_commands_short">说“send now”立即发送，说“hold on”保留你的回合。</string>
+    <string name="moon_device_commands_limit">仅限英语，在本机上聆听。</string>
+    <string name="moon_device_watch_keyword">手表上的小模型，由本机发送过去。</string>
+
+    <!-- The phone's assistant -->
+    <string name="moon_device_later_short">用语音提问后，之后到达的内容会朗读一次。</string>
+
+    <!-- Voice chat -->
+    <string name="moon_device_input_push_short">从你点按麦克风起聆听，到你点按“发送”为止。</string>
+    <string name="moon_device_input_talk_short">一次一个请求，从点按到“发送”，然后等待下一次点按。</string>
+    <string name="moon_device_live_short">当配置文件选择 GPT-Live 时，语音按钮会发起实时通话。</string>
+    <string name="moon_device_screen_short">语音聊天打开期间保持常亮。听写时始终常亮。</string>
+    <string name="moon_device_chat_earphones">Talk 与耳机</string>
+    <string name="moon_device_headset_short">语音聊天像通话一样，通过耳机、头戴设备或汽车进行。</string>
+    <string name="moon_device_button_short">Luna 不可见或手机锁定时，仍会等待按键。</string>
+    <string name="moon_device_talk_out_short">离开聊天后的 30 分钟内，播放/暂停键会在该聊天中启动 Talk。</string>
+    <string name="moon_device_talk_out_cost">按下之前不会聆听。准备就绪期间会显示一条通知。</string>
+    <string name="moon_device_own_reply_short">只朗读你自己请求的最终回复，且只读一次。</string>
+    <string name="moon_device_chat_hear">你会听到什么</string>
+    <string name="moon_device_sounds_short">开始聆听时响起上升音，听到你的话后响起下降音。</string>
+    <string name="moon_device_narration_short">先说明已在处理，之后不时说明进展。</string>
+    <string name="moon_device_short_replies_short">长回复只朗读开头，其余内容在聊天中。</string>
+    <string name="moon_device_chat_fallback_short">网关无法朗读回复时，由手机朗读。</string>
+    <string name="moon_device_chat_watch">在你的手表上</string>
+    <string name="moon_device_by_earphones_short">在手机或手表上，哪个连着耳机就用哪个。绝不用扬声器。</string>
+    <string name="moon_device_watch_wake_short">Luna 在手表上出现时，会听几秒你的唤醒词。</string>
+    <string name="moon_device_watch_wake_cost">仅在手表上。之前不会录音或发送任何内容。</string>
+    <string name="moon_device_hold_short">手机无法连接时，请求最多保留一分钟。</string>
+    <string name="moon_device_prefix_short">开头词语可以给请求添加文字，或选择其机器人或模型。</string>
+    <string name="moon_device_chat_say">你说的话</string>
+    <string name="moon_device_confirm_short">语音请求可能发送、购买或更改内容时，会先询问。</string>
+    <string name="moon_device_stop_short">尚待朗读的内容会等十秒，让你可以说话。</string>
+    <string name="moon_device_goodbye_short">当你明确说完时，Hermes 会道别，随后语音聊天结束。</string>
+    <string name="moon_device_goodbye_limit">不适用于实时通话。网关需要会话权限。</string>
+
+    <!-- Listening -->
+    <string name="moon_device_pause_short">你停止说话后，语音聊天等待多久。</string>
+    <string name="moon_device_live_words_short">你说话时内容就会发送到网关，文字立即显示。</string>
+    <string name="moon_device_smart_pause_short">说完整的句子会更早发送，没说完的会多等一会儿。</string>
+    <string name="moon_device_on_device_short">由手机的识别器写下你说的话，而不是网关的。</string>
+    <string name="moon_device_on_device_limit">在回复时插话仍会发送到网关。</string>
+    <string name="moon_device_cut_in_short">在配置文件允许时，插话会停止回复。</string>
+    <string name="moon_device_cut_in_line_short">只要你的声音超过噪声线，插话就会停止回复。</string>
+    <string name="moon_device_typing_ends_short">发送打字消息会挂断。关闭时，只会让语音安静。</string>
+    <string name="moon_device_listen_dictated">听写时</string>
+    <string name="moon_device_read_spoken_short">回复完成后朗读。打字发送下一条消息会停止朗读。</string>
+    <string name="moon_device_dictation_commands_short">单独说“发送”“清除”或“停止”时，会执行而不是写下来。</string>
+
+    <!-- Live calls -->
+    <string name="moon_device_call_controls_short">耳机按键、Wear OS 和 Android Auto 可以接听、静音和挂断。</string>
+    <string name="moon_device_call_ends">何时结束</string>
+    <string name="moon_device_silence_short">双方沉默这么久后挂断。</string>
+    <string name="moon_device_still_there_short">因沉默挂断前，语音会先询问，并等待这么久。</string>
+    <string name="moon_device_watch_silence_short">同样适用于手表上的实时通话。</string>
+    <string name="moon_device_cap_short">到此时长后挂断，并提前一分钟提醒你。</string>
+    <string name="moon_device_call_costs">通话费用</string>
+    <string name="moon_device_standby_short">安静这么久后，计费连接会关闭，直到你说话。</string>
+    <string name="moon_device_price_short">用于通话后的费用估算。使用 ChatGPT 订阅时选择 $0.00。</string>
+    <string name="moon_device_call_works">Hermes 工作期间</string>
+    <string name="moon_device_followups_short">你在此期间补充的内容如何处理。</string>
+    <string name="moon_device_tasks_short">每个新请求作为任务在单独的聊天中运行，可同时进行多个。</string>
+    <string name="moon_device_gap_music_short">有人说话时音乐暂停，Hermes 工作时播放。</string>
+    <string name="moon_device_on_call">通话中</string>
+    <string name="moon_device_preflight_short">先检查 Hermes 和语音，并指出哪一部分出错。</string>
+    <string name="moon_device_visuals_short">更适合看而不是听的内容显示在字幕下方。</string>
+    <string name="moon_device_captions_short">通知会显示正在说的那句话，锁屏上也可见。</string>
+    <string name="moon_device_link_sounds_short">连接断开时响起下降音，恢复时响起上升音。</string>
+    <string name="moon_device_phone_calls_short">保持安静并停止聆听，直到电话结束。</string>
+    <string name="moon_device_proximity_short">避免脸颊误触静音或挂断。</string>
+    <string name="moon_device_call_chat">在聊天中</string>
+    <string name="moon_device_memory_short">语音会记得同一聊天中之前的通话。</string>
+    <string name="moon_device_memory_cost">转录加密保存在这里，并会随下一次通话发送。</string>
+    <string name="moon_device_keep_chat_short">挂断后，通话内容会作为一条折叠消息放入聊天。</string>
+    <string name="moon_device_keep_chat_cost">Hermes 会简短回复，这会占用一轮。</string>
+    <string name="moon_device_aside_quiet_short">无人说话超过这么久后，说话需要带上名字。</string>
+
+    <!-- Dictation -->
+    <string name="moon_device_cleanup_short">本设备上的固定规则会去掉“um”、重复和口误。</string>
+    <string name="moon_device_cleanup_limit">仅限英语词语。</string>
+    <string name="moon_device_heard_short">保留你说出的原样，在整理或已学词语改动之前。</string>
+    <string name="moon_device_heard_written">写成“%1$s”</string>
+    <string name="moon_device_learn_short">你更正过两次的名称，之后都会按你的写法书写。</string>
+    <plurals name="moon_device_learned">
+        <item quantity="other">到目前为止已学 %1$d 个词语。</item>
+    </plurals>
+    <string name="moon_device_known_short">用逗号分隔。听写会按这里的写法书写。</string>
+    <string name="moon_device_dictation_mic">麦克风与发送</string>
+    <string name="moon_device_gestures_short">按住麦克风说话，或点按开始和停止。连按两次打开语音聊天。</string>
+    <string name="moon_device_gestures_cost">按住时不再录制语音消息。</string>
+    <string name="moon_device_submit_short">配置文件如此设置时，听写写好后立即发送。</string>
+    <string name="moon_device_auto_send_short">听写完成后立即发送，无需点按“发送”。</string>
+    <string name="moon_device_carry_short">悬浮胶囊会显示它。文字写入那个聊天的草稿，绝不发送。</string>
+    <string name="moon_device_oneway_short">代理知道你无法回答，所以只做可以撤销的事，并保持简短。</string>
+    <string name="moon_device_oneway_cost">它的批准请求会被拒绝，提问会被跳过。</string>
+    <string name="moon_device_zh_short">中文听写所用的字体。</string>
+    <string name="moon_device_zh_tried">“%1$s”变成“%2$s”</string>
+    <string name="moon_device_memos">语音备忘</string>
+    <string name="moon_device_memo_hold_short">以音频形式放入聊天，代理会直接收到你的声音。</string>
+    <string name="moon_device_memo_words_short">网关会把它们写进消息，供你发送前核对。</string>
+    <string name="moon_device_kept_here">保存在本设备</string>
+    <string name="moon_device_review_keep_short">连同录音保留 7 天，可回放和更正。</string>
+    <string name="moon_device_review_keep_cost">它们留在本设备上，不会上传。</string>
+    <string name="moon_device_review_fixed">%1$s，已更正</string>
+    <plurals name="moon_device_notes_state">
+        <item quantity="other">%1$d 条笔记，保存在本设备上。点按想放进同一条提示词的笔记。</item>
+    </plurals>
+    <string name="moon_device_notes_none">还没有笔记</string>
+    <string name="moon_device_notes_empty">在下方写一条，或录一条，稍后再转成文字。</string>
+    <string name="moon_device_note_typed">打字</string>
+    <string name="moon_device_note_recorded">录音，%1$s</string>
+    <string name="moon_device_note_recording">正在录音，%1$s</string>
+    <string name="moon_device_prompt_saved">已和你的笔记一起保存。</string>
+    <string name="moon_device_prompt_short">你的笔记合成一条提示词。发送前可以修改。</string>
+    <string name="moon_device_playback_short">在本机上记下其他应用中的视频或播客所说的内容。</string>
+
+    <!-- Triggers and shortcuts -->
+    <string name="moon_device_triggers_entry">汽车、充电和会议触发器、快捷方式、小组件、Tasker</string>
+    <string name="moon_device_triggers_none">没有开启任何触发器，所以不会自动启动任何内容。</string>
+    <string name="moon_device_triggers_short">它们等待 Android 自身的事件。触发器发送的提示会计为一次付费回合。</string>
+    <string name="moon_device_triggers_aloud_short">回复到达时朗读，通知照常显示。</string>
+    <string name="moon_device_charging_short">夜间插上充电器时，发送你的提示。</string>
+    <string name="moon_device_charging_always">任何时候插上充电器，都会发送你的提示。</string>
+    <string name="moon_device_charging_window">%1$s 到 %2$s 之间插上充电器时，发送你的提示。</string>
+    <string name="moon_device_car_short">汽车音频连接时，开始语音聊天或发送你的提示。</string>
+    <string name="moon_device_car_tap">会有通知请你开始。</string>
+    <string name="moon_device_car_devices">你的汽车</string>
+    <string name="moon_device_car_any">任何声明为汽车或免提套件的设备</string>
+    <string name="moon_device_car_note">未选择时，任何声明为车载音频或免提套件的设备都算。</string>
+    <string name="moon_device_meeting_short">日历事件结束时，发送带有其标题的提示。</string>
+    <string name="moon_device_ways_share">分享和快捷方式</string>
+    <string name="moon_device_share_short">分享到 Luna 的内容一点即发，例如用来总结。</string>
+    <string name="moon_device_capture_short">长按 Luna 图标即可看到。由你补全句子后发送。</string>
+    <string name="moon_device_chats_short">出现在图标的长按菜单和 Android 分享面板中。</string>
+    <string name="moon_device_chats_cost">它们的标题会在 Luna 之外显示，开启应用锁时则不会。</string>
+    <string name="moon_device_widgets">小组件</string>
+    <string name="moon_device_widget_camera_short">两个按钮，用相机或你的照片打开新聊天。</string>
+    <string name="moon_device_widget_bots_short">最多以此频率重绘，并在 Luna 读取机器人时重绘。</string>
+    <string name="moon_device_side_key_short">按住侧键开始聆听。从角落滑动则打开助理来打字。</string>
+    <string name="moon_device_side_screen_short">你说出的问题会附带屏幕文字，不含密码和验证码。</string>
+    <string name="moon_device_panel_short">每个按钮一键询问屏幕内容。只有点按它们时才会发送屏幕。</string>
+    <string name="moon_device_screen_privacy_short">跳过密码字段，遮盖验证码，最多发送 4000 个字符。</string>
+    <string name="moon_device_reader_short">这时由 Luna 读取一次，跳过密码字段，不保存任何内容。</string>
+    <string name="moon_device_reader_off">Luna 的屏幕读取在 Android 中仍未开启。</string>
+    <string name="moon_device_pip_short">从聊天菜单打开：一个小窗口，显示最近的消息和回复。</string>
+    <string name="moon_device_pip_leave_short">回复进行中返回主屏幕时，它会自动打开。</string>
+    <string name="moon_device_floating_short">一个小的 Luna 头像，点开聊天即可阅读和输入。</string>
+    <string name="moon_device_floating_limit">从不显示在锁屏上，也不显示在应用禁止的地方。</string>
+    <string name="moon_device_tasker">Tasker</string>
+    <string name="moon_device_tasker_short">配置文件可以响应回复完成或失败、聊天需要你处理，或任务的报告。</string>
+    <string name="moon_device_tasker_text_short">附带回复或报告内容，Tasker 中的任何任务都能读取。</string>
+    <string name="moon_device_agent_short">它会请求更改你勾选的设置，每次更改都需要你同意。</string>
+    <string name="moon_device_agent_limit">绝不包括应用锁、批准、手机工具或隐私。</string>
+    <string name="moon_device_agent_tool_off">Hermes 还无法请求：请在“手机工具”中开启“%1$s”。</string>
+    <string name="moon_device_agent_pick">它可以更改的设置</string>
+    <string name="moon_device_agent_none">未勾选任何设置，所以它无法更改。</string>
+    <string name="moon_device_agent_note">勾选后，Hermes 只能看到并请求更改这些设置。</string>
+    <string name="moon_device_headset_button_short">长按它即可开始语音聊天。Android 询问时请选择 Luna。</string>
+    <string name="moon_device_selection_short">解释、翻译或改写你在任意应用中选中的文字。</string>
+    <string name="moon_device_ask_bar_short">Tasker、Bixby Routines 或 adb 可在任意应用上方打开它。</string>
+    <string name="moon_device_ask_bar_limit">发送始终需要你点按。</string>
+    <string name="moon_device_tasker_action_short">一个 Tasker 操作会在后台发送提示，并返回回复。</string>
+    <string name="moon_device_tasker_action_cost">只有你允许的应用才能使用。关闭后会忘记它们。</string>
+
+    <!-- Desktop, updates, sync and diagnostics -->
+    <string name="moon_device_paste_short">选中的内容可以用中键粘贴，在这里和其他应用中都可以。</string>
+    <string name="moon_device_paste_limit">密码绝不会被复制。</string>
+    <string name="moon_device_whats_new_short">更新后显示一次发布说明。</string>
+    <string name="moon_device_collector_none">无</string>
+    <string name="moon_device_collector_here">崩溃信息只保留在本设备上。</string>
+    <string name="moon_device_collector_set">只有你在报告上点按“发送”时，它才会发到那里。</string>
+    <string name="moon_device_collector_about">你自己运行的 OpenTelemetry 收集器。只有你在崩溃报告上点按“发送”时，它才会发到那里。</string>
+    <string name="moon_device_collector_address">它的地址，基于 HTTP 的 OTLP</string>
+    <string name="moon_device_collector_empty">留空表示不设置。</string>
+    <string name="moon_device_sync_short">外观、语音和聊天设置，通过网关共享。</string>
+    <string name="moon_device_sync_limit">绝不包括登录信息、密码、证书或本设备专属的设置。</string>
+    <string name="moon_device_sync_last">上次同步：%1$s</string>
+    <plurals name="moon_device_sync_preview">
+        <item quantity="other">这 %1$d 项设置会发送到网关，供你开启此功能的其他设备使用。若网关上已有某项设置的值，则以它替换本设备的值。</item>
+    </plurals>
+    <string name="moon_device_diag_short">关于应用及其连接，不含聊天、密钥或地址。</string>
+    <string name="moon_device_timing_short">记录连接、打开聊天和首次回复所需的时间。</string>
+    <string name="moon_device_timing_limit">只有时间，保留在本设备上，直到你分享。</string>
+
+    <!-- Voice pendant and the camera in a voice chat -->
+    <string name="moon_device_pendant_short">将 Omi 或 Hermes Buddy 设备用作麦克风和回复屏幕。</string>
+    <string name="moon_device_pendant_cost">开启时保持蓝牙连接：全天会消耗少量电量。</string>
+    <string name="moon_device_pendant_listening">正在聆听</string>
+    <string name="moon_device_pendant_searching">等待进入范围</string>
+    <string name="moon_device_pendant_battery">已连接，电量 %1$d%</string>
+    <string name="moon_device_pendant_connected">已连接</string>
+    <string name="moon_device_pendant_missed">附近没有找到。请打开它并靠近手机。</string>
+    <string name="moon_device_vision_short">说“看看这个”，会一并发送后置摄像头的照片。</string>
+    <string name="moon_device_scenes_short">你说的其他每句话也会拍一张，只有画面变化时才发送。</string>
+    <string name="moon_device_scenes_cost">每轮会等待相机约一秒。</string>
+</resources>

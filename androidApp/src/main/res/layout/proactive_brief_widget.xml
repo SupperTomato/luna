@@ -1,87 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The daily brief widget (ProactiveBriefWidget): the headline and up to six rows. Plain views only, as RemoteViews allows. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    The daily brief widget (ProactiveBriefWidget): its one sentence set large at the foot of a sky whose Moon is in eclipse
+    while something is overdue, and under it the day as rows of the ledger, as many as the height has room for whole. Plain
+    views only, as RemoteViews allows. Until it is drawn it says no more than whose it is.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/proactive_brief_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:orientation="vertical"
-    android:padding="12dp">
+    style="@style/WidgetPane">
 
-    <TextView
-        android:id="@+id/proactive_brief_headline"
+    <include layout="@layout/widget_sky" />
+
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textColor="@color/widget_text"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="8dp">
 
-    <TextView
-        android:id="@+id/proactive_brief_row1"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/proactive_brief_headline"
+            style="@style/WidgetSays"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="bottom|start"
+            android:paddingStart="@dimen/widget_side"
+            android:paddingEnd="@dimen/widget_side"
+            android:text="@string/app_name" />
 
-    <TextView
-        android:id="@+id/proactive_brief_row2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/proactive_brief_row1"
+            style="@style/WidgetRowPlace.Still" />
 
-    <TextView
-        android:id="@+id/proactive_brief_row3"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/proactive_brief_row2"
+            style="@style/WidgetRowPlace.Still" />
 
-    <TextView
-        android:id="@+id/proactive_brief_row4"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/proactive_brief_row3"
+            style="@style/WidgetRowPlace.Still" />
 
-    <TextView
-        android:id="@+id/proactive_brief_row5"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/proactive_brief_row4"
+            style="@style/WidgetRowPlace.Still" />
 
-    <TextView
-        android:id="@+id/proactive_brief_row6"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/proactive_brief_row5"
+            style="@style/WidgetRowPlace.Still" />
 
-</LinearLayout>
+        <FrameLayout
+            android:id="@+id/proactive_brief_row6"
+            style="@style/WidgetRowPlace.Still" />
+    </LinearLayout>
+</FrameLayout>

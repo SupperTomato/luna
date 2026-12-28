@@ -3,21 +3,26 @@ package dev.hermeskotlin.ui.chat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,14 +49,17 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Image
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.Image
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.duotone
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ReplyMedia
@@ -58,9 +67,9 @@ import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.handCursor
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.radiusLarge
+import dev.hermeskotlin.designsystem.radiusXSmall
+import dev.hermeskotlin.designsystem.surface2
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.ui.isDesktop
 import kotlin.math.abs
@@ -79,6 +88,7 @@ internal class ReplyImageGalleryState {
     var chosenSource by mutableStateOf<String?>(null)
     private var allowedSources by mutableStateOf(emptySet<String>())
     private val retries = mutableStateMapOf<String, Int>()
+    private val shapes = mutableStateMapOf<String, Float>()
 
     // A tool result can move the gallery to the earlier media slot in the same reply.
     val content = movableContentOf { images: List<ReplyMedia> -> ReplyImageGallery(images, this) }
@@ -135,6 +145,13 @@ internal class ReplyImageGalleryState {
     fun allow(source: String) {
         allowedSources = allowedSources + source
     }
+
+    /** A picture's width over its height, once it has been decoded; a photo's usual shape until then. */
+    fun shapeOf(source: String): Float = shapes[source] ?: UNSEEN_SHAPE
+
+    fun noteShape(source: String, shape: Float) {
+        shapes[source] = shape
+    }
 }
 
 internal class ViewerGallery(images: List<ReplyMedia>, private val state: ReplyImageGalleryState) {
@@ -170,6 +187,10 @@ internal class ViewerGallery(images: List<ReplyMedia>, private val state: ReplyI
     fun canLoad(item: ReplyMedia): Boolean = replyImageWebHost(item) == null || state.isAllowed(item.source)
 
     fun allow(item: ReplyMedia) = state.allow(item.source)
+
+    fun shapeOf(item: ReplyMedia): Float = state.shapeOf(item.source)
+
+    fun noteShape(item: ReplyMedia, shape: Float) = state.noteShape(item.source, shape)
 }
 
 /** Leave vertical drags to chat and multi-touch gestures to the viewer. */
@@ -242,15 +263,46 @@ private fun ReplyImageGallery(images: List<ReplyMedia>, state: ReplyImageGallery
             viewerGallery = gallery,
             stablePreview = true,
             onRetry = { gallery.retry(selected) },
-            thumbnails = if (hasThumbnails) ({ GalleryThumbnails(gallery, Modifier.fillMaxWidth()) }) else null,
+            thumbnails = if (hasThumbnails) ({ GalleryThumbnails(gallery, Modifier.fillMaxWidth(), joined = true) }) else null,
         )
     }
 }
 
-internal val GalleryThumbnailHeight = 58.dp
+/** The small pictures' own height, and under it the lit line that marks the chosen one. */
+private val ThumbnailPicture = 58.dp
+private val ThumbnailMark = 3.dp
 
+/** What a row of a reply's pictures takes up: the pictures, a breath and the line under the chosen one. */
+internal val GalleryThumbnailHeight = ThumbnailPicture + ThumbnailMark * 2
+
+/** Between the pictures of one reply, across and down: thin enough to hold them together as one block. */
+internal val GalleryGap = 4.dp
+
+/** A picture's shape before it has been seen: four to three, as a photo usually is. */
+internal const val UNSEEN_SHAPE = 4f / 3f
+
+/** The widest a small picture gets on its own account, in heights of the row. */
+private const val WIDEST_SHAPE = 2.2f
+
+/**
+ * How wide each picture of a row [height] tall stands, in pixels, from their [shapes] (width over height) and with [gap]
+ * between them: as wide as its own shape asks, but never narrower than [least], which is what a finger needs. When they
+ * can together be drawn out or drawn in to exactly [room] they are, all by the same part, so the row ends level with the
+ * picture above it. Otherwise they keep their widths and the row scrolls. [room] null never draws them out.
+ */
+internal fun mosaicWidths(shapes: List<Float>, height: Int, room: Int?, gap: Int, least: Int): List<Int> {
+    if (shapes.isEmpty()) return emptyList()
+    val own = shapes.map { (height * it).coerceIn(least.toFloat(), maxOf(least.toFloat(), height * WIDEST_SHAPE)) }
+    val part = room?.let { (it - gap * (shapes.size - 1)) / own.sum() }?.takeIf { own.min() * it >= least } ?: 1f
+    return own.map { (it * part).toInt() }
+}
+
+/**
+ * All of a reply's pictures in one row, each in its own shape, the chosen one marked by a lit line under it. [joined], the
+ * row is the lower part of the block the chosen picture heads: it fills that block's width and has its corners.
+ */
 @Composable
-internal fun GalleryThumbnails(gallery: ViewerGallery, modifier: Modifier = Modifier) {
+internal fun GalleryThumbnails(gallery: ViewerGallery, modifier: Modifier = Modifier, joined: Boolean = false) {
     val selected = gallery.selected
     val list = rememberLazyListState()
     val index = gallery.images.indexOf(selected)
@@ -261,19 +313,39 @@ internal fun GalleryThumbnails(gallery: ViewerGallery, modifier: Modifier = Modi
             list.scrollToItem(index)
         }
     }
-    LazyRow(
-        modifier.selectableGroup(),
-        state = list,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(gallery.images, key = { it.source }, contentType = { "image" }) { item ->
-            GalleryThumbnail(
-                item,
-                selected = item.source == selected.source,
-                canLoad = gallery.canLoad(item),
-                attempt = gallery.loadAttempt(item),
-                onSelect = { gallery.select(item) },
-            )
+    val inner = Theme[radii][radiusXSmall]
+    val outer = if (joined) Theme[radii][radiusLarge] else inner
+    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
+        val density = LocalDensity.current
+        val images = gallery.images
+        val shapes = images.map(gallery::shapeOf)
+        val room = constraints.maxWidth.takeIf { joined }
+        val widths = remember(shapes, room, density) {
+            with(density) {
+                mosaicWidths(shapes, ThumbnailPicture.roundToPx(), room, GalleryGap.roundToPx(), least = 48.dp.roundToPx()).map { it.toDp() }
+            }
+        }
+        LazyRow(
+            (if (joined) Modifier.fillMaxWidth() else Modifier).selectableGroup(),
+            state = list,
+            horizontalArrangement = Arrangement.spacedBy(GalleryGap),
+        ) {
+            itemsIndexed(images, key = { _, item -> item.source }, contentType = { _, _ -> "image" }) { at, item ->
+                GalleryThumbnail(
+                    item,
+                    selected = item.source == selected.source,
+                    canLoad = gallery.canLoad(item),
+                    attempt = gallery.loadAttempt(item),
+                    width = widths[at],
+                    shape = RoundedCornerShape(
+                        topStart = inner, topEnd = inner,
+                        bottomStart = if (at == 0) outer else inner,
+                        bottomEnd = if (at == images.lastIndex) outer else inner,
+                    ),
+                    onShape = { gallery.noteShape(item, it) },
+                    onSelect = { gallery.select(item) },
+                )
+            }
         }
     }
 }
@@ -308,12 +380,23 @@ internal fun rememberGalleryLoader(timeout: Long? = null): suspend (String) -> B
 }
 
 @Composable
-private fun GalleryThumbnail(item: ReplyMedia, selected: Boolean, canLoad: Boolean, attempt: Int, onSelect: () -> Unit) {
+private fun GalleryThumbnail(
+    item: ReplyMedia,
+    selected: Boolean,
+    canLoad: Boolean,
+    attempt: Int,
+    width: Dp,
+    shape: Shape,
+    onShape: (Float) -> Unit,
+    onSelect: () -> Unit,
+) {
     val load = LocalMediaLoader.current
     val cache = LocalCachedMedia.current
     val mediaScope = effectiveMediaScope(item.source, LocalMediaScope.current, item.generated)
     val cached = remember(cache, item.source, canLoad, mediaScope) { if (canLoad) cache(item.source) else null }
-    val bytes by produceState<ByteArray?>(cached, item.source, canLoad, attempt, mediaScope) {
+    // Asked again with a new loader as well: laid out inside a measured row, this hears of its reply's new scope a step
+    // before it gets that scope's loader and cache.
+    val bytes by produceState<ByteArray?>(cached, item.source, canLoad, attempt, mediaScope, load) {
         if (!canLoad) {
             value = null
         } else if (cached != null) {
@@ -324,22 +407,30 @@ private fun GalleryThumbnail(item: ReplyMedia, selected: Boolean, canLoad: Boole
         }
     }
     val bitmap = bytes?.let { rememberDecodedImage(it, maxEdge = 240).bitmap }
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Box(
-        Modifier.size(width = 72.dp, height = GalleryThumbnailHeight)
-            .clip(shape)
-            .background(Theme[colors][surface])
-            .border(if (selected) 2.dp else 1.dp, Theme[colors][if (selected) accent else stroke], shape)
+    if (bitmap != null) {
+        val drawn = bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1)
+        LaunchedEffect(drawn) { onShape(drawn) }
+    }
+    val presses = remember { MutableInteractionSource() }
+    Column(
+        Modifier.size(width, GalleryThumbnailHeight)
             .handCursor()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .semantics { contentDescription = item.name }
-            .padding(3.dp),
-        contentAlignment = Alignment.Center,
+            .selectable(selected = selected, interactionSource = presses, indication = null, role = Role.RadioButton, onClick = onSelect)
+            .semantics { contentDescription = item.name },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        if (bitmap != null) {
-            Image(bitmap, null, Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Crop)
-        } else {
-            UnstyledIcon(Lucide.Image, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
+        Box(
+            Modifier.fillMaxWidth().height(ThumbnailPicture).clip(shape).background(Theme[colors][surface2]).indication(presses, LocalIndication.current),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (bitmap != null) {
+                Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else {
+                UnstyledIcon(Glyphs.Image.duotone(), contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(20.dp))
+            }
         }
+        // Clear of the picture, so it shows as well under a bright one as under a dark one.
+        if (selected) Box(Modifier.size(20.dp, ThumbnailMark).background(Theme[colors][accent], CircleShape))
     }
 }

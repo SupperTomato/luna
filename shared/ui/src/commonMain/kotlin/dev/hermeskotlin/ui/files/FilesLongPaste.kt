@@ -1,28 +1,19 @@
 package dev.hermeskotlin.ui.files
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.OutgoingAttachment
+import dev.hermeskotlin.core.media.GatewayFileKind
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.ui.chat.kindIcon
+import dev.hermeskotlin.ui.chat.kindTint
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.random.Random
@@ -59,26 +50,21 @@ internal fun filesPutBackPaste(composer: TextFieldState, paste: FilesLongPaste, 
     composer.edit { replace(at, at, paste.text) }
 }
 
-/** The line above the field after a long paste went as a file: its name and length, and Put back inline. */
+/** The note above the field after a long paste went as a file: its name and length, and Put back inline. */
 @Composable
 internal fun FilesLongPasteLine(paste: FilesLongPaste, onPutBack: () -> Unit, onDismiss: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp)
-            .background(Theme[colors][surface], shape).border(1.dp, Theme[colors][stroke], shape)
-            .padding(start = 10.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        UnstyledIcon(Lucide.FileText, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
+    FilesPasteNote(kindIcon(GatewayFileKind.Text), kindTint(GatewayFileKind.Text), onDismiss = onDismiss) {
         Text(
             stringResource(Res.string.files3_paste_attached, paste.name, paste.text.length.toString()),
-            style = Theme[typography][caption],
+            style = Theme[typography][bodySmall],
             color = Theme[colors][textColor],
-            modifier = Modifier.weight(1f),
-            maxLines = 2,
         )
-        Button(stringResource(Res.string.files3_paste_inline), onClick = onPutBack, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-        IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = onDismiss, iconSize = 14.dp)
+        Button(
+            stringResource(Res.string.files3_paste_inline),
+            onClick = onPutBack,
+            modifier = Modifier.padding(top = 6.dp),
+            variant = ButtonVariant.Secondary,
+            size = ButtonSize.Small,
+        )
     }
 }

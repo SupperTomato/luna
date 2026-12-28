@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings: the search's matches by a description, and the groups split out of longer ones. -->
+<resources>
+    <string name="obsidian_settings_in_descriptions">En las descripciones</string>
+    <string name="obsidian_settings_group_background">Avatar y fondo</string>
+    <string name="obsidian_settings_group_other_chats">Otros chats</string>
+</resources>

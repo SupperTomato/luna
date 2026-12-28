@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Time and money: Scheduled, a job and its form, Insights, subscriptions, the year, a day's replay and the journey. -->
+<resources>
+    <plurals name="moon_pages_routines_count">
+        <item quantity="one">%1$d rutin, %2$s nevében fut</item>
+        <item quantity="other">%1$d rutin, mind %2$s nevében fut</item>
+    </plurals>
+    <plurals name="moon_pages_next_minutes">
+        <item quantity="one">Következő, %1$d perc múlva</item>
+        <item quantity="other">Következő, %1$d perc múlva</item>
+    </plurals>
+    <plurals name="moon_pages_next_hours">
+        <item quantity="one">Következő, %1$d óra múlva</item>
+        <item quantity="other">Következő, %1$d óra múlva</item>
+    </plurals>
+    <plurals name="moon_pages_next_days">
+        <item quantity="one">Következő, %1$d nap múlva</item>
+        <item quantity="other">Következő, %1$d nap múlva</item>
+    </plurals>
+    <string name="moon_pages_next_now">Most esedékes</string>
+    <string name="moon_pages_tomorrow">Holnap</string>
+    <string name="moon_pages_today_at">Ma %1$s-kor</string>
+    <string name="moon_pages_tomorrow_at">Holnap %1$s-kor</string>
+    <string name="moon_pages_yesterday_at">Tegnap %1$s-kor</string>
+    <string name="moon_pages_day_at">%1$s, %2$s</string>
+    <string name="moon_pages_when_to">%1$s, ide: %2$s</string>
+    <string name="moon_pages_when_saved">%1$s, a gatewayen mentve</string>
+    <string name="moon_pages_two_sentences">%1$s. %2$s.</string>
+    <plurals name="moon_pages_every_minutes">
+        <item quantity="one">Percenként</item>
+        <item quantity="other">%1$d percenként</item>
+    </plurals>
+    <plurals name="moon_pages_every_hours">
+        <item quantity="one">Óránként</item>
+        <item quantity="other">%1$d óránként</item>
+    </plurals>
+    <plurals name="moon_pages_every_days">
+        <item quantity="one">Naponta</item>
+        <item quantity="other">%1$d naponként</item>
+    </plurals>
+    <string name="moon_pages_pace_often">Napközben</string>
+    <string name="moon_pages_pace_daily">Naponta</string>
+    <string name="moon_pages_pace_sometimes">Időnként</string>
+    <string name="moon_pages_week_day">%1$s: %2$s</string>
+    <string name="moon_pages_week_nothing">semmi</string>
+    <string name="moon_pages_job_running">Most fut</string>
+    <string name="moon_pages_job_paused">Szüneteltetve</string>
+    <string name="moon_pages_job_paused_failed">Szüneteltetve, az utolsó futás sikertelen</string>
+    <string name="moon_pages_job_stopped">Leállt, rád vár</string>
+    <string name="moon_pages_job_missed">Kimaradt az utolsó futás</string>
+    <string name="moon_pages_job_undelivered">Az utolsó eredmény nem érkezett meg</string>
+    <string name="moon_pages_job_failed">Az utolsó futás sikertelen</string>
+    <string name="moon_pages_job_finished">Befejezve</string>
+    <string name="moon_pages_job_options">Feladat műveletei</string>
+    <string name="moon_pages_said_last">Amit utoljára mondott</string>
+    <string name="moon_pages_before_that">Előtte</string>
+    <plurals name="moon_pages_all_runs">
+        <item quantity="one">%1$d futás megjelenítése</item>
+        <item quantity="other">Az utolsó %1$d futás megjelenítése</item>
+    </plurals>
+    <plurals name="moon_pages_messages">
+        <item quantity="one">%1$d üzenet</item>
+        <item quantity="other">%1$d üzenet</item>
+    </plurals>
+    <string name="moon_pages_edit_own">Vagy a saját szavaiddal</string>
+    <string name="moon_pages_edit_where">Hová megy a válasz</string>
+    <string name="moon_pages_runs_next">Következő futások</string>
+    <string name="moon_pages_runs_once">Egyszer fut</string>
+    <string name="moon_pages_next_kept">Marad a mostani ütemezés.</string>
+    <string name="moon_pages_next_unread">Az időpontokat a Hermes mentéskor számolja ki.</string>
+    <string name="moon_pages_next_never">Így nem marad több futás.</string>
+    <plurals name="moon_pages_tokens_in_chats">
+        <item quantity="one">%1$s token %2$d csevegésben</item>
+        <item quantity="other">%1$s token %2$d csevegésben</item>
+    </plurals>
+    <string name="moon_pages_cost_billed">A szolgáltatóid számlázása szerint</string>
+    <string name="moon_pages_cost_estimated">Listaárak alapján becsülve</string>
+    <string name="moon_pages_moons_busiest">Minél teltebb a hold, annál forgalmasabb volt a nap. A legforgalmasabb: %1$s, %2$s tokennel.</string>
+    <string name="moon_pages_days_used">%2$d napból %1$d napon használtad</string>
+    <string name="moon_pages_days_used_run">%2$d napból %1$d napon használtad, legfeljebb %3$d napig egymás után</string>
+    <string name="moon_pages_from_cache">A prompt %1$s-a a gyorsítótárból jött</string>
+    <string name="moon_pages_hours_most">Ma %1$s token, a legtöbb ekkor: %2$s</string>
+    <string name="moon_pages_of">%1$s / %2$s</string>
+    <string name="moon_pages_no_budget">Nincs keret</string>
+    <string name="moon_pages_look_back">Visszatekintés</string>
+    <string name="moon_pages_take_away">Elvihető</string>
+    <string name="moon_pages_card_detail">Ezek a számok egy megosztható képen</string>
+    <string name="moon_pages_csv_detail">Az időszak minden napja, fájlba mentve és vágólapra másolva</string>
+    <string name="moon_pages_with_calls">%1$s modellhívással és %2$s eszközhívással</string>
+    <string name="moon_pages_year_tokens">token közted és a Hermes között</string>
+    <plurals name="moon_pages_year_in_chats">
+        <item quantity="one">%1$s csevegésben, %2$s modellhívással és %3$s eszközhívással</item>
+        <item quantity="other">%1$s csevegésben, %2$s modellhívással és %3$s eszközhívással</item>
+    </plurals>
+    <plurals name="moon_pages_year_days">
+        <item quantity="one">nap a Hermesszel, összesen %1$d napból</item>
+        <item quantity="other">nap a Hermesszel, összesen %1$d napból</item>
+    </plurals>
+    <string name="moon_pages_year_run">Legfeljebb %1$d napig egymás után</string>
+    <string name="moon_pages_year_model">A legtöbbet használt modell</string>
+    <string name="moon_pages_year_tool">A legtöbbet használt eszköz</string>
+    <string name="moon_pages_year_skill">A legtöbbet használt képesség</string>
+    <string name="moon_pages_year_of_tokens">%1$s token, az év %2$s-a</string>
+    <string name="moon_pages_year_of_uses">%1$s használat, az összes %2$s-a</string>
+    <string name="moon_pages_year_picture">Az év egy képen</string>
+    <plurals name="moon_pages_day_chats">
+        <item quantity="one">%1$d csevegés, %2$d új</item>
+        <item quantity="other">%1$d csevegés, %2$d új</item>
+    </plurals>
+    <plurals name="moon_pages_day_runs">
+        <item quantity="one">%1$d ütemezett futás</item>
+        <item quantity="other">%1$d ütemezett futás</item>
+    </plurals>
+    <string name="moon_pages_day_and">%1$s, és %2$s</string>
+    <string name="moon_pages_day_nothing">Ebben a 24 órában nem történt semmi</string>
+    <plurals name="moon_pages_day_failed">
+        <item quantity="one">%1$d feladat sikertelen</item>
+        <item quantity="other">%1$d feladat sikertelen</item>
+    </plurals>
+    <string name="moon_pages_day_tokens">%1$s token ma</string>
+    <plurals name="moon_pages_day_cards">
+        <item quantity="one">%1$d kártya kész a Kanban-táblán, %2$d folyamatban</item>
+        <item quantity="other">%1$d kártya kész a Kanban-táblán, %2$d folyamatban</item>
+    </plurals>
+    <string name="moon_pages_day_started">Csevegés kezdődött</string>
+    <string name="moon_pages_day_active">Utolsó aktivitás</string>
+    <string name="moon_pages_day_ran">Az ütemezett feladat lefutott</string>
+    <string name="moon_pages_day_failure">Az ütemezett feladat sikertelen</string>
+    <string name="moon_pages_left">%1$s maradt</string>
+    <string name="moon_pages_journey_moon">A Hold ezen a napon: %1$s</string>
+    <string name="moon_pages_journey_pinned">kitűzve</string>
+</resources>

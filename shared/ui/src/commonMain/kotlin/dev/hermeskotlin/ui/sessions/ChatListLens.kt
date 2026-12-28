@@ -1,18 +1,16 @@
 package dev.hermeskotlin.ui.sessions
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,14 +23,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.CircleDashed
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.FolderInput
-import com.composables.icons.lucide.FolderMinus
-import com.composables.icons.lucide.FolderPlus
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.Text
+import dev.hermeskotlin.designsystem.icons.CircleCheck
+import dev.hermeskotlin.designsystem.icons.CircleDashed
+import dev.hermeskotlin.designsystem.icons.Folder
+import dev.hermeskotlin.designsystem.icons.FolderInput
+import dev.hermeskotlin.designsystem.icons.FolderMinus
+import dev.hermeskotlin.designsystem.icons.FolderPlus
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.sessions.CRON_SOURCE
@@ -215,7 +212,7 @@ internal fun RowScope.ChatDoneCheck(done: Boolean) {
     if (!done) return
     val label = stringResource(Res.string.port2_folders_done)
     UnstyledIcon(
-        Lucide.CircleCheck,
+        Glyphs.CircleCheck,
         contentDescription = null,
         tint = Theme[colors][success],
         modifier = Modifier.size(14.dp).semantics { contentDescription = label },
@@ -225,90 +222,115 @@ internal fun RowScope.ChatDoneCheck(done: Boolean) {
 private const val CHAT_DONE_ALPHA = 0.55f
 
 /**
- * The source, folder and Done chips over the chat list: each shows only once it has something to tell apart (two
- * sources, a folder, a chat marked Done). A long press on a folder chip renames or deletes it.
+ * What one chat list's lens can be set to, and what it is set to [now]: the [sources] its chats came from and the
+ * [tags] in their titles, each with how many chats it has, and the gateway's folders and Done marks ([book]). Each
+ * kind is empty until it has something to tell apart (two sources, a folder, a chat marked Done, a tag).
  */
+internal class ChatLensChoices(
+    private val lens: ChatListLensState,
+    val now: ChatListLens,
+    val book: ChatFolderBook,
+    val sources: List<Pair<ChatSourceGroup, Int>>,
+    val tags: List<Pair<String, Int>>,
+) {
+    val hasFolders: Boolean get() = !book.isEmpty
+    val hasTags: Boolean get() = tags.isNotEmpty() || now.tag != null
+
+    fun choose(changed: ChatListLens) {
+        lens.lens = changed
+    }
+}
+
+/** The choices for [lens] over [sessions]. It lets go of a source or folder that is gone, and picks a #tag tapped on a row. */
 @Composable
-internal fun ChatListLensRow(lens: ChatListLensState, sessions: List<SessionSummary>, shown: Int) {
+internal fun rememberChatLensChoices(lens: ChatListLensState, sessions: List<SessionSummary>): ChatLensChoices {
     val books by lens.books.collectAsState()
     val book = lens.book(books)
-    val sources = chatSourceCounts(sessions)
+    val sources = remember(sessions) { chatSourceCounts(sessions) }
+    val tags = remember(sessions) { dev.hermeskotlin.ui.chats3.chats3TagCounts(sessions) }
     val current = lens.lens.within(book, sources.map { it.first })
     if (current != lens.lens) lens.lens = current
-    val showDone = book.done.isNotEmpty()
-    // #tags in titles, as chips; a tag tapped on a row picks it here (chats3/Chats3Extras.kt).
-    val tags = remember(sessions) { dev.hermeskotlin.ui.chats3.chats3TagCounts(sessions) }
+    // A tag tapped on a row picks it here (chats3/Chats3Extras.kt).
     val tapped by dev.hermeskotlin.ui.chats3.Chats3TagRequests.tapped.collectAsState()
-    androidx.compose.runtime.LaunchedEffect(tapped) {
+    LaunchedEffect(tapped) {
         val tag = tapped ?: return@LaunchedEffect
         lens.lens = lens.lens.copy(tag = tag)
         dev.hermeskotlin.ui.chats3.Chats3TagRequests.tapped.value = null
     }
-    if (tags.isNotEmpty() || current.tag != null) {
-        Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 2.dp)) {
-            ChipLine {
-                current.tag?.takeIf { t -> tags.none { it.first == t } }?.let { gone ->
-                    Chip(text = "#$gone", selected = true, onClick = { lens.lens = current.copy(tag = null) })
-                }
-                tags.forEach { (tag, count) ->
-                    Chip(text = "#$tag", count = count, selected = current.tag == tag, onClick = { lens.lens = current.copy(tag = if (current.tag == tag) null else tag) })
-                }
-            }
-        }
-    }
-    if (sources.isEmpty() && book.folders.isEmpty() && !showDone) return
-    var folderOptions by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 2.dp)) {
-        if (sources.isNotEmpty()) {
-            ChipLine {
-                Chip(text = stringResource(Res.string.port2_sources_all), selected = current.source == null, onClick = { lens.lens = current.copy(source = null) })
-                sources.forEach { (group, count) ->
-                    Chip(
-                        text = chatSourceLabel(group),
-                        count = count,
-                        selected = current.source == group,
-                        onClick = { lens.lens = current.copy(source = if (current.source == group) null else group) },
-                    )
-                }
-            }
-        }
-        if (book.folders.isNotEmpty() || showDone) {
-            ChipLine {
-                book.folders.forEach { folder ->
-                    Chip(
-                        text = folder,
-                        count = book.filed.count { it.value == folder }.takeIf { it > 0 },
-                        selected = current.folder == folder,
-                        onClick = { lens.lens = current.copy(folder = if (current.folder == folder) null else folder) },
-                        onLongClick = { folderOptions = folder },
-                        onLongClickLabel = stringResource(Res.string.port2_folders_options, folder),
-                    )
-                }
-                if (showDone) {
-                    Chip(
-                        text = stringResource(Res.string.port2_folders_in_progress),
-                        selected = current.done == ChatDoneFilter.InProgress,
-                        onClick = { lens.lens = current.copy(done = if (current.done == ChatDoneFilter.InProgress) ChatDoneFilter.All else ChatDoneFilter.InProgress) },
-                    )
-                    Chip(
-                        text = stringResource(Res.string.port2_folders_done),
-                        count = book.done.size,
-                        selected = current.done == ChatDoneFilter.Done,
-                        onClick = { lens.lens = current.copy(done = if (current.done == ChatDoneFilter.Done) ChatDoneFilter.All else ChatDoneFilter.Done) },
-                    )
-                }
-            }
-        }
-    }
-    if (current.active && shown == 0 && sessions.isNotEmpty()) {
-        Text(
-            stringResource(Res.string.port2_folders_none_match),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textSecondary],
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+    return ChatLensChoices(lens, current, book, sources, tags)
+}
+
+/** Chips for where the chats came from: anywhere, or one source alone. */
+@Composable
+internal fun ChatLensSourceChips(choices: ChatLensChoices) {
+    val now = choices.now
+    Chip(text = stringResource(Res.string.port2_sources_all), selected = now.source == null, onClick = { choices.choose(now.copy(source = null)) })
+    choices.sources.forEach { (group, count) ->
+        Chip(
+            text = chatSourceLabel(group),
+            count = count,
+            selected = now.source == group,
+            onClick = { choices.choose(now.copy(source = if (now.source == group) null else group)) },
         )
     }
-    ChatFolderOptionsDialog(folderOptions, lens, onDismiss = { folderOptions = null })
+}
+
+/** Chips for the gateway's folders, then In progress and Done once a chat is marked Done. A long press on a folder opens its [onOptions]. */
+@Composable
+internal fun ChatLensFolderChips(choices: ChatLensChoices, onOptions: (String) -> Unit) {
+    val now = choices.now
+    val book = choices.book
+    book.folders.forEach { folder ->
+        Chip(
+            text = folder,
+            count = book.filed.count { it.value == folder }.takeIf { it > 0 },
+            selected = now.folder == folder,
+            onClick = { choices.choose(now.copy(folder = if (now.folder == folder) null else folder)) },
+            onLongClick = { onOptions(folder) },
+            onLongClickLabel = stringResource(Res.string.port2_folders_options, folder),
+        )
+    }
+    if (book.done.isNotEmpty()) {
+        Chip(
+            text = stringResource(Res.string.port2_folders_in_progress),
+            selected = now.done == ChatDoneFilter.InProgress,
+            onClick = { choices.choose(now.copy(done = if (now.done == ChatDoneFilter.InProgress) ChatDoneFilter.All else ChatDoneFilter.InProgress)) },
+        )
+        Chip(
+            text = stringResource(Res.string.port2_folders_done),
+            count = book.done.size,
+            selected = now.done == ChatDoneFilter.Done,
+            onClick = { choices.choose(now.copy(done = if (now.done == ChatDoneFilter.Done) ChatDoneFilter.All else ChatDoneFilter.Done)) },
+        )
+    }
+}
+
+/** Chips for the #tags in chat titles; the picked one stays even once no title has it. */
+@Composable
+internal fun ChatLensTagChips(choices: ChatLensChoices) {
+    val now = choices.now
+    now.tag?.takeIf { tag -> choices.tags.none { it.first == tag } }?.let { gone ->
+        Chip(text = "#$gone", selected = true, onClick = { choices.choose(now.copy(tag = null)) })
+    }
+    choices.tags.forEach { (tag, count) ->
+        Chip(text = "#$tag", count = count, selected = now.tag == tag, onClick = { choices.choose(now.copy(tag = if (now.tag == tag) null else tag)) })
+    }
+}
+
+/** What the lens narrows the list to, as chips that let it go: for a line that shows it while the choices are folded away. */
+@Composable
+internal fun ChatLensPicks(choices: ChatLensChoices) {
+    val now = choices.now
+    now.source?.let { Chip(text = chatSourceLabel(it), selected = true, onClick = { choices.choose(now.copy(source = null)) }) }
+    now.folder?.let { Chip(text = it, selected = true, onClick = { choices.choose(now.copy(folder = null)) }) }
+    if (now.done != ChatDoneFilter.All) {
+        Chip(
+            text = stringResource(if (now.done == ChatDoneFilter.Done) Res.string.port2_folders_done else Res.string.port2_folders_in_progress),
+            selected = true,
+            onClick = { choices.choose(now.copy(done = ChatDoneFilter.All)) },
+        )
+    }
+    now.tag?.let { Chip(text = "#$it", selected = true, onClick = { choices.choose(now.copy(tag = null)) }) }
 }
 
 /** [sessions] as [lens] keeps them, with the gateway's folder book. */
@@ -318,15 +340,6 @@ internal fun ChatListLensState.kept(sessions: List<SessionSummary>): List<Sessio
     val book = book(books)
     val now = lens
     return remember(sessions, book, now) { if (!now.active) sessions else sessions.filter { now.keeps(it, book) } }
-}
-
-@Composable
-private fun ChipLine(content: @Composable RowScope.() -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        content = content,
-    )
 }
 
 /** A source group's chip label: the app, the terminal, scheduled runs, or the platform's name. */
@@ -362,13 +375,13 @@ internal fun ChatFolderActions(lens: ChatListLensState?, chatId: String?, dismis
     val done = book.isDone(chatId)
     SheetAction(
         stringResource(if (done) Res.string.port2_folders_mark_not_done else Res.string.port2_folders_mark_done),
-        if (done) Lucide.CircleDashed else Lucide.CircleCheck,
+        if (done) Glyphs.CircleDashed else Glyphs.CircleCheck,
         {
             dismiss()
             lens.setDone(chatId, !done)
         },
     )
-    SheetAction(stringResource(Res.string.port2_folders_move), Lucide.FolderInput, {
+    SheetAction(stringResource(Res.string.port2_folders_move), Glyphs.FolderInput, {
         dismiss()
         onPickFolder(chatId)
     })
@@ -386,8 +399,8 @@ internal fun chatFolderMenuItems(
     if (!lens.canFile) return emptyList()
     val done = lens.book(lens.books.value).isDone(chatId)
     return listOf(
-        RowMenuItem(if (done) markNotDone else markDone, if (done) Lucide.CircleDashed else Lucide.CircleCheck) { lens.setDone(chatId, !done) },
-        RowMenuItem(moveToFolder, Lucide.FolderInput) { onPickFolder(chatId) },
+        RowMenuItem(if (done) markNotDone else markDone, if (done) Glyphs.CircleDashed else Glyphs.CircleCheck) { lens.setDone(chatId, !done) },
+        RowMenuItem(moveToFolder, Glyphs.FolderInput) { onPickFolder(chatId) },
     )
 }
 
@@ -407,7 +420,7 @@ internal fun ChatFolderPickerSheet(lens: ChatListLensState?, chatId: String?, ti
         book.folders.forEach { folder ->
             SheetAction(
                 if (folder == current) stringResource(Res.string.port2_folders_current, folder) else folder,
-                Lucide.Folder,
+                Glyphs.Folder,
                 {
                     onDismiss()
                     lens.file(chat, folder)
@@ -415,7 +428,7 @@ internal fun ChatFolderPickerSheet(lens: ChatListLensState?, chatId: String?, ti
             )
         }
         if (current != null) {
-            SheetAction(stringResource(Res.string.port2_folders_none), Lucide.FolderMinus, {
+            SheetAction(stringResource(Res.string.port2_folders_none), Glyphs.FolderMinus, {
                 onDismiss()
                 lens.file(chat, null)
             })
@@ -436,7 +449,7 @@ internal fun ChatFolderPickerSheet(lens: ChatListLensState?, chatId: String?, ti
                 state = name,
                 modifier = Modifier.weight(1f),
                 placeholder = stringResource(Res.string.port2_folders_new_placeholder),
-                leadingIcon = Lucide.FolderPlus,
+                leadingIcon = Glyphs.FolderPlus,
                 onKeyboardAction = { make() },
             )
             Button(text = stringResource(Res.string.port2_folders_new), onClick = make, variant = ButtonVariant.Secondary)
@@ -446,7 +459,7 @@ internal fun ChatFolderPickerSheet(lens: ChatListLensState?, chatId: String?, ti
 
 /** A folder's options from its chip: rename it, or delete it (its chats stay, filed nowhere). */
 @Composable
-private fun ChatFolderOptionsDialog(folder: String?, lens: ChatListLensState, onDismiss: () -> Unit) {
+internal fun ChatFolderOptionsDialog(folder: String?, lens: ChatListLensState, onDismiss: () -> Unit) {
     var shown by remember { mutableStateOf(folder) }
     val name = remember { TextFieldState() }
     if (folder != null && folder != shown) {

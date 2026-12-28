@@ -43,7 +43,7 @@ class Composer4DraftEditorTest {
         val state = TextFieldState("A short line")
         val draft = Composer4Draft()
         setContent {
-            hermesTheme(AccentPalette.Gold)(ColorScheme.Dark) {
+            hermesTheme(AccentPalette.Moonlight)(ColorScheme.Dark) {
                 Column(Modifier.width(240.dp)) {
                     ComposerTextInput(state, onTextLayout = draft.onTextLayout, placeholder = {})
                     Composer4ExpandButton(draft)
@@ -67,7 +67,7 @@ class Composer4DraftEditorTest {
         var sent = 0
         var canSend = false
         setContent {
-            hermesTheme(AccentPalette.Gold)(ColorScheme.Light) {
+            hermesTheme(AccentPalette.Moonlight)(ColorScheme.Light) {
                 Composer4DraftEditorPage(state, canSend = canSend, onDone = { done++ }, onSend = { sent++ }, autoFocus = false)
             }
         }

@@ -113,7 +113,7 @@ class ReplyViews5Snapshots {
                 "live",
             )
             ToolDetailsContent(tool("s", "web_search", "kyoto temples early morning", search), "m")
-            ReplySourcesChips5(ToolBodies5.turnSources(listOf(tool("s", "web_search", "q", search))), "m")
+            ReplySources5(ToolBodies5.turnSources(listOf(tool("s", "web_search", "q", search))), "m")
         }
     }
 

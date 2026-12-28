@@ -1,57 +1,73 @@
 package dev.hermeskotlin.ui.home
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.SquarePen
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.Chip
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.LocalLunaSky
-import dev.hermeskotlin.designsystem.components.MoonOrb
+import dev.hermeskotlin.designsystem.atMost
+import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.MoonPhase
 import dev.hermeskotlin.designsystem.components.MoonPhaseName
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.RealMoon
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.display
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.eyebrow
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.title
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.components.TimeWords
+import dev.hermeskotlin.ui.components.localMoment
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.resources.Res
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
+
+/** How far the chat list keeps from the screen's sides: where a row lights up to, and where cards end. */
+internal val LunaListSide = 14.dp
+
+/** From there to the words of a row or a heading: 24dp in from the screen's side. */
+internal val LunaGutter = 10.dp
 
 /** The part of the day Home greets by. */
 enum class LunaGreeting(val words: StringResource) {
@@ -69,12 +85,18 @@ fun lunaGreetingFor(hour: Int): LunaGreeting = when (hour) {
     else -> LunaGreeting.Night
 }
 
-/** [words] with its `*…*` part marked for the gold, and the words as a screen reader says them (no stars). */
+/** [words] parted at its `*…*`, without the stars: what comes before, the key word, what comes after. */
 fun lunaGreetingParts(words: String): Triple<String, String, String> {
     val open = words.indexOf('*')
     val close = if (open >= 0) words.indexOf('*', open + 1) else -1
     if (open < 0 || close < 0) return Triple(words, "", "")
     return Triple(words.substring(0, open), words.substring(open + 1, close), words.substring(close + 1))
+}
+
+/** A greeting as Home sets it, its key word on a line of its own: only where the language has a space to break at. */
+internal fun lunaGreetingLines(words: String): String {
+    val (before, key, after) = lunaGreetingParts(words)
+    return if (before.isNotBlank() && before.last().isWhitespace()) before.trimEnd() + "\n" + key + after else before + key + after
 }
 
 /** A moon phase's name in the app's language. */
@@ -93,160 +115,132 @@ fun MoonPhaseName.words(): StringResource = when (this) {
 @Composable
 internal fun lunaNight(): Boolean = Theme[colors][background].luminance() < 0.5f
 
-/**
- * Home's top bar: the crescent and the wordmark, then search and a new chat (the mockup's `.bar`): 56dp tall, the
- * wordmark at 24dp from the edge.
- */
-@Composable
-fun LunaHomeBar(onSearch: (() -> Unit)?, onNewChat: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 22.dp, end = 8.dp, top = 2.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(dev.hermeskotlin.designsystem.lunaCrescent(lunaNight()), contentDescription = null, modifier = Modifier.size(30.dp))
-        Spacer(Modifier.width(9.dp))
-        Text(
-            stringResource(Res.string.luna_shell_wordmark),
-            style = Theme[typography][wordmark],
-            color = Theme[colors][text],
-            singleLine = true,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (onSearch != null) {
-            IconButton(Lucide.Search, contentDescription = stringResource(Res.string.luna_shell_search_chats), onClick = onSearch)
-        }
-        IconButton(Lucide.SquarePen, contentDescription = stringResource(Res.string.luna_shell_new_chat), onClick = onNewChat)
-    }
-}
+/** What Home says first: the time of day's [greeting] and tonight's [moon] (null while Follow the real moon is off). */
+data class LunaHomeHello(val greeting: LunaGreeting, val moon: MoonPhase?)
+
+/** Where the chats are from: the gateway (and profile) in use, how its connection stands, and what is wrong with it if anything. */
+internal class LunaWhereabouts(val label: String, val connected: Boolean?, val trouble: String? = null)
 
 /**
- * Home's greeting (the mockup's `.greet`): tonight's moon on a small glass chip ([moon]; null while Follow the real
- * moon is off), the time of day's greeting in Sora display with its key word in gold, and what Hermes is doing
- * ([working] chats running, [waiting] waiting on the user) on a line with a gold dot.
+ * The top of Home: where Hermes is, the greeting in the page's one large voice, and beside it the Moon as it stands
+ * tonight, half out of the frame. [now] is the card of what goes on at this moment, over the Moon's foot. On a short
+ * window ([roomy] false) the greeting keeps to one line and the Moon stays out.
  */
 @Composable
-fun LunaGreetingBlock(greeting: LunaGreeting, moon: MoonPhase?, working: Int, waiting: Int, modifier: Modifier = Modifier) {
-    val (before, gold, after) = lunaGreetingParts(stringResource(greeting.words))
-    val night = lunaNight()
-    val goldStyle = if (night) {
-        SpanStyle(brush = Brush.verticalGradient(listOf(Theme[colors][accentHigh], Theme[colors][accent])))
-    } else {
-        SpanStyle(color = Theme[colors][accentText])
-    }
-    val words: AnnotatedString = remember(before, gold, after, goldStyle) {
-        buildAnnotatedString {
-            append(before)
-            withStyle(goldStyle) { append(gold) }
-            append(after)
+internal fun LunaHomeHero(
+    where: LunaWhereabouts,
+    hello: LunaHomeHello,
+    onWhere: () -> Unit,
+    modifier: Modifier = Modifier,
+    roomy: Boolean = true,
+    /** Connected, with nothing that waits or works: said in words, as the card that would say otherwise isn't there. */
+    quiet: Boolean = false,
+    now: (@Composable () -> Unit)? = null,
+) {
+    val words = stringResource(hello.greeting.words)
+    // With no card over its foot the Moon stands higher, so that the list follows it closely.
+    val down = if (now != null) HERO_DOWN else HERO_DOWN_ALONE
+    Box(modifier.fillMaxWidth()) {
+        if (roomy) {
+            // Beside the words, not above them: it takes no room of its own.
+            Box(Modifier.matchParentSize().wrapContentSize(Alignment.TopEnd, unbounded = true)) {
+                RealMoon(HERO_MOON, Modifier.offset(x = LunaListSide + HERO_PAST, y = down), phase = hello.moon ?: MoonPhase.CalmCrescent)
+            }
         }
-    }
-    Column(modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 14.dp)) {
-        if (moon != null) LunaMoonChip(moon)
-        Text(
-            words,
-            style = Theme[typography][display],
-            color = Theme[colors][text],
-            modifier = Modifier.padding(top = if (moon != null) 12.dp else 0.dp).semantics {
-                heading()
-                contentDescription = before + gold + after
-            },
-        )
-        val status = when {
-            waiting == 1 -> stringResource(Res.string.luna_shell_waiting_one)
-            waiting > 1 -> stringResource(Res.string.luna_shell_waiting_many, waiting)
-            working == 1 -> stringResource(Res.string.luna_shell_working_one)
-            working > 1 -> stringResource(Res.string.luna_shell_working_many, working)
-            else -> null
-        }
-        if (status != null) {
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(8.dp).background(Theme[colors][if (waiting > 0) warning else accent], CircleShape))
-                Text(status, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 2)
+        Column(Modifier.fillMaxWidth().heightIn(min = if (roomy && now == null) down + HERO_MOON - 6.dp else 0.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = LunaGutter)) {
+                LunaWhere(where, onWhere, Modifier.padding(top = 2.dp))
+                Text(
+                    if (roomy) lunaGreetingLines(words) else lunaGreetingParts(words).let { it.first + it.second + it.third },
+                    style = if (roomy) Theme[typography][display].atMost(74.dp) else Theme[typography][title],
+                    color = Theme[colors][text],
+                    modifier = Modifier.padding(top = if (roomy) 12.dp else 0.dp).semantics {
+                        heading()
+                        contentDescription = lunaGreetingParts(words).let { it.first + it.second + it.third }
+                    },
+                )
+                hello.moon?.let {
+                    Text(lunaMoonLine(it), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.padding(top = if (roomy) 8.dp else 2.dp).clearOfMoon(roomy))
+                }
+                if (quiet) {
+                    Text(stringResource(Res.string.moon_home_quiet), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(top = 2.dp).clearOfMoon(roomy))
+                }
+            }
+            if (now != null) {
+                Spacer(Modifier.height(18.dp))
+                now()
             }
         }
     }
 }
 
-/** Tonight's moon on a 28dp glass chip: the moon itself, then its phase's name and how much of it is lit. */
+/** The gateway in use with its connection's small moon, as one button to the account and gateways. */
 @Composable
-fun LunaMoonChip(moon: MoonPhase, modifier: Modifier = Modifier) {
-    val name = stringResource(moon.name.words())
-    val lit = (moon.litFraction * 100).roundToInt()
-    val spoken = stringResource(Res.string.luna_shell_moon_tonight, name, lit)
+internal fun LunaWhere(where: LunaWhereabouts, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val spoken = stringResource(Res.string.luna_shell_menu_account, listOfNotNull(where.label, where.trouble).joinToString(", "))
+    val shape = RoundedCornerShape(14.dp)
+    val ink = Theme[colors][if (where.trouble != null) eclipse else textSecondary]
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
-            .heightIn(min = 28.dp)
-            .background(Theme[colors][surface], CircleShape)
-            .border(1.dp, Theme[colors][stroke], CircleShape)
-            .padding(start = 5.dp, end = 11.dp)
-            .clearAndSetSemantics { contentDescription = spoken },
+            .offset(x = (-LunaGutter))
+            .heightIn(min = MinTouchTarget)
+            .clip(shape)
+            .handCursor()
+            .clickable(interaction, rememberHoverIndication(ink, shape), role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = spoken }
+            .padding(horizontal = LunaGutter),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MoonOrb(18.dp, phase = moon)
-        Text("$name · $lit%", style = Theme[typography][caption], color = Theme[colors][textSecondary], singleLine = true)
+        val (lit, tone) = when (where.connected) {
+            true -> 1f to PhaseTone.Good
+            false -> 0f to PhaseTone.NeedsYou
+            null -> 0.5f to PhaseTone.Quiet
+        }
+        PhaseMark(lit, size = 8.dp, tone = tone)
+        Text(
+            listOfNotNull(where.label, where.trouble).joinToString(", "), style = Theme[typography][eyebrow], color = ink,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+        )
+        UnstyledIcon(Glyphs.ChevronDown, contentDescription = null, tint = ink, modifier = Modifier.size(14.dp))
     }
 }
 
-/** Home's filters, left to right. Bots and Archived show those lists in the chats' place. */
+/** What tonight's moon looks like, and the night it is full when that is within the week: "Moon 85% lit, full on Thursday". */
+@Composable
+internal fun lunaMoonLine(moon: MoonPhase, nowMillis: Long = dev.hermeskotlin.designsystem.components.lunaNowMillis()): String {
+    val lit = (moon.litFraction * 100).roundToInt()
+    val days = moon.daysToFull
+    return when {
+        moon.name == MoonPhaseName.Full -> stringResource(Res.string.moon_home_full_tonight)
+        moon.waxing && days in 1..6 -> {
+            val day = localMoment(nowMillis + days * 86_400_000L).dayOfWeek
+            stringResource(Res.string.moon_home_full_on, lit, TimeWords.current.weekdays[day - 1])
+        }
+        else -> stringResource(Res.string.moon_home_lit, stringResource(moon.name.words()), lit)
+    }
+}
+
+/** Keeps a line under the greeting off the Moon's edge: it takes a second line before it runs into the light. */
+private fun Modifier.clearOfMoon(roomy: Boolean): Modifier = if (roomy) layout { measurable, constraints ->
+    val most = (constraints.maxWidth - (HERO_MOON - HERO_PAST - LunaListSide - LunaGutter).roundToPx()).coerceAtLeast(MOON_LINE_LEAST.roundToPx())
+    val line = measurable.measure(constraints.copy(minWidth = 0, maxWidth = minOf(most, constraints.maxWidth)))
+    layout(line.width, line.height) { line.placeRelative(0, 0) }
+} else this
+
+/** Home's Moon, how far past the screen's side it reaches, and how far down it stands over the card or [alone][HERO_DOWN_ALONE]. */
+private val HERO_MOON: Dp = 268.dp
+private val HERO_PAST = 82.dp
+private val HERO_DOWN = 4.dp
+private val HERO_DOWN_ALONE = (-26).dp
+private val MOON_LINE_LEAST = 150.dp
+
+/** What Home's list can be narrowed to. Bots and Archived show those lists in the chats' place. */
 enum class LunaHomeFilter(val words: StringResource) {
     All(Res.string.luna_shell_filter_all),
     Unread(Res.string.luna_shell_filter_unread),
     Pinned(Res.string.luna_shell_filter_pinned),
     Bots(Res.string.luna_shell_filter_bots),
     Archived(Res.string.luna_shell_filter_archived),
-}
-
-/**
- * Home's filter chips (the mockup's `.chips`, 34dp glass pills from 12dp): All, Unread with its count, Pinned, Bots,
- * Archived; then, while any chat needs the user or is running, Needs you and Working with their counts, which narrow
- * the list as the old sidebar's status pills did. The row scrolls sideways when it doesn't fit.
- */
-@Composable
-fun LunaHomeChips(
-    selected: LunaHomeFilter,
-    unread: Int,
-    onSelect: (LunaHomeFilter) -> Unit,
-    modifier: Modifier = Modifier,
-    needsYou: Int = 0,
-    needsYouOn: Boolean = false,
-    onNeedsYou: (() -> Unit)? = null,
-    working: Int = 0,
-    workingOn: Boolean = false,
-    onWorking: (() -> Unit)? = null,
-) {
-    val label = stringResource(Res.string.luna_shell_filters)
-    val scroll = rememberScrollState()
-    Row(
-        modifier
-            .fillMaxWidth()
-            // The last chip fades into the edge while more lie beyond it (the mockup's mask).
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                if (scroll.canScrollForward) {
-                    drawRect(Brush.horizontalGradient(0.72f to Color.Black, 0.98f to Color.Transparent), blendMode = BlendMode.DstIn)
-                }
-            }
-            .horizontalScroll(scroll)
-            .padding(horizontal = 12.dp)
-            .semantics { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (filter in LunaHomeFilter.entries) {
-            Chip(
-                text = stringResource(filter.words),
-                selected = filter == selected,
-                onClick = { onSelect(filter) },
-                count = unread.takeIf { filter == LunaHomeFilter.Unread && it > 0 },
-            )
-        }
-        if (onNeedsYou != null && (needsYou > 0 || needsYouOn)) {
-            Chip(stringResource(Res.string.luna_shell_filter_needs_you), selected = needsYouOn, onClick = onNeedsYou, count = needsYou.takeIf { it > 0 }, countColor = Theme[colors][warning])
-        }
-        if (onWorking != null && (working > 0 || workingOn)) {
-            Chip(stringResource(Res.string.luna_shell_filter_working), selected = workingOn, onClick = onWorking, count = working.takeIf { it > 0 })
-        }
-    }
 }

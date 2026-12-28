@@ -208,8 +208,12 @@ class Push5ReplyBook(
     }
 
     /** The bot answered in [session]: its waiting replies got there (the answer can only follow them). */
-    fun answered(bot: String?, session: String) = change { list ->
-        list.map { if (it.session == session && (bot == null || it.bot == bot) && it.waiting) it.copy(state = Push5PendingReply.State.Delivered, changedAt = now()) else it }
+    fun answered(bot: String?, session: String, gateway: String? = null) = change { list ->
+        list.map {
+            if (it.session == session && it.bot == bot && (gateway == null || it.gateway == gateway) && it.waiting) {
+                it.copy(state = Push5PendingReply.State.Delivered, changedAt = now())
+            } else it
+        }
     }
 
     fun dismiss(id: String) = change { list -> list.filter { it.id != id } }

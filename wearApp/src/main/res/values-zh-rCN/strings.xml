@@ -13,6 +13,7 @@
     <string name="wear_phone_reconnecting">正在重新连接</string>
     <string name="wear_phone_not_connected">未连接</string>
     <string name="wear_phone_not_connected_detail">你的手机未连接。</string>
+    <string name="wear_reconnect_phone">请重新连接手机。</string>
     <string name="wear_phone_no_app">手机上的 Luna 没有响应。请在手机上打开它，或更新它。</string>
     <string name="wear_phone_signed_out">请先在手机上登录 Luna。</string>
     <string name="wear_phone_unreachable">Luna 无法连接到你的网关。请在手机上检查。</string>

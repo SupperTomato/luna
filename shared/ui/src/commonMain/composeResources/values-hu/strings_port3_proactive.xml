@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_activity_no_plugin">Magukból a csevegésekből olvasva. Az átjáró kyllene-proactive bővítményével minden kör a végén összefoglalót kap.</string>
+    <string name="proactive_activity_no_plugin">Magukból a csevegésekből olvasva. Az átjáró proactive bővítményével minden kör a végén összefoglalót kap.</string>
     <string name="proactive_activity_none">Ebben az időszakban még nem történt semmi.</string>
     <string name="proactive_activity_today">Ma</string>
     <string name="proactive_activity_week">Elmúlt 7 nap</string>
@@ -92,7 +92,7 @@
     <string name="proactive_goals_lead">Vezeti: %1$s</string>
     <string name="proactive_goals_milestones">Mérföldkövek, soronként egy</string>
     <string name="proactive_goals_mine">Saját céljaim</string>
-    <string name="proactive_goals_no_plugin">A célokhoz az átjáró kyllene-proactive bővítménye kell</string>
+    <string name="proactive_goals_no_plugin">A célokhoz az átjáró proactive bővítménye kell</string>
     <string name="proactive_goals_no_plugin_detail">A célokat az átjárón tárolja, és eszközöket ad az ágensnek, hogy csevegéseken át kövesse és frissítse őket. Nélküle itt semmi sem tárolódik.</string>
     <string name="proactive_goals_none">Még nincs saját célod.</string>
     <string name="proactive_goals_none_agent">Az ágens még nem követ célt.</string>

@@ -28,8 +28,7 @@ import org.koin.mp.KoinPlatform
 
 /**
  * The chat's dictation, in a room's composer: the phone's recognizer or the gateway's speech-to-text, as Settings ›
- * Voice picks, with the words shown as they're said. A room has no profile of its own, so the gateway writes it down
- * with its default profile's speech-to-text.
+ * Voice picks. Only ordinary launch rooms use the gateway's implicit speech-to-text profile.
  */
 class RoomDictation(
     private val voice: VoiceController,
@@ -37,6 +36,7 @@ class RoomDictation(
     val settings: StateFlow<AppSettings?>,
     private val composer: TextFieldState,
     private val gateway: () -> GatewayUrl?,
+    private val profile: () -> String? = { null },
 ) {
     val state: StateFlow<DictationState> get() = voice.dictation
 
@@ -51,7 +51,7 @@ class RoomDictation(
         fun withSpoken(base: String, spoken: String) = if (base.isBlank()) spoken else "${base.trimEnd()} $spoken"
         voice.startDictation(
             url,
-            null,
+            profile(),
             picked.dictationEngine,
             language = dictationLanguageFor(picked.dictationLanguage)?.tag,
             onPartial = { partial ->
@@ -75,14 +75,17 @@ class RoomDictation(
 
     companion object {
         /** A room's dictation with the app's microphone and speech-to-text; none where the app has no Koin (previews). */
-        fun fromApp(scope: CoroutineScope, composer: TextFieldState, gateway: () -> GatewayUrl?): RoomDictation? =
-            runCatching { KoinPlatform.getKoinOrNull()?.let { roomDictation(it, scope, composer, gateway) } }.getOrNull()
+        fun fromApp(scope: CoroutineScope, composer: TextFieldState, profile: () -> String? = { null },
+                    gateway: () -> GatewayUrl?): RoomDictation? =
+            runCatching { KoinPlatform.getKoinOrNull()?.let { roomDictation(it, scope, composer, gateway, profile) } }.getOrNull()
 
-        private fun roomDictation(koin: Koin, scope: CoroutineScope, composer: TextFieldState, gateway: () -> GatewayUrl?) = RoomDictation(
+        private fun roomDictation(koin: Koin, scope: CoroutineScope, composer: TextFieldState,
+                                  gateway: () -> GatewayUrl?, profile: () -> String?) = RoomDictation(
             VoiceController(koin.get(), koin.get(), koin.get(), scope, koin.get<CoroutineScope>(), deviceDictation = koin.getOrNull()),
             koin.get<SettingsStore>().settings,
             composer,
             gateway,
+            profile,
         )
     }
 }

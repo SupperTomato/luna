@@ -47,6 +47,7 @@ val notifyModule = module {
         val gateways = get<dev.hermeskotlin.core.gateway.GatewayRepository>()
         ChatNotifications(androidContext(), get(), currentGateway = { gateways.list.value.currentUrl },
             gatewayGroup = { url -> gateways.list.value.find(url)?.group },
+            pushRegistration = get<PushStore>()::registrationScope,
         ).apply {
             managedCalls = koin.get<VoiceCallKeeper>().telecom
             openerPrefetch = CallOpenerPrefetch(get(), get(), get(), get())
@@ -75,7 +76,7 @@ val notifyModule = module {
     single { PushStore(androidContext()) } bind PushKeys::class
     single { get<PushStore>().up }
     single { InboxApi(get(), get()) }
-    single { PushListener(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { PushListener(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single { PushSetup(get(), get(), get(), get(), get(), get(), deviceName = { Build.MODEL ?: "Android phone" }) }
     single { PhoneConfirmations(androidContext(), get(), getOrNull()) }
     single { Geofences(androidContext(), get(), get()) } bind WatchedPlaces::class

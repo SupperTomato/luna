@@ -42,4 +42,8 @@ data class Ops4DeviceSettings(
     val hostUnreachable: Ops4HostRule = Ops4HostRule(threshold = 0, alertMinutes = 30, clearMinutes = 0),
     /** Records how long connecting, signing in again, opening chats and first replies take, without any content. */
     val timingLog: Boolean = false,
+    /** Spend and token alerts by gateway and profile. Keep them in the device-only operations group. */
+    val usageBudgets: Map<String, dev.hermeskotlin.core.settings.UsageBudgets> = emptyMap(),
+    /** Explicit hard stops only: gateway/profile → authenticated socket account tag → micro-USD. */
+    val spendLimits: Map<String, Map<String, Long>> = emptyMap(),
 )

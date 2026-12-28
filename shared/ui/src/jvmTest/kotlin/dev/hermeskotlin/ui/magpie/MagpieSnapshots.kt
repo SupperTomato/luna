@@ -11,20 +11,21 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.HermesTheme
 import dev.hermeskotlin.designsystem.AccentPalette
+import dev.hermeskotlin.designsystem.HermesTheme
 import dev.hermeskotlin.designsystem.LocalAccentPalette
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.MoonlightDawn
-import dev.hermeskotlin.designsystem.hermesTheme
 import dev.hermeskotlin.designsystem.MoonlightNight
-import dev.hermeskotlin.designsystem.components.LocalLunaMotion
-import dev.hermeskotlin.designsystem.components.SkyBackground
 import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.colors
-import org.jetbrains.skia.EncodedImageFormat
+import dev.hermeskotlin.designsystem.components.LocalLunaMotion
+import dev.hermeskotlin.designsystem.components.SkyBackground
+import dev.hermeskotlin.designsystem.hermesTheme
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.jetbrains.skia.EncodedImageFormat
 
 /**
  * Draws [content] in the app's theme, [widthDp] by [heightDp] at 2x, to `shared/ui/build/magpie-snapshots/[name].png`,
@@ -58,8 +59,8 @@ internal fun magpieSnapshot(
 
 /**
  * [magpieSnapshot] in Luna's look: Moonlight's Night ([dark]) or Dawn over the sky, still (one frame of each
- * animation), 360dp wide like the design's phones. With [page], [content] is drawn as that tab inside the whole
- * page: its bar, the groups and the tab chips.
+ * animation), 360dp wide like the design's phones. With [page], [content] is drawn as that tab opened from the page's
+ * list, under its head.
  */
 internal fun magpieLunaSnapshot(
     name: String,
@@ -74,13 +75,18 @@ internal fun magpieLunaSnapshot(
     val out = File("build/magpie-snapshots/$name.png").absoluteFile
     out.parentFile.mkdirs()
     ImageComposeScene((widthDp * scale).toInt(), (heightDp * scale).toInt(), Density(scale)) {
-        hermesTheme(AccentPalette.Gold)(if (dark) MoonlightNight else MoonlightDawn) {
-            CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold) {
+        hermesTheme(AccentPalette.Moonlight)(if (dark) MoonlightNight else MoonlightDawn) {
+            CompositionLocalProvider(
+                LocalLunaMotion provides false,
+                LocalAccentPalette provides AccentPalette.Moonlight,
+                // A wide page is a desktop's, with its controls a mouse's size.
+                LocalDesktopLayout provides (widthDp >= 760),
+            ) {
                 SkyBackground(Modifier.fillMaxSize()) {
                     if (page == null) {
                         content()
                     } else {
-                        MagpieView(MagpieUiState(tab = page), onBack = {}, onSelect = {}, onSelectGroup = {}, onRefresh = {}, place = place) { content() }
+                        MagpieView(MagpieUiState(tab = page), onBack = {}, onSelect = {}, onRefresh = {}, place = place, startsOpen = true) { content() }
                     }
                 }
             }
@@ -117,11 +123,25 @@ internal fun magpieLunaPhoneSnapshots(
 
 class MagpieSnapshotsTest {
 
+    /** A phone's list of every tab, whole; a wide window's list with a tab beside it; and a flip phone's cover. */
     @Test
-    fun drawsThePageWithItsTabBar() {
-        val file = magpieSnapshot("page-overview", heightDp = 700) {
-            MagpieView(MagpieUiState(), onBack = {}, onSelect = {}, onSelectGroup = {}, onRefresh = {}, place = "Home")
+    fun drawsThePageWithItsListOfTabs() {
+        for ((mode, dark) in listOf("night" to true, "dawn" to false)) {
+            for ((size, width, height) in listOf(Triple("phone", 360, 1500), Triple("wide", 1000, 700), Triple("cover", 340, 350))) {
+                val file = magpieLunaSnapshot("page-list-$size-$mode", widthDp = width, heightDp = height, dark = dark) {
+                    MagpieView(
+                        MagpieUiState(),
+                        onBack = {},
+                        onSelect = {},
+                        onRefresh = {},
+                        place = "Home gateway",
+                        now = { MagpieNow("2 requests under way, and every account answers", busy = true) },
+                    ) {
+                        MagpieTabScroll { MagpieEmpty() }
+                    }
+                }
+                assertTrue(file.length() > 1000, "nothing drawn to $file")
+            }
         }
-        assertTrue(file.length() > 1000, "nothing drawn to $file")
     }
 }

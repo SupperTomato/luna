@@ -1,103 +1,134 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The bot status widget (entry3/Entry3BotWidget.kt): up to six bots, the ones needing you first. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    The bot status widget (entry3/Entry3BotWidget.kt): one bot large, the one that needs the user or works, as its own
+    world with its name and how it stands in words; and the other bots as smaller worlds under it, each in its place in the
+    line (widget_bot.xml) while the pane has the width. In a narrow or a low pane they all stand in that line. Every world
+    opens its bot's chat.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ea3_bot_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:orientation="vertical"
-    android:padding="12dp">
+    style="@style/WidgetPane">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/ea3_bot_widget_label"
-        android:textColor="@color/widget_text"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
 
-    <TextView
-        android:id="@+id/ea3_bot_empty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="@string/ea3_bot_empty"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp" />
+        <!-- No bots read yet: what to do about it. -->
+        <TextView
+            android:id="@+id/ea3_bot_empty"
+            style="@style/WidgetSays"
+            android:maxLines="4"
+            android:paddingStart="@dimen/widget_side"
+            android:paddingEnd="@dimen/widget_side"
+            android:text="@string/ea3_bot_empty"
+            android:textSize="19sp" />
 
-    <TextView
-        android:id="@+id/ea3_bot_row1"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <LinearLayout
+            android:id="@+id/ea3_bot_row1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_action"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:minHeight="58dp"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/widget_side"
+            android:paddingEnd="@dimen/widget_side"
+            android:visibility="gone">
 
-    <TextView
-        android:id="@+id/ea3_bot_row2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
 
-    <TextView
-        android:id="@+id/ea3_bot_row3"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+                <ImageView
+                    android:id="@+id/ea3_bot_world"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="3dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no" />
 
-    <TextView
-        android:id="@+id/ea3_bot_row4"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+                <ImageView
+                    android:id="@+id/ea3_bot_mark"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="bottom|end"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no" />
+            </FrameLayout>
 
-    <TextView
-        android:id="@+id/ea3_bot_row5"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/ea3_bot_row6"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+                <TextView
+                    android:id="@+id/ea3_bot_name"
+                    style="@style/WidgetSays"
+                    android:layout_height="30sp"
+                    android:autoSizeMaxTextSize="21sp"
+                    android:autoSizeMinTextSize="15sp"
+                    android:autoSizeStepGranularity="1sp"
+                    android:autoSizeTextType="uniform"
+                    android:gravity="center_vertical|start"
+                    android:maxLines="1" />
 
-    <TextView
-        android:id="@+id/ea3_bot_footer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="@color/widget_text"
-        android:alpha="0.6"
-        android:textSize="11sp"
-        android:visibility="gone" />
-</LinearLayout>
+                <TextView
+                    android:id="@+id/ea3_bot_state"
+                    style="@style/WidgetQuiet"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/ea3_bot_needs"
+                    style="@style/WidgetQuiet.NeedsYou"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ea3_bot_others"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:id="@+id/ea3_bot_row2"
+                style="@style/WidgetBotPlace" />
+
+            <FrameLayout
+                android:id="@+id/ea3_bot_row3"
+                style="@style/WidgetBotPlace" />
+
+            <FrameLayout
+                android:id="@+id/ea3_bot_row4"
+                style="@style/WidgetBotPlace" />
+
+            <FrameLayout
+                android:id="@+id/ea3_bot_row5"
+                style="@style/WidgetBotPlace" />
+
+            <FrameLayout
+                android:id="@+id/ea3_bot_row6"
+                style="@style/WidgetBotPlace" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/ea3_bot_footer"
+            style="@style/WidgetQuiet"
+            android:layout_marginTop="6dp"
+            android:paddingStart="@dimen/widget_side"
+            android:paddingEnd="@dimen/widget_side"
+            android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /**
- * Lucide's star, filled: the "on" state next to the outline `Lucide.Star`, so a starred item doesn't rely on
+ * Lucide's star, filled: the "on" state next to the outline `Glyphs.Star`, so a starred item doesn't rely on
  * color alone. Same path and stroke, so the two line up when one replaces the other.
  */
 val StarFilled: ImageVector by lazy {

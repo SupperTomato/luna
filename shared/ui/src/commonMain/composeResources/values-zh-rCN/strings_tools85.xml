@@ -1,0 +1,14 @@
+<resources>
+    <string name="tools85_preview">输出预览</string>
+    <string name="tools85_view">查看完整输出</string>
+    <string name="tools85_loading">正在加载完整输出…</string>
+    <string name="tools85_unavailable">此结果没有可用的完整输出。</string>
+    <string name="tools85_failed">无法加载完整输出。</string>
+    <string name="tools85_too_large">输出过大，无法在此处打开。</string>
+    <string name="tools85_collapse">显示预览</string>
+    <string name="tools85_full">完整输出</string>
+    <string name="tools85_copy">复制完整输出</string>
+    <string name="tools85_copy_page">复制本页</string>
+    <string name="tools85_previous">上一页</string>
+    <string name="tools85_next">下一页</string>
+</resources>

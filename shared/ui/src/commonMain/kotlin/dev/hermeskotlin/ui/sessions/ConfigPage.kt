@@ -1,173 +1,170 @@
 package dev.hermeskotlin.ui.sessions
 
-import dev.hermeskotlin.ui.PageFoot
-import dev.hermeskotlin.ui.PageRowHeight
-
-import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
-import dev.hermeskotlin.core.config.ConfigSchema
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.ui.CopyableOnDesktop
-import dev.hermeskotlin.ui.arrowFocus
-import dev.hermeskotlin.ui.isDesktop
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.selected
-import kotlinx.serialization.json.JsonObject
-import dev.hermeskotlin.ui.Shortcut
-import dev.hermeskotlin.ui.ShortcutHandler
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import dev.hermeskotlin.designsystem.components.ScrollbarBox
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextFieldBuffer
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.AudioLines
-import com.composables.icons.lucide.Box as BoxIcon
-import com.composables.icons.lucide.Brain
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.FileCode
-import com.composables.icons.lucide.FolderCode
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.ListTree
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.PenLine
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Wrench
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.config.ConfigCatalog
 import dev.hermeskotlin.core.config.ConfigControl
 import dev.hermeskotlin.core.config.ConfigEntry
+import dev.hermeskotlin.core.config.ConfigSchema
 import dev.hermeskotlin.core.config.ConfigSection
 import dev.hermeskotlin.core.config.ConfigSummary
 import dev.hermeskotlin.core.config.editText
 import dev.hermeskotlin.core.config.parseConfigInput
 import dev.hermeskotlin.core.config.summary
 import dev.hermeskotlin.core.gateway.SavedGateway
-import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.BottomSheet
+import dev.hermeskotlin.designsystem.components.Beside
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Dialog
 import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.SheetHeader
-import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.ScrollbarBox
 import dev.hermeskotlin.designsystem.components.Switch
 import dev.hermeskotlin.designsystem.components.TextField
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.eyebrow
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.AudioLines
+import dev.hermeskotlin.designsystem.icons.Box as BoxIcon
+import dev.hermeskotlin.designsystem.icons.Brain
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.FileCode
+import dev.hermeskotlin.designsystem.icons.FolderCode
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.ListTree
+import dev.hermeskotlin.designsystem.icons.MessageCircle
+import dev.hermeskotlin.designsystem.icons.PenLine
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.ShieldCheck
+import dev.hermeskotlin.designsystem.icons.Undo2
+import dev.hermeskotlin.designsystem.icons.Wrench
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
+import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
 import dev.hermeskotlin.designsystem.surface2
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.PageFoot
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.admin.AdminRow
+import dev.hermeskotlin.ui.admin.AdminSheet
+import dev.hermeskotlin.ui.admin.AdminSheetKey
+import dev.hermeskotlin.ui.admin.AdminSheetWords
+import dev.hermeskotlin.ui.admin.LunaHermesBar
+import dev.hermeskotlin.ui.admin.LunaHermesCard
+import dev.hermeskotlin.ui.admin.LunaHermesDivider
+import dev.hermeskotlin.ui.admin.LunaHermesLabel
+import dev.hermeskotlin.ui.admin.tabular
+import dev.hermeskotlin.ui.arrowFocus
+import dev.hermeskotlin.ui.chat.LunaChatSheet
+import dev.hermeskotlin.ui.chat.LunaSheetCardEdge
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
+import dev.hermeskotlin.ui.chat.LunaSheetRowEdge
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.components.EmptyState
 import dev.hermeskotlin.ui.components.ListSkeleton
-import kotlinx.coroutines.delay
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
-import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalClipboard
-import com.composables.icons.lucide.Copy
-import dev.hermeskotlin.designsystem.components.plainTextClipEntry
-import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonNull
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.looksLikeSecretName
+import dev.hermeskotlin.ui.memorybots.ApplyToBotsBar
+import dev.hermeskotlin.ui.rememberSensitiveCopy
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaCaption
+import dev.hermeskotlin.ui.settings.LunaRowInset
+import dev.hermeskotlin.ui.settings.groupNameStyle
+import dev.hermeskotlin.ui.settings.lunaMarked
+import dev.hermeskotlin.ui.settings.lunaRowWords
+import dev.hermeskotlin.ui.skilltools.PageRowLeast
+import dev.hermeskotlin.ui.skilltools.PageSentence
+import dev.hermeskotlin.ui.workspace.WordKey
+import dev.hermeskotlin.ui.workspace.rowPress
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The sidebar's Config page, after Desktop's Settings: Hermes's own settings for the profile, by section,
- * searchable across every field the gateway knows, and the whole config.yaml for anything else. Each change
- * is saved at once.
+ * Config: Hermes's own settings for the profile. It starts with a search over every field the gateway knows, then the
+ * parts they fall in, each a page with one setting to a row, and last the whole config.yaml for anything else. A change
+ * is saved as it is made, and can be taken back while the page is open.
  */
 @Composable
 internal fun ConfigPage(
@@ -196,15 +193,16 @@ internal fun ConfigPage(
             viewModel.dismissMessage()
         }
     }
-    // Back steps out of a section or the file before it leaves the page.
+    // Back steps out of a part or the file before it leaves the page.
     PlatformBackHandler(enabled = visible && state.view != ConfigPlace.Overview) { viewModel.back() }
-    // The gateway's own config warnings show at the top of the overview (GatewayEvents3ConfigIssues.kt).
+    val changes = remember(gateway.url, profile) { ConfigChanges() }
+    // What Hermes itself finds wrong in the config shows on the page's front (GatewayEvents3ConfigIssues.kt).
     val gevTarget = remember(gateway.url, profile) { gevConfigTarget(gateway.url, profile) }
     CompositionLocalProvider(LocalGevConfigTarget provides gevTarget) {
         Box(Modifier.fillMaxSize()) {
-            ConfigView(state, viewModel.query, viewModel.yaml, viewModel, onBack = onBack, title = title, note = note)
+            ConfigView(state, viewModel.query, viewModel.yaml, viewModel, onBack = onBack, title = title, note = note, changes = changes)
             // A bot's setting just saved, offered to its other bots (memorybots/ApplyToBots.kt).
-            if (profile != null) dev.hermeskotlin.ui.memorybots.ApplyToBotsBar(gateway.gatewayUrl, profile, state.lastSaved, viewModel::clearLastSaved, Modifier.align(Alignment.BottomCenter))
+            if (profile != null) ApplyToBotsBar(gateway.gatewayUrl, profile, state.lastSaved, viewModel::clearLastSaved, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -233,489 +231,572 @@ internal fun ConfigView(
     onBack: () -> Unit,
     title: String = stringResource(Res.string.sessions_nav_config),
     note: String? = null,
+    /** What the settings changed here were before, for as long as the page is open. */
+    changes: ConfigChanges = remember { ConfigChanges() },
 ) {
-    // The setting whose picker or editor is open.
+    // The setting whose picker or editor is open, and the one whose menu is, on the desktop.
     var picking by remember { mutableStateOf<ConfigEntry?>(null) }
     var editing by remember { mutableStateOf<ConfigEntry?>(null) }
-    val onEntry: (ConfigEntry) -> Unit = { entry ->
-        when (entry.control) {
-            ConfigControl.Toggle -> actions.set(entry, JsonPrimitive(!entry.isOn))
-            is ConfigControl.Choice -> picking = entry
-            else -> editing = entry
-        }
-    }
-
-    // The desktop's two panes keep their pick here, so a trip to config.yaml comes back to it.
-    val pane = remember {
-        PaneState((state.view as? ConfigPlace.Section)?.section, state.view == ConfigPlace.AllSettings)
-    }
-    val entryBounds = remember { mutableMapOf<String, Rect>() }
-    CompositionLocalProvider(LocalEntryBounds provides entryBounds) {
-    Column(Modifier.fillMaxSize()) {
-        val schema = state.schema
-        val values = state.values
-        when (val view = state.view) {
-            ConfigPlace.Yaml -> YamlEditor(state.yaml, yaml, onBack = { actions.back() }, onSave = actions::saveYaml)
-            else -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                // A desktop window wide enough lays the sections beside their settings, as desktop settings windows
-                // do, instead of opening each section as a page of its own.
-                if (isDesktop && maxWidth >= TWO_PANE_WIDTH && schema != null && values != null) {
-                    TwoPaneConfig(state, pane, schema, values, query, actions, onEntry, title = title, note = note, onBack = onBack)
-                } else Column(Modifier.fillMaxSize()) {
-                when (view) {
-                    is ConfigPlace.Section -> dev.hermeskotlin.ui.admin.LunaHermesBar(sectionLabel(view.section), onBack = { actions.back() }, subtitle = sectionNote(view.section))
-                    ConfigPlace.AllSettings -> dev.hermeskotlin.ui.admin.LunaHermesBar(stringResource(Res.string.sessions_config_all), onBack = { actions.back() }, subtitle = stringResource(Res.string.sessions_config_all_detail))
-                    else -> dev.hermeskotlin.ui.admin.LunaHermesBar(title, onBack = onBack, subtitle = note ?: stringResource(Res.string.sessions_config_detail)) {
-                        IconButton(Lucide.FileCode, contentDescription = stringResource(Res.string.sessions_config_edit_yaml), onClick = { actions.open(ConfigPlace.Yaml) })
-                    }
-                }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    when {
-                        (schema == null || values == null) && state.error != null -> EmptyState(Lucide.CloudOff, stringResource(Res.string.sessions_couldnt_load), state.error, error = true) {
-                            Button(stringResource(Res.string.sessions_try_again), onClick = actions::refresh, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
-                        }
-                        schema == null || values == null -> ListSkeleton()
-                        view is ConfigPlace.Section -> SectionSettings(view.section, schema, values, state.saving, onEntry)
-                        view == ConfigPlace.AllSettings -> Categories(schema) { actions.open(ConfigPlace.Section(it)) }
-                        else -> Overview(state, query, actions, onEntry)
-                    }
-                }
-                }
-            }
-        }
-        state.message?.let { MessageBanner(it.text(), onDismiss = actions::dismissMessage, modifier = Modifier.padding(bottom = PageFoot)) }
-    }
-
-    ChoiceSheet(picking, onDismiss = { picking = null }, onPick = { entry, value ->
-        picking = null
-        actions.set(entry, (entry.control as? ConfigControl.Choice)?.valueOf(value) ?: JsonPrimitive(value))
-    }, onOther = { entry ->
-        picking = null
-        editing = entry
-    })
-    }
-    EditDialog(editing, onDismiss = { editing = null }, onSave = { entry, value ->
-        editing = null
+    var menu by remember { mutableStateOf<ConfigEntry?>(null) }
+    // Every change goes through here, so that none is made without knowing what it can be put back to.
+    val set: (ConfigEntry, JsonElement) -> Unit = { entry, value ->
+        changes.note(entry)
         actions.set(entry, value)
-    })
-    Dialog(
-        visible = state.confirmDiscard,
-        onDismissRequest = actions::keepEditing,
-        title = stringResource(Res.string.sessions_discard_title),
-        message = stringResource(Res.string.sessions_config_discard_detail),
-        actions = {
-            Button(stringResource(Res.string.sessions_keep_editing), onClick = actions::keepEditing, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.sessions_discard), onClick = actions::discardYaml, variant = ButtonVariant.Danger, size = ButtonSize.Small)
+    }
+    val host = SettingHost(
+        state.saving, changes, set,
+        open = { entry ->
+            when (entry.control) {
+                ConfigControl.Toggle -> set(entry, JsonPrimitive(!entry.isOn))
+                is ConfigControl.Choice -> picking = entry
+                else -> editing = entry
+            }
         },
+        menu = { menu = it },
     )
-    Dialog(
-        visible = state.confirm != null,
-        onDismissRequest = actions::cancelChange,
-        title = stringResource(Res.string.sessions_config_all_off_title),
-        message = stringResource(Res.string.sessions_config_all_off_detail),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = actions::cancelChange, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.sessions_turn_off), onClick = actions::confirmChange, variant = ButtonVariant.Danger, size = ButtonSize.Small)
-        },
-    )
-}
-
-/** The sections, a search over everything, then All settings and the file. */
-@Composable
-private fun Overview(
-    state: ConfigUiState,
-    query: TextFieldState,
-    actions: ConfigActions,
-    onEntry: (ConfigEntry) -> Unit,
-    /** False where the search field is the desktop's left pane's, not the list's own. */
-    withSearch: Boolean = true,
-) {
-    val schema = state.schema ?: return
-    val values = state.values ?: return
-    val typed = query.text.toString()
-    val shown = shownLabels()
-    val results = remember(typed, schema, values, shown) { ConfigCatalog.search(typed, schema, values, shown) }
-    val sections = remember(schema, values) { ConfigCatalog.sections.map { it to ConfigCatalog.entries(it, schema, values).size }.filter { it.second > 0 } }
-    PageList {
-        if (withSearch) item(key = "search") {
-            TextField(
-                state = query,
-                placeholder = pluralStringResource(Res.plurals.sessions_config_search, schema.fields.size, schema.fields.size),
-                leadingIcon = Lucide.Search,
-                clearable = true,
-                autofocus = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
-        }
-        if (typed.isNotBlank()) {
-            if (results.isEmpty()) {
-                item(key = "no-results") { ListNotice(stringResource(Res.string.sessions_config_no_match, typed.trim())) }
-            } else {
-                val shown = results.take(SEARCH_LIMIT)
-                item(key = "results-count") {
-                    Eyebrow(
-                        if (results.size > shown.size) stringResource(Res.string.sessions_config_first_of, shown.size, results.size)
-                        else pluralStringResource(Res.plurals.sessions_config_settings, results.size, results.size),
-                    )
-                }
-                item(key = "results") { EntryCard(shown, state.saving, showKeys = true, onEntry = onEntry) }
-                if (results.size > shown.size) item(key = "narrow") { ListNotice(stringResource(Res.string.sessions_config_type_more)) }
+    // The desktop's two panes keep their pick here, so a trip to config.yaml comes back to it.
+    val pane = remember { PaneState((state.view as? ConfigPlace.Section)?.section, state.view == ConfigPlace.AllSettings) }
+    // So do the pages of one pane with how far they were read.
+    val places = rememberSaveableStateHolder()
+    val entryBounds = remember { mutableMapOf<String, Rect>() }
+    val schema = state.schema
+    val values = state.values
+    CompositionLocalProvider(LocalEntryBounds provides entryBounds) {
+        if (state.view == ConfigPlace.Yaml) {
+            Box(Modifier.fillMaxSize()) {
+                ConfigYamlPage(state.yaml, yaml, onBack = { actions.back() }, onSave = actions::saveYaml, onRetry = { actions.open(ConfigPlace.Yaml) })
+                // Over the key at the page's end, which is off once the file is saved.
+                state.message?.let { MessageBanner(it.text(), onDismiss = actions::dismissMessage, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) }
             }
         } else {
-            item(key = "gev-config-issues") { GevConfigIssuesBanner() }
-            item(key = "sections-label") { Eyebrow(stringResource(Res.string.luna_hermes_config_sections), top = 6.dp) }
-            item(key = "sections") {
-                NavCard(sections) { (section, count) ->
-                    NavRow(sectionIcon(section.id), sectionLabel(section), pluralStringResource(Res.plurals.sessions_config_settings, count, count), tone = sectionTone(section.id)) { actions.open(ConfigPlace.Section(section)) }
-                }
-            }
-            item(key = "more-label") { Eyebrow(stringResource(Res.string.luna_hermes_config_more), top = 22.dp) }
-            item(key = "more") {
-                NavCard(listOf("all", "yaml")) { which ->
-                    if (which == "all") {
-                        NavRow(Lucide.ListTree, stringResource(Res.string.sessions_config_all), stringResource(Res.string.sessions_config_all_row_detail), tone = dev.hermeskotlin.ui.settings.LunaTone.Silver) { actions.open(ConfigPlace.AllSettings) }
+            Column(Modifier.fillMaxSize()) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    // A desktop window wide enough lays the parts beside their settings, as desktop settings windows do,
+                    // instead of opening each part as a page of its own.
+                    if (isDesktop && maxWidth >= TWO_PANE_WIDTH && schema != null && values != null) {
+                        TwoPanes(state.view, pane, schema, values, query, actions, host, title = title, note = note, onBack = onBack)
                     } else {
-                        NavRow(Lucide.FileCode, stringResource(Res.string.sessions_config_edit_yaml), stringResource(Res.string.sessions_config_yaml_row_detail), tone = dev.hermeskotlin.ui.settings.LunaTone.Amber) { actions.open(ConfigPlace.Yaml) }
+                        Column(Modifier.fillMaxSize()) {
+                            val view = state.view
+                            when (view) {
+                                is ConfigPlace.Section -> LunaHermesBar(sectionLabel(view.section), onBack = { actions.back() }, subtitle = sectionNote(view.section), large = false)
+                                ConfigPlace.AllSettings -> LunaHermesBar(stringResource(Res.string.sessions_config_all), onBack = { actions.back() }, subtitle = stringResource(Res.string.sessions_config_all_detail), large = false)
+                                else -> ConfigHead(title, note, onBack, onFile = { actions.open(ConfigPlace.Yaml) })
+                            }
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                when {
+                                    schema == null || values == null -> {
+                                        val error = state.error
+                                        if (error == null) {
+                                            ListSkeleton()
+                                        } else {
+                                            EmptyState(Glyphs.CloudOff, stringResource(Res.string.sessions_couldnt_load), error, error = true) {
+                                                Button(stringResource(Res.string.sessions_try_again), onClick = actions::refresh, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.RefreshCw)
+                                            }
+                                        }
+                                    }
+                                    view is ConfigPlace.Section -> PartSettings(view.section, schema, values, host)
+                                    view == ConfigPlace.AllSettings -> places.SaveableStateProvider("all") { Contents(schema, values, host) { actions.open(ConfigPlace.Section(it)) } }
+                                    else -> places.SaveableStateProvider("front") { Front(schema, values, query, host, onOpen = actions::open) }
+                                }
+                            }
+                        }
                     }
                 }
+                state.message?.let { MessageBanner(it.text(), onDismiss = actions::dismissMessage, modifier = Modifier.padding(bottom = PageFoot)) }
+            }
+        }
+        ChoiceSheet(
+            picking, onDismiss = { picking = null },
+            onPick = { entry, value ->
+                picking = null
+                set(entry, (entry.control as? ConfigControl.Choice)?.valueOf(value) ?: JsonPrimitive(value))
+            },
+            onOther = { entry ->
+                picking = null
+                editing = entry
+            },
+        )
+    }
+    EditorSheet(editing, onDismiss = { editing = null }) { entry, value ->
+        editing = null
+        set(entry, value)
+    }
+    if (isDesktop) SettingMenu(menu, host, onDismiss = { menu = null })
+    ConfigQuestion(
+        state.confirmDiscard, stringResource(Res.string.sessions_discard_title), stringResource(Res.string.sessions_config_discard_detail),
+        yes = stringResource(Res.string.sessions_discard), no = stringResource(Res.string.sessions_keep_editing), danger = true,
+        onYes = actions::discardYaml, onNo = actions::keepEditing,
+    )
+    ConfigQuestion(
+        state.confirm != null, stringResource(Res.string.sessions_config_all_off_title), stringResource(Res.string.sessions_config_all_off_detail),
+        yes = stringResource(Res.string.sessions_turn_off), no = stringResource(Res.string.common_cancel), danger = true,
+        onYes = actions::confirmChange, onNo = actions::cancelChange,
+    )
+}
+
+/** What a setting's row has from the page it is on, and what it asks of it. */
+private class SettingHost(
+    /** Keys with a save in flight. */
+    val saving: Set<String>,
+    val changes: ConfigChanges,
+    val set: (ConfigEntry, JsonElement) -> Unit,
+    /** Turns a switch, and opens what any other setting is changed in. */
+    val open: (ConfigEntry) -> Unit,
+    /** Opens the desktop's right-click menu. */
+    val menu: (ConfigEntry) -> Unit,
+)
+
+/** One of Hermes's own sections, with the settings this gateway has of it. */
+private class Part(val section: ConfigSection, val keys: List<String>)
+
+@Composable
+private fun rememberParts(schema: ConfigSchema, values: JsonObject): List<Part> = remember(schema, values) {
+    ConfigCatalog.sections.map { section -> Part(section, ConfigCatalog.entries(section, schema, values).map { it.key }) }.filter { it.keys.isNotEmpty() }
+}
+
+/** The settings [typed] finds, over every field there is, by their names in the app's language too. */
+@Composable
+private fun rememberFound(typed: String, schema: ConfigSchema, values: JsonObject): List<ConfigEntry> {
+    val shown = shownLabels()
+    return remember(typed, schema, values, shown) { ConfigCatalog.search(typed, schema, values, shown) }
+}
+
+/** The head of the page as a whole: whose settings these are, and the way to the file. */
+@Composable
+private fun ConfigHead(title: String, note: String?, onBack: () -> Unit, onFile: () -> Unit) =
+    LunaHermesBar(title, onBack = onBack, subtitle = note ?: stringResource(Res.string.sessions_config_detail)) {
+        IconButton(Glyphs.FileCode, contentDescription = stringResource(Res.string.sessions_config_edit_yaml), onClick = onFile)
+    }
+
+/** The page's front: a search over everything, then the parts, each with what one finds in it or how much of it was changed, and last the ways to the rest. */
+@Composable
+private fun Front(schema: ConfigSchema, values: JsonObject, query: TextFieldState, host: SettingHost, onOpen: (ConfigPlace) -> Unit) {
+    val typed = query.text.toString()
+    val found = rememberFound(typed, schema, values)
+    val parts = rememberParts(schema, values)
+    val changed = host.changes.changed(schema, values)
+    val issues = rememberGevConfigIssues()
+    PageList {
+        item(key = "search") { SettingSearch(query, schema.fields.size, Modifier.padding(bottom = 10.dp)) }
+        if (typed.isNotBlank()) {
+            foundSettings(typed, found, host)
+        } else {
+            if (issues.isNotEmpty()) {
+                item(key = "issues") { GevConfigIssuesPane(issues, onEdit = { onOpen(ConfigPlace.Yaml) }, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)) }
+            }
+            items(parts, key = { it.section.id }) { part ->
+                val own = part.keys.count { it in changed }
+                AdminRow(
+                    sectionLabel(part.section),
+                    if (own > 0) pluralStringResource(Res.plurals.moon_skills_config_changed, own, own) else sectionLine(part.section),
+                    icon = sectionIcon(part.section.id),
+                    end = if (own > 0) { { PhaseMark(1f) } } else null,
+                    onClick = { onOpen(ConfigPlace.Section(part.section)) },
+                )
+            }
+            item(key = "more") { LunaHermesLabel(stringResource(Res.string.luna_hermes_config_more), Modifier.padding(top = 26.dp)) }
+            item(key = "all") {
+                AdminRow(stringResource(Res.string.sessions_config_all), stringResource(Res.string.sessions_config_all_row_detail), icon = Glyphs.ListTree, onClick = { onOpen(ConfigPlace.AllSettings) })
+            }
+            item(key = "file") {
+                AdminRow(stringResource(Res.string.sessions_config_edit_yaml), stringResource(Res.string.sessions_config_yaml_row_detail), icon = Glyphs.FileCode, onClick = { onOpen(ConfigPlace.Yaml) })
             }
         }
     }
 }
 
-/** A section's settings, a category's in a card per parent. */
+/** Narrows all of the [count] settings to those that have what is typed in them. */
 @Composable
-private fun SectionSettings(section: ConfigSection, schema: ConfigSchema, values: JsonObject, saving: Set<String>, onEntry: (ConfigEntry) -> Unit) {
-    val entries = remember(section, schema, values) { ConfigCatalog.entries(section, schema, values) }
+private fun SettingSearch(query: TextFieldState, count: Int, modifier: Modifier = Modifier) = TextField(
+    state = query,
+    modifier = modifier,
+    placeholder = pluralStringResource(Res.plurals.sessions_config_search, count, count),
+    leadingIcon = Glyphs.Search,
+    clearable = true,
+    autofocus = true,
+    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+)
+
+/** What a search [found] for [typed]: how many settings, then the first of them, with what was looked for marked in their names. */
+private fun LazyListScope.foundSettings(typed: String, found: List<ConfigEntry>, host: SettingHost) {
+    if (found.isEmpty()) {
+        item(key = "none") { PageSentence(stringResource(Res.string.sessions_config_no_match, typed.trim()), Modifier.padding(top = 22.dp)) }
+        return
+    }
+    val shown = found.take(SEARCH_LIMIT)
+    item(key = "count") {
+        Text(
+            if (found.size > shown.size) stringResource(Res.string.sessions_config_first_of, shown.size, found.size) else pluralStringResource(Res.plurals.sessions_config_settings, found.size, found.size),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textSecondary],
+            modifier = Modifier.padding(start = LunaRowInset, end = LunaRowInset, top = 6.dp, bottom = 12.dp),
+        )
+    }
+    item(key = "found") { SettingsPane(shown, host, typed) }
+    if (found.size > shown.size) item(key = "narrow") { ListNotice(stringResource(Res.string.sessions_config_type_more)) }
+}
+
+/** A part's settings, on one pane for each name they share. A pane is a list item of its own, as a category can hold a hundred of them. */
+@Composable
+private fun PartSettings(section: ConfigSection, schema: ConfigSchema, values: JsonObject, host: SettingHost, head: (@Composable () -> Unit)? = null) {
+    val groups = remember(section, schema, values) { namedGroups(ConfigCatalog.entries(section, schema, values), section.category) }
     PageList {
-        when {
-            entries.isEmpty() -> item(key = "none") { ListNotice(stringResource(Res.string.sessions_config_none_here)) }
-            section.category == null -> item(key = "fields") { EntryCard(entries, saving, showKeys = false, onEntry = onEntry) }
-            // A category can hold a hundred fields: one card per parent, each its own list item.
-            else -> ConfigCatalog.grouped(entries).forEachIndexed { i, (parent, group) ->
-                if (parent.isNotEmpty()) item(key = "h-$parent") { Eyebrow(ConfigCatalog.groupLabel(parent), top = if (i == 0) 2.dp else 14.dp) }
-                item(key = "g-$parent") { EntryCard(group, saving, showKeys = true, onEntry = onEntry) }
-            }
+        if (head != null) item(key = "head") { head() }
+        if (groups.isEmpty()) item(key = "none") { PageSentence(stringResource(Res.string.sessions_config_none_here), Modifier.padding(top = 14.dp)) }
+        groups.forEachIndexed { i, (name, entries) ->
+            if (name != null) item(key = "name-$name") { LunaHermesLabel(name, Modifier.padding(top = if (i == 0) 8.dp else 28.dp)) }
+            item(key = "pane-$name") { SettingsPane(entries, host) }
         }
     }
 }
 
-/** Every category the gateway groups its fields by, with how many each holds. */
+/** Every category the gateway sorts its fields into, as a book lists its contents: the name, and at the other margin how many it holds. */
 @Composable
-private fun Categories(schema: ConfigSchema, onOpen: (ConfigSection) -> Unit) {
-    val categories = remember(schema) { ConfigCatalog.categories(schema).map { it to schema.fields.values.count { f -> f.category == it.category } } }
+private fun Contents(schema: ConfigSchema, values: JsonObject, host: SettingHost, head: (@Composable () -> Unit)? = null, onOpen: (ConfigSection) -> Unit) {
+    val categories = remember(schema) {
+        ConfigCatalog.categories(schema).map { section -> Part(section, schema.fields.filterValues { it.category == section.category }.keys.toList()) }
+    }
+    val changed = host.changes.changed(schema, values)
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
     PageList {
-        item(key = "categories") {
-            NavCard(categories) { (section, count) ->
-                NavRow(icon = null, title = sectionLabel(section), detail = pluralStringResource(Res.plurals.sessions_config_settings, count, count)) { onOpen(section) }
+        if (head != null) item(key = "head") { head() }
+        items(categories, key = { it.section.id }) { category ->
+            val count = category.keys.size
+            val spoken = pluralStringResource(Res.plurals.sessions_config_settings, count, count)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .handCursor()
+                    .clickable(interactionSource = null, indication = rowPress(shape), role = Role.Button, onClick = { onOpen(category.section) })
+                    .heightIn(min = MinTouchTarget)
+                    .padding(horizontal = LunaRowInset, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(sectionLabel(category.section), style = lunaRowWords, color = Theme[colors][text], modifier = Modifier.weight(1f))
+                if (category.keys.any { it in changed }) ChangedMark()
+                Text("$count", style = Theme[typography][bodySmall].tabular(), color = Theme[colors][textTertiary], modifier = Modifier.clearAndSetSemantics { contentDescription = spoken })
             }
         }
     }
 }
 
 /**
- * The desktop's Config in a wide window: the search and the sections down the left, the one picked (or the search's
- * matches) on the right, as a desktop settings window lays itself out. The pick is the pane's own, so Escape leaves
- * the page rather than stepping back through sections.
+ * The desktop's Config in a wide window: the search and the names of the parts down the left, and beside them the one
+ * picked there, or what the search found, as a desktop settings window lays itself out. The pick is the panes' own, so
+ * Escape leaves the page rather than stepping back through the parts.
  */
 @Composable
-private fun TwoPaneConfig(
-    state: ConfigUiState,
+private fun TwoPanes(
+    view: ConfigPlace,
     pane: PaneState,
     schema: ConfigSchema,
     values: JsonObject,
     query: TextFieldState,
     actions: ConfigActions,
-    onEntry: (ConfigEntry) -> Unit,
+    host: SettingHost,
     title: String,
     note: String?,
     onBack: () -> Unit,
 ) {
-    val sections = remember(schema, values) { ConfigCatalog.sections.map { it to ConfigCatalog.entries(it, schema, values).size }.filter { it.second > 0 } }
-    var picked by pane::picked
-    var allSettings by pane::allSettings
-    var category by pane::category
-    // A section opened as a page before the window grew is the pane's pick now: the page steps back to the
-    // overview, so its Back handler doesn't take an Escape that should leave the page.
-    when (val view = state.view) {
+    val parts = rememberParts(schema, values)
+    // A part opened as a page before the window grew is the panes' pick now: the page steps back to its front, so its
+    // Back handler doesn't take an Escape that should leave the page.
+    when (view) {
         is ConfigPlace.Section -> if (view.section.category != null) {
-            if (!allSettings) allSettings = true
-            if (category != view.section) category = view.section
-        } else if (picked != view.section || allSettings) {
-            picked = view.section
-            allSettings = false
+            if (!pane.allSettings) pane.allSettings = true
+            if (pane.category != view.section) pane.category = view.section
+        } else if (pane.picked != view.section || pane.allSettings) {
+            pane.picked = view.section
+            pane.allSettings = false
         }
-        ConfigPlace.AllSettings -> if (!allSettings || category != null) {
-            allSettings = true
-            category = null
+        ConfigPlace.AllSettings -> if (!pane.allSettings || pane.category != null) {
+            pane.allSettings = true
+            pane.category = null
         }
         else -> Unit
     }
-    if (picked == null) picked = sections.firstOrNull()?.first
-    LaunchedEffect(state.view) {
-        if (state.view is ConfigPlace.Section || state.view == ConfigPlace.AllSettings) actions.back()
+    if (pane.picked == null) pane.picked = parts.firstOrNull()?.section
+    LaunchedEffect(view) {
+        if (view is ConfigPlace.Section || view == ConfigPlace.AllSettings) actions.back()
     }
     val typed = query.text.toString()
+    val changed = host.changes.changed(schema, values)
+    val issues = rememberGevConfigIssues()
+    val toFile = { actions.open(ConfigPlace.Yaml) }
+    val allName = stringResource(Res.string.sessions_config_all)
     Column(Modifier.fillMaxSize()) {
-        dev.hermeskotlin.ui.admin.LunaHermesBar(title, onBack = onBack, subtitle = note ?: stringResource(Res.string.sessions_config_detail)) {
-            IconButton(Lucide.FileCode, contentDescription = stringResource(Res.string.sessions_config_edit_yaml), onClick = { actions.open(ConfigPlace.Yaml) })
-        }
+        ConfigHead(title, note, onBack, onFile = toFile)
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            Column(Modifier.width(PANE_LIST_WIDTH).fillMaxHeight().padding(start = 14.dp, top = 4.dp)) {
-                TextField(
-                    state = query,
-                    placeholder = pluralStringResource(Res.plurals.sessions_config_search, schema.fields.size, schema.fields.size),
-                    leadingIcon = Lucide.Search,
-                    clearable = true,
-                    autofocus = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier.padding(bottom = 10.dp),
-                )
-                Column(Modifier.weight(1f).verticalScrollWithBar().arrowFocus()) {
-                    sections.forEach { (section, count) ->
-                        PaneRow(sectionIcon(section.id), sectionLabel(section), count, selected = typed.isBlank() && !allSettings && picked == section) {
+            Column(Modifier.width(PANE_LIST_WIDTH).fillMaxHeight().padding(start = PageCardSide, top = 4.dp)) {
+                SettingSearch(query, schema.fields.size, Modifier.padding(bottom = 12.dp))
+                Column(Modifier.weight(1f).verticalScrollWithBar().arrowFocus().padding(bottom = PageFoot), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    parts.forEach { part ->
+                        PaneRow(sectionLabel(part.section), selected = typed.isBlank() && !pane.allSettings && pane.picked == part.section, changed = part.keys.any { it in changed }) {
                             query.clearText()
-                            allSettings = false
-                            picked = section
+                            pane.allSettings = false
+                            pane.picked = part.section
                         }
                     }
-                    Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-                    PaneRow(Lucide.ListTree, stringResource(Res.string.sessions_config_all), null, selected = typed.isBlank() && allSettings) {
+                    // Picked again, it goes back from one of the categories to all of them.
+                    PaneRow(allName, selected = typed.isBlank() && pane.allSettings, modifier = Modifier.padding(top = 18.dp)) {
                         query.clearText()
-                        allSettings = true
-                        category = null
+                        pane.allSettings = true
+                        pane.category = null
                     }
-                    PaneRow(Lucide.FileCode, "config.yaml", null, selected = false) { actions.open(ConfigPlace.Yaml) }
+                    PaneRow(stringResource(Res.string.sessions_config_edit_yaml), selected = false, onClick = toFile)
                 }
             }
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                val section = picked
-                val opened = category
+            Box(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp)) {
+                val head: @Composable (String, String?) -> Unit = { name, about ->
+                    Column {
+                        GevConfigIssuesPane(issues, onEdit = toFile, modifier = Modifier.padding(bottom = 20.dp))
+                        PaneHead(name, about)
+                    }
+                }
+                val category = pane.category
+                val picked = pane.picked
                 when {
-                    typed.isNotBlank() -> Overview(state, query, actions, onEntry, withSearch = false)
-                    allSettings && opened != null -> SectionSettings(opened, schema, values, state.saving, onEntry)
-                    allSettings -> Categories(schema) { category = it }
-                    section != null -> SectionSettings(section, schema, values, state.saving, onEntry)
+                    typed.isNotBlank() -> {
+                        val found = rememberFound(typed, schema, values)
+                        PageList { foundSettings(typed, found, host) }
+                    }
+                    pane.allSettings && category != null -> key(category.id) { PartSettings(category, schema, values, host, head = { head(sectionLabel(category), sectionNote(category)) }) }
+                    pane.allSettings -> Contents(schema, values, host, head = { head(allName, stringResource(Res.string.sessions_config_all_detail)) }) { pane.category = it }
+                    picked != null -> key(picked.id) { PartSettings(picked, schema, values, host, head = { head(sectionLabel(picked), sectionNote(picked)) }) }
                 }
             }
         }
     }
 }
 
-/** A section in the desktop's left pane: its icon, its name and how many settings it holds. */
+/** What stands over a part's settings where the page's own title is still in view: its name in the serif, and what to know before changing anything. */
 @Composable
-private fun PaneRow(icon: ImageVector, label: String, count: Int?, selected: Boolean, onClick: () -> Unit) {
+private fun PaneHead(name: String, about: String?) {
+    Column(Modifier.padding(start = LunaRowInset, end = LunaRowInset, top = 6.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(name, style = Theme[typography][headingStyle], color = Theme[colors][text], modifier = Modifier.semantics { heading() })
+        if (about != null) Text(about, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+    }
+}
+
+/** A part in the desktop's list of them: its name alone, on a pane while it is the one shown. */
+@Composable
+private fun PaneRow(name: String, selected: Boolean, modifier: Modifier = Modifier, changed: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Theme[radii][radiusSmall])
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .heightIn(min = 34.dp)
             .clip(shape)
-            .background(if (selected) Theme[colors][surface2] else Color.Transparent, shape)
+            .background(if (selected) Theme[colors][surface2] else Color.Transparent)
             .handCursor()
-            .clickable(role = Role.Tab, onClick = onClick)
+            .clickable(interactionSource = null, indication = rowPress(shape), role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .heightIn(min = 38.dp)
+            .padding(horizontal = LunaRowInset, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(16.dp))
-        Text(
-            label,
-            style = Theme[typography][bodySmall].copy(fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal),
-            color = Theme[colors][text],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (count != null) Text(count.toString(), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+        Text(name, style = groupNameStyle, color = Theme[colors][if (selected) text else textSecondary], modifier = Modifier.weight(1f))
+        if (changed) ChangedMark()
     }
 }
 
-/** What the desktop's two panes show: a section, or All settings and the category opened from it. */
+/** What the desktop's two panes show: a part, or All settings and the category opened from it. */
 @Stable
-internal class PaneState(section: ConfigSection?, all: Boolean) {
+private class PaneState(section: ConfigSection?, all: Boolean) {
     var picked by mutableStateOf(section)
     var allSettings by mutableStateOf(all)
-    // A category opened from All settings; picking All settings again goes back to the list of them.
     var category by mutableStateOf<ConfigSection?>(null)
 }
 
-/** How wide a Config page must be to lay its sections beside their settings. */
+/** How wide a Config page must be to lay its parts beside their settings. */
 private val TWO_PANE_WIDTH = 640.dp
 
-/** The desktop's list of sections, beside the settings. */
+/** The desktop's list of parts, beside the settings. */
 private val PANE_LIST_WIDTH = 220.dp
 
 /** Results shown at once; a word like "model" matches a few hundred. */
 private const val SEARCH_LIMIT = 60
 
-@Composable
-private fun sectionNote(section: ConfigSection): String? = when (section.id) {
-    "voice" -> stringResource(Res.string.sessions_config_voice_note)
-    "model" -> stringResource(Res.string.sessions_config_model_note)
-    else -> null
-}
-
 private fun sectionIcon(id: String): ImageVector = when (id) {
-    "model" -> Lucide.BoxIcon
-    "chat" -> Lucide.MessageCircle
-    "workspace" -> Lucide.FolderCode
-    "safety" -> Lucide.ShieldCheck
-    "browser" -> Lucide.Globe
-    "memory" -> Lucide.Brain
-    "voice" -> Lucide.AudioLines
-    else -> Lucide.Wrench
+    "model" -> Glyphs.BoxIcon
+    "chat" -> Glyphs.MessageCircle
+    "workspace" -> Glyphs.FolderCode
+    "safety" -> Glyphs.ShieldCheck
+    "browser" -> Glyphs.Globe
+    "memory" -> Glyphs.Brain
+    "voice" -> Glyphs.AudioLines
+    else -> Glyphs.Wrench
 }
 
-private val ConfigEntry.isOn: Boolean get() = (value as? JsonPrimitive)?.booleanOrNull == true
-
+/** The scrolling list every one of these pages is. */
 @Composable
-private fun PageList(content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+private fun PageList(content: LazyListScope.() -> Unit) {
     val list = rememberLazyListState()
     ScrollbarBox(list, Modifier.fillMaxSize().imePadding(), bottomInset = PageFoot) {
         // 4dp on top leaves room for a focused search field's ring, which the list would clip.
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = PageFoot), content = content)
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = PageCardSide, end = PageCardSide, top = 4.dp, bottom = PageFoot), content = content)
     }
 }
 
+/** Settings on one pane, a hairline between each and the next. [found] is what was searched for, where they are a search's. */
 @Composable
-private fun Eyebrow(text: String, top: Dp = 2.dp) {
-    // A section label in sentence case, level with the others on Luna's pages.
-    dev.hermeskotlin.ui.admin.LunaHermesLabel(text, Modifier.padding(top = top))
-}
-
-/** Rows on one glass card, a hairline inset to their words between each. */
-@Composable
-private fun <T> NavCard(rows: List<T>, modifier: Modifier = Modifier, row: @Composable (T) -> Unit) {
-    dev.hermeskotlin.ui.admin.LunaHermesCard(modifier) {
-        rows.forEachIndexed { i, item ->
-            if (i > 0) dev.hermeskotlin.ui.admin.LunaHermesDivider()
-            row(item)
-        }
-    }
-}
-
-@Composable
-private fun NavRow(icon: ImageVector?, title: String, detail: String, tone: dev.hermeskotlin.ui.settings.LunaTone = dev.hermeskotlin.ui.settings.LunaTone.Accent, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).handCursor().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // A round icon in the section's tint, as Settings' categories have it.
-        if (icon != null) dev.hermeskotlin.designsystem.components.TintedIcon(icon, dev.hermeskotlin.ui.admin.lunaHermesTint(tone))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, style = Theme[typography][body], color = Theme[colors][text])
-            Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        }
-        UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
-    }
-}
-
-/** Each section's tint, so the list reads at a glance. */
-private fun sectionTone(id: String): dev.hermeskotlin.ui.settings.LunaTone = when (id) {
-    "model" -> dev.hermeskotlin.ui.settings.LunaTone.Periwinkle
-    "chat" -> dev.hermeskotlin.ui.settings.LunaTone.Sky
-    "workspace" -> dev.hermeskotlin.ui.settings.LunaTone.Amber
-    "safety" -> dev.hermeskotlin.ui.settings.LunaTone.Mint
-    "browser" -> dev.hermeskotlin.ui.settings.LunaTone.Rose
-    "memory" -> dev.hermeskotlin.ui.settings.LunaTone.Lilac
-    "voice" -> dev.hermeskotlin.ui.settings.LunaTone.Rose
-    else -> dev.hermeskotlin.ui.settings.LunaTone.Silver
-}
-
-@Composable
-private fun EntryCard(entries: List<ConfigEntry>, saving: Set<String>, showKeys: Boolean, onEntry: (ConfigEntry) -> Unit) {
-    dev.hermeskotlin.ui.admin.LunaHermesCard {
+private fun SettingsPane(entries: List<ConfigEntry>, host: SettingHost, found: String = "") {
+    LunaHermesCard {
         entries.forEachIndexed { i, entry ->
             key(entry.key) {
-                if (i > 0) dev.hermeskotlin.ui.admin.LunaHermesDivider()
-                EntryRow(entry, saving = entry.key in saving, showKey = showKeys, onClick = { onEntry(entry) })
+                if (i > 0) LunaHermesDivider()
+                SettingRow(entry, host, found)
             }
         }
     }
 }
 
 /**
- * One setting: its name, what it's for, and its value under them, or a switch at the end for one that's
- * on or off. [showKey] adds the dotted key, for settings found outside their section.
+ * One setting: its name, its value at the other margin, and under them its key as the file has it. A switch says what it
+ * does right here; any other setting says it in the sheet it opens, and here too where a search [found] it, as the words
+ * looked for may be in it. While it is changed it wears a small moon, and a line of its own says what it was and takes
+ * the change back.
  */
 @Composable
-private fun EntryRow(entry: ConfigEntry, saving: Boolean, showKey: Boolean, onClick: () -> Unit) {
-    val toggle = entry.control == ConfigControl.Toggle
+private fun SettingRow(entry: ConfigEntry, host: SettingHost, found: String) {
     // On the desktop, where the row is, for its picker to open by it; and a right-click menu for its key and value.
     val bounds = LocalEntryBounds.current
-    var menuOpen by remember { mutableStateOf(false) }
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    val changeWord = when {
-        !toggle -> stringResource(Res.string.sessions_change_ellipsis)
-        entry.isOn -> stringResource(Res.string.sessions_turn_off)
-        else -> stringResource(Res.string.common_turn_on)
-    }
-    val copyKeyWord = stringResource(Res.string.sessions_copy_key)
-    val copyValueWord = stringResource(Res.string.sessions_copy_value)
-    val secretCopy = dev.hermeskotlin.ui.rememberSensitiveCopy()
-    val menu = {
-        val value = entry.value?.takeUnless { it is JsonNull }?.let { (it as? JsonPrimitive)?.contentOrNull ?: it.toString() }
-        listOfNotNull(
-            RowMenuItem(changeWord, Lucide.PenLine, run = onClick),
-            RowMenuItem(copyKeyWord, Lucide.Copy) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(entry.key)) } },
-            value?.let {
-                // A secret's value is copied after a warning, marked sensitive (SensitiveCopy.kt).
-                if (dev.hermeskotlin.ui.looksLikeSecretName(entry.key)) RowMenuItem(copyValueWord, Lucide.Copy) { secretCopy.copy(it) }
-                else RowMenuItem(copyValueWord, Lucide.Copy) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(it)) } }
-            },
-        )
-    }
-    RowContextMenu(menuOpen, onDismiss = { menuOpen = false }, items = menu)
-    val changeLabel = stringResource(Res.string.common_change)
-    Row(
+    val place = if (isDesktop) {
+        Modifier.onGloballyPositioned { bounds?.set(entry.key, it.boundsInWindow()) }.onSecondaryPress { host.menu(entry) }
+    } else {
         Modifier
+    }
+    if (entry.control == ConfigControl.Toggle) {
+        Row(
+            place
+                .fillMaxWidth()
+                .handCursor()
+                .toggleable(value = entry.isOn, role = Role.Switch, onValueChange = { host.open(entry) })
+                .heightIn(min = PageRowLeast)
+                .padding(horizontal = LunaRowInset, vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingName(entry, host, found)
+                entry.description?.let { LunaCaption(it) }
+                SettingKey(entry.key, found)
+            }
+            Switch(entry.isOn)
+        }
+        return
+    }
+    Column(
+        place
             .fillMaxWidth()
-            .then(
-                if (isDesktop) {
-                    Modifier
-                        .onGloballyPositioned { bounds?.set(entry.key, it.boundsInWindow()) }
-                        .onSecondaryPress { menuOpen = true }
-                } else Modifier,
-            )
-            .heightIn(min = PageRowHeight)
-            .then(
-                if (toggle) Modifier.handCursor().toggleable(value = entry.isOn, role = Role.Switch, onValueChange = { onClick() })
-                else Modifier.handCursor().clickable(role = Role.Button, onClickLabel = changeLabel, onClick = onClick),
-            )
-            .padding(horizontal = 14.dp, vertical = if (isDesktop) 9.dp else 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .handCursor()
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.common_change), onClick = { host.open(entry) })
+            .heightIn(min = PageRowLeast)
+            .padding(horizontal = LunaRowInset, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(entryLabel(entry), style = Theme[typography][body], color = Theme[colors][text])
-            if (showKey) {
-                Text(entry.key, style = Theme[typography][code].copy(fontSize = 12.sp), color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            entry.description?.let {
-                Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            }
-            if (!toggle) {
-                val summary = entry.summary()
+        val summary = entry.summary()
+        Beside(
+            start = { SettingName(entry, host, found) },
+            end = {
                 Text(
                     summaryText(summary),
-                    style = Theme[typography][code].copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
-                    color = if (summary == ConfigSummary.NotSet) Theme[colors][textTertiary] else Theme[colors][accentText],
-                    maxLines = 2,
+                    style = Theme[typography][body].tabular(),
+                    color = Theme[colors][if (summary == ConfigSummary.NotSet) textTertiary else textSecondary],
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
                 )
-            }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            gap = 18.dp,
+        )
+        SettingKey(entry.key, found)
+        if (found.isNotEmpty()) entry.description?.let { LunaCaption(it) }
+    }
+    host.changes.was(entry)?.let { was -> WasLine(entry, was, host) }
+}
+
+/** A setting's name, with a small moon after it: half lit while a change is being saved, full once it reads otherwise than when the page was opened. */
+@Composable
+private fun SettingName(entry: ConfigEntry, host: SettingHost, found: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(lunaMarked(entryLabel(entry), found), style = lunaRowWords, color = Theme[colors][text], modifier = Modifier.weight(1f, fill = false))
+        if (entry.key in host.saving) {
+            PhaseMark(0.5f, size = 10.dp, tone = PhaseTone.Working, contentDescription = stringResource(Res.string.chat_model_saving))
+        } else if (host.changes.was(entry) != null) {
+            ChangedMark()
         }
+    }
+}
+
+@Composable
+private fun ChangedMark() = PhaseMark(1f, size = 10.dp, contentDescription = stringResource(Res.string.composer3_watcher_changed))
+
+/** The name config.yaml has for a setting. */
+@Composable
+private fun SettingKey(key: String, found: String) =
+    Text(lunaMarked(key, found), style = Theme[typography][code], color = Theme[colors][textTertiary])
+
+/**
+ * Under a changed setting, what it [was] and the word that puts it back. A setting that wasn't in the config at all has
+ * no such word: the gateway can't take a key out of the file again.
+ */
+@Composable
+private fun WasLine(entry: ConfigEntry, was: ConfigEntry, host: SettingHost) {
+    val undo = stringResource(Res.string.sessions_undo)
+    val spoken = stringResource(Res.string.sessions_with_detail, undo, entryLabel(entry))
+    Row(
+        Modifier.fillMaxWidth().padding(start = LunaRowInset, end = LunaRowInset, bottom = if (was.value == null) 12.dp else 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(Res.string.moon_skills_config_before, summaryText(was.summary())),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textSecondary],
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        was.value?.let { before -> WordKey(undo, onClick = { host.set(entry, before) }, modifier = Modifier.semantics { contentDescription = spoken }) }
+    }
+}
+
+/** A setting's right-click menu on the desktop: what a click on its row does, taking back its change, and its key and value to copy. */
+@Composable
+private fun SettingMenu(entry: ConfigEntry?, host: SettingHost, onDismiss: () -> Unit) {
+    // Kept while the menu fades out.
+    var shown by remember { mutableStateOf(entry) }
+    if (entry != null) shown = entry
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val secret = rememberSensitiveCopy()
+    val setting = shown ?: return
+    val change = stringResource(
         when {
-            saving -> Spinner(Modifier.size(16.dp))
-            toggle -> Switch(entry.isOn)
-            else -> UnstyledIcon(Lucide.PenLine, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(15.dp))
-        }
+            setting.control != ConfigControl.Toggle -> Res.string.sessions_change_ellipsis
+            setting.isOn -> Res.string.sessions_turn_off
+            else -> Res.string.common_turn_on
+        },
+    )
+    val undo = stringResource(Res.string.sessions_undo)
+    val copyKey = stringResource(Res.string.sessions_copy_key)
+    val copyValue = stringResource(Res.string.sessions_copy_value)
+    val copy = { words: String -> scope.launch { clipboard.setClipEntry(plainTextClipEntry(words)) } }
+    RowContextMenu(entry != null, onDismiss) {
+        val value = setting.value?.takeUnless { it is JsonNull }?.let { (it as? JsonPrimitive)?.contentOrNull ?: it.toString() }
+        listOfNotNull(
+            RowMenuItem(change, Glyphs.PenLine) { host.open(setting) },
+            host.changes.was(setting)?.value?.let { before -> RowMenuItem(undo, Glyphs.Undo2) { host.set(setting, before) } },
+            RowMenuItem(copyKey, Glyphs.Copy) { copy(setting.key) },
+            value?.let { words ->
+                // A secret's value is copied after a warning, marked sensitive (SensitiveCopy.kt).
+                RowMenuItem(copyValue, Glyphs.Copy) { if (looksLikeSecretName(setting.key)) secret.copy(words) else copy(words) }
+            },
+        )
     }
 }
 
@@ -723,8 +804,8 @@ private fun EntryRow(entry: ConfigEntry, saving: Boolean, showKey: Boolean, onCl
 internal val LocalEntryBounds = staticCompositionLocalOf<MutableMap<String, Rect>?> { null }
 
 /**
- * A choice's options in a sheet, the current one ticked; a long list gets a search, a free one an "Other…" row.
- * On the desktop it opens as a popover by the setting's row.
+ * A choice's options in a sheet, a small moon by the one that is picked; a long list has a search, and one that takes
+ * other names too ends with "Other…". On the desktop it opens as a popover by the setting's row.
  */
 @Composable
 internal fun ChoiceSheet(entry: ConfigEntry?, onDismiss: () -> Unit, onPick: (ConfigEntry, String) -> Unit, onOther: (ConfigEntry) -> Unit) {
@@ -734,68 +815,64 @@ internal fun ChoiceSheet(entry: ConfigEntry?, onDismiss: () -> Unit, onPick: (Co
     val e = shown
     val control = e?.control as? ConfigControl.Choice
     val search = rememberTextFieldState()
-    LaunchedEffect(entry) { if (entry != null) search.edit { replace(0, length, "") } }
+    LaunchedEffect(entry) { if (entry != null) search.clearText() }
     val bounds = LocalEntryBounds.current
     // Taken as it opens, and kept while it closes, so it fades out where it was.
     val anchor = remember(entry != null, e?.key) { e?.key?.let { bounds?.get(it) } }
-    BottomSheet(visible = entry != null, onDismiss = onDismiss, anchor = anchor) {
-        if (e == null || control == null) return@BottomSheet
+    LunaChatSheet(visible = entry != null, onDismiss = onDismiss, anchor = anchor) {
+        if (e == null || control == null) return@LunaChatSheet
         // Null is "not set", like "".
         val current = (e.value as? JsonPrimitive)?.contentOrNull.orEmpty()
-        SheetHeader(entryLabel(e), e.description)
+        LunaSheetTitle(entryLabel(e))
+        e.description?.let { LunaCaption(it, Theme[colors][textSecondary], Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, bottom = 14.dp)) }
         if (control.searchable) {
             TextField(
                 state = search,
                 placeholder = stringResource(Res.string.sessions_config_search_options, control.options.size),
-                leadingIcon = Lucide.Search,
+                leadingIcon = Glyphs.Search,
                 clearable = true,
                 autofocus = true,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = LunaSheetCardEdge, end = LunaSheetCardEdge, bottom = 8.dp),
             )
         }
         val typed = search.text.toString().trim()
         val options = remember(control, typed) { control.options.filter { typed.isEmpty() || it.contains(typed, ignoreCase = true) } }
-        ScrollbarBox { listState ->
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), state = listState) {
+        // It opens at what is picked, which in a list of thirty voices may stand far down.
+        val list = remember(e) { LazyListState(control.options.indexOf(current).coerceAtLeast(0)) }
+        // What is typed is found from the top.
+        LaunchedEffect(list, typed) { if (typed.isNotEmpty()) list.scrollToItem(0) }
+        ScrollbarBox(list) {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), state = list, contentPadding = PaddingValues(horizontal = LunaSheetCardEdge)) {
                 items(options, key = { "o-$it" }) { option ->
-                    OptionRow(if (option.isEmpty()) stringResource(Res.string.config_not_set) else option, selected = option == current, mono = option.isNotEmpty()) { onPick(e, option) }
+                    OptionRow(option.ifEmpty { stringResource(Res.string.config_not_set) }, selected = option == current) { onPick(e, option) }
                 }
-                if (control.other) {
-                    item(key = "other") { OptionRow(stringResource(Res.string.sessions_config_other), selected = false, mono = false) { onOther(e) } }
-                }
+                if (control.other) item(key = "other") { OptionRow(stringResource(Res.string.sessions_config_other), selected = false) { onOther(e) } }
             }
         }
     }
 }
 
 @Composable
-private fun OptionRow(option: String, selected: Boolean, mono: Boolean, onClick: () -> Unit) {
+private fun OptionRow(option: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = if (isDesktop) 36.dp else 48.dp)
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
             .handCursor()
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = if (isDesktop) 7.dp else 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .heightIn(min = MinTouchTarget)
+            .padding(horizontal = LunaSheetRowEdge, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            option,
-            style = if (mono) Theme[typography][code].copy(fontSize = 13.5.sp) else Theme[typography][body],
-            color = if (selected) Theme[colors][accentText] else Theme[colors][text],
-            modifier = Modifier.weight(1f),
-        )
-        if (selected) UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(16.dp))
+        Text(option, style = if (selected) lunaRowWords else Theme[typography][body], color = Theme[colors][text], modifier = Modifier.weight(1f))
+        if (selected) PhaseMark(1f, size = 18.dp)
     }
 }
 
-/** A text field for a setting typed in: one line for words and numbers, several for lists and JSON. */
+/** Where a setting is typed in, with what it does over the field: one line for words and numbers, several for lists and JSON. */
 @Composable
-private fun EditDialog(entry: ConfigEntry?, onDismiss: () -> Unit, onSave: (ConfigEntry, JsonElement) -> Unit) {
-    var shown by remember { mutableStateOf(entry) }
-    if (entry != null) shown = entry
-    val e = shown ?: return
+private fun EditorSheet(entry: ConfigEntry?, onDismiss: () -> Unit, onSave: (ConfigEntry, JsonElement) -> Unit) {
     val input = rememberTextFieldState()
     var error by remember { mutableStateOf<String?>(null) }
     val inputMode = LocalInputModeManager.current
@@ -806,175 +883,49 @@ private fun EditDialog(entry: ConfigEntry?, onDismiss: () -> Unit, onSave: (Conf
             error = null
         }
     }
-    val multiline = e.control == ConfigControl.Lines || e.control == ConfigControl.Fallbacks || e.control == ConfigControl.Json ||
-        (e.control == ConfigControl.Text && e.editText().length > 60)
-    val submit = {
-        parseConfigInput(e, input.text.toString()).fold(
-            onSuccess = { onSave(e, it) },
+    val submit: (ConfigEntry) -> Unit = { setting ->
+        parseConfigInput(setting, input.text.toString()).fold(
+            onSuccess = { onSave(setting, it) },
             onFailure = { error = it.message },
         )
     }
-    Dialog(
-        visible = entry != null,
-        onDismissRequest = onDismiss,
-        title = entryLabel(e),
-        message = when (e.control) {
-            ConfigControl.Lines -> listOfNotNull(e.description, stringResource(Res.string.sessions_config_one_per_line)).joinToString(" ")
-            else -> e.description
-        },
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.sessions_save), onClick = { submit() }, size = ButtonSize.Small)
-        },
-    ) {
+    AdminSheet(entry, onDismiss, keys = { setting -> AdminSheetKey(stringResource(Res.string.sessions_save), onClick = { submit(setting) }) }) { setting ->
+        val control = setting.control
+        val several = control == ConfigControl.Lines || control == ConfigControl.Fallbacks || control == ConfigControl.Json ||
+            (control == ConfigControl.Text && setting.editText().length > 60)
+        LunaSheetTitle(entryLabel(setting))
+        val about = listOfNotNull(setting.description, if (control == ConfigControl.Lines) stringResource(Res.string.sessions_config_one_per_line) else null)
+        if (about.isNotEmpty()) AdminSheetWords(about.joinToString(" "))
         TextField(
             state = input,
+            modifier = Modifier.padding(start = LunaSheetCardEdge, end = LunaSheetCardEdge, top = 14.dp),
             placeholder = stringResource(Res.string.config_not_set),
-            singleLine = !multiline,
+            singleLine = !several,
             maxLines = 10,
             error = error,
             autofocus = true,
             keyboardOptions = KeyboardOptions(
-                keyboardType = if (e.control == ConfigControl.Number) KeyboardType.Decimal else KeyboardType.Text,
-                imeAction = if (multiline) ImeAction.Default else ImeAction.Done,
+                keyboardType = if (control == ConfigControl.Number) KeyboardType.Decimal else KeyboardType.Text,
+                imeAction = if (several) ImeAction.Default else ImeAction.Done,
                 autoCorrectEnabled = false,
             ),
-            onKeyboardAction = if (multiline) null else { _ -> submit() },
+            onKeyboardAction = if (several) null else KeyboardActionHandler { submit(setting) },
         )
     }
 }
 
 /**
- * The whole config.yaml in a mono field. Save replaces the file after a confirm; the gateway refuses YAML
- * that isn't a mapping, and its reason shows under the field.
+ * What is asked before a change that takes something away: [words] say what comes of it, [yes] does it and [no] leaves
+ * things as they are, each in its own words, over the whole width at the sheet's foot.
  */
 @Composable
-private fun ColumnScope.YamlEditor(state: YamlState?, file: TextFieldState, onBack: () -> Unit, onSave: () -> Unit) {
-    var confirming by remember { mutableStateOf(false) }
-    val changed = state?.loaded != null && file.text.toString() != state.loaded
-    // Ctrl+S asks as the Save button does: the whole file is replaced.
-    ShortcutHandler(enabled = changed && state?.saving != true && !confirming) { (it == Shortcut.Save).also { save -> if (save) confirming = true } }
-    dev.hermeskotlin.ui.admin.LunaHermesBar(
-        "config.yaml",
-        onBack = onBack,
-        subtitle = state?.path?.ifEmpty { null } ?: stringResource(Res.string.sessions_config_yaml_detail),
-        labelledActions = {
-            Button(
-                stringResource(Res.string.sessions_save),
-                onClick = { confirming = true },
-                size = ButtonSize.Small,
-                enabled = changed && state?.saving != true,
-                loading = state?.saving == true,
-            )
-        },
-    )
-    Box(Modifier.weight(1f).fillMaxWidth()) {
-        when {
-            state == null || state.loading -> ListSkeleton()
-            state.loaded == null && state.error != null -> EmptyState(Lucide.CloudOff, stringResource(Res.string.sessions_couldnt_load), state.error, error = true)
-            else -> {
-                val scroll = rememberScrollState()
-                ScrollbarBox(scroll, Modifier.fillMaxSize().imePadding(), bottomInset = PageFoot) {
-                    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 12.dp, end = 12.dp, bottom = PageFoot)) {
-                        state.error?.let { CopyableOnDesktop { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)) } }
-                        YamlField(file)
-                    }
-                }
-            }
-        }
-    }
-    Dialog(
-        visible = confirming,
-        onDismissRequest = { confirming = false },
-        title = stringResource(Res.string.sessions_config_replace_title),
-        message = stringResource(Res.string.sessions_config_replace_detail),
-        actions = {
-            dev.hermeskotlin.ui.admin.LunaHermesActions(alignment = Alignment.End) {
-                Button(stringResource(Res.string.common_cancel), onClick = { confirming = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-                Button(stringResource(Res.string.sessions_replace), onClick = { confirming = false; onSave() }, size = ButtonSize.Small)
-            }
-        },
-    )
-}
-
-@Composable
-private fun YamlField(file: TextFieldState) {
-    // The file as code: in the well, as code blocks are.
-    val shape = RoundedCornerShape(Theme[radii][dev.hermeskotlin.designsystem.radiusMedium])
-    androidx.compose.foundation.text.BasicTextField(
-        state = file,
-        textStyle = Theme[typography][code].copy(fontSize = 12.5.sp, lineHeight = 18.sp, color = Theme[colors][text]),
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme[colors][accentText]),
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 240.dp)
-            .clip(shape)
-            .background(Theme[colors][dev.hermeskotlin.designsystem.well])
-            .border(1.dp, Theme[colors][stroke], shape)
-            .padding(12.dp)
-            // YAML takes no tabs: on a desktop Tab indents by two spaces and Shift+Tab takes two off the lines, as
-            // a code editor's do, rather than a tab the gateway would refuse the file for. A Shift+Tab with nothing
-            // to take off moves the focus back out, so the keyboard isn't held in the field.
-            .then(
-                if (isDesktop) {
-                    Modifier.onPreviewKeyEvent { event ->
-                        val plainTab = event.type == KeyEventType.KeyDown && event.key == Key.Tab &&
-                            !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed
-                        if (!plainTab) return@onPreviewKeyEvent false
-                        var changed = false
-                        file.edit { changed = yamlIndent(this, outdent = event.isShiftPressed) }
-                        changed
-                    }
-                } else {
-                    Modifier
-                },
-            )
-            .semantics { contentDescription = "config.yaml" },
-    )
-}
-
-/**
- * Tab's two spaces at the caret, or before each selected line; Shift+Tab's up to two taken off the start of each.
- * Says whether the text changed: a Shift+Tab with nothing to take off leaves the key to move the focus on.
- */
-internal fun yamlIndent(text: TextFieldBuffer, outdent: Boolean): Boolean {
-    val from = text.selection.min
-    val to = text.selection.max
-    if (!outdent && from == to) {
-        text.replace(from, to, "  ")
-        text.selection = TextRange(from + 2)
-        return true
-    }
-    val all = text.toString()
-    // The lines the selection touches; a selection ending at a line's very start leaves that line out.
-    val last = if (to > from && all.getOrNull(to - 1) == '\n') to - 1 else to
-    val starts = buildList {
-        add(if (from == 0) 0 else all.lastIndexOf('\n', from - 1) + 1)
-        var at = all.indexOf('\n', from)
-        while (at in 0 until last) {
-            add(at + 1)
-            at = all.indexOf('\n', at + 1)
-        }
-    }
-    var newFrom = from
-    var newTo = to
-    var changed = false
-    // From the last line up, so the earlier lines' offsets hold.
-    for (start in starts.asReversed()) {
-        val delta = if (outdent) {
-            val spaces = all.drop(start).takeWhile { it == ' ' }.length.coerceAtMost(2)
-            if (spaces == 0) continue
-            text.replace(start, start + spaces, "")
-            -spaces
-        } else {
-            text.replace(start, start, "  ")
-            2
-        }
-        changed = true
-        if (start < from) newFrom = (newFrom + delta).coerceAtLeast(start)
-        if (start < to || from == to) newTo = (newTo + delta).coerceAtLeast(start)
-    }
-    text.selection = TextRange(newFrom, newTo)
-    return changed
+internal fun ConfigQuestion(asked: Boolean, title: String, words: String, yes: String, no: String, onYes: () -> Unit, onNo: () -> Unit, danger: Boolean = false) = AdminSheet(
+    Unit.takeIf { asked }, onDismiss = onNo,
+    keys = {
+        AdminSheetKey(yes, onClick = onYes, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Primary)
+        AdminSheetKey(no, onClick = onNo, variant = ButtonVariant.Ghost)
+    },
+) {
+    LunaSheetTitle(title)
+    AdminSheetWords(words)
 }

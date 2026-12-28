@@ -200,6 +200,13 @@ data class SessionMessage(
     @SerialName("display_commentary") val displayCommentary: List<String>? = null,
     @SerialName("message_uid") val messageUid: String? = null,
     @SerialName("absorbed_message_uids") val absorbedMessageUids: JsonElement? = null,
+    /** `id` on REST rows; projections may use `row_id` for the same durable row. */
+    @SerialName("row_id") val rowId: Long? = null,
+    @SerialName("content_truncated") val contentTruncated: Boolean? = null,
+    @SerialName("content_bytes") val contentBytes: Long? = null,
+    @SerialName("content_chars") val contentChars: Long? = null,
+    /** The projection may name a tool with `name` instead of `tool_name`. */
+    @SerialName("name") val projectedName: String? = null,
 ) {
     /** A merged compaction carrier has its own UID and names the request it absorbed separately. */
     internal val requestUids: List<String>
@@ -286,6 +293,8 @@ data class CallSession(@SerialName("session_id") val sessionId: String, val prof
 data class SessionMessagesPage(
     @SerialName("session_id") val sessionId: String,
     val messages: List<SessionMessage> = emptyList(),
+    /** The serving profile, even when the request used the gateway’s launch profile. */
+    val profile: String? = null,
 )
 
 private val IMAGE_PART_TYPES = setOf("image_url", "image", "input_image")

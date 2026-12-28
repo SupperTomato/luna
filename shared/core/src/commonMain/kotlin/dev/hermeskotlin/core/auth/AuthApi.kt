@@ -27,6 +27,8 @@ data class AuthUser(
     val email: String? = null,
     @SerialName("display_name") val displayName: String? = null,
     val provider: String? = null,
+    @SerialName("org_id") val orgId: String? = null,
+    val issuer: String? = null,
 ) {
     val label: String get() = displayName ?: email ?: userId ?: "Signed in"
 }

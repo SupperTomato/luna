@@ -1,24 +1,15 @@
 package dev.hermeskotlin.ui.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,25 +19,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Bot
-import com.composables.icons.lucide.CalendarDays
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.Contact
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Eraser
-import com.composables.icons.lucide.HeartPulse
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.PlugZap
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.phone.PhoneTool
@@ -58,16 +35,24 @@ import dev.hermeskotlin.core.phone.access.PhoneApprovalGrant
 import dev.hermeskotlin.core.phone.access.PhoneApprovalSpan
 import dev.hermeskotlin.core.phone.access.PhonePerson
 import dev.hermeskotlin.core.phone.enabledPhoneTools
+import dev.hermeskotlin.core.phone.tools3.PhoneTools3
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Bot
+import dev.hermeskotlin.designsystem.icons.Clock
+import dev.hermeskotlin.designsystem.icons.Contact
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.HeartPulse
+import dev.hermeskotlin.designsystem.icons.History
+import dev.hermeskotlin.designsystem.icons.Trash2
 import dev.hermeskotlin.ui.PlatformBackHandler
-import dev.hermeskotlin.ui.components.relativeTime
+import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.home.ledgerTime
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
-import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -93,88 +78,58 @@ internal fun PhoneAccessSections(
     nowMillis: Long = Clock.System.now().toEpochMilliseconds(),
 ) {
     if (onPhone && settings.phoneTools) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Section(stringResource(Res.string.p3access_section_connector)) {
-                SwitchRow(
-                    title = stringResource(Res.string.p3access_connector_title),
-                    detail = connectorLine(settings, status),
-                    checked = settings.phoneConnector,
-                    onCheckedChange = onConnector,
-                    icon = Lucide.PlugZap,
-                )
-                if (settings.phoneConnector) {
-                    Divider()
-                    val given = agents.count { it.effectiveGrants(settings.enabledPhoneTools()).isNotEmpty() }
-                    NavRow(
-                        stringResource(Res.string.p3access_agents_title),
-                        if (given == 0) stringResource(Res.string.p3access_agents_none) else stringResource(Res.string.p3access_agents_count, given),
-                        Lucide.Bot,
-                        onClick = { onOpen(PhoneAccessPage.Agents) },
-                    )
-                }
-            }
+        LunaGroup(stringResource(Res.string.p3access_section_connector)) {
+            DeviceSwitch(
+                title = stringResource(Res.string.p3access_connector_title),
+                short = connectorLine(settings, status),
+                full = stringResource(Res.string.p3access_connector_detail) + " " + stringResource(Res.string.p3access_connector_note),
+                checked = settings.phoneConnector,
+                onCheckedChange = onConnector,
+            )
             if (settings.phoneConnector) {
-                val names = grantNames()
-                // What the agent will be able to do, said before anything is shared.
-                val lines = agents.mapNotNull { agent ->
-                    val grants = agent.effectiveGrants(settings.enabledPhoneTools())
-                    if (grants.isEmpty()) null else agent.profile to grants
-                }
-                Text(
-                    if (lines.isEmpty()) {
-                        stringResource(Res.string.p3access_connector_note)
-                    } else {
-                        lines.joinToString("\n") { (profile, grants) ->
-                            "$profile: " + grants.joinToString(", ") { names[it] ?: it }
-                        }
-                    },
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textTertiary],
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                )
+                Divider()
+                // What each agent can do with the phone, said before anything is shared.
+                NavRow(stringResource(Res.string.p3access_agents_title), agentsLine(settings, agents), Glyphs.Bot, onClick = { onOpen(PhoneAccessPage.Agents) })
             }
         }
     }
     if (approvals.isNotEmpty()) {
-        Section(stringResource(Res.string.p3access_section_approvals)) {
-            approvals.forEachIndexed { i, grant ->
-                if (i > 0) Divider()
-                ApprovalRow(grant, nowMillis, onRevoke = { onRevoke(grant.tool) })
+        LunaGroup(stringResource(Res.string.p3access_section_approvals), flat = true) {
+            for (grant in approvals) ApprovalRow(grant, nowMillis, onRevoke = { onRevoke(grant.tool) })
+            if (approvals.size > 1) {
+                DeviceKeys { Button(stringResource(Res.string.p3access_revoke_all), onClick = onRevokeAll, variant = ButtonVariant.Secondary, size = ButtonSize.Small) }
             }
-            Divider()
-            ActionRow(stringResource(Res.string.p3access_revoke_all), Lucide.Eraser, onRevokeAll)
         }
     }
     if (onPhone) {
-        Section(stringResource(Res.string.p3access_section_shared)) {
+        LunaGroup(stringResource(Res.string.p3access_section_shared), flat = true) {
             NavRow(
                 stringResource(Res.string.p3access_people_title),
                 if (people == 0) stringResource(Res.string.p3access_people_none) else stringResource(Res.string.p3access_people_count, people),
-                Lucide.Contact,
+                Glyphs.Contact,
                 onClick = { onOpen(PhoneAccessPage.People) },
             )
-            Divider()
             NavRow(
                 stringResource(Res.string.p3access_health_sync_title),
                 stringResource(if (settings.healthDailySync) Res.string.p3access_health_sync_on else Res.string.p3access_health_sync_off),
-                Lucide.HeartPulse,
+                Glyphs.HeartPulse,
                 onClick = { onOpen(PhoneAccessPage.HealthSync) },
             )
         }
     }
-    Section(stringResource(Res.string.p3access_section_privacy)) {
-        SwitchRow(
+    LunaGroup(stringResource(Res.string.p3access_section_privacy)) {
+        DeviceSwitch(
             title = stringResource(Res.string.p3access_guard_title),
-            detail = stringResource(Res.string.p3access_guard_detail),
+            short = stringResource(Res.string.moon_device_guard_short),
+            full = stringResource(Res.string.p3access_guard_detail),
             checked = settings.phoneDataGuard,
             onCheckedChange = { on -> onSettings { it.copy(phoneDataGuard = on) } },
-            icon = Lucide.ShieldCheck,
         )
         Divider()
         NavRow(
             stringResource(Res.string.p3access_log_title),
             if (activity == 0) stringResource(Res.string.p3access_log_empty) else stringResource(Res.string.p3access_log_count, activity),
-            Lucide.History,
+            Glyphs.History,
             onClick = { onOpen(PhoneAccessPage.Activity) },
         )
     }
@@ -182,7 +137,7 @@ internal fun PhoneAccessSections(
 
 @Composable
 private fun connectorLine(settings: AppSettings, status: ConnectorStatus): String {
-    if (!settings.phoneConnector) return stringResource(Res.string.p3access_connector_detail)
+    if (!settings.phoneConnector) return stringResource(Res.string.moon_device_connector_short)
     return when (status.state) {
         ConnectorStatus.State.Off, ConnectorStatus.State.Checking -> stringResource(Res.string.p3access_connector_checking)
         ConnectorStatus.State.Offline -> stringResource(Res.string.phone_status_offline)
@@ -194,39 +149,42 @@ private fun connectorLine(settings: AppSettings, status: ConnectorStatus): Strin
     }
 }
 
+/** Which agent may use what, an agent to a line; that none can, while none has anything. */
+@Composable
+private fun agentsLine(settings: AppSettings, agents: List<PhoneAgentAccess>): String {
+    val names = grantNames()
+    val lines = agents.mapNotNull { agent ->
+        val grants = agent.effectiveGrants(settings.enabledPhoneTools())
+        if (grants.isEmpty()) null else agent.profile + ": " + grants.joinToString(", ") { names[it] ?: it }
+    }
+    return if (lines.isEmpty()) stringResource(Res.string.p3access_agents_none) else lines.joinToString("\n")
+}
+
+/** A tool that runs without asking for now, how long still, and the button that ends it. */
 @Composable
 private fun ApprovalRow(grant: PhoneApprovalGrant, nowMillis: Long, onRevoke: () -> Unit) {
     val tool = PhoneTool.byId(grant.tool)
     val name = tool?.let { stringResource(it.titleRes) } ?: grant.tool
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val left = ((grant.untilMillis - nowMillis) / 60_000).coerceAtLeast(1)
+    DeviceThing(
+        tool?.icon ?: Glyphs.Clock,
+        name,
+        when {
+            grant.untilMillis == Long.MAX_VALUE -> stringResource(Res.string.p3access_until_revoked)
+            left >= 60 -> stringResource(Res.string.p3access_hours_left, ((left + 30) / 60).toInt())
+            else -> stringResource(Res.string.p3access_minutes_left, left.toInt())
+        },
     ) {
-        IconTile(tool?.icon ?: Lucide.Clock)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(name, style = Theme[typography][body], color = Theme[colors][text])
-            val left = ((grant.untilMillis - nowMillis) / 60_000).coerceAtLeast(1)
-            Text(
-                when {
-                    grant.untilMillis == Long.MAX_VALUE -> stringResource(Res.string.p3access_until_revoked)
-                    left >= 60 -> stringResource(Res.string.p3access_hours_left, ((left + 30) / 60).toInt())
-                    else -> stringResource(Res.string.p3access_minutes_left, left.toInt())
-                },
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textTertiary],
-            )
-        }
-        IconButton(Lucide.Trash2, stringResource(Res.string.p3access_revoke, name), onClick = onRevoke, iconSize = 18.dp)
+        IconButton(Glyphs.Trash2, stringResource(Res.string.p3access_revoke, name), onClick = onRevoke)
     }
 }
 
 /** Allow for a while, under a phone tool's question in Luna: the next changes of that tool run without asking. */
 @Composable
 internal fun PhoneQuestionTimedAllow(allowFor: (PhoneApprovalSpan) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(Res.string.p3access_allow_for), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(stringResource(Res.string.p3access_span_10_min), onClick = { allowFor(PhoneApprovalSpan.TenMinutes) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
             Button(stringResource(Res.string.p3access_span_hour), onClick = { allowFor(PhoneApprovalSpan.Hour) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
             Button(stringResource(Res.string.p3access_span_revoked), onClick = { allowFor(PhoneApprovalSpan.UntilRevoked) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
@@ -252,18 +210,15 @@ internal fun PhoneAccessPages(
             val profiles by viewModel.profiles.collectAsStateWithLifecycle()
             val names = grantNames()
             LaunchedEffect(Unit) { viewModel.refresh() }
-            AccessPage(stringResource(Res.string.p3access_agents_title), onBack) {
-                Text(stringResource(Res.string.p3access_agents_intro), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = 6.dp))
-                Section(stringResource(Res.string.p3access_section_agents)) {
-                    profiles.forEachIndexed { i, profile ->
-                        if (i > 0) Divider()
+            DevicePage(stringResource(Res.string.p3access_agents_title), onBack, state = stringResource(Res.string.p3access_agents_intro)) {
+                LunaGroup(null, flat = true) {
+                    for (profile in profiles) {
                         val agent = agents.firstOrNull { it.profile == profile }
                         val grants = agent?.effectiveGrants(settings.enabledPhoneTools()).orEmpty()
-                        NavRow(
+                        AgentRow(
                             profile,
                             if (grants.isEmpty()) stringResource(Res.string.p3access_agent_nothing) else grants.joinToString(", ") { names[it] ?: it },
-                            Lucide.Bot,
-                            onClick = { onOpen(PhoneAccessPage.Agent(profile)) },
+                            onOpen = { onOpen(PhoneAccessPage.Agent(profile)) },
                         )
                     }
                 }
@@ -276,24 +231,29 @@ internal fun PhoneAccessPages(
     }
 }
 
+/** An agent on the list, by its own world, with what it may use. */
 @Composable
-private fun AccessPage(heading: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    Box(
-        Modifier.fillMaxSize().background(Theme[colors][background]).halo().windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.TopCenter,
+private fun AgentRow(profile: String, said: String, onOpen: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 62.dp)
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor()
+            .clickable(role = Role.Button, onClick = onOpen)
+            .padding(horizontal = LunaRowInset, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-            SubpageHeader(heading, onBack = onBack)
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
-            ) { content() }
+        World(profile, size = LunaMarkColumn)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(profile, style = lunaRowWords, color = Theme[colors][text])
+            LunaCaption(said)
         }
     }
 }
 
 /** What one agent may use: its grants, then the calendars, Health categories and contact details within them. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AgentPage(
     profile: String,
@@ -309,12 +269,12 @@ private fun AgentPage(
     val calendarNeeds = toolAccess.missing(PhoneTool.Calendar)
     LaunchedEffect(calendarNeeds) { viewModel.loadCalendars() }
     val enabled = settings.enabledPhoneTools()
+    var removing by remember { mutableStateOf(false) }
     fun save(change: (PhoneAgentAccess) -> PhoneAgentAccess) = viewModel.setAgent(change(agent))
-    AccessPage(stringResource(Res.string.p3access_agent_title, profile), onBack) {
-        Text(stringResource(Res.string.p3access_agent_intro), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = 6.dp))
-        Section(stringResource(Res.string.p3access_section_grants)) {
-            PhoneAccessOps.GRANTS.forEachIndexed { i, grant ->
-                if (i > 0) Divider()
+    DevicePage(stringResource(Res.string.p3access_agent_title, profile), onBack, state = stringResource(Res.string.p3access_agent_intro)) {
+        LunaGroup(stringResource(Res.string.p3access_section_grants)) {
+            for (grant in PhoneAccessOps.GRANTS) {
+                Divider()
                 val tool = PhoneAccessOps.toolFor(grant)
                 val toolOff = tool != null && tool !in enabled
                 SwitchRow(
@@ -322,22 +282,19 @@ private fun AgentPage(
                     detail = if (toolOff && tool != null) stringResource(Res.string.p3access_tool_off, stringResource(tool.titleRes)) else stringResource(grantDetail(grant)),
                     checked = grant in agent.grants,
                     onCheckedChange = { on -> save { it.copy(grants = if (on) it.grants + grant else it.grants - grant) } },
-                    icon = tool?.icon,
                 )
             }
         }
-        // Round 3's tools (PhoneTools3Settings.kt).
-        PhoneTools3AgentGrants(agent, enabled) { viewModel.setAgent(it) }
         val calendarGrant = PhoneAccessOps.CALENDAR_READ in agent.grants || PhoneAccessOps.CALENDAR_WRITE in agent.grants
         if (calendarGrant) {
-            Section(stringResource(Res.string.p3access_section_calendars)) {
+            LunaGroup(stringResource(Res.string.p3access_section_calendars)) {
                 if (calendarNeeds != null) {
-                    ActionRow(stringResource(Res.string.phone_allow), Lucide.ShieldCheck) { toolAccess.request(PhoneTool.Calendar) }
+                    DeviceNeed(stringResource(calendarNeeds), stringResource(Res.string.phone_allow), onClick = { toolAccess.request(PhoneTool.Calendar) }, lead = true)
                 } else if (calendars.isEmpty()) {
-                    Text(stringResource(Res.string.p3access_no_calendars), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(14.dp))
+                    LunaCaption(stringResource(Res.string.p3access_no_calendars), modifier = Modifier.padding(horizontal = LunaRowInset, vertical = 14.dp))
                 }
-                calendars.forEachIndexed { i, cal ->
-                    if (i > 0 || calendarNeeds != null) Divider()
+                for (cal in calendars) {
+                    Divider()
                     val shared = agent.calendars.firstOrNull { it.id == cal.id }
                     SwitchRow(
                         title = cal.title,
@@ -354,10 +311,8 @@ private fun AgentPage(
                                 a.copy(calendars = if (on) (a.calendars + cal.copy(writable = false)).take(PhoneAgentAccess.MAX_CALENDARS) else a.calendars.filter { it.id != cal.id })
                             }
                         },
-                        icon = Lucide.CalendarDays,
                     )
                     if (shared != null && cal.writable && PhoneAccessOps.CALENDAR_WRITE in agent.grants) {
-                        Divider()
                         SwitchRow(
                             title = stringResource(Res.string.p3access_calendar_add_here),
                             detail = null,
@@ -368,101 +323,104 @@ private fun AgentPage(
                 }
             }
         }
-        if (PhoneAccessOps.HEALTH_READ in agent.grants) {
-            Section(stringResource(Res.string.p3access_section_health_read)) {
-                MetricChips(PhoneAccessOps.HEALTH_READABLE, agent.healthRead) { metric, on ->
+        val healthRead = if (PhoneAccessOps.HEALTH_READ in agent.grants) agent.healthRead else emptySet()
+        val healthWrite = if (PhoneAccessOps.HEALTH_WRITE in agent.grants) agent.healthWrite else emptySet()
+        LunaGroup(stringResource(Res.string.moon_device_agent_reach)) {
+            if (PhoneAccessOps.HEALTH_READ in agent.grants) {
+                MetricsRow(Res.string.p3access_section_health_read, PhoneAccessOps.HEALTH_READABLE, agent.healthRead) { metric, on ->
                     save { it.copy(healthRead = if (on) it.healthRead + metric else it.healthRead - metric) }
                 }
             }
-        }
-        if (PhoneAccessOps.HEALTH_WRITE in agent.grants) {
-            Section(stringResource(Res.string.p3access_section_health_write)) {
-                MetricChips(PhoneAccessOps.HEALTH_LOGGABLE, agent.healthWrite) { metric, on ->
+            if (PhoneAccessOps.HEALTH_WRITE in agent.grants) {
+                Divider()
+                MetricsRow(Res.string.p3access_section_health_write, PhoneAccessOps.HEALTH_LOGGABLE, agent.healthWrite) { metric, on ->
                     save { it.copy(healthWrite = if (on) it.healthWrite + metric else it.healthWrite - metric) }
                 }
             }
-        }
-        val healthRead = if (PhoneAccessOps.HEALTH_READ in agent.grants) agent.healthRead else emptySet()
-        val healthWrite = if (PhoneAccessOps.HEALTH_WRITE in agent.grants) agent.healthWrite else emptySet()
-        if (platform.healthMissing(healthRead, healthWrite)) {
-            ActionRow(stringResource(Res.string.p3access_allow_health), Lucide.ShieldCheck) { platform.requestHealth(healthRead, healthWrite) }
-        }
-        if (PhoneAccessOps.CONTACTS_READ in agent.grants) {
-            Section(stringResource(Res.string.p3access_section_contact_fields)) {
-                FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (field in PhoneAccessOps.CONTACT_FIELDS) {
-                        val on = field in agent.contactFields
-                        Chip(stringResource(contactFieldLabel(field)), selected = on, onClick = {
-                            save { it.copy(contactFields = if (on) it.contactFields - field else it.contactFields + field) }
-                        })
-                    }
-                }
+            if (platform.healthMissing(healthRead, healthWrite)) {
+                Divider()
+                DeviceNeed(
+                    stringResource(Res.string.moon_device_needs_health), stringResource(Res.string.p3access_allow_health),
+                    onClick = { platform.requestHealth(healthRead, healthWrite) },
+                )
+            }
+            if (PhoneAccessOps.CONTACTS_READ in agent.grants) {
+                Divider()
+                DeviceMany(
+                    title = stringResource(Res.string.p3access_section_contact_fields),
+                    none = stringResource(Res.string.moon_device_none_picked),
+                    options = PhoneAccessOps.CONTACT_FIELDS.map { DeviceOption(it, stringResource(contactFieldLabel(it))) },
+                    picked = agent.contactFields,
+                    onPick = { field, on -> save { it.copy(contactFields = if (on) it.contactFields + field else it.contactFields - field) } },
+                )
             }
         }
-        var removing by remember { mutableStateOf(false) }
-        ActionRow(stringResource(Res.string.p3access_agent_remove), Lucide.Trash2) { removing = true }
-        Dialog(
-            visible = removing,
-            onDismissRequest = { removing = false },
-            title = stringResource(Res.string.p3access_agent_remove_title, profile),
-            message = stringResource(Res.string.p3access_agent_remove_message),
-            actions = {
-                Button(stringResource(Res.string.common_cancel), onClick = { removing = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-                Button(stringResource(Res.string.common_remove), onClick = {
-                    removing = false
-                    viewModel.removeAgent(profile)
-                    onBack()
-                }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
-            },
-        )
+        // Round 3's tools (PhoneTools3Settings.kt).
+        PhoneTools3AgentGrants(agent, enabled) { viewModel.setAgent(it) }
+        DeviceDanger(stringResource(Res.string.p3access_agent_remove)) { removing = true }
+    }
+    SureDialog(
+        visible = removing,
+        title = stringResource(Res.string.p3access_agent_remove_title, profile),
+        message = stringResource(Res.string.p3access_agent_remove_message),
+        confirm = stringResource(Res.string.common_remove),
+        onDismiss = { removing = false },
+    ) {
+        removing = false
+        viewModel.removeAgent(profile)
+        onBack()
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Which Health categories go along: their names on the row, all of them behind it. */
 @Composable
-private fun MetricChips(metrics: List<String>, chosen: Set<String>, onChange: (String, Boolean) -> Unit) {
-    FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (metric in metrics) {
-            val on = metric in chosen
-            Chip(stringResource(metricLabel(metric)), selected = on, onClick = { onChange(metric, !on) })
-        }
-    }
+private fun MetricsRow(title: StringResource, metrics: List<String>, chosen: Set<String>, onChange: (String, Boolean) -> Unit) {
+    DeviceMany(
+        title = stringResource(title),
+        none = stringResource(Res.string.moon_device_none_picked),
+        options = metrics.map { DeviceOption(it, stringResource(metricLabel(it))) },
+        picked = chosen,
+        onPick = onChange,
+    )
 }
 
-/** The people list: who to tell Hermes about, with who they are to the user. */
+/** Asks before something that can't be taken back: only here is there a key in the danger colour. */
+@Composable
+private fun SureDialog(visible: Boolean, title: String, message: String?, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    Dialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = title,
+        message = message,
+        actions = {
+            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            Button(confirm, onClick = onConfirm, variant = ButtonVariant.Danger, size = ButtonSize.Small)
+        },
+    )
+}
+
+/** The people list: who to tell Hermes about, with who they are to the user. With nobody on it, what becomes of it is said first. */
 @Composable
 private fun PeoplePage(viewModel: PhoneAccessViewModel, platform: PhoneAccessPlatform, onBack: () -> Unit) {
     val people by viewModel.people.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<PhonePerson?>(null) }
     var clearing by remember { mutableStateOf(false) }
-    AccessPage(stringResource(Res.string.p3access_people_title), onBack) {
-        Text(stringResource(Res.string.p3access_people_intro), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = 6.dp))
-        Section(stringResource(Res.string.p3access_section_people)) {
-            platform.pickPeople?.let { pick -> ActionRow(stringResource(Res.string.p3access_people_add), Lucide.Plus, pick) }
-            people.forEach { person ->
-                Divider()
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { editing = person }.padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconTile(Lucide.Contact)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(person.name, style = Theme[typography][body], color = Theme[colors][text])
-                        Text(
-                            listOfNotNull(person.relation, person.birthday?.let { b -> stringResource(Res.string.p3access_birthday_line, b) })
-                                .joinToString(" · ").ifEmpty { stringResource(Res.string.p3access_person_tap) },
-                            style = Theme[typography][bodySmall],
-                            color = Theme[colors][textTertiary],
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+    val pick = platform.pickPeople
+    val add: (@Composable () -> Unit)? = if (pick == null) null else ({ Button(stringResource(Res.string.p3access_people_add), onClick = pick) })
+    val title = stringResource(Res.string.p3access_people_title)
+    if (people.isEmpty()) {
+        DevicePage(title, onBack, scroll = null) {
+            EmptyState(Glyphs.Contact, stringResource(Res.string.p3access_people_none), stringResource(Res.string.p3access_people_intro), action = add)
+        }
+    } else {
+        DevicePage(title, onBack) {
+            DeviceIntro(stringResource(Res.string.moon_device_people_short), stringResource(Res.string.p3access_people_intro))
+            LunaGroup(null, flat = true) {
+                for (person in people) LunaLinkRow(person.name, personLine(person), Glyphs.Contact, onClick = { editing = person })
             }
-            if (people.isNotEmpty()) {
-                Divider()
-                ActionRow(stringResource(Res.string.p3access_people_clear), Lucide.Eraser) { clearing = true }
+            LunaGroup(null, flat = true) {
+                if (add != null) DeviceKeys(add)
+                DeviceDanger(stringResource(Res.string.p3access_people_clear)) { clearing = true }
             }
         }
     }
@@ -474,23 +432,27 @@ private fun PeoplePage(viewModel: PhoneAccessViewModel, platform: PhoneAccessPla
         viewModel.removePerson(it)
         editing = null
     })
-    Dialog(
+    SureDialog(
         visible = clearing,
-        onDismissRequest = { clearing = false },
         title = stringResource(Res.string.p3access_people_clear_title),
         message = stringResource(Res.string.p3access_people_clear_message),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = { clearing = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.common_remove), onClick = {
-                clearing = false
-                viewModel.clearPeople()
-            }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
-        },
-    )
+        confirm = stringResource(Res.string.common_remove),
+        onDismiss = { clearing = false },
+    ) {
+        clearing = false
+        viewModel.clearPeople()
+    }
 }
+
+/** Who [person] is and when their birthday is; until something is known, that a tap says it. */
+@Composable
+private fun personLine(person: PhonePerson): String =
+    listOfNotNull(person.relation, person.birthday?.let { stringResource(Res.string.p3access_birthday_line, it) })
+        .joinToString(", ").ifEmpty { stringResource(Res.string.p3access_person_tap) }
 
 @Composable
 private fun PersonDialog(person: PhonePerson?, onDismiss: () -> Unit, onSave: (String, String, String?) -> Unit, onRemove: (String) -> Unit) {
+    // Kept while the dialog fades out, so its words don't go blank first.
     var shown by remember { mutableStateOf(person) }
     if (person != null) shown = person
     val p = shown ?: return
@@ -520,134 +482,123 @@ private fun ActivityPage(viewModel: PhoneAccessViewModel, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var clearing by remember { mutableStateOf(false) }
     val nowMillis = Clock.System.now().toEpochMilliseconds()
-    AccessPage(stringResource(Res.string.p3access_log_title), onBack) {
-        Text(stringResource(Res.string.p3access_log_intro), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = 6.dp))
-        PhoneTools4RecordNote()
-        if (entries.isNotEmpty()) {
-            Section(stringResource(Res.string.p3access_section_log_actions)) {
-                ActionRow(stringResource(Res.string.p3access_log_copy), Lucide.Copy) {
+    val title = stringResource(Res.string.p3access_log_title)
+    val kept = stringResource(Res.string.p3access_log_intro) + " " + stringResource(Res.string.ptl4_rec_note)
+    if (entries.isEmpty()) {
+        DevicePage(title, onBack, scroll = null) { EmptyState(Glyphs.History, stringResource(Res.string.p3access_log_empty), kept) }
+    } else {
+        DevicePage(
+            title, onBack,
+            actions = {
+                IconButton(Glyphs.Copy, stringResource(Res.string.p3access_log_copy), onClick = {
                     scope.launch { clipboard.setClipEntry(plainTextClipEntry(viewModel.logCsv())) }
-                }
-                Divider()
-                ActionRow(stringResource(Res.string.p3access_log_clear), Lucide.Eraser) { clearing = true }
+                })
+            },
+        ) {
+            DeviceIntro(stringResource(Res.string.moon_device_log_short), kept)
+            LunaGroup(null, flat = true) {
+                for (entry in entries.take(MAX_SHOWN)) ActivityRow(entry, nowMillis)
             }
-        }
-        Section(stringResource(Res.string.p3access_section_log)) {
-            if (entries.isEmpty()) {
-                Text(stringResource(Res.string.p3access_log_empty), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(14.dp))
-            }
-            entries.take(MAX_SHOWN).forEachIndexed { i, entry ->
-                if (i > 0) Divider()
-                ActivityRow(entry, nowMillis)
-            }
+            DeviceDanger(stringResource(Res.string.p3access_log_clear)) { clearing = true }
         }
     }
-    Dialog(
+    SureDialog(
         visible = clearing,
-        onDismissRequest = { clearing = false },
         title = stringResource(Res.string.p3access_log_clear_title),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = { clearing = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.p3access_log_clear), onClick = {
-                clearing = false
-                viewModel.clearLog()
-            }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
-        },
-    )
+        message = null,
+        confirm = stringResource(Res.string.p3access_log_clear),
+        onDismiss = { clearing = false },
+    ) {
+        clearing = false
+        viewModel.clearLog()
+    }
 }
 
 private const val MAX_SHOWN = 200
 
+/** One call: when, which tool, how it ended and for whom, and what the agent asked. Only one that failed is in the danger colour. */
 @Composable
 private fun ActivityRow(entry: PhoneActivity, nowMillis: Long) {
-    val tool = PhoneTool.byId(entry.what) ?: PhoneAccessOps.toolForOperation(entry.what)
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconTile(tool?.icon ?: Lucide.Link)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(
-                listOfNotNull(tool?.let { stringResource(it.titleRes) }, entry.what.takeIf { PhoneTool.byId(it) == null }).joinToString(" · "),
-                style = Theme[typography][body],
-                color = Theme[colors][text],
-            )
-            val age = relativeTime(entry.atMillis / 1000.0, nowMillis).let {
-                if (it == "now") stringResource(Res.string.phone_just_now) else stringResource(Res.string.phone_ago, it)
-            }
-            val outcome = phoneTools4RefusedText(entry) ?: stringResource(
-                when (entry.outcome) {
-                    PhoneActivity.Outcome.Done -> Res.string.p3access_outcome_done
-                    PhoneActivity.Outcome.Refused -> Res.string.p3access_outcome_refused
-                    PhoneActivity.Outcome.Failed -> Res.string.p3access_outcome_failed
-                },
-            )
-            Text(
-                listOfNotNull(age, entry.profile, outcome, entry.reason).joinToString(" · "),
-                style = Theme[typography][bodySmall],
-                color = if (entry.outcome == PhoneActivity.Outcome.Done) Theme[colors][textTertiary] else Theme[colors][danger],
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            PhoneTools4AskedLine(entry)
-        }
+    val known = PhoneTool.byId(entry.what)
+    val tool = known ?: PhoneAccessOps.toolForOperation(entry.what)
+    val outcome = phoneTools4RefusedText(entry) ?: stringResource(
+        when (entry.outcome) {
+            PhoneActivity.Outcome.Done -> Res.string.p3access_outcome_done
+            PhoneActivity.Outcome.Refused -> Res.string.p3access_outcome_refused
+            PhoneActivity.Outcome.Failed -> Res.string.p3access_outcome_failed
+        },
+    )
+    DeviceEntry(ledgerTime(entry.atMillis / 1000.0, nowMillis)) {
+        Text(tool?.let { stringResource(it.titleRes) } ?: entry.what, style = lunaRowWords, color = Theme[colors][text])
+        Text(
+            // The connector names what it did within a tool.
+            listOfNotNull(outcome, entry.reason, entry.profile, entry.what.takeIf { known == null && tool != null }).joinToString(", "),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][if (entry.outcome == PhoneActivity.Outcome.Failed) danger else textTertiary],
+        )
+        PhoneTools4AskedLine(entry)
     }
 }
 
-/** Daily Health summaries: the switch, the categories, Sync now and Delete all sent. */
+/** Daily Health summaries: where they stand, the switch, the categories, Sync now and Delete all sent. */
 @Composable
 private fun HealthSyncPage(viewModel: PhoneAccessViewModel, settings: AppSettings, platform: PhoneAccessPlatform, onBack: () -> Unit) {
     val status by viewModel.healthStatus.collectAsStateWithLifecycle()
     val sending by viewModel.sending.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf(false) }
-    AccessPage(stringResource(Res.string.p3access_health_sync_title), onBack) {
-        Text(stringResource(Res.string.p3access_health_sync_intro), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = 6.dp))
-        Section(stringResource(Res.string.p3access_health_sync_title)) {
-            SwitchRow(
+    DevicePage(
+        stringResource(Res.string.p3access_health_sync_title),
+        onBack,
+        state = when {
+            sending -> stringResource(Res.string.p3access_health_sync_working)
+            status.error != null -> status.error
+            !settings.healthDailySync -> stringResource(Res.string.moon_device_health_off)
+            status.lastDay != null -> stringResource(Res.string.p3access_health_sync_last, status.lastDay.orEmpty())
+            else -> stringResource(Res.string.p3access_health_sync_on)
+        },
+    ) {
+        LunaGroup(null) {
+            DeviceSwitch(
                 title = stringResource(Res.string.p3access_health_sync_switch),
-                detail = when {
-                    status.error != null -> status.error
-                    status.lastDay != null -> stringResource(Res.string.p3access_health_sync_last, status.lastDay.orEmpty())
-                    else -> stringResource(Res.string.p3access_health_sync_detail)
-                },
+                short = stringResource(Res.string.moon_device_health_short),
+                full = stringResource(Res.string.p3access_health_sync_intro) + " " + stringResource(Res.string.p3access_health_sync_detail),
                 checked = settings.healthDailySync,
                 onCheckedChange = { on -> viewModel.update { it.copy(healthDailySync = on) } },
-                icon = Lucide.HeartPulse,
             )
             if (settings.healthDailySync) {
+                val chosen = settings.healthDailyMetrics.toSet()
                 Divider()
-                MetricChips(listOf("steps", "active_energy", "walking_running_distance", "exercise_minutes", "sleep", "workouts",
-                    "heart_rate", "resting_heart_rate", "weight", "water"), settings.healthDailyMetrics.toSet()) { metric, on ->
+                MetricsRow(Res.string.moon_device_health_sends, DAILY_METRICS, chosen) { metric, on ->
                     viewModel.update { s -> s.copy(healthDailyMetrics = if (on) (s.healthDailyMetrics + metric).distinct() else s.healthDailyMetrics - metric) }
                 }
-                if (platform.healthMissing(settings.healthDailyMetrics.toSet(), emptySet())) {
+                if (platform.healthMissing(chosen, emptySet())) {
                     Divider()
-                    ActionRow(stringResource(Res.string.p3access_allow_health), Lucide.ShieldCheck) { platform.requestHealth(settings.healthDailyMetrics.toSet(), emptySet()) }
+                    DeviceNeed(
+                        stringResource(Res.string.moon_device_needs_health), stringResource(Res.string.p3access_allow_health),
+                        onClick = { platform.requestHealth(chosen, emptySet()) },
+                    )
                 }
-                Divider()
-                ActionRow(stringResource(if (sending) Res.string.p3access_health_sync_working else Res.string.p3access_health_sync_now), Lucide.RefreshCw) {
-                    if (!sending) viewModel.syncHealthNow()
-                }
+                DeviceKeys { Button(stringResource(Res.string.p3access_health_sync_now), onClick = viewModel::syncHealthNow, size = ButtonSize.Small, loading = sending) }
             }
-            Divider()
-            ActionRow(stringResource(Res.string.p3access_health_delete), Lucide.Trash2) { deleting = true }
         }
+        DeviceDanger(stringResource(Res.string.p3access_health_delete)) { deleting = true }
     }
-    Dialog(
+    SureDialog(
         visible = deleting,
-        onDismissRequest = { deleting = false },
         title = stringResource(Res.string.p3access_health_delete_title),
         message = stringResource(Res.string.p3access_health_delete_message),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = { deleting = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.common_remove), onClick = {
-                deleting = false
-                viewModel.deleteHealthSent()
-            }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
-        },
-    )
+        confirm = stringResource(Res.string.common_remove),
+        onDismiss = { deleting = false },
+    ) {
+        deleting = false
+        viewModel.deleteHealthSent()
+    }
 }
+
+/** The Health categories a day's summary can have, in the order they're listed. */
+private val DAILY_METRICS = listOf(
+    "steps", "active_energy", "walking_running_distance", "exercise_minutes", "sleep", "workouts", "heart_rate", "resting_heart_rate", "weight", "water",
+)
 
 private fun grantTitle(grant: String): StringResource = when (grant) {
     PhoneAccessOps.CALENDAR_READ -> Res.string.p3access_grant_calendar_read
@@ -669,9 +620,11 @@ private fun grantDetail(grant: String): StringResource = when (grant) {
     else -> Res.string.p3access_grant_alarms_detail
 }
 
-/** Every grant's short name, read where a composable can. */
+/** Every grant's short name, read where a composable can: the connector's own, and those that are a tool of Luna's. */
 @Composable
-private fun grantNames(): Map<String, String> = PhoneAccessOps.GRANTS.associateWith { stringResource(grantTitle(it)) }
+private fun grantNames(): Map<String, String> =
+    PhoneAccessOps.GRANTS.associateWith { stringResource(grantTitle(it)) } +
+        PhoneTools3.GRANTS.mapNotNull { grant -> PhoneTools3.toolForGrant(grant)?.let { grant to stringResource(it.titleRes) } }
 
 private fun contactFieldLabel(field: String): StringResource = when (field) {
     "phone" -> Res.string.p3access_field_phone

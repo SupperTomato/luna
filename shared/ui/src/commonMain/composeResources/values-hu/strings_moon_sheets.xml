@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What comes up from the foot of a chat: the model, its goal and loops, usage, snapshots and handing it on. -->
+<resources>
+    <string name="moon_sheets_effort">Milyen alaposan gondolkodik</string>
+    <string name="moon_sheets_effort_next">Gondolkodás: %1$s, következő: %2$s</string>
+    <string name="moon_sheets_fast_detail">Hamarabb válaszol, többe kerül</string>
+    <plurals name="moon_sheets_model_search">
+        <item quantity="one">Keresés %1$d modellben</item>
+        <item quantity="other">Keresés %1$d modellben</item>
+    </plurals>
+    <string name="moon_sheets_model_prices">Az árak egymillió tokenre szólnak: előbb a bemenet, aztán a kimenet.</string>
+    <string name="moon_sheets_models_own">Általad hozzáadott</string>
+    <string name="moon_sheets_presets">Előbeállítások</string>
+    <string name="moon_sheets_preset_fast">%1$s, gyors mód</string>
+    <string name="moon_sheets_compare_requested">Kért modell: %1$s</string>
+    <string name="moon_sheets_compare_you">Te, %1$d. üzenet</string>
+    <string name="moon_sheets_compare_reply">Válasz, %1$d. üzenet</string>
+    <plurals name="moon_sheets_checkpoints">
+        <item quantity="one">%1$d pillanatkép, amely még azelőtt készült, hogy az ügynök fájlokat módosított. Nyisd meg, és látod, mi változott azóta.</item>
+        <item quantity="other">%1$d pillanatkép, amelyek még azelőtt készültek, hogy az ügynök fájlokat módosított. Nyiss meg egyet, és látod, mi változott azóta.</item>
+    </plurals>
+    <string name="moon_sheets_checkpoints_none">Még nincs ellenőrzőpont</string>
+    <string name="moon_sheets_checkpoints_none_body">A Hermes közvetlenül azelőtt készít egyet, hogy az ügynök először módosítana egy fájlt a csevegés mappájában, így vissza tudsz lépni. A saját mappát sosem menti, ezért indítsd a csevegést egy projektben, ha szeretnél ilyet.</string>
+    <string name="moon_sheets_checkpoints_off">Az ellenőrzőpontok ki vannak kapcsolva</string>
+    <string name="moon_sheets_checkpoints_off_body">Kapcsold be őket ezen a Gatewayen a profil config.yaml fájljában a checkpoints.enabled beállítással. A régebbi Hermes-verziók csak a vezérlőpult környezetében lévő HERMES_TUI_CHECKPOINTS=1 értéket olvassák.</string>
+    <!-- What a chat used, one after another with commas: "184k tokens in, 6.1k out, 512k from cache, in 14 model calls" -->
+    <string name="moon_sheets_usage_in">%1$s token be</string>
+    <string name="moon_sheets_usage_out">%1$s ki</string>
+    <string name="moon_sheets_usage_reasoning">%1$s gondolkodásra</string>
+    <string name="moon_sheets_usage_from_cache">%1$s gyorsítótárból</string>
+    <string name="moon_sheets_usage_to_cache">%1$s gyorsítótárba</string>
+    <plurals name="moon_sheets_usage_calls">
+        <item quantity="one">%1$s modellhívásban</item>
+        <item quantity="other">%1$s modellhívásban</item>
+    </plurals>
+    <plurals name="moon_sheets_transfer_files">
+        <item quantity="one">%1$d fájl</item>
+        <item quantity="other">%1$d fájl</item>
+    </plurals>
+    <string name="moon_sheets_route_each">A Luna minden üzenethez modellt választ.</string>
+    <string name="moon_sheets_route_none">Előbb válassz legalább egy modellt.</string>
+</resources>

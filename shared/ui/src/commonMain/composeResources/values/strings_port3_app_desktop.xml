@@ -26,7 +26,7 @@
     <string name="appdesk_sync_refused">The gateway refused the settings file, so nothing was written over it</string>
     <string name="appdesk_sync_unsupported">This gateway doesn’t share its files, where synced settings are kept</string>
     <string name="appdesk_sync_preview_title">Sync these settings?</string>
-    <string name="appdesk_sync_preview_message">These %1$d settings will be kept on the gateway in .kyllene-sync/settings.json and shared with your other devices that turn this on. Where the gateway already has one, its value replaces this device’s. Never synced: sign-ins, passwords, certificates, and settings that belong to this device.</string>
+    <string name="appdesk_sync_preview_message">These %1$d settings will be kept on the gateway and shared with your other devices that turn this on. Where the gateway already has one, its value replaces this device’s. Never synced: sign-ins, passwords, certificates, and settings that belong to this device.</string>
     <string name="appdesk_sync_turn_on">Turn on</string>
     <string name="appdesk_update_channel">Release channel</string>
     <string name="appdesk_update_channel_detail">Pre-releases come sooner and may have more bugs.</string>

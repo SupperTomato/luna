@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Live notes: the heading its context field and card interval fold away under. -->
+    <string name="obsidian_voice_notes_setup">Session setup</string>
+    <!-- Move live call: the heading over what both devices need, under the button that starts it. -->
+    <string name="obsidian_voice_handoff_needs">What you need</string>
+</resources>

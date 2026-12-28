@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins86_open">Ouvrir le formulaire</string>
+    <string name="plugins86_opening">Vérification du formulaire…</string>
+    <string name="plugins86_check">Vérifier le formulaire</string>
+    <string name="plugins86_check_owner">Vérifier ce formulaire auprès de %1$s.</string>
+    <string name="plugins86_owner">N’envoyez ces réponses à %1$s que si vous faites confiance à cette extension. Ne saisissez aucune donnée confidentielle.</string>
+    <string name="plugins86_submit">Envoyer les réponses</string>
+    <string name="plugins86_sending">Envoi…</string>
+    <string name="plugins86_accepted">Réponses reçues.</string>
+    <string name="plugins86_invalid">Vérifiez vos réponses et réessayez.</string>
+    <string name="plugins86_stale">Ce formulaire n’est plus à jour.</string>
+    <string name="plugins86_unavailable">L’extension ou la passerelle ne peut pas confirmer ce formulaire.</string>
+    <string name="plugins86_unconfirmed">Envoi non confirmé. Vérifiez le formulaire avant de réessayer.</string>
+</resources>

@@ -157,7 +157,7 @@ class SettingsViewModel(
         }
         viewModelScope.launch {
             val status = probe.probe(gateway.gatewayUrl) as? ProbeResult.Reachable ?: return@launch
-            _gateway.update { it.copy(version = status.status.version) }
+            _gateway.update { it.copy(version = status.status.displayVersion) }
         }
     }
 

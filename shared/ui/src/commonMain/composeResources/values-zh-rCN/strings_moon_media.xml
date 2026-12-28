@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files, pictures, sound and film: a clip that can't be played, a diff in words, folders, a chat's files, the camera. -->
+<resources>
+    <string name="moon_media_cant_play_here">无法在此播放</string>
+    <plurals name="moon_media_lines_added">
+        <item quantity="other">新增 %1$d 行</item>
+    </plurals>
+    <plurals name="moon_media_lines_removed">
+        <item quantity="other">删除 %1$d 行</item>
+    </plurals>
+    <plurals name="moon_media_items">
+        <item quantity="other">%1$d 项</item>
+    </plurals>
+    <string name="moon_media_no_folders_detail">你仍可以使用当前文件夹。</string>
+    <string name="moon_media_files_hold">长按名称即可重命名、移动或删除。</string>
+    <string name="moon_media_files_right_click">右键点击名称即可重命名、移动或删除。</string>
+    <string name="moon_media_camera_shot">%1$s，%2$s MB</string>
+</resources>

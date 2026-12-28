@@ -1,0 +1,8 @@
+<resources>
+    <string name="background85_refresh">Háttérmunka frissítése</string>
+    <string name="background85_empty">Nincs háttérmunka ebben a profilban.</string>
+    <string name="background85_stale">Frissítsd a listát, hogy lásd, mi fut még.</string>
+    <string name="background85_failed">Nem sikerült lekérdezni a háttérmunkát. Próbáld újra a frissítést.</string>
+    <string name="background85_unsupported">Ez az átjáró csak a megnyitott csevegés háttérmunkáját tudja megjeleníteni.</string>
+    <string name="background85_counts">Alügynökök: %1$d · Parancsértelmező-folyamatok: %2$d</string>
+</resources>

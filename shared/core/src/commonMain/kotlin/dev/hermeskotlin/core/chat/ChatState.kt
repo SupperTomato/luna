@@ -43,6 +43,8 @@ data class ToolActivity(
     val earlier: Boolean = false,
     /** What a schedule, board or memory call did, for its receipt card (ToolReceipts.kt); null for other calls. */
     val receipt: ToolReceipt? = null,
+    /** The saved result behind a preview, never inferred from the text or a live call id. */
+    val savedOutput: SavedToolOutput? = null,
 )
 
 /** Why a tool's output was flagged (`tool.output_risk`): the scanner's finding ids. Advisory; nothing was blocked. */
@@ -358,6 +360,9 @@ data class ChatState(
     val notices: List<GatewayNotice> = emptyList(),
     /** Questions the agent is blocked on (approval, clarify, sudo, secret), oldest first. */
     val inputRequests: List<InputRequest> = emptyList(),
+    internal val approvalWithdrawals: List<ApprovalWithdrawal> = emptyList(),
+    // Independent of the bounded, dismissible banners. Never resurrect a retired approval on resume.
+    internal val retiredApprovalIds: Set<String> = emptySet(),
     val connectionRequest: ConnectionRequest? = null,
     /** The live agent's latest token totals. */
     val usage: SessionUsage? = null,
@@ -427,6 +432,8 @@ data class ChatState(
     /** The latest `tool.progress` per running call, beside the messages so a frame never rebuilds a reply (replyviews5/ToolProgress5.kt). */
     val toolProgress5: Map<String, dev.hermeskotlin.core.replyviews5.ToolProgress5> = emptyMap(),
 ) {
+    val expiredApprovals: List<ExpiredApproval> get() = approvalWithdrawals.mapNotNull { it.card }
+
     val runtimeSessionId: String? get() = (attachment as? Attachment.Attached)?.runtimeSessionId
 
     /** The stored messages shown are the gateway's: none failed to load, and they aren't the device's saved copy. */

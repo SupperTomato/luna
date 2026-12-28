@@ -3,6 +3,7 @@ package dev.hermeskotlin.ui.shell
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.composeunstyled.theme.ColorScheme
@@ -10,7 +11,7 @@ import dev.hermeskotlin.designsystem.HermesTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The floating dock: each place goes where it says, Talk starts a voice chat, Menu opens the menu. */
+/** The bar: each place goes where it says, the line over them asks, Talk starts a voice chat, Menu opens the menu. */
 @OptIn(ExperimentalTestApi::class)
 class LunaDockTest {
 
@@ -21,21 +22,24 @@ class LunaDockTest {
             HermesTheme(ColorScheme.Dark) {
                 LunaHomeDock(
                     place = LunaDockPlace.Chats,
-                    inboxUnread = true,
+                    inboxUnread = 2,
                     onPlace = { went += it.name },
+                    onAsk = { went += "Ask" },
                     onTalk = { went += "Talk" },
                     onMenu = { went += "Menu" },
                 )
             }
         }
         onNodeWithContentDescription("Chats").assertIsSelected()
-        onNodeWithContentDescription("Inbox, something new").performClick()
+        onNodeWithContentDescription("Inbox, 2 unread").performClick()
         onNodeWithContentDescription("Talk to Hermes").performClick()
+        onNodeWithText("Ask or find anything").performClick()
         onNodeWithContentDescription("Today").performClick()
+        onNodeWithContentDescription("Bots").performClick()
         onNodeWithContentDescription("Menu").performClick()
         onNodeWithContentDescription("Chats").performClick()
         waitForIdle()
-        assertEquals(listOf("Inbox", "Talk", "Today", "Menu", "Chats"), went)
+        assertEquals(listOf("Inbox", "Talk", "Ask", "Today", "Bots", "Menu", "Chats"), went)
     }
 
     @Test

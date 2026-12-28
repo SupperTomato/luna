@@ -66,7 +66,7 @@ class PhoneControl4SettingsTest {
             }
         }
         onNodeWithText("Hermes is in control").assertExists()
-        onNodeWithText("7 min left · 4 steps so far").assertExists()
+        onNodeWithText("7 min left, 4 steps so far").assertExists()
         onNodeWithText("Stop").performClick()
         assertEquals(1, stopped)
     }

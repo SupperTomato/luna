@@ -1,0 +1,11 @@
+<resources>
+    <string name="timeline85_title">Conversation timeline</string>
+    <string name="timeline85_history">Earlier messages</string>
+    <string name="timeline85_more">Load more prompts · %1$d/%2$d</string>
+    <string name="timeline85_empty">No prompts yet.</string>
+    <string name="timeline85_unsupported">This gateway can only show loaded prompts.</string>
+    <string name="timeline85_missing">This chat or prompt is no longer available.</string>
+    <string name="timeline85_invalid">The gateway returned an unexpected history page.</string>
+    <string name="timeline85_refused">You don’t have permission to read this history.</string>
+    <string name="timeline85_newer">More messages follow. Go back to choose another prompt or jump to latest.</string>
+</resources>

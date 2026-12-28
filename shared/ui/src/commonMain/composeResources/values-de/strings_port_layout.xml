@@ -19,7 +19,7 @@
     <string name="port_accent_brightness">Helligkeit</string>
     <string name="port_accent_hex">Hex-Code</string>
     <string name="port_dark_style">Dunkler Stil</string>
-    <string name="port_dark_style_detail">Der Grund, auf dem das dunkle Design liegt. Ayu, Gruvbox, Kanagawa, Vesper und Hyperliquid bringen ihren eigenen Akzent mit; reines Schwarz hat Vorrang.</string>
+    <string name="port_dark_style_detail">Mondlicht nutzt AMOLED-Schwarz. Andere Stile ändern Hintergrund oder Akzent.</string>
     <string name="port_dark_style_graphite">Graphit</string>
     <string name="port_preset_save">Als Vorgabe sichern</string>
     <string name="port_preset_remove">Vorgabe entfernen</string>

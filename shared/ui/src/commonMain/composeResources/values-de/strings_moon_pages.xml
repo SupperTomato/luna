@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Time and money: Scheduled, a job and its form, Insights, subscriptions, the year, a day's replay and the journey. -->
+<resources>
+    <plurals name="moon_pages_routines_count">
+        <item quantity="one">%1$d Routine, läuft als %2$s</item>
+        <item quantity="other">%1$d Routinen, jede läuft als %2$s</item>
+    </plurals>
+    <plurals name="moon_pages_next_minutes">
+        <item quantity="one">Als Nächstes, in %1$d Minute</item>
+        <item quantity="other">Als Nächstes, in %1$d Minuten</item>
+    </plurals>
+    <plurals name="moon_pages_next_hours">
+        <item quantity="one">Als Nächstes, in %1$d Stunde</item>
+        <item quantity="other">Als Nächstes, in %1$d Stunden</item>
+    </plurals>
+    <plurals name="moon_pages_next_days">
+        <item quantity="one">Als Nächstes, in %1$d Tag</item>
+        <item quantity="other">Als Nächstes, in %1$d Tagen</item>
+    </plurals>
+    <string name="moon_pages_next_now">Jetzt fällig</string>
+    <string name="moon_pages_tomorrow">Morgen</string>
+    <string name="moon_pages_today_at">Heute um %1$s</string>
+    <string name="moon_pages_tomorrow_at">Morgen um %1$s</string>
+    <string name="moon_pages_yesterday_at">Gestern um %1$s</string>
+    <string name="moon_pages_day_at">%1$s um %2$s</string>
+    <string name="moon_pages_when_to">%1$s, Ziel: %2$s</string>
+    <string name="moon_pages_when_saved">%1$s, auf dem Gateway gespeichert</string>
+    <string name="moon_pages_two_sentences">%1$s. %2$s.</string>
+    <plurals name="moon_pages_every_minutes">
+        <item quantity="one">Jede Minute</item>
+        <item quantity="other">Alle %1$d Minuten</item>
+    </plurals>
+    <plurals name="moon_pages_every_hours">
+        <item quantity="one">Jede Stunde</item>
+        <item quantity="other">Alle %1$d Stunden</item>
+    </plurals>
+    <plurals name="moon_pages_every_days">
+        <item quantity="one">Jeden Tag</item>
+        <item quantity="other">Alle %1$d Tage</item>
+    </plurals>
+    <string name="moon_pages_pace_often">Über den Tag</string>
+    <string name="moon_pages_pace_daily">Täglich</string>
+    <string name="moon_pages_pace_sometimes">Ab und zu</string>
+    <string name="moon_pages_week_day">%1$s: %2$s</string>
+    <string name="moon_pages_week_nothing">nichts</string>
+    <string name="moon_pages_job_running">Läuft gerade</string>
+    <string name="moon_pages_job_paused">Pausiert</string>
+    <string name="moon_pages_job_paused_failed">Pausiert, letzter Lauf fehlgeschlagen</string>
+    <string name="moon_pages_job_stopped">Angehalten, braucht dich</string>
+    <string name="moon_pages_job_missed">Letzten Lauf verpasst</string>
+    <string name="moon_pages_job_undelivered">Letztes Ergebnis kam nicht an</string>
+    <string name="moon_pages_job_failed">Letzter Lauf fehlgeschlagen</string>
+    <string name="moon_pages_job_finished">Beendet</string>
+    <string name="moon_pages_job_options">Optionen des Jobs</string>
+    <string name="moon_pages_said_last">Was er zuletzt sagte</string>
+    <string name="moon_pages_before_that">Davor</string>
+    <plurals name="moon_pages_all_runs">
+        <item quantity="one">%1$d Lauf zeigen</item>
+        <item quantity="other">Die letzten %1$d Läufe zeigen</item>
+    </plurals>
+    <plurals name="moon_pages_messages">
+        <item quantity="one">%1$d Nachricht</item>
+        <item quantity="other">%1$d Nachrichten</item>
+    </plurals>
+    <string name="moon_pages_edit_own">Oder in eigenen Worten</string>
+    <string name="moon_pages_edit_where">Wohin die Antwort geht</string>
+    <string name="moon_pages_runs_next">Nächste Läufe</string>
+    <string name="moon_pages_runs_once">Läuft einmal</string>
+    <string name="moon_pages_next_kept">Der bisherige Zeitplan bleibt.</string>
+    <string name="moon_pages_next_unread">Hermes berechnet die Zeiten beim Speichern.</string>
+    <string name="moon_pages_next_never">Damit steht kein Lauf mehr an.</string>
+    <plurals name="moon_pages_tokens_in_chats">
+        <item quantity="one">%1$s Tokens in %2$d Chat</item>
+        <item quantity="other">%1$s Tokens in %2$d Chats</item>
+    </plurals>
+    <string name="moon_pages_cost_billed">Wie von deinen Anbietern abgerechnet</string>
+    <string name="moon_pages_cost_estimated">Geschätzt nach Listenpreisen</string>
+    <string name="moon_pages_moons_busiest">Je voller der Mond, desto mehr war los. Am meisten am %1$s, mit %2$s Tokens.</string>
+    <string name="moon_pages_days_used">An %1$d von %2$d Tagen genutzt</string>
+    <string name="moon_pages_days_used_run">An %1$d von %2$d Tagen genutzt, bis zu %3$d am Stück</string>
+    <string name="moon_pages_from_cache">%1$s des Prompts kamen aus dem Cache</string>
+    <string name="moon_pages_hours_most">%1$s Tokens heute, die meisten um %2$s</string>
+    <string name="moon_pages_of">%1$s von %2$s</string>
+    <string name="moon_pages_no_budget">Kein Budget</string>
+    <string name="moon_pages_look_back">Rückblick</string>
+    <string name="moon_pages_take_away">Zum Mitnehmen</string>
+    <string name="moon_pages_card_detail">Diese Zahlen als Bild zum Teilen</string>
+    <string name="moon_pages_csv_detail">Jeder Tag des Zeitraums, als Datei gespeichert und kopiert</string>
+    <string name="moon_pages_with_calls">Mit %1$s Modellaufrufen und %2$s Werkzeugaufrufen</string>
+    <string name="moon_pages_year_tokens">Tokens zwischen dir und Hermes</string>
+    <plurals name="moon_pages_year_in_chats">
+        <item quantity="one">In %1$s Chat, mit %2$s Modellaufrufen und %3$s Werkzeugaufrufen</item>
+        <item quantity="other">In %1$s Chats, mit %2$s Modellaufrufen und %3$s Werkzeugaufrufen</item>
+    </plurals>
+    <plurals name="moon_pages_year_days">
+        <item quantity="one">Tag mit Hermes, von %1$d</item>
+        <item quantity="other">Tage mit Hermes, von %1$d</item>
+    </plurals>
+    <string name="moon_pages_year_run">Bis zu %1$d Tage am Stück</string>
+    <string name="moon_pages_year_model">Das meistgenutzte Modell</string>
+    <string name="moon_pages_year_tool">Das meistgenutzte Werkzeug</string>
+    <string name="moon_pages_year_skill">Der meistgenutzte Skill</string>
+    <string name="moon_pages_year_of_tokens">%1$s Tokens, %2$s des Jahres</string>
+    <string name="moon_pages_year_of_uses">%1$s-mal genutzt, %2$s aller Einsätze</string>
+    <string name="moon_pages_year_picture">Das Jahr als Bild</string>
+    <plurals name="moon_pages_day_chats">
+        <item quantity="one">%1$d Chat, %2$d neu</item>
+        <item quantity="other">%1$d Chats, %2$d neu</item>
+    </plurals>
+    <plurals name="moon_pages_day_runs">
+        <item quantity="one">%1$d geplanter Lauf</item>
+        <item quantity="other">%1$d geplante Läufe</item>
+    </plurals>
+    <string name="moon_pages_day_and">%1$s, und %2$s</string>
+    <string name="moon_pages_day_nothing">In diesen 24 Stunden ist nichts passiert</string>
+    <plurals name="moon_pages_day_failed">
+        <item quantity="one">%1$d Job fehlgeschlagen</item>
+        <item quantity="other">%1$d Jobs fehlgeschlagen</item>
+    </plurals>
+    <string name="moon_pages_day_tokens">%1$s Tokens heute</string>
+    <plurals name="moon_pages_day_cards">
+        <item quantity="one">%1$d Karte auf dem Kanban-Board erledigt, %2$d in Arbeit</item>
+        <item quantity="other">%1$d Karten auf dem Kanban-Board erledigt, %2$d in Arbeit</item>
+    </plurals>
+    <string name="moon_pages_day_started">Chat begonnen</string>
+    <string name="moon_pages_day_active">Zuletzt aktiv</string>
+    <string name="moon_pages_day_ran">Geplanter Job gelaufen</string>
+    <string name="moon_pages_day_failure">Geplanter Job fehlgeschlagen</string>
+    <string name="moon_pages_left">noch %1$s</string>
+    <string name="moon_pages_journey_moon">Der Mond am %1$s</string>
+    <string name="moon_pages_journey_pinned">angeheftet</string>
+</resources>

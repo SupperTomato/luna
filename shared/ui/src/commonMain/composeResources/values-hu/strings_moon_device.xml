@@ -1,0 +1,467 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings about this phone, voice and notifications: each page's state in a sentence, and one short line per row. -->
+<resources>
+    <string name="moon_device_does">Mit csinál</string>
+    <string name="moon_device_stops">Hogyan állítsd le</string>
+    <string name="moon_device_needs_android">Az Android ezt még nem engedi a Lunának.</string>
+    <string name="moon_device_none_picked">Még semmi</string>
+    <string name="moon_device_from_to">%1$s és %2$s között</string>
+
+    <!-- Phone tools -->
+    <string name="moon_device_shelf_you">Rólad</string>
+    <string name="moon_device_shelf_messages">Üzenetek</string>
+    <string name="moon_device_shelf_sound">Hang és kamera</string>
+    <string name="moon_device_shelf_deep">Mélyebb vezérlés</string>
+    <string name="moon_device_tools_short">Minden eszköz kikapcsolva marad, amíg nem engedélyezed.</string>
+    <plurals name="moon_device_tools_on">
+        <item quantity="one">A Hermes %1$d eszközt használhat ezen a telefonon.</item>
+        <item quantity="other">A Hermes %1$d eszközt használhat ezen a telefonon.</item>
+    </plurals>
+    <plurals name="moon_device_tools_ask">
+        <item quantity="one">Közülük %1$d esetében előbb megkérdez.</item>
+        <item quantity="other">Közülük %1$d esetében előbb megkérdez.</item>
+    </plurals>
+    <string name="moon_device_tools_ask_none">Nem kérdez rá előbb.</string>
+    <string name="moon_device_tools_ask_all">Minden alkalommal előbb megkérdez.</string>
+    <string name="moon_device_state_asks">Előbb kérdez</string>
+    <string name="moon_device_state_always">Mindig kérdez</string>
+    <string name="moon_device_leave_off">Kikapcsolva</string>
+    <string name="moon_device_leave_off_detail">A Hermes nem használhatja.</string>
+    <string name="moon_device_leave_ask">Előbb kérdezzen</string>
+    <string name="moon_device_leave_ask_detail">Minden alkalommal a telefonon mondasz igent.</string>
+    <string name="moon_device_leave_always">Mindig kérdezzen</string>
+    <string name="moon_device_leave_allowed">Engedélyezve</string>
+    <string name="moon_device_leave_allowed_detail">Kérdezés nélkül fut.</string>
+    <string name="moon_device_leave_unlocked_detail">Kérdezés nélkül fut, amíg a telefon fel van oldva.</string>
+    <string name="moon_device_leave_open_detail">Kérdezés nélkül fut, amíg a Luna nyitva van és a telefon fel van oldva.</string>
+    <string name="moon_device_call_me_short">Az ügynök felhív, ha valami nem várhat.</string>
+    <string name="moon_device_rings_short">A jóváhagyások és kérdések hívásként csörögnek.</string>
+    <string name="moon_device_rings_talk_short">A Hermes hanggal kérdez, te hanggal válaszolsz.</string>
+    <string name="moon_device_watch_rings_short">Az órádon lévő Luna is csörög.</string>
+    <string name="moon_device_in_chats">A csevegéseidben</string>
+    <string name="moon_device_tiles_short">Csempe egy válasz alatt, amely csak akkor fut, ha rákoppintasz.</string>
+    <string name="moon_device_context_short">A helyi idő, az akku és a hálózat minden üzenettel elmegy.</string>
+    <string name="moon_device_context_place_short">Az Android által ismert utolsó hely, nagyjából 100 m pontosan.</string>
+    <string name="moon_device_instant_short">Az időzítő, a zseblámpa, a hívás és a zene azonnal indul, angolul.</string>
+    <string name="moon_device_alarms_short">Ezeket maga a Luna csörgeti, Ne zavarjanak módban is.</string>
+    <string name="moon_device_call_direct_short">Az igened után a hívás magától indul.</string>
+    <string name="moon_device_sms_direct_short">Az igened után az SMS magától elmegy.</string>
+    <string name="moon_device_used_ago">%1$s ezelőtt használva</string>
+    <string name="moon_device_used_now">az imént használva</string>
+    <string name="moon_device_seen_ago">%1$s ezelőtt látva</string>
+    <string name="moon_device_seen_now">az imént látva</string>
+    <string name="moon_device_place_arriving">Érkezéskor ide: %1$s, %2$d m-en belül</string>
+    <string name="moon_device_place_leaving">Távozáskor innen: %1$s, %2$d m-en túl</string>
+
+    <!-- What agents may reach here -->
+    <string name="moon_device_connector_short">Olyan Hermeshez, amelyen nincs ott a Luna bővítménye.</string>
+    <string name="moon_device_guard_short">Megnyitás előtt a link teljes címét látod.</string>
+    <string name="moon_device_agent_reach">Mennyit belőle</string>
+    <string name="moon_device_needs_health">A Health Connect ezek egy részét még nem engedi a Lunának.</string>
+    <string name="moon_device_people_short">Kicsodák neked az életed szereplői.</string>
+    <string name="moon_device_log_short">Mi futott ezen a telefonon. A napló itt marad.</string>
+    <string name="moon_device_health_off">Kikapcsolva. Semmi sem megy el.</string>
+    <string name="moon_device_health_short">Minden befejezett nap összesítése naponta egyszer a gatewayre megy.</string>
+    <string name="moon_device_health_sends">Mit küld</string>
+
+    <!-- Anti-theft -->
+    <string name="moon_device_theft_armed">Élesítve, %2$d eszközből %1$d bekapcsolva.</string>
+    <string name="moon_device_theft_not_armed">Nincs élesítve. Egyik eszköz sem cselekszik, bárki kéri is.</string>
+    <string name="moon_device_theft_does">A lopásgátló kódoddal a Hermes megkeresheti ezt a telefont, fotózhat, hangot rögzíthet és zárolhatja.</string>
+    <string name="moon_device_theft_stops">Kapcsold ki a Lopásgátló élesítését. Egyik eszköz sem cselekszik, amíg újra nem élesíted.</string>
+    <string name="moon_device_theft_arm_short">Azok az ügynökök, akiknek megadod ezeket az eszközöket, onnantól a kóddal használhatják őket.</string>
+    <string name="moon_device_theft_disarm_short">Hatástalanításhoz kapcsold ki. A lopásgátló kód megmarad.</string>
+    <string name="moon_device_theft_code_short">Az ügynöknek meg kell adnia, mielőtt bármelyik eszköz cselekedne.</string>
+    <string name="moon_device_theft_photos_short">Csendes fotók az elülső és a hátsó kamerával.</string>
+    <string name="moon_device_theft_location_short">Hol van, a Wi-Fi-je és az akkuja, és a helyek nyomvonala.</string>
+    <string name="moon_device_theft_audio_short">Rövid felvétel a telefon körüli hangokról.</string>
+    <string name="moon_device_theft_lock_short">Azonnal zárolja a képernyőt.</string>
+    <string name="moon_device_theft_response_short">Fotók, hely, Wi-Fi és akku egyszerre, majd a zárolás.</string>
+    <string name="moon_device_theft_ask_short">Mindegyik kérdez a telefonon, mielőtt cselekszik, és amíg zárolva van, senki sem mondhat igent.</string>
+    <string name="moon_device_theft_sim_short">A Luna szól, és feljegyzi az időt, ha a SIM megváltozik.</string>
+    <string name="moon_device_theft_trail_short">Amíg egy nyomvonal fut, legfeljebb 48 óráig. Mindig szükséges hozzá a helyadat.</string>
+    <string name="moon_device_theft_kept">Fotók: %1$d, felvételek: %2$d, helyek a nyomvonalon: %3$d, SIM-cserék: %4$d. Ezen a telefonon maradnak, amíg meg nem osztod vagy nem törlöd őket.</string>
+    <string name="moon_device_theft_kept_none">Eddig semmi.</string>
+    <string name="moon_device_theft_file">%1$s, %2$d KB</string>
+    <string name="moon_device_theft_log">Minden használat értesítést mutat, és megjelenik a Telefoneszközök tevékenységnaplójában.</string>
+
+    <!-- Screen control -->
+    <string name="moon_device_control_does">Egy munkamenetben, amelyet minden alkalommal te engedélyezel, a Hermes olvassa a képernyőt, koppint, gépel és görget. Amit olvas, a gatewayedre kerül.</string>
+    <string name="moon_device_control_stops">Az értesítésben a Leállítás véget vet a munkamenetnek. Ha mindkét mód ki van kapcsolva, egy sem indulhat.</string>
+    <string name="moon_device_control_running">Még %1$d perc, eddig %2$d lépés</string>
+    <string name="moon_device_control_kept">Maga a Luna, az értesítési sáv, az engedélykérések, a banki, fizetési, jelszókezelő és hitelesítő appok, a jelszómezők és a biztonságosnak jelölt ablakok.</string>
+    <string name="moon_device_shizuku_rights">A shell jogaival rendelkezik, mint egy USB-hibakereséssel csatlakoztatott számítógép.</string>
+    <string name="moon_device_separate_short">A Hermes saját, rejtett képernyőn nyit meg appokat, így a tiéd a tiéd marad.</string>
+    <string name="moon_device_separate_rules">Az oldal minden védelme ott is érvényes. A Leállítás, a zárolás vagy az időkorlát bezárja azt a képernyőt az appjaival.</string>
+    <string name="moon_device_stopkey_short">Nyomd meg gyorsan kétszer, és a Hermes azonnal leáll, bármelyik appból.</string>
+
+    <!-- Keyboard, side key and Termux -->
+    <string name="moon_device_powers_off">Mindhárom ki van kapcsolva.</string>
+    <string name="moon_device_powers_on">Most bekapcsolva: %1$s.</string>
+    <string name="moon_device_powers_does">Mindegyikkel a Luna többet tehet itt, mint egy app általában. Egyikkel sem látja vagy vezérli a Hermes a telefont.</string>
+    <string name="moon_device_powers_stops">Kapcsold ki itt. Mindegyikhez kell egy lépés az Androidban is, amelyet csak te tehetsz meg, és te vonhatsz vissza.</string>
+    <string name="moon_device_keyboard_limit">Csak az az átalakítás küldi el a mező szövegét, amelyre rákoppintasz, fizetős körként.</string>
+    <string name="moon_device_keyboard_other">Most másik billentyűzet van használatban.</string>
+    <string name="moon_device_talk_key_limit">Csak a gombnyomásokat látja, a képernyőt soha.</string>
+    <string name="moon_device_termux_limit">Minden futtatás megmutatja a kódot, és előbb kérdez.</string>
+
+    <!-- Messages and notifications -->
+    <string name="moon_device_messages_off">Minden része ki van kapcsolva.</string>
+    <plurals name="moon_device_messages_on">
+        <item quantity="one">%1$d része be van kapcsolva.</item>
+        <item quantity="other">%1$d része be van kapcsolva.</item>
+    </plurals>
+    <string name="moon_device_messages_does">Amit egy rész megoszt, csak a gatewayeden futó Hermeshez jut, onnan pedig a modelljéhez.</string>
+    <string name="moon_device_messages_stops">Kapcsolj ki egy részt, és azonnal leáll. Az Android engedélyeit a Luna alkalmazásadataiban vonhatod vissza.</string>
+    <string name="moon_device_read_short">Csak ezekből az appokból, ha a Hermes kéri és te engedélyezed.</string>
+    <string name="moon_device_sms_keep_short">Lejáró másolat, hogy a Hermes akkor is kereshessen bennük, ha a telefon nincs kéznél.</string>
+    <string name="moon_device_texts_android">Más appok csevegéseiben és a legtöbb RCS-csevegésben nem lehet keresni.</string>
+    <string name="moon_device_private_short">A Hermes azt tudja meg, ki és mikor, a szavakat soha.</string>
+    <string name="moon_device_reveal_short">A kódok mindig rejtve vannak. Bekapcsolva a Hermes elkérheti a legújabbat, és te minden alkalommal engedélyezed.</string>
+    <string name="moon_device_replies_short">A Hermes értesítésben ír válaszvázlatot. Semmi sem megy el, amíg a Küldésre nem koppintasz.</string>
+    <string name="moon_device_replies_cost">Vázlatonként egy rövid kör a gatewayeden</string>
+    <string name="moon_device_forward_short">A kiválasztott appok új értesítései külön csevegésbe mennek, így a Hermes kérés nélkül is cselekedhet.</string>
+    <string name="moon_device_forward_stats">Elküldve %1$d, vár %2$d, lejárt %3$d, kiszorult %4$d.</string>
+    <string name="moon_device_watch_short">A Hermes veszi fel őket, például „figyelmeztess 15 százalékos akkunál”, és a telefon maga ellenőrzi.</string>
+    <string name="moon_device_watch_tell_short">Hogy ki és mikor, az abba a csevegésbe megy, ahonnan jött, a szavak soha.</string>
+    <string name="moon_device_relay_short">Egy megbízható szám SMS-ei a Hermeshez mennek, és SMS-ben válaszol.</string>
+    <string name="moon_device_relay_risk">A küldő száma hamisítható, ezért csak olyat használj, amelyben megbízol.</string>
+    <string name="moon_device_relay_ask_short">Minden válasz megvárja az engedélyedet ezen a telefonon.</string>
+
+    <!-- What reaches the user, when, and how it sounds -->
+    <string name="moon_device_hear">%1$s lejátszása</string>
+    <string name="moon_device_notify_usual">Az értesítések a szokásos módon szólnak, éjjel-nappal.</string>
+    <string name="moon_device_notify_silent">%1$s és %2$s között minden hang nélkül érkezik.</string>
+    <string name="moon_device_notify_digest">%1$s és %2$s között csak a jóváhagyások és kérdések jönnek át.</string>
+    <string name="moon_device_notify_capped">Napi %1$d után a többi hang nélkül érkezik.</string>
+    <string name="moon_device_notify_gateway_short">Ha egy perce nem érhető el, és amikor visszatér.</string>
+    <string name="moon_device_notify_subagents_short">Ha egy véget ér a megnyitott csevegésben, miközben a Luna nem látható.</string>
+    <string name="moon_device_notify_kanban_short">Egy bot kérdez egy kártyán, vagy egy kártya megáll vagy elkészül.</string>
+    <string name="moon_device_notify_kanban_checks">A Luna néhány percenként megnézi a táblát.</string>
+    <string name="moon_device_notify_queued_short">Egy futó kör mögött várakozó üzenet, Küldés most és Mégse gombbal.</string>
+    <string name="moon_device_notify_elsewhere_short">A számítógépen indított körökhöz. A jóváhagyások és kérdések mindig értesítenek.</string>
+    <string name="moon_device_notify_off_about">Éjjel is szólnak.</string>
+    <string name="moon_device_notify_digest_about">A jóváhagyások és kérdések átjönnek, a többi a végén egyetlen értesítésként.</string>
+    <string name="moon_device_notify_hours_shared">Az ügynök hívásai ugyanezeket az órákat követik.</string>
+    <string name="moon_device_notify_cap_short">Ennyi napi értesítés után a többi hang nélkül érkezik.</string>
+    <string name="moon_device_notify_sounds">Hang és rezgés</string>
+    <string name="moon_device_notify_sound_short">Rövid hang, amikor egy válasz véget ér, miközben a Luna elöl van.</string>
+    <string name="moon_device_notify_haptics_short">Rövid rezgések minden lépésnél, miközben a Luna elöl van.</string>
+    <string name="moon_device_notify_shows">Mit mutatnak</string>
+    <string name="moon_device_notify_hide_short">Csak annyit jeleznek, hogy jött valami, az órán is.</string>
+    <string name="moon_device_notify_bubbles_short">Egy bot üzenetei más appok fölött lebegnek, és megnyitják a csevegését.</string>
+    <string name="moon_device_notify_hooks_short">A válaszok, jóváhagyások és kártyák ntfy-on át érkeznek erre a telefonra, bővítmény nélkül.</string>
+    <string name="moon_device_notify_hooks_sends">Csak azonosítók mennek ki. A többit a telefon maga olvassa be.</string>
+
+    <!-- Push and approvals -->
+    <string name="moon_device_push_all">Minden bot értesítheti ezt a telefont.</string>
+    <plurals name="moon_device_push_quiet">
+        <item quantity="one">%1$d bot ki van kapcsolva ezen a telefonon.</item>
+        <item quantity="other">%1$d bot ki van kapcsolva ezen a telefonon.</item>
+    </plurals>
+    <string name="moon_device_push_paired">A Hermes-csatlakozó is ide küldi a push-értesítéseit.</string>
+    <string name="moon_device_push_bots_note">A kikapcsolt bot itt nem értesíthet, nem küldhet push-értesítést és nem hívhat.</string>
+    <string name="moon_device_push_outside_short">Megkérdezik ezt a telefont, mielőtt cselekednek. Válasz nélkül elutasítás lesz.</string>
+    <string name="moon_device_push_scripts_short">Az ottani szkript előbb téged kérdez, például adatbázis módosítása előtt.</string>
+    <string name="moon_device_push_cli_short">A terminálban futó Hermes itt kérdez a saját promptja helyett.</string>
+    <string name="moon_device_push_away">Hatótávon kívül</string>
+    <string name="moon_device_push_offline_short">Az Engedélyezés és az Elutasítás akkor is működik, ha a gateway nem érhető el.</string>
+    <string name="moon_device_push_reply_short">A bot értesítésének Válasz gombja akkor is működik, ha a gateway nem érhető el.</string>
+    <string name="moon_device_push_sealed">Lepecsételve megy a push-szerveren át, miután feloldottad a telefont.</string>
+    <string name="moon_device_push_log_short">A legújabb 200 marad ezen a telefonon 30 napig, a Beérkezettekben olvashatók.</string>
+    <string name="moon_device_push_proposals_short">Az olyan üzeneten, amely javasol valamit. A válaszod a csevegésébe megy.</string>
+    <string name="moon_device_push_connector">Hermes-csatlakozó</string>
+    <string name="moon_device_push_connector_short">A push-értesítései egy kis relén jönnek át, amelyet te futtatsz a gateway gépén.</string>
+    <string name="moon_device_push_replace_cost">Bekapcsolva a másik app nem kapja tovább ezek push-értesítéseit: %1$s.</string>
+    <string name="moon_device_push_distributor_short">Melyik app tartja az egyetlen kapcsolatot, amelyen a push-értesítések jönnek.</string>
+
+    <!-- A gateway's computer, and what a chat shows of its work -->
+    <string name="moon_device_host_short">Ha egy gateway gépe tartósan túlterhelt vagy tele van, vagy nem válaszol.</string>
+    <string name="moon_device_host_cost">A Luna mindegyiket legfeljebb 15 percenként kérdezi, naponta kb. 200 KB.</string>
+    <string name="moon_device_host_pick">Még egy gatewayt sem figyel. Válassz egyet lent.</string>
+    <string name="moon_device_host_limits">Határértékek módosítása</string>
+    <string name="moon_device_steps_short">Egy futó válasz lépéseit számolja az ügynök keretéhez képest.</string>
+    <string name="moon_device_jobs_short">A feladatot létrehozó csevegés felül mutatja, hogy áll.</string>
+    <string name="moon_device_screenuse_short">Értesítés a csevegés felett, botonként néhány percenként egyszer.</string>
+
+    <!-- Voices and engines -->
+    <string name="moon_device_pack_missing">Még nincs ezen a telefonon, %1$s letöltés.</string>
+    <string name="moon_device_pack_here">Ezen a telefonon van, %1$s.</string>
+    <string name="moon_device_pack_get">%1$s letöltése</string>
+    <string name="moon_device_engine_hermes">A gatewayeden, a szolgáltatója árán.</string>
+    <string name="moon_device_engine_whisper">A saját Whisper-szervereden, díj nélkül. Ha nem érhető el, a Hermes lép be.</string>
+    <string name="moon_device_engine_phone">Ezen a telefonon, kapcsolat nélkül és ingyen, amint van itt egy modell.</string>
+    <string name="moon_device_engine_piper">A saját Piper-szervereden, díj nélkül. Ha nem érhető el, másik hang lép be.</string>
+    <string name="moon_device_engine_server">Az általad választott beszédszerveren. Ha nem érhető el, másik hang lép be.</string>
+    <string name="moon_device_engine_kokoro">Ezen a telefonon, kapcsolat nélkül és ingyen. Angol és mandarin, a többi nyelv az Android hangján.</string>
+    <string name="moon_device_model_whisper">Sok nyelv. Gyors, nehéz szavaknál pontatlan.</string>
+    <string name="moon_device_model_parakeet">Csak angol. Majdnem olyan pontos, mint egy szerver, több akkut használ.</string>
+    <string name="moon_device_kokoro_ready">A Kokoro ezen a telefonon van. Semmi sem megy a gatewayre.</string>
+    <string name="moon_device_kokoro_missing">A Kokoro még nincs ezen a telefonon, ezért az Android hangja olvas. A Hugging Face-ről jön, minden fájl ellenőrizve.</string>
+    <string name="moon_device_kokoro_never">A Kokoro nem futhat ezen a telefonon. 64 bites ARM processzor kell hozzá, ezért az Android hangja olvas.</string>
+    <string name="moon_device_test_hears_short">Mondj néhány szót, legfeljebb hat másodpercig.</string>
+    <string name="moon_device_recognizer_short">A telefon melyik felismerője írja le a diktálást.</string>
+    <string name="moon_device_offline_short">Megkéri, hogy kapcsolat nélkül dolgozzon, így a hang itt marad.</string>
+    <string name="moon_device_phantoms_short">A zaj, amelyet „Köszönöm, hogy megnézted” alakban ír le, nem megy el.</string>
+    <string name="moon_device_digest_short">A hosszú válasz rövid összefoglalóként hangzik el, a szövege egész marad.</string>
+    <string name="moon_device_digest_cost">Hosszú válaszonként egy további modellhívás. A hang megvárja a teljes választ.</string>
+    <string name="moon_device_progress_short">Hosszú köröknél elmondja, mit csinál, és mit talált.</string>
+    <string name="moon_device_progress_cost">Körönként legfeljebb 4 további modellhívás.</string>
+    <string name="moon_device_adaptive_short">Késő este halkabb, zajos szobában hangosabb.</string>
+    <string name="moon_device_silent_mic_short">5 másodperc teljes csend után a telefon saját mikrofonja veszi át.</string>
+    <string name="moon_device_prime_short">Segít, hogy a Samsung telefonok kikapcsolt képernyőnél hamarabb megszólaljanak.</string>
+    <string name="moon_device_prime_cost">Válaszonként kicsit több akkut használ.</string>
+    <string name="moon_device_server_address_short">Az alapcíme. Titkosítva marad ezen az eszközön.</string>
+    <string name="moon_device_server_key_short">Csak olyan szerverhez, amelyik kér ilyet. Titkosítva marad ezen az eszközön.</string>
+    <string name="moon_device_level_short">A suttogott választ normál hangerőre emeli.</string>
+    <string name="moon_device_tone_short">Időnként egy halk hang, amíg a Hermes csendben dolgozik.</string>
+    <string name="moon_device_missed_short">A Hermes megtudja, ha egy választ félbeszakítottál, átugrottál vagy újra meghallgattál.</string>
+    <string name="moon_device_mood_short">A modell jelölheti a válasz hangulatát, amely a hanggömböt színezi.</string>
+    <string name="moon_device_bubble_short">Kis buborék más appok fölött, amíg egy hangcsevegés tart.</string>
+    <string name="moon_device_aloud_short">Az általad választott appok, a telefon saját hangján. Semmi sem megy el.</string>
+    <string name="moon_device_aloud_apps_none">Még egy sincs, ezért semmit sem olvas fel.</string>
+    <string name="moon_device_aloud_private_short">Kódokat, bejelentkezéseket és banki értesítéseket soha nem olvas fel.</string>
+    <string name="moon_device_aloud_never_apps">Ezeket az appokat soha ne olvassa</string>
+    <string name="moon_device_lang_short">A telefon hangja követi a nyelvet, amelyen a válasz íródott.</string>
+    <string name="moon_device_lang_voices_short">Ha hiányzik, azt hallod, hogy az a rész a képernyőn van.</string>
+    <string name="moon_device_voice_online">Kapcsolat kell hozzá</string>
+    <string name="moon_device_cushion_short">Akadozás helyett inkább vár egy pillanatot a mondat előtt.</string>
+    <string name="moon_device_fallback_short">Felolvassa, amit a Hermes hangja nem tud kimondani.</string>
+    <string name="moon_device_follow_short">A lejátszó az éppen olvasott sort mutatja.</string>
+    <string name="moon_device_unplayed_short">Egy napig ezen az eszközön marad, hogy a csevegés Újrajátszást kínálhasson.</string>
+    <string name="moon_device_waves_short">A csevegésben lévő hang lejátszás után megmutatja a hullámformáját.</string>
+    <string name="moon_device_kokoro_short">Természetes angol és mandarin hangok, kapcsolat nélkül, ezen a telefonon.</string>
+    <string name="moon_device_kokoro_use_short">A többi nyelv a telefon hangjait használja.</string>
+    <string name="moon_device_kokoro_english">Angol hang</string>
+    <string name="moon_device_kokoro_mandarin">Mandarin hang</string>
+    <string name="moon_device_queue_place">%1$d. bekezdés, összesen %2$d, sebesség %3$s</string>
+    <string name="moon_device_queue_reading">Most a(z) %1$d. bekezdést olvassa, összesen %2$d, sebesség %3$s</string>
+    <string name="moon_device_read_at">Olvasás %1$s sebességgel</string>
+    <string name="moon_device_queue_offline">Akkor szólal meg, amikor ez a gateway csatlakozik.</string>
+
+    <!-- Wake phrase and voice match -->
+    <string name="moon_device_wake_short">Egy kifejezés, amellyel kézmentesen beszélni kezdhetsz.</string>
+    <string name="moon_device_wake_on">Mondd, hogy „%1$s”, amikor a Luna a képernyőre kerül, és elindul egy hangcsevegés.</string>
+    <string name="moon_device_wake_cost">Amit hall, nem hagyja el ezt a telefont.</string>
+    <string name="moon_device_wake_standby_short">Akkor is, ha a képernyő be van kapcsolva, és a Luna nem látszik.</string>
+    <string name="moon_device_wake_standby_cost">Több akkut használ, és értesítést mutat.</string>
+    <string name="moon_device_wake_charging_short">Töltőn mindig figyel, bekapcsolt és kikapcsolt képernyővel is.</string>
+    <string name="moon_device_wake_resume_short">A „Resume Hermes” újra megnyitja az utolsó hangcsevegésedet, és már beszélhetsz is.</string>
+    <string name="moon_device_wake_resume_keeps">Csak annak a csevegésnek az azonosítója marad meg.</string>
+    <string name="moon_device_wake_teach_short">Az is számít, ahogyan a telefon a te hangoddal leírja.</string>
+    <string name="moon_device_teach_mic">A Lunának mikrofon kell, hogy halljon.</string>
+    <string name="moon_device_teach_heard">%2$d közül %1$d megvan</string>
+    <string name="moon_device_teach_making">Készül a hanglenyomatod…</string>
+    <string name="moon_device_shake_short">Egy határozott rázás megnyomja a Beszéd gombot, vagy hangcsevegést indít.</string>
+    <string name="moon_device_prebuffer_short">A mikrofon azonnal nyílik, így az első szavaid sem vesznek el.</string>
+    <string name="moon_device_look_short">Ha egy hangcsevegés a Beszéd gombra vár, a telefonra nézve megnyomod.</string>
+    <string name="moon_device_look_cost">Az előlapi kamera csak ekkor működik, és semmit sem őriz meg. Kicsit több akkut használ.</string>
+    <string name="moon_device_end_short">Honnan tudja a Luna, hogy befejezted a beszédet.</string>
+    <string name="moon_device_end_loudness">A hang szünete után lezárja a körödet. Nem kell letölteni semmit.</string>
+    <string name="moon_device_end_detector">Megkülönbözteti a hangodat a zajtól. Kicsit több akku.</string>
+    <string name="moon_device_end_smart">Azt is hallja, hogy kész-e a mondatod. Kicsit több akku.</string>
+    <string name="moon_device_model_local">Minden ezen a telefonon történik. Amit mondasz, nem marad meg, és nem megy el.</string>
+    <string name="moon_device_voice_match_short">Csak a te hangod ébreszti a Lunát, vagy szól közbe egy válasznak.</string>
+    <string name="moon_device_voice_match_cost">Ilyenkor kicsit több akkut használ.</string>
+    <string name="moon_device_voice_match_cutin_short">Csak a te hangod állít le egy választ, nagyjából egy másodperccel később, mint nélküle.</string>
+    <string name="moon_device_listen_recognizer">Az elhangzottakban keresi a kifejezést, bármelyik nyelven, amelyet ismer.</string>
+    <string name="moon_device_listen_keyword">Kíméli az akkut, zajban megbízhatóbb. Csak angol betűk.</string>
+    <string name="moon_device_listen_sensitivity_short">A Könnyen a távoli kifejezést is meghallja, a Szigorú csak a tisztát.</string>
+    <string name="moon_device_commands_short">A „send now” azonnal küld, a „hold on” nyitva tartja a körödet.</string>
+    <string name="moon_device_commands_limit">Angolul, ezen a telefonon hallja.</string>
+    <string name="moon_device_watch_keyword">Kis modell az órán, amelyet ez a telefon küld át.</string>
+
+    <!-- The phone's assistant -->
+    <string name="moon_device_later_short">Ha hanggal kérdezel, a később érkező válaszokat egyszer felolvassa.</string>
+
+    <!-- Voice chat -->
+    <string name="moon_device_input_push_short">A mikrofonra koppintástól a Küldésig figyel.</string>
+    <string name="moon_device_input_talk_short">Egyszerre egy kérés, a koppintástól a Küldésig. Utána a következő koppintásra vár.</string>
+    <string name="moon_device_live_short">Ha a profil GPT-Live-ot választ, a hang gomb élő hívást nyit.</string>
+    <string name="moon_device_screen_short">Amíg hangcsevegés van nyitva. Diktálás közben mindig ébren marad.</string>
+    <string name="moon_device_chat_earphones">Talk és fülhallgató</string>
+    <string name="moon_device_headset_short">A hangcsevegés a fülhallgatón, a headseten vagy az autóban szól, mint egy hívás.</string>
+    <string name="moon_device_button_short">Akkor is várja a gombot, ha a Luna nem látszik, vagy a telefon zárolva van.</string>
+    <string name="moon_device_talk_out_short">Ha kilépsz egy csevegésből, a lejátszás/szünet gomb 30 percig ott indítja el a Talkot.</string>
+    <string name="moon_device_talk_out_cost">Amíg meg nem nyomod, semmi sem figyel. Amíg készen áll, értesítés látszik.</string>
+    <string name="moon_device_own_reply_short">Csak a saját kérésedre adott végső választ olvassa fel, egyszer.</string>
+    <string name="moon_device_chat_hear">Amit hallasz</string>
+    <string name="moon_device_sounds_short">Emelkedő hang, amikor figyelni kezd, ereszkedő, amikor meghallott.</string>
+    <string name="moon_device_narration_short">Jelzi, hogy foglalkozik vele, és időnként azt is, hol tart.</string>
+    <string name="moon_device_short_replies_short">A hosszú válasznak az elejét olvassa fel. A többi a csevegésben van.</string>
+    <string name="moon_device_chat_fallback_short">Ha a gateway nem tudja kimondani a választ, a telefon olvassa fel.</string>
+    <string name="moon_device_chat_watch">Az órádon</string>
+    <string name="moon_device_by_earphones_short">A telefonon vagy az órán, amelyikhez csatlakozik. Hangszórón soha.</string>
+    <string name="moon_device_watch_wake_short">Amikor a Luna megjelenik az órán, néhány másodpercig a kifejezéseidre figyel.</string>
+    <string name="moon_device_watch_wake_cost">Csak az órán. Előtte semmit sem rögzít és nem küld.</string>
+    <string name="moon_device_hold_short">Amíg a telefon nem érhető el, a kérés legfeljebb egy percig megmarad.</string>
+    <string name="moon_device_prefix_short">Kezdőszavak, amelyek szöveget adnak egy kéréshez, vagy kiválasztják a botját vagy a modelljét.</string>
+    <string name="moon_device_chat_say">Amit mondasz</string>
+    <string name="moon_device_confirm_short">Rákérdez, mielőtt egy kimondott kérés küldene, vásárolna vagy módosítana valamit.</string>
+    <string name="moon_device_stop_short">Ami még felolvasásra vár, tíz másodpercig kivár, hogy beszélhess.</string>
+    <string name="moon_device_goodbye_short">A Hermes elköszön, ha egyértelműen végeztél, aztán véget ér a hangcsevegés.</string>
+    <string name="moon_device_goodbye_limit">Élő hívásoknál nem. A gatewaynek munkamenet-felügyelet kell.</string>
+
+    <!-- Listening -->
+    <string name="moon_device_pause_short">Meddig vár a hangcsevegés, miután elhallgattál.</string>
+    <string name="moon_device_live_words_short">Amit mondasz, már beszéd közben a gatewayre megy, így a szavak azonnal látszanak.</string>
+    <string name="moon_device_smart_pause_short">A befejezett mondat hamarabb megy el, a félbehagyott tovább vár.</string>
+    <string name="moon_device_on_device_short">A telefon beszédfelismerője írja le, amit mondasz, nem a gatewayé.</string>
+    <string name="moon_device_on_device_limit">A válaszba beszélés továbbra is a gatewayre megy.</string>
+    <string name="moon_device_cut_in_short">Ha a válaszba beszélsz, leáll, ahol a profil engedi.</string>
+    <string name="moon_device_cut_in_line_short">Ha a válaszba beszélsz, leáll, amint hangosabb vagy a zajhatárodnál.</string>
+    <string name="moon_device_typing_ends_short">Egy begépelt üzenet bontja. Kikapcsolva csak a hangot némítja el.</string>
+    <string name="moon_device_listen_dictated">Amikor diktálsz</string>
+    <string name="moon_device_read_spoken_short">Amint elkészült. Ha a következő üzenetet begépeled, leáll.</string>
+    <string name="moon_device_dictation_commands_short">Ha csak annyit mondasz: „küldés”, „törlés” vagy „állj”, megteszi, és nem leírja.</string>
+
+    <!-- Live calls -->
+    <string name="moon_device_call_controls_short">A headset gombjai, a Wear OS és az Android Auto felvehet, némíthat és bonthat.</string>
+    <string name="moon_device_call_ends">Mikor ér véget</string>
+    <string name="moon_device_silence_short">Bont, ha mindkét fél ennyi ideig hallgatott.</string>
+    <string name="moon_device_still_there_short">Mielőtt a csend miatt bontana, a hang rákérdez, és ennyit vár.</string>
+    <string name="moon_device_watch_silence_short">Ugyanez az órán folyó élő hívásokra.</string>
+    <string name="moon_device_cap_short">Ennyi idő után bont, és egy perccel előtte szól.</string>
+    <string name="moon_device_call_costs">Mennyibe kerül</string>
+    <string name="moon_device_standby_short">Ennyi csend után bezárja a fizetős kapcsolatot, amíg meg nem szólalsz.</string>
+    <string name="moon_device_price_short">A hívás utáni becsléshez. ChatGPT-előfizetéssel válaszd a $0.00-t.</string>
+    <string name="moon_device_call_works">Amíg a Hermes dolgozik</string>
+    <string name="moon_device_followups_short">Mi történjen azzal, amit közben hozzáteszel.</string>
+    <string name="moon_device_tasks_short">Minden új kérés külön feladat a saját csevegésében, egyszerre több is.</string>
+    <string name="moon_device_gap_music_short">A zene szünetel, ha valaki beszél, és szól, amíg a Hermes dolgozik.</string>
+    <string name="moon_device_on_call">Hívás közben</string>
+    <string name="moon_device_preflight_short">Előbb ellenőrzi a Hermest és a hangot, és megmondja, mi hibás.</string>
+    <string name="moon_device_visuals_short">Amit jobb látni, mint hallani, a feliratok alatt jelenik meg.</string>
+    <string name="moon_device_captions_short">Az értesítés az elhangzó sort mutatja, a zárolt képernyőn is.</string>
+    <string name="moon_device_link_sounds_short">Ereszkedő hang, ha megszakad a kapcsolat, emelkedő, ha visszatér.</string>
+    <string name="moon_device_phone_calls_short">Elhallgat, és nem figyel, amíg a telefonhívás véget nem ér.</string>
+    <string name="moon_device_proximity_short">Hogy az arcod ne nyomja meg a Némítást vagy a Befejezést.</string>
+    <string name="moon_device_call_chat">A csevegésben</string>
+    <string name="moon_device_memory_short">A hang emlékszik az ugyanebben a csevegésben folyt korábbi hívásokra.</string>
+    <string name="moon_device_memory_cost">Az átiratok titkosítva itt maradnak, és a következő hívással együtt mennek.</string>
+    <string name="moon_device_keep_chat_short">Bontáskor a hívás szavai egy összecsukott üzenetként a csevegésbe kerülnek.</string>
+    <string name="moon_device_keep_chat_cost">A Hermes röviden válaszol rá, ami egy kört használ.</string>
+    <string name="moon_device_aside_quiet_short">Ha ennyi ideig senki sem szólt, a mondatban kell a név.</string>
+
+    <!-- Dictation -->
+    <string name="moon_device_cleanup_short">Rögzített szabályok ezen az eszközön: kimarad az „um”, az ismétlés és a félrekezdés.</string>
+    <string name="moon_device_cleanup_limit">Csak angol szavak.</string>
+    <string name="moon_device_heard_short">Ahogy mondtad őket, a tisztítás és a megtanult szavak előtt.</string>
+    <string name="moon_device_heard_written">Így írta le: „%1$s”</string>
+    <string name="moon_device_learn_short">Ha egy nevet kétszer kijavítottál, onnantól a te módodon írja.</string>
+    <plurals name="moon_device_learned">
+        <item quantity="one">Eddig %1$d megtanult szó.</item>
+        <item quantity="other">Eddig %1$d megtanult szó.</item>
+    </plurals>
+    <string name="moon_device_known_short">Vesszővel elválasztva. A diktálás úgy írja őket, ahogy itt állnak.</string>
+    <string name="moon_device_dictation_mic">Mikrofon és küldés</string>
+    <string name="moon_device_gestures_short">Tartsd nyomva a mikrofont a beszédhez, vagy koppints az indításhoz és a leállításhoz. Dupla koppintásra hangcsevegés nyílik.</string>
+    <string name="moon_device_gestures_cost">A nyomva tartás ekkor nem vesz fel hangüzenetet.</string>
+    <string name="moon_device_submit_short">Ha a profil így kéri, a diktálás elmegy, amint le van írva.</string>
+    <string name="moon_device_auto_send_short">A kész diktálás azonnal elmegy, a Küldésre sem kell koppintani.</string>
+    <string name="moon_device_carry_short">Egy lebegő jelvény mutatja. A szavak annak a csevegésnek a piszkozatába kerülnek, sosem mennek el.</string>
+    <string name="moon_device_oneway_short">Az ügynök tudja, hogy nem tudsz válaszolni: a visszavonhatót elvégzi, és rövid marad.</string>
+    <string name="moon_device_oneway_cost">A jóváhagyásait elutasítja, a kérdéseit kihagyja.</string>
+    <string name="moon_device_zh_short">Az az írás, amellyel a kínai diktálás készül.</string>
+    <string name="moon_device_zh_tried">Ebből: „%1$s”, ez lesz: „%2$s”</string>
+    <string name="moon_device_memos">Hangjegyzetek</string>
+    <string name="moon_device_memo_hold_short">Hangként kerül a csevegésbe, így az ügynök magát a hangodat kapja.</string>
+    <string name="moon_device_memo_words_short">A gateway az üzenetbe írja őket, hogy küldés előtt átnézhesd.</string>
+    <string name="moon_device_kept_here">Ezen az eszközön őrizve</string>
+    <string name="moon_device_review_keep_short">A felvételeikkel együtt, 7 napig, hogy meghallgathasd és kijavíthasd.</string>
+    <string name="moon_device_review_keep_cost">Ezen az eszközön maradnak. Semmi sem töltődik fel.</string>
+    <string name="moon_device_review_fixed">%1$s, javítva</string>
+    <plurals name="moon_device_notes_state">
+        <item quantity="one">%1$d jegyzet, ezen az eszközön. Koppints rá, hogy promptba kerüljön.</item>
+        <item quantity="other">%1$d jegyzet, ezen az eszközön. Koppints azokra, amelyeket egy promptba tennél.</item>
+    </plurals>
+    <string name="moon_device_notes_none">Még nincsenek jegyzetek</string>
+    <string name="moon_device_notes_empty">Írj egyet lent, vagy vegyél fel egyet, amelyet később leír.</string>
+    <string name="moon_device_note_typed">Gépelve</string>
+    <string name="moon_device_note_recorded">Felvéve, %1$s</string>
+    <string name="moon_device_note_recording">Felvétel, %1$s</string>
+    <string name="moon_device_prompt_saved">A jegyzeteid mellé mentve.</string>
+    <string name="moon_device_prompt_short">A jegyzeteid egy promptként. Módosítsd, mielőtt elmegy.</string>
+    <string name="moon_device_playback_short">Ezen a telefonon írja le, amit egy videó vagy podcast mond egy másik appban.</string>
+
+    <!-- Triggers and shortcuts -->
+    <string name="moon_device_triggers_entry">Autó-, töltés- és megbeszélés-indítók, parancsikonok, widgetek, Tasker</string>
+    <string name="moon_device_triggers_none">Egyik indító sincs bekapcsolva, így semmi sem indul magától.</string>
+    <string name="moon_device_triggers_short">Az Android saját eseményeire várnak. Ha valamelyik promptot küld, az fizetős kör.</string>
+    <string name="moon_device_triggers_aloud_short">Amint megérkeznek, az értesítésük mellett.</string>
+    <string name="moon_device_charging_short">Ha éjjel töltőre teszed a telefont, elmegy a promptod.</string>
+    <string name="moon_device_charging_always">Ha töltőre teszed a telefont, elmegy a promptod, bármelyik órában.</string>
+    <string name="moon_device_charging_window">Ha %1$s és %2$s között töltőre teszed a telefont, elmegy a promptod.</string>
+    <string name="moon_device_car_short">Amikor az autó hangrendszere csatlakozik, hangcsevegés indul, vagy elmegy a promptod.</string>
+    <string name="moon_device_car_tap">Egy értesítés kéri, hogy indítsd el.</string>
+    <string name="moon_device_car_devices">Az autód</string>
+    <string name="moon_device_car_any">Bármely eszköz, amely autónak vagy kihangosítónak mondja magát</string>
+    <string name="moon_device_car_note">Ha egyet sem választasz, bármely eszköz számít, amely autós hangrendszernek vagy kihangosítónak mondja magát.</string>
+    <string name="moon_device_meeting_short">Amikor egy naptáresemény véget ér, elmegy a promptod az esemény címével.</string>
+    <string name="moon_device_ways_share">Megosztás és parancsikonok</string>
+    <string name="moon_device_share_short">Amit a Lunába osztasz meg, egy koppintással elmegy, például összefoglalásra.</string>
+    <string name="moon_device_capture_short">A Luna ikonjának hosszú lenyomására. Befejezed a mondatot, és elküldöd.</string>
+    <string name="moon_device_chats_short">Az ikon hosszú lenyomására és az Android megosztásában.</string>
+    <string name="moon_device_chats_cost">A címük a Lunán kívül is látszik, alkalmazászár mellett viszont nem.</string>
+    <string name="moon_device_widgets">Widgetek</string>
+    <string name="moon_device_widget_camera_short">Két gomb, amely új csevegést nyit a kamerával vagy a fotóiddal.</string>
+    <string name="moon_device_widget_bots_short">Legfeljebb ilyen gyakran rajzolódik újra, és amikor a Luna beolvassa a botokat.</string>
+    <string name="moon_device_side_key_short">Az oldalsó gomb nyomva tartására figyelni kezd. A sarokból csúsztatás gépeléshez nyitja meg az asszisztenst.</string>
+    <string name="moon_device_side_screen_short">Amit hangosan kérdezel, a képernyő szövegét is viszi, jelszavak és kódok nélkül.</string>
+    <string name="moon_device_panel_short">Mindegyik gomb egy koppintással kérdez a képernyőről. A képernyő csak velük megy el.</string>
+    <string name="moon_device_screen_privacy_short">A jelszómezők kimaradnak, a kódok el vannak takarva, legfeljebb 4000 karakter megy el.</string>
+    <string name="moon_device_reader_short">Ilyenkor a Luna egyszer beolvassa, a jelszómezőket kihagyja, és semmit sem őriz meg.</string>
+    <string name="moon_device_reader_off">A Luna képernyőolvasója még ki van kapcsolva az Androidban.</string>
+    <string name="moon_device_pip_short">A csevegés menüjéből: egy kis ablak az utolsó üzeneteivel és a válasszal.</string>
+    <string name="moon_device_pip_leave_short">Ha válasz közben a kezdőképernyőre lépsz, az ablak magától megnyílik.</string>
+    <string name="moon_device_floating_short">Egy kis Luna-fej nyitja meg a csevegést, olvasáshoz és íráshoz.</string>
+    <string name="moon_device_floating_limit">Soha nem a zárolási képernyőn, és ott sem, ahol egy app megtiltja.</string>
+    <string name="moon_device_tasker">Tasker</string>
+    <string name="moon_device_tasker_short">A profilok reagálhatnak, ha egy válasz véget ér vagy meghiúsul, egy csevegés rád vár, vagy egy feladat jelentést ad.</string>
+    <string name="moon_device_tasker_text_short">A válasz vagy a jelentés is vele megy, bármely Tasker-feladat olvashatja.</string>
+    <string name="moon_device_agent_short">A bejelöltek módosítását kérheti, és minden változtatáshoz a jóváhagyásod kell.</string>
+    <string name="moon_device_agent_limit">Az alkalmazászárat, a jóváhagyásokat, a telefoneszközöket és az adatvédelmet soha.</string>
+    <string name="moon_device_agent_tool_off">A Hermes még nem kérheti: a Telefoneszközök alatt kapcsold be ezt: „%1$s”.</string>
+    <string name="moon_device_agent_pick">Beállítások, amelyeket módosíthat</string>
+    <string name="moon_device_agent_none">Egy sincs bejelölve, így egyet sem módosíthat.</string>
+    <string name="moon_device_agent_note">A Hermes csak ezeket látja, és csak ezek módosítását kérheti, ha be vannak jelölve.</string>
+    <string name="moon_device_headset_button_short">Hosszú nyomása hangcsevegést indít. Válaszd a Lunát, amikor az Android megkérdezi.</string>
+    <string name="moon_device_selection_short">Magyaráztasd el, fordíttasd le vagy írasd át a bármely appban kijelölt szöveget.</string>
+    <string name="moon_device_ask_bar_short">A Tasker, a Bixby Routines vagy az adb bármelyik app fölött megnyithatja.</string>
+    <string name="moon_device_ask_bar_limit">A küldéshez mindig a te koppintásod kell.</string>
+    <string name="moon_device_tasker_action_short">Egy Tasker-művelet a háttérben elküld egy promptot, és visszaadja a választ.</string>
+    <string name="moon_device_tasker_action_cost">Csak az általad engedélyezett appok használhatják. Kikapcsoláskor elfelejti őket.</string>
+
+    <!-- Desktop, updates, sync and diagnostics -->
+    <string name="moon_device_paste_short">Amit kijelölsz, középső kattintással beilleszthető, itt és más appokban is.</string>
+    <string name="moon_device_paste_limit">Jelszavakat soha nem másol.</string>
+    <string name="moon_device_whats_new_short">Frissítés után egyszer megmutatja a kiadási megjegyzéseket.</string>
+    <string name="moon_device_collector_none">Nincs</string>
+    <string name="moon_device_collector_here">Az összeomlások ezen az eszközön maradnak.</string>
+    <string name="moon_device_collector_set">Egy jelentés csak akkor megy oda, ha rajta a Küldésre koppintasz.</string>
+    <string name="moon_device_collector_about">Egy általad futtatott OpenTelemetry-gyűjtő. Egy összeomlás-jelentés csak akkor megy oda, ha rajta a Küldésre koppintasz.</string>
+    <string name="moon_device_collector_address">A címe, OTLP HTTP-n</string>
+    <string name="moon_device_collector_empty">Hagyd üresen, ha nem kell.</string>
+    <string name="moon_device_sync_short">Megjelenés-, hang- és csevegésbeállítások, a gatewayen át megosztva.</string>
+    <string name="moon_device_sync_limit">Bejelentkezések, jelszavak, tanúsítványok és az eszköz saját beállításai soha.</string>
+    <string name="moon_device_sync_last">Utoljára szinkronizálva: %1$s</string>
+    <plurals name="moon_device_sync_preview">
+        <item quantity="one">%1$d beállítás a gatewayre megy, a többi eszközödnek, amelyen ezt bekapcsolod. Ha ott már van értéke, az felülírja az ezen az eszközön lévőt.</item>
+        <item quantity="other">Ez a(z) %1$d beállítás a gatewayre megy, a többi eszközödnek, amelyen ezt bekapcsolod. Ha valamelyiknek már van ott értéke, az felülírja az ezen az eszközön lévőt.</item>
+    </plurals>
+    <string name="moon_device_diag_short">Az appról és a kapcsolatáról, csevegések, kulcsok és címek nélkül.</string>
+    <string name="moon_device_timing_short">Feljegyzi, mennyi ideig tart a kapcsolódás, a csevegések megnyitása és az első válasz.</string>
+    <string name="moon_device_timing_limit">Csak időket, és ezen az eszközön maradnak, amíg meg nem osztod őket.</string>
+
+    <!-- Voice pendant and the camera in a voice chat -->
+    <string name="moon_device_pendant_short">Omi vagy Hermes Buddy eszköz mikrofonként és válaszkijelzőként.</string>
+    <string name="moon_device_pendant_cost">Bekapcsolva Bluetooth-kapcsolatot tart, ami egész nap használ egy kevés akkut.</string>
+    <string name="moon_device_pendant_listening">Figyel</string>
+    <string name="moon_device_pendant_searching">Arra vár, hogy hatótávon belül legyen</string>
+    <string name="moon_device_pendant_battery">Csatlakozva, akku: %1$d%</string>
+    <string name="moon_device_pendant_connected">Csatlakozva</string>
+    <string name="moon_device_pendant_missed">Egyet sem talált a közelben. Kapcsold be, és tartsd közel.</string>
+    <string name="moon_device_vision_short">Mondd, hogy „nézd meg ezt”, és a hátsó kamera egy fotója is vele megy.</string>
+    <string name="moon_device_scenes_short">Minden más mondatnál is készül egy, de csak akkor megy el, ha változott a látvány.</string>
+    <string name="moon_device_scenes_cost">Minden kör nagyjából egy másodpercet vár a kamerára.</string>
+</resources>

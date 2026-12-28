@@ -11,35 +11,40 @@ import dev.hermeskotlin.core.settings.VoiceOutput3PhoneSettings
 import dev.hermeskotlin.core.settings.VoiceOutput3Settings
 
 /**
- * Settings › Voice, read aloud (round 3): the reply's language and the voice for each, then what only a phone has
- * ([VoiceOutput3PlatformRows]). Called from the Voice section with one line, after [VoiceOutputSettings].
+ * Settings › Voice, read aloud (round 3): what only a phone has first ([VoiceOutput3PlatformRows]: the reply's language,
+ * the voice for each, Kokoro), then the player, and last the voice Hermes itself speaks in. Called from the Voice
+ * section with one line, after [VoiceOutputSettings].
  */
 @Composable
 internal fun ColumnScope.VoiceOutput3SettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, gatewayUrl: String) {
     val gateway = remember(gatewayUrl) { GatewayUrl.parseOrNull(gatewayUrl) }
     VoiceOutput3PlatformRows(settings, onUpdate, gateway)
     Divider()
-    SwitchRow(
+    DeviceSwitch(
         title = stringResource(Res.string.vo3_follow_title),
-        detail = stringResource(Res.string.vo3_follow_detail),
+        short = stringResource(Res.string.moon_device_follow_short),
+        full = stringResource(Res.string.vo3_follow_detail),
         checked = settings.voiceOutput3.followAlong,
         onCheckedChange = { on -> onUpdate { s -> s.withVoiceOutput3 { it.copy(followAlong = on) } } },
     )
     Divider()
-    SwitchRow(
+    DeviceSwitch(
         title = stringResource(Res.string.vo3_unplayed_title),
-        detail = stringResource(Res.string.vo3_unplayed_detail),
+        short = stringResource(Res.string.moon_device_unplayed_short),
+        full = stringResource(Res.string.vo3_unplayed_detail),
         checked = settings.voiceOutput3.keepUnplayed,
         onCheckedChange = { on -> onUpdate { s -> s.withVoiceOutput3 { it.copy(keepUnplayed = on) } } },
     )
     Divider()
-    SwitchRow(
+    DeviceSwitch(
         title = stringResource(Res.string.vo3_waves_title),
-        detail = stringResource(Res.string.vo3_waves_detail),
+        short = stringResource(Res.string.moon_device_waves_short),
+        full = stringResource(Res.string.vo3_waves_detail),
         checked = settings.voiceOutput3.waveforms,
         onCheckedChange = { on -> onUpdate { s -> s.withVoiceOutput3 { it.copy(waveforms = on) } } },
     )
-    // The voice Hermes speaks in, from a list with samples (VoicePickers.kt); each bot's is in its editor.
+    // The voice Hermes speaks in, from a list with samples (VoicePickers.kt); each bot's is in its editor. Last, since
+    // it is there only once the gateway has answered.
     if (settingShown(stringResource(Res.string.vo3_gw_voice))) dev.hermeskotlin.ui.voice.GatewayVoicePicker(profile = null, botName = null, divider = { Divider() })
 }
 

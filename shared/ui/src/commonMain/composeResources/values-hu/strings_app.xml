@@ -340,6 +340,7 @@
     <string name="check_state_skipped">Kihagyva</string>
     <string name="check_state_not_checked">Nincs ellenőrizve</string>
     <string name="check_what_to_do">Mit tegyél</string>
+    <string name="check_server_answers_without_version">A Hermes válaszol itt: %1$s.</string>
     <string name="check_server_answers">A Hermes %1$s válaszol itt: %2$s.</string>
     <string name="check_signed_in_as">Bejelentkezve mint %1$s.</string>
     <string name="check_live_ready">A csevegés kapcsolata megnyílt, és a Gateway jelezte, hogy kész.</string>

@@ -13,6 +13,7 @@
     <string name="wear_phone_reconnecting">Reconnexion</string>
     <string name="wear_phone_not_connected">Non connecté</string>
     <string name="wear_phone_not_connected_detail">Votre téléphone n’est pas connecté.</string>
+    <string name="wear_reconnect_phone">Reconnectez votre téléphone.</string>
     <string name="wear_phone_no_app">Luna sur votre téléphone n’a pas répondu. Ouvrez-le là-bas ou mettez-le à jour.</string>
     <string name="wear_phone_signed_out">Connectez-vous d’abord à Luna sur votre téléphone.</string>
     <string name="wear_phone_unreachable">Luna ne joint pas votre Gateway. Vérifiez-le sur votre téléphone.</string>
@@ -27,7 +28,7 @@
     <string name="wear_call_target_changed">La cible d’appel a changé. Touchez à nouveau Appeler.</string>
     <string name="wear_default_call_target_changed">La cible d’appel par défaut a changé. Touchez à nouveau Appeler.</string>
 
-    <string name="wear_new_chat">Nouvelle conversation</string>
+    <string name="wear_new_chat">Nouveau chat</string>
     <string name="wear_chat">Conversation</string>
     <string name="wear_open_chats">Ouvrir les conversations</string>
     <string name="wear_done_talking">J’ai fini de parler</string>
@@ -78,7 +79,7 @@
     <string name="wear_channel_calls_name">Appels pour une réponse</string>
     <string name="wear_channel_calls_description">Hermes appelle quand il a besoin d’une approbation ou d’une réponse, ou que quelque chose ne peut pas attendre, si le téléphone sonne pour cela.</string>
 
-    <string name="wear_chats">Conversations</string>
+    <string name="wear_chats">Chats</string>
     <string name="wear_bots">Bots</string>
     <string name="wear_settings">Paramètres</string>
     <string name="wear_no_bots">Aucun bot pour l’instant.</string>

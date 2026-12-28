@@ -5,20 +5,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
@@ -27,8 +30,9 @@ import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * About's credit: Luna is built on the MIT-licensed app named in [Res.string.luna_credit_based_on], whose licence
- * asks every copy to carry its notice. A tap shows the notice in full, as the repository's LICENSE has it.
+ * About's credit: Luna contains the MIT-licensed work of the author named in [Res.string.luna_credit_based_on], whose
+ * licence asks every copy to carry its notice. It stands at the page's end as the small print does; a tap shows the notice in
+ * full, as the repository's LICENSE has it.
  */
 @Composable
 internal fun LunaUpstreamCredit() {
@@ -36,26 +40,33 @@ internal fun LunaUpstreamCredit() {
     var open by rememberSaveable { mutableStateOf(false) }
     val toggle = stringResource(if (open) Res.string.luna_credit_hide_licence else Res.string.luna_credit_show_licence)
     if (!settingShown(credit, toggle, LUNA_UPSTREAM_LICENCE)) return
-    Column(
-        Modifier.fillMaxWidth().handCursor().clickable { open = !open }.padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(credit, style = Theme[typography][body], color = Theme[colors][text])
-        Text(toggle, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-    }
-    if (open) {
-        CopyableOnDesktop {
-            Text(
-                LUNA_UPSTREAM_LICENCE,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textSecondary],
-            )
+    Column {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+                .handCursor()
+                .clickable(role = Role.Button) { open = !open }
+                .padding(horizontal = LunaRowInset, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(credit, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+            Text(toggle, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+        }
+        if (open) {
+            CopyableOnDesktop {
+                Text(
+                    LUNA_UPSTREAM_LICENCE,
+                    modifier = Modifier.padding(start = LunaRowInset, end = LunaRowInset, top = 4.dp, bottom = 12.dp),
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][textSecondary],
+                )
+            }
         }
     }
 }
 
-/** The upstream app's licence notice, word for word from the repository's LICENSE (MIT). */
+/** That work's licence notice, word for word from the repository's LICENSE (MIT). */
 internal const val LUNA_UPSTREAM_LICENCE =
     "MIT License\n" +
     "\n" +

@@ -195,8 +195,9 @@ class ProcessesSheetTest {
             assertTrue(shellCountBounds != null, "Expected count badge next to shell section heading")
             assertTrue(shellCountBounds.width >= 6f, "Count badge was crushed: $shellCountBounds")
             assertTrue(shellCountBounds.right <= 360f, "Count badge overflowed 360dp: $shellCountBounds")
-            val pidBounds = onNodeWithText("pid 4194304", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
-            assertTrue(pidBounds.right <= 360.dp, "PID badge overflowed 360dp: $pidBounds")
+            // The pid is one of the facts in the line under the command.
+            val pidBounds = onNodeWithText("pid 4194304", substring = true, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue(pidBounds.right <= 360.dp, "The line with the PID overflowed 360dp: $pidBounds")
         } finally {
             applyAppLanguage(null)
             Locale.setDefault(previous)

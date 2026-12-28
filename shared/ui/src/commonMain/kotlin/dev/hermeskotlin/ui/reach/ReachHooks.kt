@@ -1,9 +1,5 @@
 package dev.hermeskotlin.ui.reach
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,13 +11,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Activity
-import com.composables.icons.lucide.ListChecks
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Settings2
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Stethoscope
-import com.composables.icons.lucide.Wifi
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.gateway.ProbeResult
@@ -30,49 +19,52 @@ import dev.hermeskotlin.core.reach.ReachCertificateInfo
 import dev.hermeskotlin.core.reach.ReachCertificates
 import dev.hermeskotlin.core.reach.reachIsTailnet
 import dev.hermeskotlin.core.reach.reachRoundTripLabel
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.icons.Activity
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.ListChecks
+import dev.hermeskotlin.designsystem.icons.Settings2
+import dev.hermeskotlin.designsystem.icons.Stethoscope
+import dev.hermeskotlin.ui.approvals3.AskKey
+import dev.hermeskotlin.ui.approvals3.AskWord
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
+import dev.hermeskotlin.ui.settings.LunaGroup
 import dev.hermeskotlin.ui.settings.NavRow
-import dev.hermeskotlin.ui.settings.Section
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
-/** Settings: the Connection section (the gateway's options, troubleshooting, the phone's setup, what works). */
+/** Settings: the Connection section (the gateway's options, troubleshooting, the phone's setup, what works), each a page of its own. */
 @Composable
 fun ReachSettingsSection(gateway: SavedGateway?) {
-    Section(stringResource(Res.string.reach_section)) {
+    LunaGroup(stringResource(Res.string.reach_section), flat = true) {
         if (gateway != null) {
             NavRow(
                 title = stringResource(Res.string.reach_options_title),
                 detail = stringResource(Res.string.reach_options_row_detail),
-                icon = Lucide.Settings2,
+                icon = Glyphs.Settings2,
                 onClick = { ReachPages.show(ReachPage.Options(gateway.url)) },
             )
-            Divider()
             NavRow(
                 title = stringResource(Res.string.reach_repair_title),
                 detail = stringResource(Res.string.reach_repair_row_detail),
-                icon = Lucide.Stethoscope,
+                icon = Glyphs.Stethoscope,
                 onClick = { ReachPages.show(ReachPage.Repair(gateway.url)) },
             )
-            Divider()
         }
         NavRow(
             title = stringResource(Res.string.reach_doctor_title),
             detail = stringResource(Res.string.reach_doctor_row_detail),
-            icon = Lucide.ListChecks,
+            icon = Glyphs.ListChecks,
             onClick = { ReachPages.show(ReachPage.Doctor) },
         )
         if (gateway != null) {
-            Divider()
             NavRow(
                 title = stringResource(Res.string.reach_caps_title),
                 detail = stringResource(Res.string.reach_caps_row_detail),
-                icon = Lucide.Activity,
+                icon = Glyphs.Activity,
                 onClick = { ReachPages.show(ReachPage.Capabilities) },
             )
         }
@@ -89,7 +81,7 @@ fun reachConnectedLabel(state: ConnectionState.Connected): String {
         reachIsTailnet(state.reachedAt) -> stringResource(Res.string.reach_route_tailscale)
         else -> null
     }
-    return listOfNotNull(base, route, millis?.let(::reachRoundTripLabel)).joinToString(" · ")
+    return listOfNotNull(base, route, millis?.let(::reachRoundTripLabel)).joinToString(", ")
 }
 
 /** The chat's help under the reconnect banner (and for a link down for good, where no banner shows). */
@@ -97,30 +89,28 @@ fun reachConnectedLabel(state: ConnectionState.Connected): String {
 fun ReachChatHelp() {
     val connection = rememberReachDeps().connection ?: return
     val state by connection.state.collectAsState()
-    ReachHelpCard(state, Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+    ReachHelpCard(state, Modifier.padding(horizontal = PageCardSide, vertical = 4.dp))
 }
 
 /**
  * Under the connect screen's result: what fixes it from here. Android 17 holding the local network back gets the
  * permission's ask; a certificate the phone doesn't trust gets the certificate to look at and trust, and (Android)
- * the user's own CAs.
+ * the user's own CAs. The screen has a lit key of its own, so none of these is.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReachProbeHelp(result: ProbeResult?, onRetest: () -> Unit) {
     val scope = rememberCoroutineScope()
     when (result) {
-        is ProbeResult.LocalNetworkBlocked -> Button(
+        is ProbeResult.LocalNetworkBlocked -> AskKey(
             stringResource(Res.string.reach_allow_local_network),
             onClick = { scope.launch { if (ReachLocalNetworkPrompt.ensure(result.url.host)) onRetest() } },
-            leadingIcon = Lucide.Wifi,
+            variant = ButtonVariant.Secondary,
         )
         is ProbeResult.Untrusted -> UntrustedHelp(result.url, onRetest)
         else -> Unit
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UntrustedHelp(url: GatewayUrl, onRetest: () -> Unit) {
     val koin = remember { runCatching { KoinPlatform.getKoinOrNull() }.getOrNull() }
@@ -129,39 +119,33 @@ private fun UntrustedHelp(url: GatewayUrl, onRetest: () -> Unit) {
     val scope = rememberCoroutineScope()
     var info by remember(url) { mutableStateOf<ReachCertificateInfo?>(null) }
     var previous by remember(url) { mutableStateOf<String?>(null) }
+    var looked by remember(url) { mutableStateOf(false) }
     LaunchedEffect(url) {
         info = certificates.look(url)
         previous = certificates.pinned(url.value, url)
+        looked = true
     }
-    Surface {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            info?.let { shown ->
-                ReachCertificateCard(shown, previous) {
+    ReachCertificatePane(
+        looked = looked,
+        info = info,
+        previous = previous,
+        onTrust = {
+            scope.launch {
+                info?.let { certificates.trust(url.value, url, it) }
+                onRetest()
+            }
+        },
+        lit = false,
+        words = if (!isDesktop && store != null) ({
+            AskWord(
+                stringResource(Res.string.reach_cert_user_cas),
+                onClick = {
                     scope.launch {
-                        certificates.trust(url.value, url, shown)
+                        store.update(url.value) { it.copy(trustUserCas = true) }
                         onRetest()
                     }
-                }
-            }
-            if (!isDesktop && store != null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        stringResource(Res.string.reach_cert_user_cas),
-                        onClick = {
-                            scope.launch {
-                                store.update(url.value) { it.copy(trustUserCas = true) }
-                                onRetest()
-                            }
-                        },
-                        variant = ButtonVariant.Secondary,
-                        size = ButtonSize.Small,
-                        leadingIcon = Lucide.ShieldCheck,
-                    )
-                }
-            }
-        }
-    }
+                },
+            )
+        }) else null,
+    )
 }
-
-/** For flows with nothing else to collect. */
-internal val reachNoMillis = flowOf<Long?>(null)

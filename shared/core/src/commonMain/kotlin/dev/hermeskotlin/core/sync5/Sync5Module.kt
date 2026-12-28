@@ -12,6 +12,7 @@ import org.koin.dsl.module
 /** sync5's shared objects (in UiModule's sharedModules): the drafts shared across devices, the stash on this one. */
 val sync5Module = module {
     single { Sync5Stash(get()) }
+    single { dev.hermeskotlin.core.sync86.Transfers86(get(), get(), get(), get(), get(), get()) }
     single {
         val settings = get<SettingsStore>()
         val connection = get<GatewayConnection>()

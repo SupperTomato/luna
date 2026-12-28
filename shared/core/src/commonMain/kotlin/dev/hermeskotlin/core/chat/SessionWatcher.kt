@@ -28,11 +28,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -52,6 +55,7 @@ data class WatchedChat(
     val launchScope: Boolean = false,
     /** What started the chat, as the active list says ([LiveSession.source]). */
     val source: String? = null,
+    internal val approvalClient: JsonRpcClient? = null,
 ) {
     /**
      * A scheduled job's run. Its result goes where the job delivers it (the Inbox, a chat), so its turn ending
@@ -165,12 +169,37 @@ class SessionWatcher(
         _chats.value.values.singleOrNull { it.gateway == gateway && (it.storedId == id || it.runtimeId == id) }
 
     /** Sends [result] as the answer to [requestId] (see [InputAnswers]). False when it couldn't go out. */
-    suspend fun answer(requestId: String, result: JsonObject): Boolean {
+    suspend fun answer(requestId: String, result: JsonObject, expected: InputRequest? = null): Boolean {
         val client = connectedClient() ?: return false
-        val found = find(requestId)
+        val found = find(requestId) ?: return false
+        val approval = found.second as? InputRequest.Approval
+        if (expected is InputRequest.Approval && approval !== expected) return false
+        if (approval != null) {
+            val choice = result.string("choice")?.let(ApprovalChoice::fromWire) ?: return false
+            if (choice !in approval.choices || !approval.belongsTo(found.first.runtimeId, found.first.profile)) return false
+            val id = found.first.storedId
+            // Watched cards stay visible through reconnect. Only the new activation can validate one.
+            withTimeoutOrNull(5_000L) {
+                chats.first { all ->
+                    val chat = all[id]
+                    chat == null || chat.approvalClient === client || chat.requests.none { it === approval }
+                }
+            } ?: return false
+            fun current(chat: WatchedChat?) = chat != null && chat.approvalClient === client &&
+                chat.runtimeId == found.first.runtimeId && chat.profile == found.first.profile &&
+                chat.gateway == found.first.gateway && chat.requests.any { it === approval }
+            if (client !== connectedClient() || approval.timedOut) return false
+            val before = _chats.getAndUpdate { all ->
+                val chat = all[id] ?: return@getAndUpdate all
+                if (!current(chat)) all else all + (id to chat.copy(
+                    requests = chat.requests.filterNot { it === approval }, arrivals = chat.arrivals - requestId,
+                ))
+            }
+            if (!current(before[id]) || client !== connectedClient()) return false
+        }
         return try {
-            val delivery = found?.second?.delivery
-            val method = found?.second?.let(InputRequest::respondMethod)
+            val delivery = found.second.delivery
+            val method = InputRequest.respondMethod(found.second)
             if (delivery is InputRequestDelivery.PendingControl && method != null) {
                 val base = InputRequest.pendingControlParams(found.second, found.first.runtimeId, result)
                 val params = if (client.sessionAuthority && found.first.profile != null && "profile" !in base) {
@@ -185,7 +214,7 @@ class SessionWatcher(
             } else {
                 client.respond(requestId, result)
             }
-            drop(requestId)
+            if (approval == null) drop(requestId)
             attention.answered(requestId)
             true
         } catch (e: CancellationException) {
@@ -262,7 +291,8 @@ class SessionWatcher(
     private suspend fun attach(socket: ConnectionState.Connected, storedId: String, row: LiveSession): Attach {
         val (client, _, gateway) = socket
         val since = clock()
-        val known = _chats.value[storedId]?.gateway == gateway
+        val prior = _chats.value[storedId]?.takeIf { it.gateway == gateway }
+        val known = prior != null
         // Known before the call, so a request sent while it attaches already finds its chat. One watched on an
         // earlier socket keeps its requests until the reply says which still wait.
         _chats.update { all ->
@@ -270,6 +300,7 @@ class SessionWatcher(
             val profile = row.profile ?: previous?.takeIf { it.runtimeId == row.runtimeId }?.profile
             val chat = (previous ?: WatchedChat(storedId, row.runtimeId, row.title)).copy(
                 runtimeId = row.runtimeId,
+                approvalClient = null,
                 title = row.title.ifBlank { previous?.title.orEmpty() },
                 profile = profile,
                 gateway = gateway,
@@ -314,8 +345,17 @@ class SessionWatcher(
             // The reply lists every request still open. One heard on this socket since the call went out is as
             // new; one from an earlier socket that the reply leaves out was answered while that socket was down.
             val heard = chat.requests.filter { request -> (chat.arrivals[request.id] ?: 0) >= since && open.none { it.id == request.id } }
-            val requests = open + heard
-            all + (storedId to chat.copy(runtimeId = runtimeId, requests = requests, arrivals = requests.associate { it.id to (chat.arrivals[it.id] ?: now) }))
+            val requests = open.mapNotNull { request ->
+                if (request !is InputRequest.Approval) return@mapNotNull request
+                if (!request.belongsTo(runtimeId, chat.profile)) return@mapNotNull null
+                val old = chat.requests.firstOrNull { it.id == request.id } as? InputRequest.Approval
+                if (old == null) request else old.takeIf {
+                    result.boolean("running") == true && prior != null && prior.runtimeId == runtimeId &&
+                        prior.profile == chat.profile && old.sameApproval(request)
+                }
+            } + heard.filterNot { it is InputRequest.Approval && prior?.requests?.any { old -> old === it } == true }
+            all + (storedId to chat.copy(runtimeId = runtimeId, requests = requests, approvalClient = client,
+                arrivals = requests.associate { it.id to (chat.arrivals[it.id] ?: now) }))
         }
         val running = result.boolean("running") == true
         attention.watched(runtimeId, storedId, running, open, profile = row.profile)
@@ -330,14 +370,21 @@ class SessionWatcher(
         return Attach.Done
     }
 
+    private fun WatchedChat.received(request: InputRequest, now: Long): WatchedChat {
+        val old = requests.firstOrNull { it.id == request.id }
+        if (old is InputRequest.Approval && (request !is InputRequest.Approval || !old.sameApproval(request))) {
+            return copy(requests = requests - old, arrivals = arrivals - old.id)
+        }
+        return if (old != null) this else copy(requests = requests + request, arrivals = arrivals + (request.id to now))
+    }
+
     private fun onRequest(request: ServerRequest) {
         val runtimeId = request.sessionId ?: return
         val parsed = InputRequest.parse(request.id, request.method, request.params) ?: return
         val now = clock()
         _chats.update { all ->
             val chat = all.values.firstOrNull { it.runtimeId == runtimeId } ?: return@update all
-            if (chat.requests.any { it.id == parsed.id }) return@update all
-            all + (chat.storedId to chat.copy(requests = chat.requests + parsed, arrivals = chat.arrivals + (parsed.id to now)))
+            all + (chat.storedId to chat.received(parsed, now))
         }
     }
 
@@ -351,8 +398,7 @@ class SessionWatcher(
                 val now = clock()
                 _chats.update { all ->
                     val current = all[chat.storedId] ?: return@update all
-                    if (current.requests.any { it.id == parsed.id }) return@update all
-                    all + (chat.storedId to current.copy(requests = current.requests + parsed, arrivals = current.arrivals + (parsed.id to now)))
+                    all + (chat.storedId to current.received(parsed, now))
                 }
             }
             "request.cancel", "approval.cancelled", "clarify.settled", "approval.settled", "approval.responded" ->

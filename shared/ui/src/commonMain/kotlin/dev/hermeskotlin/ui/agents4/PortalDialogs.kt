@@ -1,44 +1,39 @@
 package dev.hermeskotlin.ui.agents4
 
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.KeyboardOptions
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.ui.admin.LunaHermesActions
+import dev.hermeskotlin.ui.chat.tabular
+import dev.hermeskotlin.ui.home.reach
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaRowInset
 import dev.hermeskotlin.ui.settings.SwitchRow
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -83,7 +78,10 @@ internal fun PortalDialogs(
                     )
                 },
             ) {
-                Chips { current.presets.forEach { preset -> Chip(preset.second, selected = picked == preset, onClick = { picked = preset }) } }
+                LunaHermesActions {
+                    // Only a step stronger when picked: the lit key is the one that goes on.
+                    current.presets.forEach { preset -> Chip(preset.second, selected = picked == preset, onClick = { picked = preset }, neutral = true) }
+                }
             }
         }
         is PortalAsk.ConfirmTopUp -> Ask(
@@ -119,7 +117,10 @@ internal fun PortalDialogs(
                     )
                 },
             ) {
-                SwitchRow(stringResource(Res.string.pt4_auto_refill_switch), null, checked = on, onCheckedChange = { on = it })
+                // The row brings a pane's inset of its own: it reaches past the words' edge, so its words stand on it.
+                Box(Modifier.reach(LunaRowInset, LunaRowInset)) {
+                    SwitchRow(stringResource(Res.string.pt4_auto_refill_switch), null, checked = on, onCheckedChange = { on = it })
+                }
                 if (on) {
                     TextField(threshold, label = stringResource(Res.string.pt4_auto_refill_below), placeholder = "5", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                     TextField(reloadTo, label = stringResource(Res.string.pt4_auto_refill_charge), placeholder = "20", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -143,18 +144,19 @@ internal fun PortalDialogs(
                 MoneyNote(stringResource(Res.string.pt4_auto_refill_confirm_off_detail))
             }
         }
-        is PortalAsk.StepUp -> Ask(
-            inPlace, ask != null, onDismiss,
-            title = stringResource(Res.string.pt4_step_up_title),
-            message = stringResource(Res.string.pt4_step_up_detail),
-            actions = { cancel() },
-        ) {
+        is PortalAsk.StepUp -> {
+            // Its page and code come as an event of their own, a moment after the question.
             val code = current.code
-            if (code == null) {
-                Spinner()
-            } else {
-                Text(code.code, style = Theme[typography][dev.hermeskotlin.designsystem.code].copy(fontWeight = FontWeight.SemiBold, fontSize = 22.sp), color = Theme[colors][text])
-                Button(stringResource(Res.string.pt4_open_sign_in), onClick = { onOpen(code.url) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.ExternalLink)
+            Ask(
+                inPlace, ask != null, onDismiss,
+                title = stringResource(Res.string.pt4_step_up_title),
+                message = stringResource(Res.string.pt4_step_up_detail),
+                actions = {
+                    cancel()
+                    if (code != null) Button(stringResource(Res.string.pt4_open_sign_in), onClick = { onOpen(code.url) }, variant = ButtonVariant.Primary, size = ButtonSize.Small)
+                },
+            ) {
+                PortalCode(code?.code)
             }
         }
         is PortalAsk.DeleteFirst -> Ask(
@@ -166,9 +168,9 @@ internal fun PortalDialogs(
                 Button(stringResource(Res.string.pt4_delete_continue), onClick = onDeleteContinue, variant = ButtonVariant.Danger, size = ButtonSize.Small)
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Lost(stringResource(Res.string.pt4_delete_lost_plan, current.plan ?: "—"))
-                Lost(stringResource(Res.string.pt4_delete_lost_balance, current.balance ?: "—"))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Lost(current.plan?.let { stringResource(Res.string.pt4_delete_lost_plan, it) } ?: stringResource(Res.string.moon_work_lost_plan))
+                Lost(current.balance?.let { stringResource(Res.string.pt4_delete_lost_balance, it) } ?: stringResource(Res.string.moon_work_lost_credits))
                 Lost(stringResource(Res.string.pt4_delete_lost_connectors))
                 Lost(stringResource(Res.string.pt4_delete_lost_cloud))
                 Lost(stringResource(Res.string.pt4_delete_lost_gateway))
@@ -180,7 +182,7 @@ internal fun PortalDialogs(
             message = stringResource(Res.string.pt4_delete_second_detail),
             actions = {
                 cancel()
-                Button(stringResource(Res.string.pt4_delete_open), onClick = { onDeleteOpen(current.portalUrl) }, variant = ButtonVariant.Danger, size = ButtonSize.Small, leadingIcon = Lucide.ExternalLink)
+                Button(stringResource(Res.string.pt4_delete_open), onClick = { onDeleteOpen(current.portalUrl) }, variant = ButtonVariant.Danger, size = ButtonSize.Small, leadingIcon = Glyphs.ExternalLink)
             },
         )
         PortalAsk.SwitchAccount -> Ask(
@@ -201,6 +203,7 @@ internal fun PortalDialogs(
     }
 }
 
+/** One question. Its [actions] go onto a second line where a small phone and long words leave them no room on one. */
 @Composable
 private fun Ask(
     inPlace: Boolean,
@@ -211,30 +214,21 @@ private fun Ask(
     actions: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
-    if (inPlace) DialogCard(title, message, actions = actions, content = content)
-    else Dialog(visible = visible, onDismissRequest = onDismiss, title = title, message = message, actions = actions, content = content)
+    val answers: @Composable RowScope.() -> Unit = { LunaHermesActions(alignment = Alignment.End, content = actions) }
+    if (inPlace) DialogCard(title, message, actions = answers, content = content)
+    else Dialog(visible = visible, onDismissRequest = onDismiss, title = title, message = message, actions = answers, content = content)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Chips(content: @Composable () -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
-}
-
-/** A money step's facts, one per row: the name quiet on the left, the value plain on the right. */
+/** A money step's facts, a line each: what it is, quiet, and the amount or the card at the line's end, or under it when both don't fit. */
 @Composable
 private fun MoneySummary(vararg rows: Pair<String, String>) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(Theme[colors][surface2], shape).border(1.dp, Theme[colors][stroke], shape)
-            .padding(horizontal = 14.dp, vertical = 4.dp),
-    ) {
-        rows.forEachIndexed { i, (name, value) ->
-            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(name, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
-                Text(value, style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text], textAlign = TextAlign.End)
-            }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for ((name, value) in rows) {
+            Beside(
+                start = { Text(name, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) },
+                end = { Text(value, style = lunaRowWords.tabular(), color = Theme[colors][text]) },
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+            )
         }
     }
 }
@@ -250,7 +244,7 @@ private fun MoneyNote(words: String) {
  * one the primary without its glow, so neither looks like a lure.
  */
 @Composable
-private fun RowScope.MoneyButtons(onDismiss: () -> Unit, confirm: String, onConfirm: () -> Unit) {
+private fun MoneyButtons(onDismiss: () -> Unit, confirm: String, onConfirm: () -> Unit) {
     CompositionLocalProvider(LocalGlow provides false) {
         Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Secondary, modifier = Modifier.heightIn(min = 48.dp))
         Button(confirm, onClick = onConfirm, variant = ButtonVariant.Primary, modifier = Modifier.heightIn(min = 48.dp))
@@ -265,11 +259,8 @@ internal fun portalCents(amount: String, shown: String): String {
     return "$" + (cents / 100) + "." + (cents % 100).toString().padStart(2, '0')
 }
 
+/** One thing that goes with the account. The air between them tells them apart, also where one takes two lines. */
 @Composable
 private fun Lost(words: String) {
-    // A hanging indent: a wrapped line starts under the words, not under the bullet.
-    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("•", style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        Text(words, style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.weight(1f))
-    }
+    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][text])
 }

@@ -1,44 +1,30 @@
 package dev.hermeskotlin.designsystem.components
 
-import dev.hermeskotlin.designsystem.accentStroke
-import dev.hermeskotlin.designsystem.accentSoft
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import dev.hermeskotlin.designsystem.accentGlow
-import dev.hermeskotlin.designsystem.accentHigh
-import dev.hermeskotlin.designsystem.accentLow
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.dangerSoft
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface2
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,48 +33,34 @@ import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.inverse
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.fade
-import dev.hermeskotlin.designsystem.onAccent
-import dev.hermeskotlin.designsystem.onInverse
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
-import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.textTertiary
 
 /** The pointing hand under the mouse while [enabled], as a link has: what it's over can be clicked. */
 fun Modifier.handCursor(enabled: Boolean = true): Modifier = if (enabled) pointerHoverIcon(PointerIcon.Hand) else this
 
 /**
- * [Primary] is the screen's main action in a gold sphere's fill; [Secondary] glass with a hairline; [Outline] a hairline
+ * [Primary] is the screen's main action, the one key with moonlight on it; [Secondary] a soft pane; [Outline] a hairline
  * only; [Ghost] the accent's text, for quiet actions (Cancel, Learn more); [Danger] the danger colour filled in, so a
- * destructive action or a Stop is the clearest thing near it;
- * [Inverse] is the text color filled in, for a strong action that isn't the screen's one primary, like Run now;
- * [Tonal] the accent's soft tint inside its hairline with the words in ink, for answers that must weigh the same (both
- * sides of a [DecisionButtons]).
+ * destructive action or a Stop is the clearest thing near it; [Inverse] is the text colour filled in, for a strong action
+ * that isn't the screen's one primary, like Run now; [Tonal] a pane a step stronger than [Secondary], for answers that
+ * must weigh the same (both sides of a [DecisionButtons]).
  */
 enum class ButtonVariant { Primary, Secondary, Outline, Ghost, Danger, Inverse, Tonal }
 
 /** [desktopHeight] is the height under a mouse, where a button needn't be a thumb's size. */
 enum class ButtonSize(val height: Dp, val horizontalPadding: Dp, val iconSize: Dp, val fontSize: TextUnit, val desktopHeight: Dp) {
-    Small(36.dp, 15.dp, 16.dp, 13.5.sp, 30.dp),
-    Medium(44.dp, 18.dp, 18.dp, 14.5.sp, 36.dp),
-    Large(52.dp, 22.dp, 18.dp, 15.sp, 42.dp),
+    Small(38.dp, 16.dp, 17.dp, 14.5.sp, 32.dp),
+    Medium(46.dp, 20.dp, 19.dp, 15.5.sp, 38.dp),
+    Large(54.dp, 24.dp, 20.dp, 16.5.sp, 44.dp),
 }
 
 /**
- * The one button: always a pill (44 tall, 36 compact). Style comes from [variant] and [size]; call sites don't restyle
- * it. A primary button is a gold fill lit from the top left (the accent's highlight through the accent to its shadow)
- * with a soft glow in the accent under it.
+ * The one button: a key (46 tall, 38 compact, 54 for a page's own action) with corners a third of its height. Style comes from [variant] and [size]; call sites don't restyle it. Pressed, it sinks a hair and its face
+ * goes a step deeper.
  */
 @Composable
 fun Button(
@@ -105,75 +77,38 @@ fun Button(
     /** Spoken label when it needs to differ from what the button shows. */
     accessibleLabel: String? = null,
 ) {
-    val shape = CircleShape
-    // Off, a filled button turns neutral glass with quiet text, never a dimmed gold (which reads khaki on the sky).
-    val filledOff = !enabled && (variant == ButtonVariant.Primary || variant == ButtonVariant.Danger || variant == ButtonVariant.Inverse)
-    val (container, content) = when {
-        filledOff -> Theme[colors][surface3] to Theme[colors][textTertiary]
-        !enabled -> (if (variant == ButtonVariant.Secondary || variant == ButtonVariant.Tonal) Theme[colors][surface2] else Color.Transparent) to Theme[colors][textTertiary]
-        else -> buttonColors(variant)
-    }
-    val outline = when (variant) {
-        ButtonVariant.Outline -> Modifier.border(1.dp, Theme[colors][strokeStrong], shape)
-        ButtonVariant.Secondary -> Modifier.border(1.dp, Theme[colors][stroke], shape)
-        ButtonVariant.Tonal -> Modifier.border(1.dp, Theme[colors][accentStroke], shape)
-        else -> Modifier
-    }
-    val glow = if (variant == ButtonVariant.Primary && enabled) {
-        val reach = if (size == ButtonSize.Large) 22.dp else 18.dp
-        Modifier.glow(shape, Shadow(radius = reach, color = Theme[colors][accentGlow].copy(alpha = Theme[colors][accentGlow].alpha * 0.7f), offset = DpOffset(0.dp, 6.dp)))
-    } else {
-        Modifier
-    }
-    // The primary fill is a gold sphere's: lit at the top left, deeper at the far edge.
-    val fill = if (variant == ButtonVariant.Primary && enabled) {
-        val high = Theme[colors][accentHigh]
-        val low = Theme[colors][accentLow]
-        Modifier.drawBehind {
-            drawRect(
-                Brush.radialGradient(
-                    0f to high, 0.45f to container, 1f to low,
-                    center = Offset(this.size.width * 0.3f, 0f), radius = maxOf(this.size.width, this.size.height) * 1.15f,
-                ),
-            )
-        }
-    } else {
-        Modifier.background(container, shape)
-    }
-    val main = variant == ButtonVariant.Primary || variant == ButtonVariant.Danger || variant == ButtonVariant.Inverse
+    val look = buttonLook(variant, enabled, controlColors())
+    val shape = ControlKeyShape(Theme[radii][radiusMedium])
+    val press = remember { ControlPress() }
+    val live = enabled && !loading
 
     UnstyledButton(
         onClick = onClick,
-        enabled = enabled && !loading,
+        enabled = live,
         modifier = modifier
             .then(if (accessibleLabel == null) Modifier else Modifier.semantics { contentDescription = accessibleLabel })
-            .handCursor(enabled && !loading)
+            .handCursor(live)
             .defaultMinSize(minHeight = if (LocalDesktopLayout.current) size.desktopHeight else size.height)
-            .then(glow)
-            .then(outline)
-            // Clipped after the glow, so the glow spreads past the pill and the press stays inside it.
+            .settlesWith(press)
             .clip(shape)
-            .then(fill),
-        // On a filled pill the keyboard's focus ring is in the text color: the accent would vanish on the accent.
-        indication = rememberHoverIndication(content, ring = if (main) content else Theme[colors][accent], shape = shape),
-        contentPadding = PaddingValues(horizontal = size.horizontalPadding),
+            .keyFace(look.fill, look.foot, shape, look.rim)
+            .pressedFace(press, look.ink),
+        indication = rememberControlIndication(press, look.ink, look.ring, shape),
+        contentPadding = PaddingValues(horizontal = size.horizontalPadding, vertical = LabelMargin),
     ) {
-        ProvideContentColor(content) {
+        ProvideContentColor(look.ink) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(ButtonIconGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when {
-                    loading -> Spinner(Modifier.size(size.iconSize), color = content)
-                    leadingIcon != null -> UnstyledIcon(leadingIcon, contentDescription = null, modifier = Modifier.size(size.iconSize), tint = content)
+                    loading -> Spinner(Modifier.size(size.iconSize), color = look.ink)
+                    leadingIcon != null -> UnstyledIcon(leadingIcon, contentDescription = null, modifier = Modifier.size(size.iconSize), tint = look.ink)
                 }
                 Text(
                     text,
-                    style = Theme[typography][label].copy(
-                        fontSize = size.fontSize,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    // Large text wraps to a second line inside the pill rather than running out of it.
+                    style = size.labelStyle(),
+                    // Large text wraps to a second line inside the key rather than running out of it.
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
@@ -181,7 +116,7 @@ fun Button(
                         .then(if (accessibleLabel == null) Modifier else Modifier.clearAndSetSemantics {}),
                 )
                 if (trailingIcon != null && !loading) {
-                    UnstyledIcon(trailingIcon, contentDescription = null, modifier = Modifier.size(size.iconSize), tint = content)
+                    UnstyledIcon(trailingIcon, contentDescription = null, modifier = Modifier.size(size.iconSize), tint = look.ink)
                 }
             }
         }
@@ -190,24 +125,22 @@ fun Button(
 
 private val ButtonIconGap = 8.dp
 
-/** An enabled [variant]'s fill and the colour on it. */
+/** Kept clear over and under a label that takes two lines; one line sits well inside every size's height. */
+private val LabelMargin = 4.dp
+
+/** The leading of a label that wrapped. */
+private const val LABEL_LEADING = 1.3f
+
+/** A button's words at this size. */
 @Composable
-private fun buttonColors(variant: ButtonVariant): Pair<Color, Color> = when (variant) {
-    ButtonVariant.Primary -> Theme[colors][accent] to Theme[colors][onAccent]
-    ButtonVariant.Secondary -> Theme[colors][surface2] to Theme[colors][textColor]
-    ButtonVariant.Outline -> Color.Transparent to Theme[colors][textColor]
-    ButtonVariant.Ghost -> Color.Transparent to Theme[colors][accentText]
-    ButtonVariant.Danger -> Theme[colors][danger].let { it to readableOn(it) }
-    ButtonVariant.Inverse -> Theme[colors][inverse] to Theme[colors][onInverse]
-    // The accent's tint shows on any card in every scheme (glass's surface tokens sit within 1.1:1 of it).
-    ButtonVariant.Tonal -> Theme[colors][accentSoft] to Theme[colors][textColor]
-}
+private fun ButtonSize.labelStyle(): TextStyle =
+    Theme[typography][label].copy(fontSize = fontSize, lineHeight = fontSize * LABEL_LEADING, fontWeight = FontWeight.SemiBold)
 
 /** Width for one line of [text] in a ghost button with a leading icon. */
 @Composable
 fun ButtonSize.labelledIconWidth(text: String): Dp {
     val measurer = rememberTextMeasurer()
-    val style = Theme[typography][label].copy(fontSize = fontSize, fontWeight = FontWeight.SemiBold)
+    val style = labelStyle()
     return with(LocalDensity.current) {
         (measurer.measure(text, style = style, maxLines = 1, softWrap = false).size.width +
             2 * horizontalPadding.roundToPx() + iconSize.roundToPx() + ButtonIconGap.roundToPx()).toDp()
@@ -215,16 +148,37 @@ fun ButtonSize.labelledIconWidth(text: String): Dp {
 }
 
 /**
- * Whichever of the scheme's two inverse colours reads best on [fill]: the night ground on Night's light red, Dawn's
- * paper on its deep red, black or white on E Ink.
+ * What a [Button] is drawn in: its key's [fill], running to [foot] on a lit one, the [ink] of its words and icons, the
+ * keyboard's focus [ring], and the [rim] round it if it has one.
  */
-@Composable
-private fun readableOn(fill: Color): Color {
-    val a = Theme[colors][onInverse]
-    val b = Theme[colors][inverse]
-    fun contrast(x: Color): Float {
-        val (hi, lo) = listOf(x.luminance(), fill.luminance()).sortedDescending()
-        return (hi + 0.05f) / (lo + 0.05f)
+@Immutable
+internal class ButtonLook(val fill: Color, val ink: Color, val ring: Color, val foot: Color = fill, val rim: Color = Color.Transparent)
+
+/** The look of a [variant] button, [enabled] or off, in the colours [c]. */
+internal fun buttonLook(variant: ButtonVariant, enabled: Boolean, c: ControlColors): ButtonLook {
+    if (!enabled) return when (variant) {
+        // Off, a filled key keeps a body in neutral glass, never a dimmed accent (which reads khaki on black).
+        ButtonVariant.Primary, ButtonVariant.Danger, ButtonVariant.Inverse -> ButtonLook(c.surface3, c.text3, c.accent)
+        ButtonVariant.Secondary, ButtonVariant.Tonal -> ButtonLook(c.surface2, c.text3, c.accent, rim = c.outline)
+        ButtonVariant.Outline -> ButtonLook(Color.Transparent, c.text3, c.accent, rim = c.stroke)
+        ButtonVariant.Ghost -> ButtonLook(Color.Transparent, c.text3, c.accent)
     }
-    return if (contrast(a) >= contrast(b)) a else b
+    return when (variant) {
+        // Light falls on it from above, as it does on every pane, as far as its words still read.
+        ButtonVariant.Primary -> ButtonLook(
+            fill = litStep(c.accent, c.accentHigh, c.onAccent, LIT_HEAD), ink = c.onAccent, ring = c.onAccent,
+            foot = litStep(c.accent, c.accentLow, c.onAccent, LIT_FOOT),
+        )
+        ButtonVariant.Secondary -> ButtonLook(c.surface2, c.text, c.accent, rim = c.outline)
+        ButtonVariant.Outline -> ButtonLook(Color.Transparent, c.text, c.accent, rim = c.strokeStrong)
+        ButtonVariant.Ghost -> ButtonLook(Color.Transparent, c.accentText, c.accent)
+        // Whichever inverse colour reads on it: the night ground on Night's light red, white on the day's deep one.
+        ButtonVariant.Danger -> controlInk(c.danger, c.onInverse, c.inverse).let { ButtonLook(c.danger, it, ring = it) }
+        ButtonVariant.Inverse -> ButtonLook(c.inverse, c.onInverse, ring = c.onInverse)
+        ButtonVariant.Tonal -> ButtonLook(c.surface3, c.text, c.accent, rim = c.outline)
+    }
 }
+
+/** How far a lit key's head goes toward the accent's light, and its foot toward the shade. */
+private const val LIT_HEAD = 0.85f
+private const val LIT_FOOT = 0.22f

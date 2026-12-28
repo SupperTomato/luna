@@ -3,7 +3,6 @@ package dev.hermeskotlin.wear
 import android.content.Context
 import android.os.SystemClock
 import androidx.wear.tiles.TileService
-import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
 import dev.hermeskotlin.wearlink.CALL_EVENT_TYPES
@@ -37,7 +36,6 @@ import dev.hermeskotlin.wearlink.WatchScope
 import dev.hermeskotlin.wearlink.WatchChat
 import dev.hermeskotlin.wearlink.WatchBot
 import dev.hermeskotlin.wearlink.WatchStop
-import dev.hermeskotlin.wearlink.WearCapabilities
 import dev.hermeskotlin.wearlink.WearJson
 import dev.hermeskotlin.wearlink.WearPaths
 import dev.hermeskotlin.wearlink.DefaultCallTarget
@@ -145,22 +143,20 @@ enum class PhoneState {
  *
  * In a debug build on a watch with no phone at all (an emulator not paired), [FakePhone] answers instead.
  */
-class WatchLink(
+class WatchLink internal constructor(
     private val context: Context,
     private val store: WatchStore,
     private val speech: SpeechOut,
     private val scope: CoroutineScope,
     private val rings: WatchRings,
+    private val transport: WatchPhoneTransport = WearPhoneTransport(context),
 ) {
-    private val messages = Wearable.getMessageClient(context)
-    private val channels = Wearable.getChannelClient(context)
-    private val capabilities = Wearable.getCapabilityClient(context)
-    private val nodes = Wearable.getNodeClient(context)
+    private val channels by lazy { Wearable.getChannelClient(context) }
     /** One of the watch's own lines, in its language, for what the link tells the screen. */
     private fun say(id: Int): String = context.getString(id)
     private val notConnected get() = say(R.string.wear_phone_not_connected_detail)
 
-    private val fake = if (BuildConfig.DEBUG) FakePhone(scope) { path, data -> onMessage(path, data) } else null
+    private val fake = if (BuildConfig.DEBUG) FakePhone(scope) { path, data -> onMessage(path, data, SAMPLE_PHONE) } else null
 
     private val _turn = MutableStateFlow<WatchTurn?>(null)
     val turn: StateFlow<WatchTurn?> = _turn.asStateFlow()
@@ -280,53 +276,89 @@ class WatchLink(
     private val _profileReset = MutableStateFlow(0L)
     val profileReset: StateFlow<Long> = _profileReset.asStateFlow()
     @Volatile private var phoneNode: String? = store.phoneNode
-    private var statusRequest: Pair<String, CompletableDeferred<Boolean>>? = null
+    private class StatusCheck {
+        val id = UUID.randomUUID().toString()
+        val waiting = CompletableDeferred<Boolean>()
+        var node: String? = null
+    }
+    private var statusRequest: StatusCheck? = null
     private var latestStatus: String? = null
     private var listRequest: String? = null
     private var profileChecked = false
     private var profileSync = false
+
+    // Discovery selects a candidate before its status reply verifies the pairing.
+    private val verifiedPhone: String?
+        get() = phoneNode?.takeIf { profileChecked && it == store.phoneNode }
 
     /**
      * Checks the phone's browsing profile before the watch uses its remembered selection. With [switchTo], the phone
      * moves to that saved gateway first, and the answer is how it stands there.
      */
     suspend fun synchronizeProfile(switchTo: String? = null): Boolean = withContext(main) {
+        val selectedPhone = verifiedPhone
+        // A tap can outlive the list it came from, including while it waits for another status check.
+        fun stillOffered() = switchTo == null || (selectedPhone != null && selectedPhone == verifiedPhone &&
+            _gateways.value.any { it.url == switchTo && it.signedIn && !it.inUse })
+        if (!stillOffered()) return@withContext false
         statusRequest?.let { pending ->
-            val checked = pending.second.await()
+            val checked = pending.waiting.await()
             if (switchTo == null) return@withContext checked
+            if (!stillOffered()) return@withContext false
         }
-        val id = UUID.randomUUID().toString()
-        val waiting = CompletableDeferred<Boolean>()
-        statusRequest = id to waiting
-        latestStatus = id
-        // profileChecked stays as it is: the screen checks every 30 s, and a page asked for before that must still
-        // land. A changed profile resets the watch (resetProfile), which clears what came from the old one.
+        val check = StatusCheck()
+        statusRequest = check
+        latestStatus = check.id
+        // Keep profileChecked through a routine refresh: a page already requested may still land.
         scope.launch(main) {
+            var sent = false
             try {
-                val chat = store.chat.value
-                val problem = if (switchTo != null) {
-                    send(WearPaths.GATEWAY, WearJson.encode(GatewaySwitch(switchTo, id, store.accent.value?.revision))) { statusRequest?.first == id }
-                } else {
-                    send(WearPaths.STATUS, WearJson.encode(
-                        PhoneStatusRequest(chat.botProfile, id, chat.scope, store.accent.value?.revision),
-                    )) { statusRequest?.first == id }
-                }
-                if (problem != null) {
-                    if (statusRequest?.first == id) {
-                        profileChecked = false
-                        _chats.value = null
+                // Discovery and sending can stall too. All callers sharing this check must be released.
+                withTimeoutOrNull(20_000) {
+                    val path = if (switchTo == null) WearPaths.STATUS else WearPaths.GATEWAY
+                    val current = { statusRequest === check && stillOffered() }
+                    val problem = reach(path, { statusPacket(check, SAMPLE_PHONE, switchTo) }, current) { node ->
+                        transport.send(node, path, statusPacket(check, node, switchTo))
                     }
-                } else if (withTimeoutOrNull(20_000) { waiting.await() } == null && statusRequest?.first == id) {
-                    profileChecked = false
-                    _phone.value = PhoneState.NoLuna
-                    _chats.value = null
+                    if (problem == null) {
+                        sent = true
+                        check.waiting.await()
+                    }
                 }
             } finally {
-                if (statusRequest?.first == id) statusRequest = null
-                waiting.complete(false)
+                if (statusRequest === check) {
+                    statusRequest = null
+                    if (!check.waiting.isCompleted) unverified(if (sent) PhoneState.NoLuna else PhoneState.NotConnected)
+                }
+                check.waiting.complete(false)
             }
         }
-        waiting.await()
+        check.waiting.await()
+    }
+
+    /** Build the request after discovery: never tell a replacement phone the previous phone's gateway or bot. */
+    private fun statusPacket(request: StatusCheck, node: String, switchTo: String?): ByteArray {
+        // Binding can change the pairing after discovery. Fail the send rather than encode a stale switch.
+        if (switchTo != null) check(node == verifiedPhone)
+        request.node = node
+        val accent = store.accent.value?.revision
+        if (switchTo != null) return WearJson.encode(GatewaySwitch(switchTo, request.id, accent))
+        if (node != store.phoneNode) {
+            unverified(PhoneState.Unknown)
+            clearHistory()
+            return WearJson.encode(PhoneStatusRequest(requestId = request.id))
+        }
+        val chat = store.chat.value
+        return WearJson.encode(PhoneStatusRequest(chat.botProfile, request.id, chat.scope, accent))
+    }
+
+    /** Invalidate outstanding lists, not the stored conversation: the same phone can come back. */
+    private fun unverified(state: PhoneState) {
+        profileChecked = false
+        listRequest = null
+        _chats.value = null
+        _gateways.value = emptyList()
+        _phone.value = state
     }
 
     private fun resetProfile(next: WatchScope?) {
@@ -340,6 +372,10 @@ class WatchLink(
         _chats.value = null
         listRequest = null
         store.setChat(null, null, scope = next)
+        if (store.lastReply != null) {
+            store.lastReply = null
+            requestLunaTile(context)
+        }
         store.phoneScope = next
         store.phoneNode = phoneNode
         _profileReset.value++
@@ -901,7 +937,10 @@ class WatchLink(
             val id = UUID.randomUUID().toString()
             listRequest = id
             send(WearPaths.CHATS, WearJson.encode(ChatListRequest(id))) { profileChecked && listRequest == id }?.let {
-                if (listRequest == id) _chats.value = ChatList(error = it, botError = it)
+                if (listRequest == id) {
+                    unverified(PhoneState.NotConnected)
+                    _chats.value = ChatList(error = it, botError = it)
+                }
             }
         }
     }
@@ -919,21 +958,26 @@ class WatchLink(
     fun onMessage(path: String, data: ByteArray, sourceNode: String? = null) {
         scope.launch(main) {
             if (sourceNode != null && sourceNode != phoneNode) {
+                // A response to an old request cannot select its source again, even if it is reachable now.
+                if (sourceNode == SAMPLE_PHONE) return@launch
+                when (path) {
+                    WearPaths.STATUS, WearPaths.CHATS, WearPaths.HISTORY, WearPaths.REPLY -> return@launch
+                }
                 // None known yet (just updated) or another phone paired since: the reachable phone is taken, and its
                 // profile is checked again before the watch's remembered chat is used. A ring then still rings.
                 if (sourceNode != phoneNow()) return@launch
                 if (phoneNode != sourceNode) {
                     phoneNode = sourceNode
-                    profileChecked = false
+                    unverified(PhoneState.Unknown)
                     clearHistory()
-                    LunaWatch.of(context).callDisplay.bindPhone(sourceNode)
+                    transport.bind(sourceNode)
                 }
             }
             when (path) {
                 WearPaths.PROFILE_CHANGED -> {
                     clearHistory()
-                    profileChecked = false
-                    statusRequest?.second?.complete(false)
+                    unverified(PhoneState.Unknown)
+                    statusRequest?.waiting?.complete(false)
                     statusRequest = null
                     synchronizeProfile()
                 }
@@ -980,14 +1024,28 @@ class WatchLink(
                 // Round 3's own messages (the phone mic remote's answers), for their screens.
                 dev.hermeskotlin.wearlink.Wear3PttPaths.STATE -> wear3Messages.tryEmit(path to data)
                 WearPaths.STATUS -> WearJson.decode<PhoneStatus>(data)?.let { status ->
-                    if (status.accent?.let(store::setAccent) == true) TileService.getUpdater(context).requestUpdate(AskTileService::class.java)
                     val pending = statusRequest
-                    if (status.requestId != latestStatus && (status.profileSync || status.requestId != null)) return@let
+                    if (pending != null && (pending.node == null || pending.node != phoneNode)) return@let
+                    // The phone can push an accent without a request, but only for the paired node.
+                    if (status.requestId == null && status.profileSync) {
+                        if (store.phoneNode == phoneNode && status.accent?.let(store::setAccent) == true) requestLunaTile(context)
+                        return@let
+                    }
+                    if (status.requestId != null && status.requestId != latestStatus) return@let
                     if (pending == null && (!profileChecked || status.activeScope != store.phoneScope)) return@let
+                    // A malformed scoped answer isn't a sign-out. Keep the selection for a later check.
+                    if (status.signedIn && status.profileSync && status.activeScope?.gateway.isNullOrBlank()) {
+                        unverified(PhoneState.NoLuna)
+                        pending?.waiting?.complete(false)
+                        return@let
+                    }
+                    if (status.accent?.let(store::setAccent) == true) requestLunaTile(context)
                     profileSync = status.profileSync
-                    val valid = status.signedIn && (!profileSync || status.activeScope != null)
+                    val valid = status.signedIn
+                    // Let the normal refresh replace a transport error once, not on every status tick.
+                    if (valid && !profileChecked && _chats.value?.error != null) _chats.value = null
                     if (valid && (store.phoneNode != phoneNode || store.phoneScope != status.activeScope)) resetProfile(status.activeScope)
-                    else if (!valid && (store.phoneScope != null || store.chat.value.id != null || store.chat.value.botProfile != null || store.chat.value.scope != null || _chats.value != null)) resetProfile(null)
+                    else if (!valid && (store.phoneScope != null || store.chat.value.id != null || store.chat.value.botProfile != null || store.chat.value.scope != null || store.lastReply != null || _chats.value != null)) resetProfile(null)
                     profileChecked = valid
                     botChats = status.botChats
                     historySupported = status.history
@@ -1007,7 +1065,7 @@ class WatchLink(
                         status.failed -> PhoneState.Unreachable
                         else -> PhoneState.Reconnecting
                     }
-                    pending?.second?.complete(valid)
+                    pending?.waiting?.complete(valid)
                     // What the watch can play a reply through, told to this phone once (then as it changes).
                     if (valid && reportedOutputTo != phoneNode) {
                         reportedOutputTo = phoneNode
@@ -1016,7 +1074,7 @@ class WatchLink(
                     if (valid && _chats.value == null) refreshChats()
                     if (valid && profileSync && store.chat.value.scope != null && status.scope != store.chat.value.scope) {
                         // The reset replaced the conversation whose voice capability was checked.
-                        if (statusRequest?.first == status.requestId) statusRequest = null
+                        if (statusRequest?.id == status.requestId) statusRequest = null
                         refreshPhone()
                     }
                 }
@@ -1087,7 +1145,7 @@ class WatchLink(
 
     /** Sends a message to Luna on the phone; null when it went, else what to tell the person. */
     private suspend fun send(path: String, data: ByteArray, current: () -> Boolean = { true }): String? = reach(path, { data }, current) { node ->
-        messages.sendMessage(node, path, data).await()
+        transport.send(node, path, data)
     }
 
     /** A recorded ask down a channel: its header, then the recording's file a piece at a time (never all in memory). */
@@ -1108,8 +1166,9 @@ class WatchLink(
             val node = reachablePhone()
             if (!current()) return say(R.string.wear_profile_changed_short)
             if (node == null) {
-                if (fake != null) {
-                    phoneNode = "debug-fake"
+                // The debug stand-in is for an unpaired emulator, never a temporary disconnect.
+                if (fake != null && (phoneNode == null || phoneNode == SAMPLE_PHONE)) {
+                    phoneNode = SAMPLE_PHONE
                     _phone.value = PhoneState.Ready
                     fake.receive(path, data())
                     return null
@@ -1119,7 +1178,7 @@ class WatchLink(
             }
             if (path != WearPaths.STATUS && phoneNode != null && phoneNode != node.id) { profileChecked = false; return say(R.string.wear_phone_changed) }
             phoneNode = node.id
-            LunaWatch.of(context).callDisplay.bindPhone(node.id)
+            transport.bind(node.id)
             block(node.id)
             null
         } catch (e: CancellationException) {
@@ -1131,10 +1190,10 @@ class WatchLink(
 
     /** The phone Luna talks to now. */
     private suspend fun reachablePhone(): Node? {
-        val phone = capabilities.getCapability(WearCapabilities.PHONE, CapabilityClient.FILTER_REACHABLE).await().nodes
+        val phone = transport.reachablePhones()
         // A phone's capabilities can reach the watch minutes after Luna is installed or updated there: until
         // then the connected phone is tried anyway, and one without Luna never answers (ANSWER_WITHIN_MS).
-        val connected = if (phone.isEmpty()) nodes.connectedNodes.await() else emptyList()
+        val connected = if (phone.isEmpty()) transport.connectedNodes() else emptyList()
         return phone.firstOrNull { it.isNearby } ?: phone.firstOrNull() ?: connected.firstOrNull { it.isNearby } ?: connected.firstOrNull()
     }
 
@@ -1149,6 +1208,7 @@ class WatchLink(
     companion object {
         /** Luna on the phone didn't answer, for a screen to say. */
         val NO_LUNA = WatchLine.Res(R.string.wear_phone_no_app)
+        private const val SAMPLE_PHONE = "debug-fake"
         private const val ANSWER_WITHIN_MS = 30_000L
         private const val CALL_POLL_MS = 100L
         private const val EVENT_GATHER_MS = 120L

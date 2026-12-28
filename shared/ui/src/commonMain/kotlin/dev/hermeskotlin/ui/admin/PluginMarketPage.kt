@@ -1,19 +1,20 @@
 package dev.hermeskotlin.ui.admin
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Puzzle
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.SlidersHorizontal
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.CatalogPlugin
 import dev.hermeskotlin.core.admin.InstalledPlugin
@@ -24,16 +25,18 @@ import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.warning
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.SlidersHorizontal
+import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
 import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -103,6 +106,7 @@ class PluginMarketViewModel(private val api: PluginMarketApi, diagnostics: Diagn
     }
 }
 
+/** Plugins: the ones the gateway has, each with a page of its own, how they are kept up to date, and the catalog, whose rows ask to install. */
 @Composable
 internal fun PluginMarketPage(
     gateway: GatewayUrl,
@@ -116,115 +120,163 @@ internal fun PluginMarketPage(
         model.bind(gateway, profile)
         settingsModel.bind(gateway, profile)
     }
-    // An installed plugin's settings form, over the list.
-    var settingsFor by remember { mutableStateOf<String?>(null) }
+    // Kept here, above the pages that open over the list: what's typed is still there on the way back.
+    val find = rememberTextFieldState()
+    var open by rememberSaveable(gateway, profile) { mutableStateOf<String?>(null) }
+    // An installed plugin's settings form, over its page.
+    var settingsFor by remember(gateway, profile) { mutableStateOf<String?>(null) }
     val settingsState by settingsModel.state.collectAsStateWithLifecycle()
-    settingsFor?.let { key ->
-        PlatformBackHandler(enabled = true) { settingsFor = null }
-        PluginSettingsPage(settingsModel, key, onBack = { settingsFor = null })
-        return
-    }
     AdminSessionExpiry(model, onSessionExpired)
     val state by model.state.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val notice by model.notice.collectAsStateWithLifecycle()
     val confirm = rememberAdminConfirm()
-    AdminScaffold(stringResource(Res.string.gwadmin_plugins), onBack, loading = state.loading, onRefresh = model::refresh) {
-        val installed = state.installed
-        val error = state.loadError
-        if (installed == null) {
-            if (error != null) AdminLoadError(error, model::refresh) else AdminLoading()
-            return@AdminScaffold
-        }
-        AdminHint(stringResource(Res.string.gwadmin_plugins_intro))
-        AdminNoticeLine(notice)
-        Section(stringResource(Res.string.gwadmin_plugins_installed)) {
-            state.autoUpdate?.let { auto ->
-                val title = stringResource(Res.string.gwadmin_plugins_auto)
-                val onDetail = stringResource(Res.string.gwadmin_plugins_auto_on_detail)
-                val offDetail = stringResource(Res.string.gwadmin_plugins_auto_off_detail)
-                val turnOn = stringResource(Res.string.common_turn_on)
-                val turnOff = stringResource(Res.string.gwadmin_turn_off)
-                SwitchRow(title, stringResource(Res.string.gwadmin_plugins_auto_detail), auto.autoApply, { on ->
-                    confirm.ask(AdminAsk(title, if (on) onDetail else offDetail, if (on) turnOn else turnOff) { model.setAutoUpdate(on) })
-                }, enabled = busy == null)
-                Divider()
-            }
-            AdminButtons {
-                val all = stringResource(Res.string.gwadmin_plugins_update_all)
-                val ask = AdminAsk(all, stringResource(Res.string.gwadmin_plugins_update_all_detail), all, run = model::updateAll)
-                Button(all, onClick = { confirm.ask(ask) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw, enabled = busy == null, loading = busy == "update-all")
-            }
-            for (plugin in installed) {
-                Divider()
-                AdminItemRow(
-                    title = plugin.name,
-                    detail = plugin.removedReason?.let { stringResource(Res.string.gwadmin_plugin_removed_from_catalog, it) } ?: plugin.description,
-                    icon = Lucide.Puzzle,
-                    extra = listOf(plugin.version.takeIf { it.isNotBlank() }?.let { "v$it" }, plugin.source, plugin.runtimeStatus).filterNotNull().filter { it.isNotBlank() }.joinToString(" · "),
-                    extraColor = if (plugin.enabled) Theme[colors][success] else null,
-                ) {
-                    if (settingsState.entries?.any { it.key == plugin.name || it.name == plugin.name } == true) {
-                        IconButton(Lucide.SlidersHorizontal, contentDescription = stringResource(Res.string.af2_plugin_settings_named, plugin.name), onClick = { settingsFor = plugin.name })
-                    }
-                    if (plugin.canUpdate) {
-                        val update = stringResource(Res.string.common_update)
-                        val ask = AdminAsk(update, stringResource(Res.string.gwadmin_plugin_update_detail, plugin.name), update) { model.update(plugin.name) }
-                        IconButton(Lucide.RefreshCw, contentDescription = stringResource(Res.string.gwadmin_plugin_update_named, plugin.name), onClick = { confirm.ask(ask) }, enabled = busy == null)
-                    }
-                    if (plugin.canRemove) {
-                        val remove = stringResource(Res.string.gwadmin_plugin_remove)
-                        val ask = AdminAsk(remove, stringResource(Res.string.gwadmin_plugin_remove_detail, plugin.name), stringResource(Res.string.common_remove), destructive = true) { model.remove(plugin) }
-                        IconButton(Lucide.Trash2, contentDescription = stringResource(Res.string.gwadmin_plugin_remove_named, plugin.name), onClick = { confirm.ask(ask) }, enabled = busy == null)
-                    }
+    AdminEntryOver(settingsFor, onClose = { settingsFor = null }, entry = { PluginSettingsPage(settingsModel, it, onBack = { settingsFor = null }) }) {
+        AdminEntryOver(
+            state.installed?.firstOrNull { it.name == open }, onClose = { open = null },
+            entry = { plugin ->
+                val settings = settingsState.entries?.any { it.key == plugin.name || it.name == plugin.name } == true
+                PluginPage(plugin, notice, state.loading, busy, confirm, model, onBack = { open = null }, onSettings = { settingsFor = plugin.name }.takeIf { settings })
+            },
+        ) {
+            AdminScaffold(stringResource(Res.string.gwadmin_plugins), onBack, loading = state.loading, onRefresh = model::refresh) {
+                val installed = state.installed
+                val error = state.loadError
+                if (installed == null) {
+                    if (error != null) AdminLoadError(error, model::refresh) else AdminRowsLoading()
+                    return@AdminScaffold
                 }
-                if (plugin.source != "bundled") {
-                    val title = stringResource(Res.string.gwadmin_plugin_enable, plugin.name)
-                    val onDetail = stringResource(Res.string.gwadmin_plugin_enable_detail, plugin.name)
-                    val offDetail = stringResource(Res.string.gwadmin_plugin_disable_detail, plugin.name)
-                    val turnOn = stringResource(Res.string.common_turn_on)
-                    val turnOff = stringResource(Res.string.gwadmin_turn_off)
-                    SwitchRow(title, null, plugin.enabled, { on ->
-                        confirm.ask(AdminAsk(title, if (on) onDetail else offDetail, if (on) turnOn else turnOff, destructive = !on) { model.setEnabled(plugin, on) })
-                    }, enabled = busy == null)
-                }
-            }
-        }
-        state.catalog?.takeIf { it.isNotEmpty() }?.let { catalog ->
-            Section(stringResource(Res.string.gwadmin_plugins_catalog)) {
-                catalog.forEachIndexed { i, plugin ->
-                    if (i > 0) Divider()
-                    AdminItemRow(
-                        title = plugin.label,
-                        detail = plugin.description,
-                        icon = Lucide.Puzzle,
-                        extra = listOfNotNull(
-                            plugin.tier,
-                            plugin.version.takeIf { it.isNotBlank() }?.let { "v$it" },
-                            plugin.maintainer.takeIf { it.isNotBlank() },
-                            stringResource(Res.string.gwadmin_mcp_installed).takeIf { plugin.installed },
-                            stringResource(Res.string.gwadmin_plugin_update_available).takeIf { plugin.updateAvailable },
-                        ).joinToString(" · "),
-                        extraColor = when {
-                            plugin.updateAvailable -> Theme[colors][warning]
-                            plugin.installed -> Theme[colors][success]
-                            else -> null
-                        },
-                    ) {
-                        if (!plugin.installed) {
-                            val install = stringResource(Res.string.common_install)
-                            val ask = AdminAsk(
-                                stringResource(Res.string.gwadmin_plugin_install_title, plugin.label),
-                                plugin.capabilitySummary ?: plugin.description,
-                                install,
-                            ) { model.install(plugin) }
-                            IconButton(Lucide.Download, contentDescription = stringResource(Res.string.gwadmin_plugin_install_named, plugin.label), onClick = { confirm.ask(ask) }, enabled = busy == null)
+                AdminNews(notice)
+                LunaHermesFind(find, stringResource(Res.string.obsidian_workspace_find_plugin))
+                val query = find.text.toString()
+                val mine = installed.filter { workspaceFinds(query, it.name, it.description, it.source) }
+                val offered = state.catalog.orEmpty().filter { workspaceFinds(query, it.label, it.name, it.description, it.category, it.maintainer, it.tier) }
+                if (mine.isEmpty() && offered.isEmpty() && query.isNotBlank()) WorkspaceNothingFound(query)
+                if (mine.isNotEmpty()) {
+                    LunaGroup(stringResource(Res.string.gwadmin_plugins_installed), flat = true) {
+                        for (plugin in mine) {
+                            val gone = plugin.removedReason != null
+                            AdminRow(
+                                plugin.name, pluginState(plugin), seed = plugin.name, state = pluginMark(plugin),
+                                lineInk = Theme[colors][if (gone) danger else textTertiary], onClick = { open = plugin.name },
+                            )
                         }
-                        // An installed one updates from its row above: the catalog's name isn't always the plugin's.
                     }
                 }
+                // Updating is for all of them, so it makes way for what was looked for.
+                if (query.isBlank()) PluginUpdates(state.autoUpdate, busy, confirm, model)
+                if (offered.isNotEmpty()) {
+                    LunaGroup(stringResource(Res.string.gwadmin_plugins_catalog), flat = true) {
+                        for (plugin in offered) CatalogRow(plugin, busy, confirm, model)
+                    }
+                }
+                if (query.isBlank()) AdminHint(stringResource(Res.string.gwadmin_plugins_intro))
             }
         }
     }
-    AdminConfirmDialog(confirm)
+    AdminConfirmSheet(confirm)
+}
+
+/** Whether plugins are updated without asking, and doing it now, for all of them. */
+@Composable
+private fun PluginUpdates(auto: PluginAutoUpdate?, busy: String?, confirm: AdminConfirmState, model: PluginMarketViewModel) {
+    LunaGroup(stringResource(Res.string.st3_updates_open)) {
+        if (auto != null) {
+            val title = stringResource(Res.string.gwadmin_plugins_auto)
+            val onDetail = stringResource(Res.string.gwadmin_plugins_auto_on_detail)
+            val offDetail = stringResource(Res.string.gwadmin_plugins_auto_off_detail)
+            val turnOn = stringResource(Res.string.common_turn_on)
+            val turnOff = stringResource(Res.string.gwadmin_turn_off)
+            SwitchRow(title, stringResource(Res.string.gwadmin_plugins_auto_detail), auto.autoApply, { on ->
+                confirm.ask(AdminAsk(title, if (on) onDetail else offDetail, if (on) turnOn else turnOff) { model.setAutoUpdate(on) })
+            }, enabled = busy == null)
+            Divider()
+        }
+        val all = stringResource(Res.string.gwadmin_plugins_update_all)
+        val detail = stringResource(Res.string.gwadmin_plugins_update_all_detail)
+        val ask = AdminAsk(all, detail, all, run = model::updateAll)
+        AdminRow(all, detail, enabled = busy == null, end = if (busy == "update-all") { { Spinner(Modifier.size(18.dp)) } } else null, onClick = { confirm.ask(ask) })
+    }
+}
+
+/** On, off, or there without having been loaded, with its version and where it came from. Taken out of the catalog comes before all that. */
+@Composable
+private fun pluginState(plugin: InstalledPlugin): String {
+    plugin.removedReason?.let { return stringResource(Res.string.gwadmin_plugin_removed_from_catalog, it) }
+    val status = when (plugin.runtimeStatus) {
+        "enabled" -> stringResource(Res.string.gwa3_on)
+        "disabled" -> stringResource(Res.string.gwa3_off)
+        "inactive" -> stringResource(Res.string.moon_admin_plugin_inactive)
+        else -> plugin.runtimeStatus
+    }
+    return listOf(status, plugin.version.takeIf { it.isNotBlank() }?.let { "v$it" }.orEmpty(), plugin.source).filter { it.isNotBlank() }.joinToString(", ")
+}
+
+private fun pluginMark(plugin: InstalledPlugin): WorldMark = when {
+    plugin.removedReason != null -> WorldMark(1f, PhaseTone.NeedsYou)
+    plugin.enabled -> WorldMark(1f, PhaseTone.Lit)
+    else -> WorldMark(0f, PhaseTone.Quiet)
+}
+
+/** One installed plugin's page: what it is, its switch, its settings, an update and the end of it. Hermes's own have no switch: they say in words that they're on. */
+@Composable
+private fun PluginPage(plugin: InstalledPlugin, notice: AdminNotice?, loading: Boolean, busy: String?, confirm: AdminConfirmState, model: PluginMarketViewModel, onBack: () -> Unit, onSettings: (() -> Unit)?) {
+    AdminPage(plugin.name, onBack, subtitle = pluginState(plugin), loading = loading || busy != null, actions = { AdminHeadWorld(plugin.name, pluginMark(plugin)) }) {
+        AdminNews(notice)
+        if (plugin.description.isNotBlank()) AdminHint(plugin.description)
+        if (plugin.source != "bundled") {
+            val title = stringResource(Res.string.gwadmin_plugin_enable, plugin.name)
+            val onDetail = stringResource(Res.string.gwadmin_plugin_enable_detail, plugin.name)
+            val offDetail = stringResource(Res.string.gwadmin_plugin_disable_detail, plugin.name)
+            val turnOn = stringResource(Res.string.common_turn_on)
+            val turnOff = stringResource(Res.string.gwadmin_turn_off)
+            LunaGroup(title = null) {
+                SwitchRow(title, null, plugin.enabled, enabled = busy == null, onCheckedChange = { on ->
+                    confirm.ask(AdminAsk(title, if (on) onDetail else offDetail, if (on) turnOn else turnOff, destructive = !on) { model.setEnabled(plugin, on) })
+                })
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onSettings != null) AdminPageKey(stringResource(Res.string.af2_plugin_settings_named, plugin.name), onClick = onSettings, icon = Glyphs.SlidersHorizontal)
+            if (plugin.canUpdate) {
+                val update = stringResource(Res.string.common_update)
+                val ask = AdminAsk(update, stringResource(Res.string.gwadmin_plugin_update_detail, plugin.name), update) { model.update(plugin.name) }
+                AdminPageKey(
+                    stringResource(Res.string.gwadmin_plugin_update_named, plugin.name), onClick = { confirm.ask(ask) }, enabled = busy == null, loading = busy == "update:${plugin.name}",
+                    icon = Glyphs.RefreshCw, variant = ButtonVariant.Secondary,
+                )
+            }
+        }
+        if (plugin.canRemove) {
+            val remove = stringResource(Res.string.gwadmin_plugin_remove)
+            val ask = AdminAsk(remove, stringResource(Res.string.gwadmin_plugin_remove_detail, plugin.name), stringResource(Res.string.common_remove), destructive = true) { model.remove(plugin) }
+            AdminDangerWords(remove, onClick = { confirm.ask(ask) }, enabled = busy == null)
+        }
+    }
+}
+
+/**
+ * One plugin of the catalog: what it does, and whose it is. Tapped, it asks to install it and says what it would be
+ * allowed. An installed one updates from its own page: the catalog's name isn't always the plugin's.
+ */
+@Composable
+private fun CatalogRow(plugin: CatalogPlugin, busy: String?, confirm: AdminConfirmState, model: PluginMarketViewModel) {
+    val ask = AdminAsk(
+        stringResource(Res.string.gwadmin_plugin_install_title, plugin.label),
+        listOfNotNull(plugin.description, plugin.capabilitySummary).filter { it.isNotBlank() }.distinct().joinToString("\n\n"),
+        stringResource(Res.string.common_install),
+    ) { model.install(plugin) }
+    AdminRow(
+        plugin.label, plugin.description, seed = plugin.name,
+        more = listOfNotNull(
+            stringResource(Res.string.gwadmin_mcp_installed).takeIf { plugin.installed },
+            stringResource(Res.string.gwadmin_plugin_update_available).takeIf { plugin.updateAvailable },
+            plugin.tier,
+            plugin.version.takeIf { it.isNotBlank() }?.let { "v$it" },
+            plugin.maintainer.takeIf { it.isNotBlank() },
+        ).joinToString(", "),
+        enabled = busy == null || plugin.installed,
+        end = if (busy == "install:${plugin.name}") { { Spinner(Modifier.size(18.dp)) } } else null,
+        onClick = { confirm.ask(ask) }.takeIf { !plugin.installed },
+    )
 }

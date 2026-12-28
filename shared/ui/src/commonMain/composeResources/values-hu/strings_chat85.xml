@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat85_compare_title">Üzenetek összevetése</string>
+    <string name="chat85_compare_you">Te · %1$d</string>
+    <string name="chat85_compare_reply">Válasz · %1$d</string>
+    <string name="chat85_compare_pick">Válassz egy másik betöltött üzenetet ebből a beszélgetésből. Semmit sem küldünk el.</string>
+    <string name="chat85_compare_empty">Nincs más betöltött szöveges üzenet.</string>
+    <string name="chat85_compare_same">A két szöveg azonos.</string>
+    <string name="chat85_compare_gone">Ez az üzenet már nem érhető el.</string>
+    <string name="chat85_compare_large">Ez a szöveg túl hosszú az összevetéshez.</string>
+</resources>

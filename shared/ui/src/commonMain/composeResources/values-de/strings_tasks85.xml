@@ -1,0 +1,22 @@
+<resources>
+    <string name="tasks85_open_task">Aufgabe öffnen</string>
+    <string name="tasks85_recovery">Prüfen und beheben</string>
+    <string name="tasks85_block_kind">Blockiert: %1$s</string>
+    <string name="tasks85_blocks">Aus diesem Grund blockiert: %1$d Mal</string>
+    <string name="tasks85_failures">Fehler in Folge: %1$d</string>
+    <string name="tasks85_parents">Abhängig von</string>
+    <string name="tasks85_children">Abhängige Aufgaben</string>
+    <string name="tasks85_unblock">Aufgabe freigeben</string>
+    <string name="tasks85_reclaim">Lauf %1$d zurückholen</string>
+    <string name="tasks85_unblock_warning">Gib %1$s auf %2$s erst frei, wenn die Ursache behoben ist. Der Fehlerzähler wird zurückgesetzt. Das Gateway kann die Aufgabe erneut ausführen und Kosten verursachen.</string>
+    <string name="tasks85_reclaim_warning">Worker für %1$s auf %2$s stoppen und die Aufgabe freigeben? Ungespeicherte Arbeit kann verloren gehen. Der Fehlerzähler wird zurückgesetzt. Das Gateway kann die Aufgabe erneut ausführen und Kosten verursachen.</string>
+    <string name="tasks85_changed">Die Aufgabe hat sich geändert. Es wurde nichts gesendet. Prüfe zuerst den aktuellen Stand.</string>
+    <string name="tasks85_invalid">Das Gateway hat Aufgabe und Lauf nicht bestätigt. Aktualisiere die Ansicht, bevor du fortfährst.</string>
+    <string name="tasks85_unblocked">Aufgabe freigegeben.</string>
+    <string name="tasks85_reclaimed">Das Gateway hat die Aufgabe freigegeben.</string>
+    <string name="tasks85_replay">Lauf %1$d ansehen</string>
+    <string name="tasks85_replay_hint">Nur aufgezeichnete Ereignisse. Es wird nichts ausgeführt.</string>
+    <string name="tasks85_replace">Diese Persona ersetzen?</string>
+    <string name="tasks85_replace_hint">Dies ersetzt die eingegebene Persona. Der Bot wird erst erstellt, wenn du im Editor bestätigst.</string>
+    <string name="tasks85_no_templates">Der Persona-Katalog konnte nicht gelesen werden.</string>
+</resources>

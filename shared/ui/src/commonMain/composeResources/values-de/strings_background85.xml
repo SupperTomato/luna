@@ -1,0 +1,8 @@
+<resources>
+    <string name="background85_refresh">Hintergrundarbeit aktualisieren</string>
+    <string name="background85_empty">Keine Hintergrundarbeit in diesem Profil.</string>
+    <string name="background85_stale">Aktualisiere die Liste, um zu sehen, was noch läuft.</string>
+    <string name="background85_failed">Hintergrundarbeit konnte nicht abgerufen werden. Versuche es erneut.</string>
+    <string name="background85_unsupported">Dieses Gateway kann nur die Hintergrundarbeit des geöffneten Chats anzeigen.</string>
+    <string name="background85_counts">Subagenten: %1$d · Shell-Prozesse: %2$d</string>
+</resources>

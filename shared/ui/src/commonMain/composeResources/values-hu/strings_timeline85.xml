@@ -1,0 +1,11 @@
+<resources>
+    <string name="timeline85_title">Beszélgetés idővonala</string>
+    <string name="timeline85_history">Korábbi üzenetek</string>
+    <string name="timeline85_more">További kérések betöltése · %1$d/%2$d</string>
+    <string name="timeline85_empty">Még nincsenek kérések.</string>
+    <string name="timeline85_unsupported">Ez az átjáró csak a betöltött kéréseket tudja megjeleníteni.</string>
+    <string name="timeline85_missing">Ez a beszélgetés vagy kérés már nem érhető el.</string>
+    <string name="timeline85_invalid">Az átjáró váratlan előzményoldalt küldött vissza.</string>
+    <string name="timeline85_refused">Nincs jogosultságod az előzmények olvasásához.</string>
+    <string name="timeline85_newer">További üzenetek következnek. Lépj vissza egy másik kérés kiválasztásához, vagy ugorj a legfrissebb üzenetre.</string>
+</resources>

@@ -1,13 +1,18 @@
 package dev.hermeskotlin.ui.voice
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -19,17 +24,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.AudioLines
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Smartphone
+import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
@@ -50,7 +53,13 @@ import dev.hermeskotlin.core.voice.VoiceOutput3Services
 import dev.hermeskotlin.core.voice.gatewayVoiceChoices
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Play
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaCaption
+import dev.hermeskotlin.ui.settings.LunaRowInset
+import dev.hermeskotlin.ui.settings.LunaRowTitle
+import dev.hermeskotlin.ui.settings.LunaValueRow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -126,62 +135,56 @@ internal fun GatewayVoicePicker(profile: String?, botName: String?, divider: @Co
     val title = stringResource(Res.string.vo3_gw_voice)
     val voiceLabel = choices.firstOrNull { it.id == current.voice }?.label ?: current.voice.ifBlank { stringResource(Res.string.vo3_gw_voice_default) }
     divider()
-    Row(
-        Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        UnstyledIcon(Lucide.AudioLines, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
-        Column(Modifier.weight(1f)) {
-            // With its Gateway tag in Settings.
-            dev.hermeskotlin.ui.settings.LunaRowTitle(title, Theme[colors][text])
-            Text("${current.provider} · $voiceLabel", style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+    if (choices.isEmpty()) {
+        // Nothing to pick from: the provider lists no voices, so the row only says which one speaks.
+        Column(Modifier.fillMaxWidth().padding(horizontal = LunaRowInset, vertical = 11.dp)) {
+            LunaRowTitle(title, Theme[colors][text])
+            LunaCaption(stringResource(Res.string.moon_voice_pair, current.provider, voiceLabel))
         }
-        if (choices.isNotEmpty()) UnstyledIcon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
+    } else {
+        // With its Gateway tag in Settings.
+        PickerRow(title, current.provider, voiceLabel, open, onClick = { open = !open })
     }
     // R3-5-2: a voice that can't speak the phone's languages says so.
     val unspoken = phoneLanguages.filter { !current.speaks(it) }
     if (unspoken.isNotEmpty()) {
         val names = unspoken.joinToString(", ") { voiceOutput3LanguageName(it) }
-        Text(
-            stringResource(if (languageFallback) Res.string.vo3_gw_voice_cant_fallback else Res.string.vo3_gw_voice_cant, names),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][warning],
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-        )
+        PickerLine(stringResource(if (languageFallback) Res.string.vo3_gw_voice_cant_fallback else Res.string.vo3_gw_voice_cant, names), Theme[colors][warning])
     }
-    problem?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) }
-    note?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) }
-    if (!open) return
+    problem?.let { PickerLine(it, Theme[colors][danger]) }
+    note?.let { PickerLine(it, Theme[colors][textTertiary]) }
+    if (!open || choices.isEmpty()) return
     var hearing by remember { mutableStateOf<Job?>(null) }
-    choices.forEach { choice ->
-        PickerChoiceRow(
-            label = choice.label,
-            selected = choice.id == current.voice,
-            onClick = {
-                scope.launch {
-                    when (val saved = objects.voices.choose(gateway, profile, current.provider, choice.id)) {
-                        is ApiResult.Success -> reload++
-                        else -> problem = saved.errorMessage
-                    }
-                }
-            },
-            hearLabel = stringResource(Res.string.vo3_voice_preview, choice.label),
-            onHear = {
-                hearing?.cancel()
-                hearing = scope.launch {
-                    val line = choice.language?.takeIf { it != "en" || botName == null }?.let(::voiceOutput3SampleText)
-                        ?: getString(Res.string.vo3_gw_sample, botName ?: "Hermes")
-                    when (val sample = objects.voices.sample(gateway, profile, line, current.provider, choice.id)) {
-                        is ApiResult.Success -> {
-                            note = if (sample.value.inVoice || choice.id == current.voice) null else getString(Res.string.vo3_gw_sample_current)
-                            runCatching { objects.player?.play(sample.value.audio) }
+    PickerChoices {
+        choices.forEach { choice ->
+            PickerChoiceRow(
+                label = choice.label,
+                selected = choice.id == current.voice,
+                onClick = {
+                    scope.launch {
+                        when (val saved = objects.voices.choose(gateway, profile, current.provider, choice.id)) {
+                            is ApiResult.Success -> reload++
+                            else -> problem = saved.errorMessage
                         }
-                        else -> problem = sample.errorMessage
                     }
-                }
-            },
-        )
+                },
+                hearLabel = stringResource(Res.string.vo3_voice_preview, choice.label),
+                onHear = {
+                    hearing?.cancel()
+                    hearing = scope.launch {
+                        val line = choice.language?.takeIf { it != "en" || botName == null }?.let(::voiceOutput3SampleText)
+                            ?: getString(Res.string.vo3_gw_sample, botName ?: "Hermes")
+                        when (val sample = objects.voices.sample(gateway, profile, line, current.provider, choice.id)) {
+                            is ApiResult.Success -> {
+                                note = if (sample.value.inVoice || choice.id == current.voice) null else getString(Res.string.vo3_gw_sample_current)
+                                runCatching { objects.player?.play(sample.value.audio) }
+                            }
+                            else -> problem = sample.errorMessage
+                        }
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -205,51 +208,78 @@ internal fun BotPhoneVoicePicker(profile: String?, divider: @Composable () -> Un
     var open by remember { mutableStateOf(false) }
     val auto = stringResource(Res.string.vo3_voice_auto)
     divider()
-    Row(
-        Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        UnstyledIcon(Lucide.Smartphone, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.vo3_bot_phone_voice), style = Theme[typography][body], color = Theme[colors][text])
-            Text(picked?.takeIf { p -> voices.any { it.name == p } } ?: auto, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        }
-        UnstyledIcon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-    }
+    PickerRow(stringResource(Res.string.vo3_bot_phone_voice), null, picked?.takeIf { p -> voices.any { it.name == p } } ?: auto, open, onClick = { open = !open })
     if (!open) return
     val scope = rememberCoroutineScope()
     var hearing by remember { mutableStateOf<Job?>(null) }
     fun pick(name: String?) = store.update { s ->
         s.copy(voiceOutput3Phone = s.voiceOutput3Phone.let { p -> p.copy(botVoices = if (name == null) p.botVoices - key else p.botVoices + (key to name)) })
     }
-    PickerChoiceRow(auto, selected = picked == null, onClick = { pick(null) }, hearLabel = null, onHear = null)
-    // The phone's own languages first, so a long list starts with the voices that matter.
-    val own = (objects.player as? PhrasedDeviceSpeech)?.spokenLanguages().orEmpty()
-    voices.sortedBy { v -> own.indexOf(v.language).let { if (it < 0) Int.MAX_VALUE else it } }.forEach { voice ->
-        val label = "${voiceOutput3LanguageName(voice.language)} · ${voice.name}"
-        PickerChoiceRow(
-            label = label,
-            selected = picked == voice.name,
-            onClick = { pick(voice.name) },
-            hearLabel = stringResource(Res.string.vo3_voice_preview, voice.name),
-            onHear = {
-                hearing?.cancel()
-                hearing = scope.launch { runCatching { list.preview(voiceOutput3SampleText(voice.language), voice.name, engine) } }
-            },
-        )
+    PickerChoices {
+        PickerChoiceRow(auto, selected = picked == null, onClick = { pick(null) }, hearLabel = null, onHear = null)
+        // The phone's own languages first, so a long list starts with the voices that matter.
+        val own = (objects.player as? PhrasedDeviceSpeech)?.spokenLanguages().orEmpty()
+        voices.sortedBy { v -> own.indexOf(v.language).let { if (it < 0) Int.MAX_VALUE else it } }.forEach { voice ->
+            PickerChoiceRow(
+                label = voiceOutput3LanguageName(voice.language),
+                detail = voice.name,
+                selected = picked == voice.name,
+                onClick = { pick(voice.name) },
+                hearLabel = stringResource(Res.string.vo3_voice_preview, voice.name),
+                onHear = {
+                    hearing?.cancel()
+                    hearing = scope.launch { runCatching { list.preview(voiceOutput3SampleText(voice.language), voice.name, engine) } }
+                },
+            )
+        }
     }
 }
 
+/** What a picker is about and the voice in use; a press opens its voices under it, or folds them away again. */
 @Composable
-private fun PickerChoiceRow(label: String, selected: Boolean, onClick: () -> Unit, hearLabel: String?, onHear: (() -> Unit)?) {
+private fun PickerRow(title: String, detail: String?, voice: String, open: Boolean, onClick: () -> Unit) {
+    val state = stringResource(if (open) Res.string.chat_expanded else Res.string.chat_collapsed)
+    LunaValueRow(title, detail, voice, onClick, Modifier.semantics { stateDescription = state })
+}
+
+/** A line a picker has to say about its voice, under its row's words. */
+@Composable
+private fun PickerLine(words: String, ink: Color) {
+    Text(words, style = Theme[typography][bodySmall], color = ink, modifier = Modifier.padding(start = LunaRowInset, end = LunaRowInset, bottom = 8.dp))
+}
+
+/** The voices to pick from, one of which is the one. */
+@Composable
+private fun PickerChoices(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().selectableGroup().padding(bottom = 8.dp), content = content)
+}
+
+/**
+ * One voice to pick, with a sample to hear first at its end. The one in use stands on a light of its own with a full moon,
+ * its words the heavier.
+ */
+@Composable
+private fun PickerChoiceRow(label: String, selected: Boolean, onClick: () -> Unit, hearLabel: String?, onHear: (() -> Unit)?, detail: String? = null) {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val ink = Theme[colors][text]
+    val press = remember { MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.RadioButton, onClick = onClick).padding(start = 46.dp, end = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(pressFill(press, rest = if (selected) Theme[colors][surface2] else Color.Transparent))
+            .handCursor()
+            .selectable(selected, press, rememberHoverIndication(ink, shape), role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = MinTouchTarget)
+            .padding(start = LunaRowInset),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(label, style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.weight(1f).padding(vertical = 10.dp))
-        if (selected) UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(18.dp))
-        if (onHear != null && hearLabel != null) IconButton(Lucide.Play, contentDescription = hearLabel, onClick = onHear) else Box(Modifier.size(40.dp))
+        Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp, end = 12.dp)) {
+            Text(label, style = Theme[typography][body].copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, lineHeight = 22.sp), color = ink)
+            if (detail != null) Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+        }
+        if (selected) PhaseMark(1f)
+        // As wide without a sample as with one, so the moons stay in one column.
+        if (onHear != null && hearLabel != null) IconButton(Glyphs.Play, contentDescription = hearLabel, onClick = onHear, iconSize = 20.dp) else Box(Modifier.size(MinTouchTarget))
     }
 }

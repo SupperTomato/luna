@@ -66,7 +66,7 @@ internal object DockBadge {
         Taskbar.getTaskbar().takeIf { Taskbar.isTaskbarSupported() && it.isSupported(feature) }
     }.getOrNull()
 
-    /** A small red disc with the count, for Windows' overlay. */
+    /** A small disc with the count for Windows' overlay, in the copper that a waiting count has inside the app. */
     private fun badgeImage(count: Int): BufferedImage {
         val size = 32
         val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
@@ -74,9 +74,9 @@ internal object DockBadge {
         try {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-            g.color = Color(0xD9, 0x30, 0x25)
+            g.color = Color(0xF2, 0x90, 0x6A)
             g.fillOval(0, 0, size, size)
-            g.color = Color.WHITE
+            g.color = Color(0x1D, 0x0C, 0x05)
             val label = dockBadgeLabel(count)
             g.font = Font(Font.SANS_SERIF, Font.BOLD, if (label.length > 1) 15 else 20)
             val metrics = g.fontMetrics

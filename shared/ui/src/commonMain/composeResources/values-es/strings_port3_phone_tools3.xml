@@ -20,7 +20,7 @@
     <string name="pt3_intent_allow_remove">Quitar %1$s</string>
     <string name="pt3_tiles_section">Acciones en las respuestas</string>
     <string name="pt3_tiles_title">Acciones del teléfono con un toque</string>
-    <string name="pt3_tiles_detail">Cuando el agente escribe ⟦kyllene:do|timer|10m|tea⟧ y similares, aparece un recuadro bajo su respuesta: un enlace, una llamada o SMS por completar, un correo, un evento, una alarma o temporizador, una ruta, una búsqueda, música, una app, copiar, la linterna o compartir. Nada se ejecuta hasta que lo tocas, y las llamadas, SMS y correos siguen esperando a que los envíes. Funciona con cualquier Hermes: solo una skill enseña al agente las marcas.</string>
+    <string name="pt3_tiles_detail">Cuando el agente propone algo que tu teléfono puede hacer, aparece un recuadro bajo su respuesta: un enlace, una llamada o SMS por completar, un correo, un evento, una alarma o temporizador, una ruta, una búsqueda, música, una app, copiar, la linterna o compartir. Nada se ejecuta hasta que lo tocas, y las llamadas, SMS y correos siguen esperando a que los envíes. Funciona con cualquier Hermes: una skill enseña al agente a proponerlo.</string>
     <string name="pt3_tile_url">Abrir %1$s</string>
     <string name="pt3_tile_dial">Llamar a %1$s</string>
     <string name="pt3_tile_sms">SMS a %1$s</string>

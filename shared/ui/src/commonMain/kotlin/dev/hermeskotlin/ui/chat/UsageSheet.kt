@@ -1,55 +1,39 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import com.composables.icons.lucide.Gauge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatSession
 import dev.hermeskotlin.core.chat.ContextBreakdown
@@ -62,34 +46,31 @@ import dev.hermeskotlin.core.magpie.ChatsReply
 import dev.hermeskotlin.core.magpie.MagpieApi
 import dev.hermeskotlin.core.magpie.chatsMatch
 import dev.hermeskotlin.core.magpie.decodeMagpie
-import dev.hermeskotlin.ui.magpie.MagpieChatsUsageSection
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.errorMessage
 import dev.hermeskotlin.core.sessions.SessionTotals
 import dev.hermeskotlin.core.sessions.SessionsApi
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.BottomSheet
-import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.Skeleton
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import dev.hermeskotlin.designsystem.display
-import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.Gauge
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.warningSoft
+import dev.hermeskotlin.ui.magpie.MagpieChatsUsageSection
+import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -98,10 +79,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.math.roundToLong
-import dev.hermeskotlin.ui.resources.*
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToLong
 
 data class UsageSheetState(
     val totals: SessionTotals? = null,
@@ -196,482 +177,260 @@ fun UsageSheet(
     UsageSheetView(visible, controller.state.collectAsStateWithLifecycle().value, live, onDismiss, promptCacheWarmUntil)
 }
 
-/** The usage sheet's layout, apart from its controller, so previews can draw it from sample data. */
+/**
+ * What a chat has used, from the figure one came for down to what is behind it: its cost, its tokens in a sentence, what
+ * fills the context window, who answered, and the account it goes to. Apart from its controller, so previews can draw it
+ * from sample data.
+ */
 @Composable
 internal fun UsageSheetView(visible: Boolean, state: UsageSheetState, live: SessionUsage?, onDismiss: () -> Unit, promptCacheWarmUntil: Double? = null) {
     LunaChatSheet(visible = visible, onDismiss = onDismiss) {
-        Column(
-            Modifier
-                // Large text or many files can outgrow the screen; the sheet then scrolls rather than cutting them off.
-                .weight(1f, fill = false)
-                .fillMaxWidth()
-                .verticalScrollWithBar()
-                .padding(start = LunaSheetCardEdge, end = LunaSheetCardEdge, top = 2.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            when {
-                state.loading -> {
-                    WhoseUsage(model = null)
-                    // The cost card and the token tiles, on their way.
-                    Skeleton(Modifier.fillMaxWidth().height(104.dp), RoundedCornerShape(Theme[radii][radiusLarge]))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        repeat(2) { Skeleton(Modifier.weight(1f).height(68.dp), RoundedCornerShape(Theme[radii][radiusMedium])) }
-                    }
-                }
-                else -> {
-                    val totals = state.totals
-                    if (totals != null) Totals(totals) else WhoseUsage(model = null)
-                    UsageAnsweredBy(state.answering)
-                    state.error?.let {
-                        LunaSheetEmpty(Lucide.Gauge, it.ifEmpty { stringResource(Res.string.chat_usage_load_failed) }, error = true)
-                    }
-                    when {
-                        state.breakdown != null -> ContextSplit(state.breakdown)
-                        else -> live?.takeIf { it.contextMax != null && it.contextUsed != null }?.let { Context(it) }
-                    }
-                    PromptCachePill(promptCacheWarmUntil)
-                    if (state.limits.isNotEmpty()) Limits(state.limits)
-                    // Last, as it arrives after the rest: what's above doesn't move when it does.
-                    state.magpie?.let { match ->
-                        MagpieChatsUsageSection(match)
-                    }
-                    if (state.totals == null && state.error == null && live == null && state.limits.isEmpty() && state.magpie == null) {
-                        LunaSheetEmpty(Lucide.Gauge, stringResource(Res.string.chat_usage_nothing), tint = Theme[colors][tintSky])
-                    }
-                }
+        TallSheet {
+            WhoseUsage(state.totals?.model?.takeIf { it.isNotBlank() })
+            // Large text or many files can outgrow the screen; this then scrolls rather than cutting them off.
+            Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScrollWithBar().padding(bottom = 8.dp)) {
+                if (state.loading) UsagePending() else Used(state, live, promptCacheWarmUntil)
             }
         }
     }
 }
 
-/** Whose usage this is: the sheet's heading, with the model in a mono pill when known. It's read as "Usage, …". */
-@OptIn(ExperimentalLayoutApi::class)
+/** The sheet's heading: whose usage this is, and the model it is on where that is known. It's read as "Usage, …". */
 @Composable
 private fun WhoseUsage(model: String?) {
     val spoken = if (model != null) stringResource(Res.string.chat_usage_heading_model, model) else stringResource(Res.string.chat_usage_heading)
-    val thisChat = stringResource(Res.string.chat_usage_this_chat)
-    // The sheet's heading in Sora, and under it whose usage it is: this chat, and its model in a mono pill.
-    Row(
+    Column(
+        Modifier.fillMaxWidth().clearAndSetSemantics {
+            heading()
+            contentDescription = spoken
+        },
+    ) {
+        SheetHead(stringResource(Res.string.luna_sheets_usage_title)) {
+            Text(stringResource(Res.string.chat_usage_this_chat), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+        }
+        if (model != null) {
+            Text(model, style = Theme[typography][code], color = Theme[colors][textSecondary], modifier = Modifier.padding(horizontal = LunaSheetEdge))
+        }
+    }
+}
+
+/** The cost and the sentence under it, on their way. */
+@Composable
+private fun UsagePending() {
+    val loading = stringResource(Res.string.app_loading)
+    Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = LunaSheetEdge - LunaSheetCardEdge, bottom = 4.dp)
-            .clearAndSetSemantics {
-                heading()
-                contentDescription = spoken
-            },
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TintedIcon(Lucide.Gauge, Theme[colors][tintSky], size = TintedIconSize.Medium)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                stringResource(Res.string.luna_sheets_usage_title),
-                style = Theme[typography][dev.hermeskotlin.designsystem.heading],
-                color = Theme[colors][text],
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(thisChat, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-                if (model != null) {
-                    Text(
-                        model,
-                        style = Theme[typography][code].copy(fontSize = 12.sp, lineHeight = 16.sp),
-                        color = Theme[colors][textSecondary],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .background(Theme[colors][surface2], CircleShape)
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** The cost large, how it was worked out, the model calls beside it, then the tokens on tiles. */
-@Composable
-private fun Totals(totals: SessionTotals) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val cost = totals.costUsd
-        WhoseUsage(totals.model?.takeIf { it.isNotBlank() })
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                Modifier.fillMaxWidth().glass(RoundedCornerShape(Theme[radii][radiusLarge])).padding(horizontal = LunaSheetRowEdge, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    val unpriced = cost == null || totals.costStatus == "unknown"
-                    val amount = when {
-                        totals.costStatus == "included" -> stringResource(Res.string.chat_usage_included)
-                        unpriced -> stringResource(Res.string.chat_usage_not_priced)
-                        else -> usd(cost)
-                    }
-                    val costLabel = stringResource(Res.string.chat_usage_cost, amount)
-                    // One line, however large the text: it shrinks to fit rather than breaking inside the number. Words
-                    // in place of an amount are smaller and quieter, so they don't read as a figure.
-                    val top = if (unpriced) 26.sp else 40.sp
-                    BasicText(
-                        amount,
-                        style = Theme[typography][display].copy(
-                            fontSize = top,
-                            lineHeight = 1.05.em,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (unpriced) Theme[colors][textSecondary] else Theme[colors][text],
-                        ),
-                        maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = top),
-                        modifier = Modifier.semantics { contentDescription = costLabel },
-                    )
-                    Text(
-                        stringResource(
-                            when {
-                                totals.costStatus == "included" -> Res.string.chat_usage_cost_included
-                                unpriced -> Res.string.chat_usage_cost_unpriced
-                                totals.costIsEstimate -> Res.string.chat_usage_cost_estimated
-                                else -> Res.string.chat_usage_cost_billed
-                            },
-                        ),
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textTertiary],
-                    )
-                }
-                totals.apiCalls?.takeIf { it > 0 }?.let { calls ->
-                    val badgeShape = RoundedCornerShape(Theme[radii][radiusMedium])
-                    Column(
-                        Modifier
-                            .widthIn(min = 84.dp, max = 140.dp)
-                            .clip(badgeShape)
-                            .background(Theme[colors][surface2])
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                            .semantics(mergeDescendants = true) { },
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                    ) {
-                        Text(
-                            compactCount(calls),
-                            style = Theme[typography][dev.hermeskotlin.designsystem.heading].copy(fontSize = 22.sp, lineHeight = 26.sp),
-                            color = Theme[colors][accentText],
-                        )
-                        Text(
-                            pluralStringResource(Res.plurals.chat_usage_model_calls, calls.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()),
-                            style = Theme[typography][caption].copy(fontSize = 12.sp),
-                            color = Theme[colors][textTertiary],
-                            textAlign = TextAlign.End,
-                        )
-                    }
-                }
-            }
-        }
-        // Name on the tile, then what a screen reader says.
-        val stats = buildList {
-            add(Triple(Res.string.chat_tool_input, Res.string.chat_tool_input, totals.inputTokens ?: 0))
-            add(Triple(Res.string.chat_tool_output, Res.string.chat_tool_output, totals.outputTokens ?: 0))
-            // The rest only when the model used them.
-            totals.reasoningTokens?.takeIf { it > 0 }?.let { add(Triple(Res.string.chat_usage_reasoning, Res.string.chat_usage_reasoning, it)) }
-            totals.cacheReadTokens?.takeIf { it > 0 }?.let { add(Triple(Res.string.chat_usage_from_cache, Res.string.chat_usage_read_from_cache, it)) }
-            totals.cacheWriteTokens?.takeIf { it > 0 }?.let { add(Triple(Res.string.chat_usage_to_cache, Res.string.chat_usage_written_to_cache, it)) }
-        }
-        // Two across on narrow phones or scaled text so localized labels like "From cache" never wrap awkwardly;
-        // up to four across on wider viewports, avoiding a lonely 4+1 orphan row when five stats appear.
-        val fontScale = LocalDensity.current.fontScale
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val maxPerRow = statGridMaxPerRow(maxWidth, fontScale)
-            val rows = splitStatRows(stats, maxPerRow)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                rows.forEach { row ->
-                    val columns = if (rows.size > 1 && row.size < maxPerRow && !(stats.size == 5 && maxPerRow == 4)) maxPerRow else row.size
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { (name, spoken, value) -> StatTile(stringResource(name), stringResource(spoken), value, Modifier.weight(1f).fillMaxHeight()) }
-                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Two columns on narrow viewports or scaled text so localized stat labels fit; four when roomy. */
-internal fun statGridMaxPerRow(maxWidth: Dp, fontScale: Float): Int =
-    if (fontScale > 1.3f || maxWidth < 460.dp * fontScale.coerceAtLeast(1f)) 2 else 4
-
-/** Splits stat tiles into balanced rows: e.g. 5 tiles at max 4/row become 3 + 2 instead of 4 + 1. */
-internal fun <T> splitStatRows(items: List<T>, maxPerRow: Int): List<List<T>> {
-    if (items.size == 5 && maxPerRow == 4) return listOf(items.take(3), items.drop(3))
-    return items.chunked(maxPerRow.coerceAtLeast(1))
-}
-
-/** A token count in mono over what it counts, on a bordered tile; read as "Input, 184k tokens". */
-@Composable
-private fun StatTile(name: String, spoken: String, value: Long, modifier: Modifier) {
-    val said = stringResource(Res.string.chat_usage_tokens_spoken, spoken, compactCount(value))
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(
-        modifier
-            .glass(shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .clearAndSetSemantics { contentDescription = said },
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        // Big Sora figures that shrink to fit the tile rather than lose a letter: "184k" must never read as "184".
-        BasicText(
-            compactCount(value),
-            style = Theme[typography][dev.hermeskotlin.designsystem.heading].copy(fontSize = 22.sp, lineHeight = 26.sp, color = Theme[colors][text]),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp),
-        )
-        Text(
-            name,
-            style = Theme[typography][caption].copy(fontSize = 12.sp),
-            color = Theme[colors][textTertiary],
-        )
-    }
-}
-
-/**
- * "Context window" and how full it is, with the percentage in a compact pill (warning-tinted near capacity).
- * [spoken] is the amount in words, so "/" isn't read out.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ContextHeader(ratio: String, percent: Int, nearLimit: Boolean, spoken: String) {
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(Res.string.chat_usage_context_window),
-            style = Theme[typography][headingStyle].copy(fontSize = 16.sp, lineHeight = 21.sp),
-            color = Theme[colors][text],
-            modifier = Modifier.padding(end = 12.dp).semantics { heading() },
-        )
-        Row(
-            Modifier.clearAndSetSemantics { contentDescription = spoken },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                ratio,
-                style = Theme[typography][code].copy(fontSize = 12.sp),
-                color = Theme[colors][textSecondary],
-            )
-            val pillShape = CircleShape
-            Text(
-                "$percent%",
-                style = Theme[typography][code].copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                color = Theme[colors][if (nearLimit) warning else accentText],
-                modifier = Modifier
-                    .clip(pillShape)
-                    .background(Theme[colors][if (nearLimit) warningSoft else accentSoft])
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-        }
-    }
-}
-
-/** How full the model's context window is now; compression frees it up. */
-@Composable
-private fun Context(live: SessionUsage) {
-    val used = live.contextUsed ?: return
-    val max = live.contextMax ?: return
-    val fraction = (used.toFloat() / max).coerceIn(0f, 1f)
-    Column(
-        Modifier.fillMaxWidth().glass(RoundedCornerShape(Theme[radii][radiusLarge])).padding(horizontal = LunaSheetRowEdge, vertical = 14.dp),
+            .padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 18.dp, bottom = 14.dp)
+            .semantics(mergeDescendants = true) { contentDescription = loading },
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val percent = live.contextPercent ?: (fraction * 100).toInt()
-        ContextHeader(
-            ratio = "${compactCount(used)} / ${compactCount(max)}",
-            percent = percent,
-            nearLimit = fraction >= CONTEXT_WARNING,
-            spoken = stringResource(Res.string.chat_usage_context_spoken, compactCount(used), compactCount(max), percent),
-        )
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Theme[colors][surface3])) {
-            Box(
-                Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(CircleShape)
-                    .background(if (fraction >= CONTEXT_WARNING) Theme[colors][warning] else Theme[colors][accent]),
-            )
-        }
-        live.cacheHitPercent?.let {
-            Text(stringResource(Res.string.chat_usage_cache_hit, it), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        }
+        Skeleton(Modifier.padding(bottom = 8.dp).size(width = 150.dp, height = 44.dp), RoundedCornerShape(Theme[radii][radiusSmall]))
+        Skeleton(Modifier.fillMaxWidth(0.55f).height(12.dp), CircleShape)
+        Skeleton(Modifier.fillMaxWidth(0.9f).height(12.dp), CircleShape)
+        Skeleton(Modifier.fillMaxWidth(0.7f).height(12.dp), CircleShape)
     }
 }
 
+@Composable
+private fun Used(state: UsageSheetState, live: SessionUsage?, promptCacheWarmUntil: Double?) {
+    val breakdown = state.breakdown
+    state.answering.fallbackNow?.let { FallbackNow(it) }
+    state.totals?.let { totals ->
+        Cost(totals)
+        Tokens(totals)
+    }
+    state.error?.let {
+        LunaSheetEmpty(Glyphs.Gauge, it.ifEmpty { stringResource(Res.string.chat_usage_load_failed) }, error = true)
+    }
+    if (breakdown != null && breakdown.categories.any { it.tokens > 0 }) ContextSplit(breakdown) else live?.let { LiveContext(it) }
+    if (promptCacheWarmUntil != null) {
+        Box(Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 16.dp)) { PromptCachePill(promptCacheWarmUntil) }
+    }
+    if (breakdown != null && breakdown.files.isNotEmpty()) FilesReadIn(breakdown.files)
+    UsageAnsweredBy(state.answering.models)
+    if (state.limits.isNotEmpty()) {
+        LunaSheetLabel(stringResource(Res.string.chat_usage_account), Modifier.padding(top = 10.dp))
+        for (limit in state.limits) SheetNote(limit, Modifier.padding(vertical = 3.dp))
+    }
+    // Last, as it arrives after the rest: what's above doesn't move when it does.
+    state.magpie?.let { match ->
+        MagpieChatsUsageSection(match, Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 24.dp))
+    }
+    if (state.totals == null && state.error == null && live == null && breakdown == null && state.limits.isEmpty() && state.magpie == null) {
+        LunaSheetEmpty(Glyphs.Gauge, stringResource(Res.string.chat_usage_nothing))
+    }
+}
+
+/** What the chat has cost, as the one large figure of the sheet, and under it where that figure is from. */
+@Composable
+private fun Cost(totals: SessionTotals) {
+    // Null where the gateway has no price for what the chat used.
+    val cost = totals.costUsd?.takeIf { totals.costStatus != "unknown" }
+    val included = totals.costStatus == "included"
+    val quiet = Theme[colors][textTertiary]
+    val amount = when {
+        included -> AnnotatedString(stringResource(Res.string.chat_usage_included))
+        cost == null -> AnnotatedString(stringResource(Res.string.chat_usage_not_priced))
+        else -> remember(cost, quiet) { costFigure(cost, SpanStyle(color = quiet, fontSize = 0.52.em)) }
+    }
+    val spoken = stringResource(Res.string.chat_usage_cost, amount.text)
+    // Words in place of an amount are smaller, so that they don't read as a figure.
+    val largest = when {
+        included || cost == null -> 28.sp
+        LocalDesktopLayout.current -> 46.sp
+        else -> 58.sp
+    }
+    // One line, however large the text: it shrinks to fit rather than breaking inside the number.
+    BasicText(
+        amount,
+        modifier = Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 14.dp).semantics { contentDescription = spoken },
+        style = Theme[typography][display].copy(
+            fontSize = largest,
+            lineHeight = 1.05.em,
+            color = Theme[colors][if (cost == null && !included) textSecondary else textColor],
+            fontFeatureSettings = "lnum",
+        ),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = largest),
+    )
+    SheetNote(
+        stringResource(
+            when {
+                included -> Res.string.chat_usage_cost_included
+                cost == null -> Res.string.chat_usage_cost_unpriced
+                totals.costIsEstimate -> Res.string.chat_usage_cost_estimated
+                else -> Res.string.chat_usage_cost_billed
+            },
+        ),
+        Modifier.padding(top = 4.dp),
+        quiet,
+    )
+}
+
+/** The chat's tokens in a sentence, and in how many calls to the model it used them. */
+@Composable
+private fun Tokens(totals: SessionTotals) {
+    val facts = tokenFacts(totals).map { (words, tokens) -> stringResource(words, compactCount(tokens)) }
+    val calls = totals.apiCalls?.takeIf { it > 0 }?.let {
+        pluralStringResource(Res.plurals.moon_sheets_usage_calls, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), compactCount(it))
+    }
+    Text(
+        (facts + listOfNotNull(calls)).joinToString(", "),
+        style = Theme[typography][body],
+        color = Theme[colors][textSecondary],
+        modifier = Modifier.fillMaxWidth().padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 14.dp),
+    )
+}
+
+/** Where a chat's tokens went, in the order they are said: in and out always, the rest only where the model used any. */
+internal fun tokenFacts(totals: SessionTotals): List<Pair<StringResource, Long>> = buildList {
+    add(Res.string.moon_sheets_usage_in to (totals.inputTokens ?: 0L))
+    add(Res.string.moon_sheets_usage_out to (totals.outputTokens ?: 0L))
+    totals.reasoningTokens?.takeIf { it > 0 }?.let { add(Res.string.moon_sheets_usage_reasoning to it) }
+    totals.cacheReadTokens?.takeIf { it > 0 }?.let { add(Res.string.moon_sheets_usage_from_cache to it) }
+    totals.cacheWriteTokens?.takeIf { it > 0 }?.let { add(Res.string.moon_sheets_usage_to_cache to it) }
+}
+
+/** How full the model's context window is, while what fills it isn't known; compression frees it up. */
+@Composable
+private fun LiveContext(live: SessionUsage) {
+    val used = live.contextUsed ?: return
+    val max = live.contextMax ?: return
+    val full = (used.toFloat() / max).coerceIn(0f, 1f)
+    ContextWindow(used, max, full, percent = live.contextPercent ?: (full * 100).toInt(), estimated = false)
+    live.cacheHitPercent?.let { SheetNote(stringResource(Res.string.chat_usage_cache_hit, it), Modifier.padding(top = 10.dp), Theme[colors][textTertiary]) }
+}
+
 /**
- * The context window split by what fills it, as `/context` shows it: one bar in segments, then each
- * category with its tokens, and the files the agent read in.
+ * The context window by what fills it, in the order `/context` shows it: each part with its tokens and a thin line for its
+ * share of all of them. The parts are estimates where the total may be measured, so they are held against each other.
  */
 @Composable
 private fun ContextSplit(breakdown: ContextBreakdown) {
     val max = breakdown.max.takeIf { it > 0 } ?: breakdown.used.coerceAtLeast(1)
-    val shown = breakdown.categories.filter { it.tokens > 0 }
-    val total = shown.sumOf { it.tokens }.coerceAtLeast(1)
-    // The categories are estimates and the total may be measured; scale them to fill the used share.
-    val usedFraction = (breakdown.used.toFloat() / max).coerceIn(0f, 1f)
-    Column(
-        Modifier.fillMaxWidth().glass(RoundedCornerShape(Theme[radii][radiusLarge])).padding(horizontal = LunaSheetRowEdge, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val percent = (usedFraction * 100).toInt()
-        ContextHeader(
-            ratio = "${if (breakdown.estimated) "~" else ""}${compactCount(breakdown.used)} / ${compactCount(max)}",
-            percent = percent,
-            nearLimit = usedFraction >= CONTEXT_WARNING,
-            spoken = stringResource(
-                if (breakdown.estimated) Res.string.chat_usage_context_spoken_about else Res.string.chat_usage_context_spoken,
-                compactCount(breakdown.used),
-                compactCount(max),
-                percent,
-            ),
-        )
-        Row(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Theme[colors][surface3]), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            shown.forEach { category ->
-                val weight = usedFraction * category.tokens / total
-                if (weight > 0f) Box(Modifier.weight(weight).fillMaxHeight().background(contextColor(category.id)))
-            }
-            if (usedFraction < 1f) Box(Modifier.weight(1f - usedFraction))
-        }
-        // The legend in two columns, each category with its swatch and tokens; one column at large text, so
-        // the labels don't break inside words.
-        val columns = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            shown.chunked(columns).forEach { group ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    group.forEach { category -> LegendItem(category.label, category.tokens, contextColor(category.id), Modifier.weight(1f)) }
-                    repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-    }
-    val files = breakdown.files.filter { it.tokens > 0 || !it.loaded }
-    if (files.isNotEmpty()) FilesReadIn(files)
-}
-
-@Composable
-private fun LegendItem(label: String, tokens: Long, color: Color, modifier: Modifier) {
-    Row(
-        modifier.semantics(mergeDescendants = true) { },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(
-            label,
-            style = Theme[typography][bodySmall].copy(fontSize = 12.5.sp),
-            color = Theme[colors][textSecondary],
-            modifier = Modifier.weight(1f),
-        )
-        Text(compactCount(tokens), style = Theme[typography][code].copy(fontSize = 12.sp), color = Theme[colors][textTertiary])
-    }
-}
-
-/** The files the agent read in, on a bordered card: each in mono with its tokens, or that it was skipped. */
-@Composable
-private fun FilesReadIn(files: List<ContextFile>) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp)
-            .glass(shape)
-            .padding(horizontal = LunaSheetRowEdge, vertical = 8.dp),
-    ) {
-        val title = stringResource(Res.string.chat_usage_files_read_in)
-        Text(
-            title,
-            style = Theme[typography][dev.hermeskotlin.designsystem.heading].copy(fontSize = 16.sp, lineHeight = 21.sp),
-            color = Theme[colors][text],
-            modifier = Modifier
-                .padding(top = 6.dp, bottom = 6.dp)
-                .semantics { heading() },
-        )
-        files.forEachIndexed { index, file ->
-            if (index > 0) HairlineDivider()
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) { },
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                UnstyledIcon(Lucide.FileText, contentDescription = null, tint = Theme[colors][tintPeriwinkle], modifier = Modifier.size(16.dp))
+    val full = (breakdown.used.toFloat() / max).coerceIn(0f, 1f)
+    ContextWindow(breakdown.used, max, full, percent = (full * 100).toInt(), estimated = breakdown.estimated)
+    val parts = breakdown.categories.filter { it.tokens > 0 }
+    val all = parts.sumOf { it.tokens }
+    for (part in parts) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 12.dp)
+                .semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(part.label, style = lunaRowWords, color = Theme[colors][textColor], modifier = Modifier.weight(1f).alignByBaseline())
                 Text(
-                    file.label,
-                    style = Theme[typography][code].copy(fontSize = 12.5.sp),
-                    color = Theme[colors][text],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    if (file.loaded) compactCount(file.tokens) else stringResource(Res.string.chat_usage_skipped),
-                    style = Theme[typography][code].copy(fontSize = 12.sp),
+                    compactCount(part.tokens),
+                    style = Theme[typography][bodySmall].tabular(),
                     color = Theme[colors][textTertiary],
+                    modifier = Modifier.alignByBaseline(),
                 )
             }
+            ShareLine(part.tokens.toFloat() / all)
         }
     }
+}
+
+/** How much of the context window is taken, in words and as a line that turns when little is left. */
+@Composable
+private fun ContextWindow(used: Long, max: Long, full: Float, percent: Int, estimated: Boolean) {
+    LunaSheetLabel(stringResource(Res.string.chat_usage_context_window), Modifier.padding(top = 10.dp))
+    SheetNote(
+        stringResource(
+            if (estimated) Res.string.chat_usage_context_spoken_about else Res.string.chat_usage_context_spoken,
+            compactCount(used),
+            compactCount(max),
+            percent,
+        ),
+    )
+    ShareLine(
+        full,
+        Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 10.dp, bottom = 4.dp),
+        Theme[colors][if (full >= CONTEXT_WARNING) warning else accent],
+    )
 }
 
 /**
- * A fixed color per category, in `/context`'s order: the validated eight-hue categorical palette,
- * stepped separately for light and dark surfaces (Desktop's CSS variables don't travel). Every
- * slice also has its label and count beside it, so color is never the only cue.
+ * The files the agent read in, each with its tokens, or that it was skipped. A line opens to where the file is and how it
+ * was read. That came with the split of the context window; the file itself is never asked for.
  */
 @Composable
-private fun contextColor(id: String): Color {
-    val slot = CONTEXT_ORDER.indexOf(id)
-    // Luna's chart palette, in order: gold, then the tints.
-    val palette = listOf(
-        Theme[colors][accent], Theme[colors][tintPeriwinkle], Theme[colors][tintMint], Theme[colors][tintRose],
-        Theme[colors][tintLilac], Theme[colors][tintAmber], Theme[colors][tintSky], Theme[colors][tintSilver],
-    )
-    return if (slot < 0) Theme[colors][textTertiary] else palette[slot]
-}
-
-private val CONTEXT_ORDER = listOf(
-    "system_prompt", "tool_definitions", "rules", "skills", "mcp", "subagent_definitions", "memory", "conversation",
-)
-
-@Composable
-private fun Limits(lines: List<String>) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    val title = stringResource(Res.string.chat_usage_account)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .glass(shape)
-            .padding(horizontal = LunaSheetRowEdge, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            title,
-            style = Theme[typography][dev.hermeskotlin.designsystem.heading].copy(fontSize = 16.sp, lineHeight = 21.sp),
-            color = Theme[colors][text],
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .semantics { heading() },
-        )
-        lines.forEachIndexed { index, line ->
-            if (index > 0) HairlineDivider()
+private fun FilesReadIn(files: List<ContextFile>) {
+    LunaSheetLabel(stringResource(Res.string.chat_usage_files_read_in), Modifier.padding(top = 10.dp))
+    for (file in files) {
+        var open by remember(file.path) { mutableStateOf(false) }
+        val opened = stringResource(if (open) Res.string.app_expanded else Res.string.app_collapsed)
+        Row(
+            Modifier.sheetLine { open = !open }.semantics { stateDescription = opened },
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                line,
-                style = Theme[typography][bodySmall].copy(fontSize = 12.5.sp),
-                color = Theme[colors][textSecondary],
-                modifier = Modifier.padding(vertical = 2.dp),
+                file.label,
+                style = Theme[typography][code],
+                color = Theme[colors][textColor],
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                if (file.loaded) compactCount(file.tokens) else stringResource(Res.string.chat_usage_skipped),
+                style = Theme[typography][bodySmall].tabular(),
+                color = Theme[colors][textTertiary],
             )
         }
+        if (open) {
+            Column(Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(file.path, style = Theme[typography][code], color = Theme[colors][textSecondary])
+                val facts = listOfNotNull(file.status, file.chars?.let { stringResource(Res.string.mem85_chars, it.toString()) })
+                if (facts.isNotEmpty()) Text(facts.joinToString(", "), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+            }
+        }
     }
-}
-
-@Composable
-private fun HairlineDivider() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
 }
 
 /** "$0.42", "$12.30", "<$0.01". */
@@ -679,6 +438,13 @@ internal fun usd(amount: Double): String {
     if (amount > 0 && amount < 0.01) return "<$0.01"
     val cents = (amount * 100).roundToLong()
     return "$${cents / 100}.${(cents % 100).toString().padStart(2, '0')}"
+}
+
+/** An [amount] of dollars with its cents set as [cents] behind the whole ones. Under a dollar the cents are what it comes to, and stay as they are. */
+internal fun costFigure(amount: Double, cents: SpanStyle): AnnotatedString = buildAnnotatedString {
+    val words = usd(amount)
+    append(words)
+    if (amount >= 1) addStyle(cents, words.indexOf('.'), words.length)
 }
 
 private const val CONTEXT_WARNING = 0.8f

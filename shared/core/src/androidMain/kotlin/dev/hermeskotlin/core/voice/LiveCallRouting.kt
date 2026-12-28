@@ -50,6 +50,8 @@ class LiveCallRouting(context: Context) {
     /** Routes the call, before its audio starts; [onLost] hangs it up. */
     @Suppress("DEPRECATION")
     fun route(onLost: () -> Unit): LiveOutput {
+        // Don't register twice or overwrite the mode saved before the call.
+        output?.let { return it }
         lost = onLost
         val to = LiveHeadphones.output(ports())
         output = to

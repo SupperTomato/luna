@@ -16,6 +16,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.hasText
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.settings.AppSettings
+import dev.hermeskotlin.core.settings.ThemeMode
 import dev.hermeskotlin.designsystem.HermesTheme
 import dev.hermeskotlin.ui.ProvideAppLanguage
 import dev.hermeskotlin.ui.applyAppLanguage
@@ -62,8 +63,10 @@ class LunaSettingsPagesTest {
                 SettingsView(AppSettings(), GatewayInfo(userLabel = "sam"), url, {}, {}, {}, {}, gatewayName = "Home gateway")
             }
         }
-        onNodeWithText("Home gateway · sam").assertExists()
+        // The row that says who is signed in where opens the page about it.
+        onNode(hasText("Home gateway") and hasText("Signed in as sam")).performClick()
         onNodeWithText("Account & gateways").assertExists()
+        onAllNodesWithContentDescriptionBack().first().performClick()
         onNodeWithText("Backup & sync").assertExists()
         onNodeWithText("About Luna").assertExists()
         onNodeWithText("Chats & replies").performClick()
@@ -72,6 +75,29 @@ class LunaSettingsPagesTest {
         // Back climbs: Reading, then Chats & replies, then the root.
         onAllNodesWithContentDescriptionBack().first().performClick()
         onNodeWithText("Chat list & transcript").assertExists()
+    }
+
+    @Test
+    fun theRootSaysHowItsPagesAreSet() = runComposeUiTest {
+        var settings by mutableStateOf(
+            AppSettings(theme = ThemeMode.Dark, accent = "Silver", notifyReplies = true, notifyRequests = true, showTimestamps = true, showReasoning = true),
+        )
+        setContent {
+            HermesTheme(ColorScheme.Light) {
+                SettingsView(settings, GatewayInfo(), url, {}, {}, {}, {}, gatewayName = "Home gateway")
+            }
+        }
+        onNode(hasText("Appearance") and hasText("Night, Silver")).assertExists()
+        onNode(hasText("Notifications") and hasText("Replies and what needs you")).assertExists()
+        onNode(hasText("Chats & replies") and hasText("Timestamps on, reasoning folded")).assertExists()
+
+        runOnIdle { settings = settings.copy(theme = ThemeMode.Light, notifyReplies = false, notifyRequests = false, showReasoning = false) }
+        onNode(hasText("Appearance") and hasText("Day, Silver")).assertExists()
+        onNode(hasText("Notifications") and hasText("No notifications")).assertExists()
+        onNode(hasText("Chats & replies") and hasText("Timestamps on, reasoning hidden")).assertExists()
+        // The pane opens its page like any row.
+        onNodeWithText("Appearance").performClick()
+        onNodeWithText("Colours & themes").assertExists()
     }
 
     @Test
@@ -143,6 +169,14 @@ class LunaSettingsPagesTest {
             items.single { it.label == "Settings › Appearance" }.run()
             assertEquals(2, opened)
             assertEquals(LunaSettingsPage.Appearance, LunaSettingsLinks.take())
+            val match = dev.hermeskotlin.ui.components.paletteMatches("chats models", items).single()
+            assertEquals("Settings › Chats & replies › Models & cost", match.label)
+            assertTrue(match !in dev.hermeskotlin.ui.components.paletteMatches("", items))
+            match.run()
+            assertEquals(3, opened)
+            assertEquals(LunaSettingsPage.ChatsModels, LunaSettingsLinks.take())
+            dev.hermeskotlin.ui.components.paletteMatches("AMOLED", items).first().run()
+            assertEquals(LunaSettingsPage.Appearance, LunaSettingsLinks.take())
         }
     }
 
@@ -157,6 +191,11 @@ class LunaSettingsPagesTest {
             }
             magpieSnapshot("luna-settings-appearance-$mode", widthDp = 360, heightDp = 1400, dark = dark) {
                 SettingsView(settings, info, url, {}, {}, {}, {}, gatewayName = "Home gateway", startPage = LunaSettingsPage.Appearance)
+            }
+            for (page in listOf(LunaSettingsPage.LookColours, LunaSettingsPage.LookPictures, LunaSettingsPage.LookLayout)) {
+                magpieSnapshot("luna-settings-${page.name.lowercase()}-$mode", widthDp = 360, heightDp = 1400, dark = dark) {
+                    SettingsView(settings, info, url, {}, {}, {}, {}, gatewayName = "Home gateway", startPage = page)
+                }
             }
         }
         magpieSnapshot("luna-settings-notifications-dark", widthDp = 360, heightDp = 1400, dark = true) {

@@ -69,6 +69,27 @@ class OfflineCacheTest {
     }
 
     @Test
+    fun aGatewayPreviewCannotReplaceAPrefetchedToolBodyOrRestoreAnotherCallsResult() = runTest {
+        val full = message(2, "tool", "x".repeat(6_000)).copy(
+            toolName = "terminal", toolCallId = "run", sessionId = "parent", messageUid = "original",
+        )
+        val preview = full.copy(
+            content = JsonPrimitive("x".repeat(2_048)), contentTruncated = true, contentChars = 6_000,
+            contentBytes = 6_000, active = false, compacted = true,
+        )
+        cache.saveTranscript(home, null, "s1", listOf(message(1, "assistant"), full), "s1")
+        cache.saveTranscript(home, null, "s1", listOf(preview), "s1")
+        val saved = assertNotNull(cache.savedTranscript(home, null, "s1"))
+        assertEquals(listOf(message(1, "assistant"), full.copy(active = false, compacted = true)), saved.rows)
+
+        for (other in listOf(preview.copy(id = 3), preview.copy(toolCallId = "other"), preview.copy(sessionId = "other"),
+            preview.copy(messageUid = "new"), preview.copy(displayKind = "hidden"), preview.copy(rowId = 9),
+        )) {
+            assertEquals(other, OfflineCache.mergeRows(saved.rows, listOf(other)).last())
+        }
+    }
+
+    @Test
     fun aRowTooBigToReadBackIsKeptWithoutItsText() = runTest {
         val huge = "x".repeat(OfflineCache.MAX_ROW_BYTES + 1)
         val rows = listOf(message(1, "user"), message(2, "tool", huge), message(3, "assistant"))

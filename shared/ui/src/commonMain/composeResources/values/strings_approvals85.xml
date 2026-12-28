@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="approvals85_expired">Approval expired. The request was refused.</string>
+    <string name="approvals85_review">Review rule</string>
+    <string name="approvals85_title">Save a rule for next time?</string>
+    <string name="approvals85_scope">Profile: %1$s · Gateway: %2$s</string>
+    <string name="approvals85_launch">Gateway launch profile</string>
+    <string name="approvals85_impact">In every chat on this profile, Hermes will allow future commands matching these patterns without asking, until you remove the rule. The expired command will not run.</string>
+    <string name="approvals85_command">Expired command (refused)</string>
+    <string name="approvals85_confirm">Save rule</string>
+    <string name="approvals85_auth">Save a permanent rule for future commands only.</string>
+    <string name="approvals85_failed">Identity not confirmed. No rule was sent.</string>
+    <string name="approvals85_no_rule">The gateway offered no eligible rule for this request.</string>
+    <string name="approvals85_saving">Saving the rule for future commands…</string>
+    <string name="approvals85_saved">Rule saved for future commands.</string>
+    <string name="approvals85_covered">This profile already covers these patterns.</string>
+    <string name="approvals85_already">This rule was already saved.</string>
+    <string name="approvals85_pending">The gateway still lists this request as pending. No rule was saved.</string>
+    <string name="approvals85_unknown">The gateway no longer has this expired request. No rule was saved.</string>
+    <string name="approvals85_denied">The gateway does not allow this rule to be saved.</string>
+    <string name="approvals85_gone">This profile no longer exists. No rule was saved.</string>
+    <string name="approvals85_not_saved">The gateway could not save the rule. Review it again to retry.</string>
+    <string name="approvals85_unsupported">This gateway does not support saving rules from expired approvals. No rule was saved.</string>
+    <string name="approvals85_rejected">The gateway rejected the save request. Check the session and profile.</string>
+    <string name="approvals85_unconfirmed">Save not confirmed. Check the profile’s always-allow rules.</string>
+</resources>

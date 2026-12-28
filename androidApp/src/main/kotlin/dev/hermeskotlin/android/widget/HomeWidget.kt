@@ -6,15 +6,17 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Paint
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.net.toUri
 import dev.hermeskotlin.android.LunaActivity
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.entry3.Entry3WidgetButtons
 import dev.hermeskotlin.core.gateway.GatewayList
 import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.core.gateway.shortlist
@@ -28,9 +30,9 @@ import kotlin.math.ceil
 import kotlin.math.max
 
 /**
- * The home-screen widget: New chat, Dictate and Call Hermes on the gateway in use (the launcher shortcuts'
- * `hermes://` links), and, with more than one gateway saved, up to six of them to switch to in a tap.
- * Drawn with plain RemoteViews, with as much of it as each placed widget's height has room for ([widgetFit]);
+ * The home-screen widget, the app's ask line under tonight's Moon: New chat, Dictate and Call Hermes on the gateway in use
+ * (the launcher shortcuts' `hermes://` links), and, with more than one gateway saved, up to six of them to switch to in a
+ * tap. Drawn with plain RemoteViews, with as much of it as each placed widget has room for ([widgetFit], [askForm]);
  * [HomeWidgets] draws it again whenever the saved gateways change.
  */
 class HomeWidget : AppWidgetProvider(), KoinComponent {
@@ -81,48 +83,54 @@ class HomeWidget : AppWidgetProvider(), KoinComponent {
             ?.takeIf { intent.component?.className == SWITCH_ALIAS && it.scheme == GATEWAY_SCHEME }
             ?.getQueryParameter(GATEWAY_URL)
 
-        /** One widget's views: from Android 12 one per size the launcher may give it, which then picks. */
-        private fun views(context: Context, list: GatewayList, options: Bundle): RemoteViews {
-            val sizes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                @Suppress("DEPRECATION")
-                options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty()
-            } else {
-                emptyList()
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && sizes.isNotEmpty()) {
-                return RemoteViews(sizes.associateWith { views(context, list, it.height) })
-            }
-            // Before Android 12 a launcher reports a range. The shortest (the landscape height) always fits.
-            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 0 } ?: SHORTEST_DP
-            return views(context, list, height.toFloat())
-        }
+        /** One widget's views, for every size the launcher may give it. */
+        private fun views(context: Context, list: GatewayList, options: Bundle): RemoteViews =
+            drawnForEach(context, options, LEAST) { views(context, list, it.height, it.width) }
 
-        /** The widget as [heightDp] has room for it. */
-        internal fun views(context: Context, list: GatewayList, heightDp: Float): RemoteViews =
+        /** The widget as [heightDp] and [widthDp] have room for it. */
+        internal fun views(context: Context, list: GatewayList, heightDp: Float, widthDp: Float = WidgetRoom.Ample.width): RemoteViews =
             RemoteViews(context.packageName, R.layout.home_widget).apply {
-                setOnClickPendingIntent(R.id.widget_new_chat, link(context, "hermes://new-chat", 0))
+                val newChat = link(context, "hermes://new-chat", 0)
+                ASKS.keys.forEach { setOnClickPendingIntent(it, newChat) }
                 setOnClickPendingIntent(R.id.widget_dictate, link(context, "hermes://new-chat-voice", 1))
                 setOnClickPendingIntent(R.id.widget_call, link(context, "hermes://voice-chat", 2))
+                // Camera and Photos straight into a new chat (entry3/Entry3WidgetButtons.kt), beside Dictate.
+                val quietKeys = if (Entry3WidgetButtons.apply(context, this)) 3 else 1
+
+                val fontScale = context.resources.configuration.fontScale
                 val saved = list.shortlist(GATEWAY_VIEWS.size)
-                val fit = widgetFit(heightDp, saved.size, context.resources.configuration.fontScale)
+                val fit = widgetFit(heightDp, saved.size, fontScale)
+                val form = askForm(fit.labels, widthDp, quietKeys, askDp(context))
+                ASKS.forEach { (id, its) -> setViewVisibility(id, if (form == its) View.VISIBLE else View.GONE) }
+                // Without the width for them all, the keys share what there is: nothing between them takes any.
+                val slack = form != AskForm.Line && keysDp(if (form == AskForm.Pencil) quietKeys + 1 else quietKeys) <= widthDp
+                setViewVisibility(R.id.widget_slack, if (slack) View.VISIBLE else View.GONE)
+                val over = if (fit.labels) heightDp - LINE_DP - fit.gatewayRows * gatewayRowDp(fontScale) else 0f
+                hangMoon(context, skyOver(widthDp, over, said = 30f * LINE_OF_TEXT * fontScale), R.id.widget_new_chat_label, side = R.dimen.home_widget_side)
+
                 // With room for one row only, the one in use is still on it.
                 val shown = list.shortlist(fit.gatewayRows * GATEWAYS_PER_ROW)
-                ACTION_LABELS.forEach { setViewVisibility(it, if (fit.labels) View.VISIBLE else View.GONE) }
-                // Camera and Photos straight into a new chat (entry3/Entry3WidgetButtons.kt).
-                dev.hermeskotlin.android.entry3.Entry3WidgetButtons.apply(context, this, fit.labels)
                 setViewVisibility(R.id.widget_gateways, if (shown.isEmpty()) View.GONE else View.VISIBLE)
                 setViewVisibility(R.id.widget_gateways_more, if (shown.size > GATEWAYS_PER_ROW) View.VISIBLE else View.GONE)
                 GATEWAY_VIEWS.forEachIndexed { i, id ->
                     val gateway = shown.getOrNull(i)
                     setViewVisibility(id, if (gateway == null) View.GONE else View.VISIBLE)
                     if (gateway == null) return@forEachIndexed
-                    // The one in use is marked, as the gateways sheet checks it.
+                    // The one in use has a full moon by its name.
                     val inUse = gateway.url == list.currentUrl
-                    setTextViewText(id, if (inUse) "● ${gateway.label}" else gateway.label)
+                    setTextViewText(id, gateway.label)
+                    setTextViewCompoundDrawablesRelative(id, if (inUse) R.drawable.widget_phase_full else 0, 0, 0, 0)
                     setContentDescription(id, context.getString(if (inUse) R.string.widget_gateway_in_use else R.string.widget_gateway_switch, gateway.label))
                     setOnClickPendingIntent(id, gatewayIntent(context, gateway.url))
                 }
             }
+
+        /** How wide the ask line's words are with the room they keep, in dp (home_widget.xml's widget_ask). */
+        private fun askDp(context: Context): Float {
+            val metrics = context.resources.displayMetrics
+            val paint = Paint().apply { textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, metrics) }
+            return paint.measureText(context.getString(R.string.port2_automation_selection_label)) / metrics.density + 20f
+        }
 
         private fun link(context: Context, uri: String, code: Int): PendingIntent = PendingIntent.getActivity(
             context,
@@ -146,12 +154,18 @@ class HomeWidget : AppWidgetProvider(), KoinComponent {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        /** What asks for a new chat in each form of the widget. */
+        private val ASKS = mapOf(
+            R.id.widget_new_chat_label to AskForm.Page,
+            R.id.widget_ask to AskForm.Line,
+            R.id.widget_new_chat to AskForm.Pencil,
+        )
+
         /** The gateways the widget has room for, in two rows of three; the rest are a tap further, in the app. */
         private val GATEWAY_VIEWS = listOf(
             R.id.widget_gateway_0, R.id.widget_gateway_1, R.id.widget_gateway_2,
             R.id.widget_gateway_3, R.id.widget_gateway_4, R.id.widget_gateway_5,
         )
-        private val ACTION_LABELS = listOf(R.id.widget_new_chat_label, R.id.widget_dictate_label, R.id.widget_call_label)
         internal const val GATEWAYS_PER_ROW = 3
 
         /** Past the actions' request codes. */
@@ -162,30 +176,50 @@ class HomeWidget : AppWidgetProvider(), KoinComponent {
         private const val GATEWAY_SCHEME = "widget"
         private const val GATEWAY_URL = "url"
 
-        /** home_widget_info.xml's minResizeHeight. */
-        private const val SHORTEST_DP = 70
+        /** What always fits: home_widget_info.xml's minWidth and minResizeHeight. */
+        private val LEAST = SizeF(250f, 70f)
     }
 }
 
-/** What of the widget a height has room for: how many rows of gateways, and whether the actions keep their labels. */
+/** What of the widget a height has room for: how many rows of gateways, and whether it says its words over the keys. */
 internal data class WidgetFit(val gatewayRows: Int, val labels: Boolean)
 
 /**
- * The most of the widget that fits [heightDp] with [gateways] to show, at the system's [fontScale]. The actions
- * are always there. Short of room, their labels go first (the icons say the same, and are read out by name),
- * then the second row of gateways, then the first. The heights are home_widget.xml's and its styles'.
+ * The most of the widget that fits [heightDp] with [gateways] to show, at the system's [fontScale]. The keys are always
+ * there. Short of room, the words over them go first (they stand on the keys' line then, [askForm]), then the second row of
+ * gateways, then the first. The heights are home_widget.xml's and its styles'.
  */
 internal fun widgetFit(heightDp: Float, gateways: Int, fontScale: Float): WidgetFit {
     val rowsWanted = ceil(gateways / HomeWidget.GATEWAYS_PER_ROW.toFloat()).toInt()
-    // A line of text is about 1.4 times its size, the font's own padding included.
-    val row = max(32f, 13f * 1.4f * fontScale + 8f) + 6f
-    val label = 4f + 12f * 1.4f * fontScale
-    val actions = 20f + 6f + 40f + 4f
+    val words = 17f * LINE_OF_TEXT * fontScale + 3f
     return (rowsWanted downTo 0)
         .flatMap { rows -> listOf(WidgetFit(rows, labels = true), WidgetFit(rows, labels = false)) }
-        .firstOrNull { actions + it.gatewayRows * row + (if (it.labels) label else 0f) <= heightDp }
+        .firstOrNull { LINE_DP + it.gatewayRows * gatewayRowDp(fontScale) + (if (it.labels) words else 0f) <= heightDp }
         ?: WidgetFit(0, labels = false)
 }
+
+/** A row of gateways, at the system's [fontScale]. */
+private fun gatewayRowDp(fontScale: Float): Float = max(40f, 14f * LINE_OF_TEXT * fontScale + 16f)
+
+/**
+ * How the widget asks for a new chat: with its words over the keys, large and in the book serif ([Page]); with the same words
+ * on the keys' own line ([Line]); or, on a line too short for words, with a pencil ([Pencil]).
+ */
+internal enum class AskForm { Page, Line, Pencil }
+
+/** The form for a widget that has the height for words over its keys ([labels]) or not, [quietKeys] beside the lit one, and words [askDp] wide. */
+internal fun askForm(labels: Boolean, widthDp: Float, quietKeys: Int, askDp: Float): AskForm = when {
+    labels -> AskForm.Page
+    keysDp(quietKeys) + askDp <= widthDp -> AskForm.Line
+    else -> AskForm.Pencil
+}
+
+/** How wide the ask line is with [quiet] keys beside the lit one, its margins included (home_widget.xml). */
+internal fun keysDp(quiet: Int): Float = 14f + quiet * 48f + 62f
+
+/** The height of the ask line, and of a line of text beside its size, the font's own padding included. */
+private const val LINE_DP = 62f
+private const val LINE_OF_TEXT = 1.4f
 
 /** Draws the home-screen widgets again whenever the saved gateways, or the one in use, change. */
 class HomeWidgets(private val context: Context, private val gateways: GatewayRepository, private val scope: CoroutineScope) {

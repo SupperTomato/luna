@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files, pictures, sound and film: a clip that can't be played, a diff in words, folders, a chat's files, the camera. -->
+<resources>
+    <string name="moon_media_cant_play_here">Itt nem játszható le</string>
+    <plurals name="moon_media_lines_added">
+        <item quantity="one">%1$d hozzáadva</item>
+        <item quantity="other">%1$d hozzáadva</item>
+    </plurals>
+    <plurals name="moon_media_lines_removed">
+        <item quantity="one">%1$d törölve</item>
+        <item quantity="other">%1$d törölve</item>
+    </plurals>
+    <plurals name="moon_media_items">
+        <item quantity="one">%1$d elem</item>
+        <item quantity="other">%1$d elem</item>
+    </plurals>
+    <string name="moon_media_no_folders_detail">Ezt attól még használhatod.</string>
+    <string name="moon_media_files_hold">Tartsd nyomva egy nevet az átnevezéshez, áthelyezéshez vagy törléshez.</string>
+    <string name="moon_media_files_right_click">Kattints jobb gombbal egy névre az átnevezéshez, áthelyezéshez vagy törléshez.</string>
+    <string name="moon_media_camera_shot">%1$s, %2$s MB</string>
+</resources>

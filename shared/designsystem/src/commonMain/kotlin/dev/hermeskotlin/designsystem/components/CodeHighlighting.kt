@@ -34,25 +34,22 @@ data class SyntaxColors(
     }
 
     companion object {
-        /**
-         * Luna's light syntax colours: the category tints deepened to read at 4.5:1 on the light code wells (rose
-         * keywords, mint strings, amber literals, lilac annotations, quiet ink comments).
-         */
+        /** By day, on paper: the seven minerals ground darker, each at 4.5 to 1 or better on a code well; quiet ink comments. */
         val Light = SyntaxColors(
-            keyword = Color(0xFFA8335F),
-            string = Color(0xFF0B6E59),
-            literal = Color(0xFF8A5A0B),
-            comment = Color(0xFF656B7A),
-            annotation = Color(0xFF6A4BC4),
+            keyword = Color(0xFFA2344A),
+            string = Color(0xFF1F6B49),
+            literal = Color(0xFF84530A),
+            comment = Color(0xFF67655F),
+            annotation = Color(0xFF68479A),
         )
 
-        /** Luna's dark syntax colours: the category tints themselves; they read on the night, dark and pure black wells. */
+        /** At Night: rose, mint, amber and lilac as the category tints have them, and comments in a grey as warm as the words. */
         val Dark = SyntaxColors(
-            keyword = Color(0xFFF2A7C3),
-            string = Color(0xFF82DCC6),
-            literal = Color(0xFFF3C27E),
-            comment = Color(0xFF8791AB),
-            annotation = Color(0xFFC6A8FF),
+            keyword = Color(0xFFE88C98),
+            string = Color(0xFF8BC9A2),
+            literal = Color(0xFFF0B45E),
+            comment = Color(0xFF928E86),
+            annotation = Color(0xFFC3A8E6),
         )
     }
 }

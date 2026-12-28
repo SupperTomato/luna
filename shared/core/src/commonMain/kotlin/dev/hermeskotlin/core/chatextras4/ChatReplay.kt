@@ -159,7 +159,7 @@ object ChatReplays {
             }
         }
         append("---\n\n_").append(if (replay.safeShare) SAFE_NOTICE else FULL_NOTICE)
-        if (replay.redactions.total > 0) append(" ").append(replay.redactions.total).append(" item(s) replaced.")
+        append(replaced(replay))
         append("_\n")
     }
 
@@ -180,7 +180,7 @@ object ChatReplays {
             append("</p><div class=\"body\">").append(e.content.html().replace("\n", "<br>")).append("</div></li>\n")
         }
         append("</ol>\n<footer>").append((if (replay.safeShare) SAFE_NOTICE else FULL_NOTICE).html())
-        if (replay.redactions.total > 0) append(" ").append(replay.redactions.total).append(" item(s) replaced.")
+        append(replaced(replay))
         append("</footer>\n</main>\n</body>\n</html>\n")
     }
 
@@ -191,25 +191,49 @@ object ChatReplays {
         return "hermes-replay-$slug.$ext"
     }
 
+    /** How many secrets and names the safe share left out, after its notice; nothing when there were none. */
+    private fun replaced(replay: ChatReplay): String = when (val n = replay.redactions.total) {
+        0 -> ""
+        1 -> " 1 item replaced."
+        else -> " $n items replaced."
+    }
+
     private fun String.oneLine() = replace(Regex("\\s+"), " ").trim()
     private fun String.quoted() = lineSequence().joinToString("\n") { "> $it" }
     private fun String.html() = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
+    /**
+     * Luna's page on the web: black under moonlight, or paper and ink where the reader's system is light. What was asked
+     * is set as a headline over its answer, in a book serif; tools are quiet lines under a small moon. Everything is in
+     * the file: no fonts, scripts or pictures are fetched.
+     */
     private const val CSS = """
-:root { color-scheme: dark; }
-body { margin: 0; background: #0b1020; color: #e8e6f5; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
-.eyebrow { margin: 0; color: #e7c27d; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
-h1 { margin: 6px 0 4px; font-size: 28px; line-height: 1.25; }
-.meta { margin: 0 0 28px; color: #9a98b8; font-size: 14px; }
+:root { color-scheme: dark light; --ground: #000; --ink: #f3efe6; --quiet: #a49e93; --line: rgba(245,234,211,.13); --lit: #f5ead3; --broke: #ee8b7c;
+  --serif: Newsreader, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: light) { :root { --ground: #f7f6f2; --ink: #1b1c20; --quiet: #66645e; --line: rgba(27,28,32,.13); --lit: #1b1c20; --broke: #a8322a; } }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.62 var(--sans); }
+main { max-width: 640px; margin: 0 auto; padding: clamp(40px, 10vw, 96px) 24px 96px; }
+.eyebrow { margin: 0; color: var(--quiet); font-size: 15px; font-weight: 500; }
+h1 { margin: 8px 0 12px; font: 500 clamp(34px, 8vw, 50px)/1.06 var(--serif); letter-spacing: -.02em; text-wrap: balance; }
+.meta { margin: 0 0 clamp(36px, 8vw, 64px); color: var(--quiet); font-size: 15px; font-variant-numeric: tabular-nums; }
 .events { list-style: none; margin: 0; padding: 0; }
-.events li { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
-.events li.prompt { background: rgba(231,194,125,.12); border-color: rgba(231,194,125,.28); margin-left: 15%; }
-.events li.tool, .events li.note { padding: 8px 14px; font-size: 14px; color: #b9b7d4; }
-.events li.failed { border-color: rgba(240,120,120,.45); }
-.who { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #9a98b8; text-transform: uppercase; letter-spacing: .06em; }
+.events li { margin: 0 0 22px; }
+.events li.prompt { margin: 56px 0 18px; }
+.events li.prompt:first-child { margin-top: 0; }
+.events li.prompt .body { font: 500 25px/1.3 var(--serif); letter-spacing: -.01em; }
+.events li.reply .body { font-size: 18px; }
+.events li.tool + .reply, .events li.note + .reply { margin-top: 34px; }
+.events li.tool, .events li.note { position: relative; margin-bottom: 12px; padding-left: 26px; color: var(--quiet); font-size: 15px; line-height: 1.5; }
+.events li.tool::before, .events li.note::before { content: ""; position: absolute; left: 0; top: 5px; width: 11px; height: 11px; border-radius: 50%; box-sizing: border-box; border: 1px solid var(--quiet); }
+.events li.tool::before { border-color: var(--lit); background: var(--lit); }
+.events li.failed::before { border-color: var(--broke); background: none; }
+.events li.failed .who { color: var(--broke); }
+.who { margin: 0 0 6px; font-size: 15px; font-weight: 500; color: var(--quiet); }
+.tool .who, .note .who { margin: 0; color: var(--ink); }
+.note .who { color: var(--quiet); }
 .body { white-space: normal; overflow-wrap: anywhere; }
-footer { margin-top: 32px; color: #9a98b8; font-size: 13px; }
+footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--quiet); font-size: 14px; }
+@media print { :root { --ground: #fff; --ink: #000; --quiet: #555; --lit: #000; } main { padding: 0; } }
 """
 }
 

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem85_check_failed">Der aktuelle Text konnte nicht geprüft werden. Nichts wurde gespeichert.</string>
+    <string name="mem85_delete_changed">Der Text hat sich geändert. Nichts wurde entfernt. Öffne den Eintrag erneut, um ihn zu prüfen.</string>
+    <string name="mem85_merge">Änderungen zusammenführen</string>
+    <string name="mem85_partial">Diese Version ist unvollständig und kann nicht wiederhergestellt werden.</string>
+    <string name="mem85_chars">%1$s Zeichen</string>
+    <string name="mem85_history_failed">Der Versionsverlauf auf diesem Gerät ist nicht verfügbar.</string>
+    <string name="mem85_unconfirmed">Das Gateway hat die Änderung nicht bestätigt. Prüfe vor einem erneuten Versuch die aktuelle Version.</string>
+</resources>

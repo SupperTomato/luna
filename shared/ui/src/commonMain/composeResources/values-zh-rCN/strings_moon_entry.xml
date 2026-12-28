@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first minutes: the welcome, finding Hermes, signing in, pairing a computer and the first question. -->
+<resources>
+    <string name="moon_entry_step">第 %1$d 步，共 %2$d 步：%3$s</string>
+    <string name="moon_entry_welcome_line">属于你自己的 Hermes，\n日夜相伴。</string>
+    <string name="moon_entry_welcome_connect">连接 Hermes</string>
+    <string name="moon_entry_welcome_scan">扫描配对码</string>
+    <string name="moon_entry_welcome_how">第一次用 Hermes？看看它如何运作</string>
+    <string name="moon_entry_how_title">如何运作</string>
+    <string name="moon_entry_how_home_title">Hermes 住在你的电脑上</string>
+    <string name="moon_entry_how_home">在家里或在云端。你的对话、它的工具和记忆都保存在那里。</string>
+    <string name="moon_entry_how_start_title">启动它的控制台</string>
+    <string name="moon_entry_how_start">在那台电脑上装好 Hermes 后，运行：</string>
+    <string name="moon_entry_how_connect_title">让 Luna 连接它</string>
+    <string name="moon_entry_how_connect">在同一 Wi‑Fi 下，Luna 可以帮你找到它。在其他地方，请输入它的地址。</string>
+    <string name="moon_entry_find_title">你的 Hermes 在哪里？</string>
+    <string name="moon_entry_find_detail">输入运行它的那台电脑的地址，或者让 Luna 来找。</string>
+    <string name="moon_entry_link_title">这是你的 Hermes 吗？</string>
+    <string name="moon_entry_restore_detail">从文件恢复你的网关和设置</string>
+    <string name="moon_entry_scan_detail">在另一台设备的 Luna 里打开“设置”中的“设置另一台设备”，就会显示二维码。</string>
+    <string name="moon_entry_scan_misread">这个二维码没有指向任何 Hermes</string>
+    <string name="moon_entry_search_none">此网络上没有 Hermes 响应</string>
+    <string name="moon_entry_search_none_detail">只有用 --host 0.0.0.0 启动控制台时，它才会响应其他设备。</string>
+    <string name="moon_entry_from_phone_detail">用手机扫描这里的二维码，即可登录这台电脑。</string>
+    <string name="moon_entry_agent_on">它的智能体正在运行。</string>
+    <string name="moon_entry_agent_off">它的智能体已停止。</string>
+    <string name="moon_entry_takes_both">可以用密码登录，也可以在浏览器中登录。</string>
+    <string name="moon_entry_takes_password">使用用户名和密码登录。</string>
+    <string name="moon_entry_takes_browser">在浏览器中登录。</string>
+    <string name="moon_entry_takes_token">使用它的会话令牌登录。</string>
+    <string name="moon_entry_profiles">配置：%1$s。</string>
+    <string name="moon_entry_problem_silent">这个地址没有任何响应</string>
+    <string name="moon_entry_problem_other">那里有响应，但不是 Hermes</string>
+    <string name="moon_entry_problem_access">这个地址前面有 Cloudflare Access</string>
+    <string name="moon_entry_problem_access_refused">Cloudflare Access 拒绝了你的令牌</string>
+    <string name="moon_entry_problem_pangolin">Pangolin 拒绝了你的令牌</string>
+    <string name="moon_entry_problem_certificate">服务器要求先出示证书</string>
+    <string name="moon_entry_problem_network">Android 不允许 Luna 访问你的本地网络</string>
+    <string name="moon_entry_problem_untrusted">这台设备不认识该服务器的证书</string>
+    <string name="moon_entry_problem_changed">服务器出示的证书与之前不同</string>
+    <string name="moon_entry_fix_access">在 Cloudflare Zero Trust 的 Access、Service credentials 中创建服务令牌，并在 Access 应用中为它添加 Service Auth 策略，然后在此输入。</string>
+    <string name="moon_entry_fix_certificate">选择它发给你的证书，然后重新检查。</string>
+    <string name="moon_entry_signin_title">谁在登录？</string>
+    <string name="moon_entry_signin_password">使用你的 Hermes 控制台的用户名和密码。</string>
+    <string name="moon_entry_signin_browser">浏览器会打开控制台的登录页面。</string>
+    <string name="moon_entry_signin_token">粘贴你的 Hermes 控制台的会话令牌。</string>
+    <string name="moon_entry_signin_token_given">你的设置链接已带来会话令牌，无需输入。</string>
+    <string name="moon_entry_other_ways">其他方式</string>
+    <string name="moon_entry_use_password">使用用户名和密码</string>
+    <string name="moon_entry_try_title">从哪里开始？</string>
+    <string name="moon_entry_try_detail">Hermes 已在 %1$s 上就绪。问它点什么，或者直接说话。</string>
+    <string name="moon_entry_ask_help">你能帮我做什么？</string>
+    <string name="moon_entry_ask_know">你对我了解多少？</string>
+    <string name="moon_entry_ask_computer">你的电脑今天状态怎么样？</string>
+</resources>

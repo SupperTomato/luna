@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="handoff86_title">Transferir llamada en vivo</string>
+    <string name="handoff86_requirements">Solo se pueden transferir llamadas de GPT-Live gestionadas por la puerta de enlace con créditos de Nous. Inicia sesión por separado en la aplicación Luna de cada dispositivo con la misma cuenta de Webapp. Abre el mismo chat con la misma puerta de enlace y el mismo perfil.</string>
+    <string name="handoff86_send">Ofrece la llamada durante dos minutos. Cancela antes de confirmar para seguir hablando aquí. Si cancelas después, la llamada no se reiniciará.</string>
+    <string name="handoff86_receive">Solicita la llamada ofrecida en este chat. Compara el código de ambos dispositivos. El micrófono seguirá apagado.</string>
+    <string name="handoff86_wait">En el otro dispositivo elige Opciones de chat → Transferir llamada en vivo → Solicitar llamada. Luego consulta el estado aquí.</string>
+    <string name="handoff86_compare">Confirma solo si coinciden los códigos. El audio se detendrá aquí. Cuando el proveedor confirme el fin de la llamada, la puerta de enlace compartirá texto reciente del chat y la llamada con el otro dispositivo y GPT-Live. Se perderá lo dicho durante la pausa.</string>
+    <string name="handoff86_match">Compara el código en el dispositivo original. Confirma allí y consulta el estado aquí. El micrófono sigue apagado.</string>
+    <string name="handoff86_ready">El audio se detuvo aquí. Consulta el estado y acepta en el otro dispositivo. Para recuperar la llamada, vuelve a conectarte aquí con el micrófono y el texto reciente. Una nueva sesión de GPT-Live puede tener un coste adicional.</string>
+    <string name="handoff86_consent">El dispositivo original se ha desconectado. ¿Reconectar con este micrófono y el texto reciente del chat y la llamada en una nueva sesión de GPT-Live? Puede haber cargos.</string>
+    <string name="handoff86_retry">El audio se ha detenido. Consulta el estado antes de reenviar el texto reciente.</string>
+    <string name="handoff86_connecting">Reconectando. Consulta el estado para ver si se inició la llamada.</string>
+    <string name="handoff86_done">Llamada conectada. Transferencia completada.</string>
+    <string name="handoff86_code">Código: %1$s</string>
+    <string name="handoff86_working">Consultando la puerta de enlace…</string>
+    <string name="handoff86_offer">Ofrecer llamada</string>
+    <string name="handoff86_claim">Solicitar llamada</string>
+    <string name="handoff86_refresh">Consultar estado</string>
+    <string name="handoff86_confirm">Coinciden · terminar aquí</string>
+    <string name="handoff86_accept">Conectar con micrófono</string>
+    <string name="handoff86_resend">Reenviar texto reciente</string>
+    <string name="handoff86_cancel">Cancelar transferencia</string>
+    <string name="handoff86_reset">Volver a la transferencia</string>
+    <string name="handoff86_unavailable">Usa un dispositivo desbloqueado y una llamada GPT-Live activa en una puerta de enlace con transferencias.</string>
+    <string name="handoff86_missing">No hay una transferencia disponible. Puede haber caducado, haberse cancelado o haberse aceptado. Comprueba ambos dispositivos y la puerta de enlace.</string>
+    <string name="handoff86_offline">No se pudo verificar la transferencia. Reconecta la puerta de enlace y consulta el estado.</string>
+    <string name="handoff86_changed">Cambió la llamada o la sesión. Vuelve a abrir este chat para intentarlo de nuevo.</string>
+    <string name="handoff86_not_released">La llamada terminó aquí, pero el proveedor no lo ha confirmado. Consulta el estado. No se iniciará ninguna llamada automáticamente.</string>
+    <string name="handoff86_failed">No se pudo reconectar la llamada. Consulta el estado antes de reintentar.</string>
+</resources>

@@ -7,11 +7,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,16 +45,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Undo2
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Undo2
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.OutgoingAttachment
@@ -64,6 +65,8 @@ import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.chat.ChatActions
 import dev.hermeskotlin.ui.chat.ChatViewModel
 import dev.hermeskotlin.ui.chat.decodeImageBitmap
+import dev.hermeskotlin.ui.chat.viewerGround
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.fullScreenDialogProperties
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.Dispatchers
@@ -133,11 +136,11 @@ fun filesFlatten(image: ImageBitmap, strokes: List<FilesStroke>): ImageBitmap {
 /** [image] as a JPEG of [quality] (0-100). */
 internal expect fun filesEncodeJpeg(image: ImageBitmap, quality: Int): ByteArray
 
-/** A picture's tile in the composer's tray, tapped to look at it full size (chatfinish5) and draw on it from there. */
+/** A picture in the composer's tray, tapped to look at it full size (chatfinish5) and draw on it from there. */
 @Composable
 internal fun filesMarkupTap(name: String, onTap: () -> Unit): Modifier {
     val label = stringResource(Res.string.cf5_draft_open, name)
-    return Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable(onClickLabel = label, onClick = onTap)
+    return Modifier.handCursor().clickable(onClickLabel = label, onClick = onTap)
 }
 
 /** [image] as a PNG. */
@@ -166,11 +169,16 @@ internal fun rememberFilesMarkup(actions: ChatActions): (OutgoingAttachment) -> 
     return remember { { a: OutgoingAttachment -> if (a.mimeType.startsWith("image/") && a.source == null && a.bytes.isNotEmpty()) editing = a } }
 }
 
-/** Freehand drawing in [FILES_MARK_COLORS] over [picture], with Undo; Done hands back the flattened picture. */
+/**
+ * Freehand drawing in [FILES_MARK_COLORS] over [picture], with Undo; Done hands back the flattened picture. The inks and the
+ * keys stand under the picture rather than over it, as it is drawn on right up to its edges.
+ */
 @Composable
 internal fun FilesMarkupEditor(picture: OutgoingAttachment, onDismiss: () -> Unit, onDone: (OutgoingAttachment) -> Unit) {
+    var unreadable by remember(picture.id) { mutableStateOf(false) }
     val image by produceState<ImageBitmap?>(null, picture.id) {
         value = withContext(Dispatchers.Default) { decodeImageBitmap(picture.bytes, FILES_MARK_EDGE) }
+        unreadable = value == null
     }
     val strokes = remember(picture.id) { mutableStateListOf<FilesStroke>() }
     var current by remember { mutableStateOf<FilesStroke?>(null) }
@@ -180,51 +188,14 @@ internal fun FilesMarkupEditor(picture: OutgoingAttachment, onDismiss: () -> Uni
     val scope = rememberCoroutineScope()
     Dialog(onDismissRequest = onDismiss, properties = fullScreenDialogProperties()) {
         PlatformBackHandler(enabled = true, onBack = onDismiss)
-        Column(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(
-                Modifier.fillMaxWidth().background(Color(0xFF181818)).padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(Lucide.X, contentDescription = stringResource(Res.string.common_cancel), onClick = onDismiss, tint = Color.White)
-                Text(stringResource(Res.string.files3_markup_title), style = Theme[typography][label], color = Color.White, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-                IconButton(
-                    Lucide.Undo2,
-                    contentDescription = stringResource(Res.string.files3_markup_undo),
-                    onClick = { if (strokes.isNotEmpty()) strokes.removeAt(strokes.lastIndex) },
-                    enabled = strokes.isNotEmpty(),
-                    tint = Color.White,
-                )
-                IconButton(
-                    Lucide.Check,
-                    contentDescription = stringResource(Res.string.files3_markup_done),
-                    onClick = {
-                        val base = image ?: return@IconButton
-                        if (strokes.isEmpty()) return@IconButton onDismiss()
-                        if (saving) return@IconButton
-                        saving = true
-                        scope.launch {
-                            val marked = withContext(Dispatchers.Default) {
-                                val flat = filesFlatten(base, strokes.toList())
-                                val bytes = filesEncodeJpeg(flat, 90)
-                                val thumb = decodeImageBitmap(bytes, 320)?.let { filesEncodeJpeg(it, 80) }
-                                val name = picture.name.substringBeforeLast('.') + ".jpg"
-                                OutgoingAttachment("att-${Random.nextLong().toULong().toString(16)}", name, "image/jpeg", bytes, thumb)
-                            }
-                            saving = false
-                            onDone(marked)
-                        }
-                    },
-                    enabled = image != null && !saving,
-                    tint = Color.White,
-                )
-            }
+        Column(Modifier.fillMaxSize().background(viewerGround()).windowInsetsPadding(WindowInsets.safeDrawing)) {
             Box(
                 Modifier.weight(1f).fillMaxWidth().onSizeChanged { box = it },
                 contentAlignment = Alignment.Center,
             ) {
                 val shown = image
                 if (shown == null) {
-                    Spinner()
+                    if (unreadable) Text(stringResource(Res.string.chat_picture_show_failed), style = Theme[typography][body], color = Theme[colors][textSecondary], modifier = Modifier.padding(PageGutter))
                 } else {
                     val rect = filesFittedRect(Size(shown.width.toFloat(), shown.height.toFloat()), Size(box.width.toFloat(), box.height.toFloat()))
                     Image(shown, contentDescription = picture.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
@@ -261,29 +232,75 @@ internal fun FilesMarkupEditor(picture: OutgoingAttachment, onDismiss: () -> Uni
                     }
                 }
             }
+            FilesInks(color, onPick = { color = it })
             Row(
-                Modifier.fillMaxWidth().background(Color(0xFF181818)).padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+                Modifier.fillMaxWidth().padding(start = 10.dp, end = PageGutter, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val names = listOf(
-                    stringResource(Res.string.files3_markup_red), stringResource(Res.string.files3_markup_yellow),
-                    stringResource(Res.string.files3_markup_green), stringResource(Res.string.files3_markup_blue),
-                    stringResource(Res.string.files3_markup_white),
+                IconButton(Glyphs.X, contentDescription = stringResource(Res.string.common_cancel), onClick = onDismiss, tint = Theme[colors][text])
+                Text(
+                    stringResource(Res.string.files3_markup_title),
+                    style = Theme[typography][section],
+                    color = Theme[colors][text],
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
                 )
-                FILES_MARK_COLORS.forEachIndexed { i, c ->
-                    val picked = c == color
-                    Box(
-                        Modifier.size(if (picked) 34.dp else 28.dp).clip(CircleShape).background(c)
-                            .border(if (picked) 3.dp else 1.dp, if (picked) Color.White else Color.Gray, CircleShape)
-                            .clickable { color = c }
-                            .semantics {
-                                contentDescription = names[i]
-                                selected = picked
-                            },
-                    )
-                }
-                Spacer(Modifier.size(0.dp))
+                IconButton(
+                    Glyphs.Undo2,
+                    contentDescription = stringResource(Res.string.files3_markup_undo),
+                    onClick = { if (strokes.isNotEmpty()) strokes.removeAt(strokes.lastIndex) },
+                    enabled = strokes.isNotEmpty(),
+                    tint = Theme[colors][text],
+                )
+                Button(
+                    stringResource(Res.string.files3_markup_done),
+                    onClick = {
+                        val base = image ?: return@Button
+                        if (strokes.isEmpty()) return@Button onDismiss()
+                        if (saving) return@Button
+                        saving = true
+                        scope.launch {
+                            val marked = withContext(Dispatchers.Default) {
+                                val flat = filesFlatten(base, strokes.toList())
+                                val bytes = filesEncodeJpeg(flat, 90)
+                                val thumb = decodeImageBitmap(bytes, 320)?.let { filesEncodeJpeg(it, 80) }
+                                val name = picture.name.substringBeforeLast('.') + ".jpg"
+                                OutgoingAttachment("att-${Random.nextLong().toULong().toString(16)}", name, "image/jpeg", bytes, thumb)
+                            }
+                            saving = false
+                            onDone(marked)
+                        }
+                    },
+                    modifier = Modifier.padding(start = 6.dp),
+                    size = ButtonSize.Small,
+                    enabled = image != null,
+                    loading = saving,
+                )
+            }
+        }
+    }
+}
+
+/** The pen's inks. The picked one has a ring round it, which shows round white ink on paper too. */
+@Composable
+private fun FilesInks(picked: Color, onPick: (Color) -> Unit) {
+    val names = listOf(
+        stringResource(Res.string.files3_markup_red), stringResource(Res.string.files3_markup_yellow),
+        stringResource(Res.string.files3_markup_green), stringResource(Res.string.files3_markup_blue),
+        stringResource(Res.string.files3_markup_white),
+    )
+    // The first ink, not its touch area, stands on the page's margin.
+    Row(Modifier.fillMaxWidth().padding(start = PageGutter - 12.dp, end = PageGutter - 12.dp, top = 8.dp).selectableGroup()) {
+        FILES_MARK_COLORS.forEachIndexed { i, ink ->
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).handCursor()
+                    .selectable(selected = ink == picked, role = Role.RadioButton, onClick = { onPick(ink) })
+                    .semantics { contentDescription = names[i] },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (ink == picked) Box(Modifier.size(36.dp).border(2.dp, Theme[colors][text], CircleShape))
+                Box(Modifier.size(24.dp).background(ink, CircleShape).border(1.dp, Theme[colors][strokeStrong], CircleShape))
             }
         }
     }

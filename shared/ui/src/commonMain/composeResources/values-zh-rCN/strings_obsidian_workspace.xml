@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Luna: finding and grouping on the admin and tool pages, and the scheduled jobs' groups. -->
+<resources>
+    <string name="obsidian_workspace_commands">命令和文件</string>
+    <string name="obsidian_workspace_find_admin">在网关管理中搜索</string>
+    <string name="obsidian_workspace_find_plugin">搜索插件</string>
+    <string name="obsidian_workspace_ops_apps">应用和消息</string>
+    <string name="obsidian_workspace_ops_work">工作和聊天</string>
+    <string name="obsidian_workspace_not_ready">尚未设置</string>
+    <string name="obsidian_workspace_checks">检查和备份</string>
+    <string name="obsidian_workspace_jobs_active">已启用</string>
+    <string name="obsidian_workspace_jobs_paused">已暂停</string>
+    <string name="obsidian_workspace_jobs_finished">已结束</string>
+</resources>

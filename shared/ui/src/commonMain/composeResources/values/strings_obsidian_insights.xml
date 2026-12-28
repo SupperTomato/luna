@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The insights pages' own words: the menu of every Magpie tab. -->
+<resources>
+    <string name="obsidian_insights_all_tabs">All tabs</string>
+</resources>

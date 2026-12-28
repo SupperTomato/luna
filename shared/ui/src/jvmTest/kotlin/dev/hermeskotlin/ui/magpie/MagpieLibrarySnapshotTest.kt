@@ -73,39 +73,44 @@ class MagpieLibrarySnapshotTest {
         reply = LibraryItemReply(
             kind = "skills", id = "pdf-tools", title = "pdf-tools", format = "markdown", size = 61_800, truncated = true, file = "SKILL.md",
             files = listOf("SKILL.md", "fill.py", "README.md"),
-            text = "---\nname: pdf-tools\ndescription: Read, fill and merge PDF files.\n---\n# PDF tools\n\nUse this skill when a task involves **PDF** files.\n\n" +
+            text = "---\nname: pdf-tools\ndescription: Read, fill and merge PDF files.\nlicense: MIT\n---\n# PDF tools\n\nUse this skill when a task involves **PDF** files.\n\n" +
                 "## Steps\n\n1. Read the file with `pdftotext`.\n2. Fill the form fields.\n3. Merge the pages.\n\n```\npython fill.py in.pdf out.pdf\n```\n\n> Keep the originals.",
         ),
     )
 
     @Test
     fun drawsThePhoneInLight() {
-        val file = magpieLunaSnapshot("library-phone-light", 360, 2600, page = MagpieTab.Library) { MagpieTabScroll { MagpieLibraryView(reply, ago(0)) } }
+        val file = magpieLunaSnapshot("library-phone-light", 360, 2600, page = MagpieTab.Library) { MagpieLibraryView(reply, ago(0)) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun drawsThePhoneInDarkOnRules() {
-        val file = magpieLunaSnapshot("library-phone-dark", 360, 1800, dark = true, page = MagpieTab.Library) { MagpieTabScroll { MagpieLibraryView(reply, ago(0), openKind = LibraryKind.Rules) } }
+        val file = magpieLunaSnapshot("library-phone-dark", 360, 2200, dark = true, page = MagpieTab.Library) { MagpieLibraryView(reply, ago(0), openKind = LibraryKind.Rules) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun drawsTheDesktopWithAnItemOpen() {
         val file = magpieLunaSnapshot("library-desktop", 1100, 1500) {
-            MagpieTabScroll { MagpieLibraryView(reply, ago(0), openKind = LibraryKind.Skills, openItem = "skills|pdf-tools", read = skill) }
+            MagpieLibraryView(reply, ago(0), openKind = LibraryKind.Skills, openItem = "skills|pdf-tools", read = skill)
         }
         assertTrue(file.length() > 1000)
     }
 
     @Test
-    fun drawsTheDesktopSummaryAndAnEmptySection() {
-        val file = magpieLunaSnapshot("library-desktop-summary", 1100, 1300, dark = true) {
-            MagpieTabScroll { MagpieLibraryView(reply, ago(0), openKind = LibraryKind.Plugins) }
-        }
+    fun drawsTheDesktopAtAGlanceAndTheContentsAlone() {
+        val file = magpieLunaSnapshot("library-desktop-summary", 1100, 1300, dark = true) { MagpieLibraryView(reply, ago(0), openKind = LibraryKind.Plugins) }
         assertTrue(file.length() > 1000)
-        val empty = magpieLunaSnapshot("library-phone-empty", 360, 1500) { MagpieTabScroll { MagpieLibraryView(reply, ago(0), openKind = LibraryKind.Hooks) } }
-        assertTrue(empty.length() > 1000)
+        // A section that holds nothing has no chapter to open.
+        val closed = magpieLunaSnapshot("library-phone-contents", 360, 1900) { MagpieLibraryView(reply, ago(0), openKind = LibraryKind.Hooks) }
+        assertTrue(closed.length() > 1000)
+    }
+
+    @Test
+    fun drawsALibraryThatCannotBeRead() {
+        val file = magpieLunaSnapshot("library-unreadable", 360, 900, page = MagpieTab.Library) { MagpieLibraryView(LibraryReply(), notes = listOf("Memory is switched off.")) }
+        assertTrue(file.length() > 1000)
     }
 
     @Test
@@ -114,6 +119,20 @@ class MagpieLibrarySnapshotTest {
             MagpieLibraryItemView(LibraryEntry(LibraryKind.Skills, sections.getValue("skills").items[0]), skill, reply.dashboardUrl)
         }
         assertTrue(file.length() > 1000)
+        val script = magpieLunaSnapshot("library-item-code", 360, 700) {
+            MagpieLibraryItemView(
+                LibraryEntry(LibraryKind.Skills, sections.getValue("skills").items[0]),
+                MagpieLibraryRead(
+                    reply = LibraryItemReply(
+                        kind = "skills", id = "pdf-tools", title = "pdf-tools", format = "code", size = 64, file = "fill.py", files = listOf("SKILL.md", "fill.py", "README.md"),
+                        text = "import sys\n\nsource, target = sys.argv[1:3]\nprint(f\"Filling {source} into {target}\")",
+                    ),
+                ),
+                reply.dashboardUrl,
+                file = "fill.py",
+            )
+        }
+        assertTrue(script.length() > 1000)
         val memory = magpieLunaSnapshot("library-item-memory", 360, 600, dark = true) {
             MagpieLibraryItemView(
                 LibraryEntry(LibraryKind.Memory, memories[0]),

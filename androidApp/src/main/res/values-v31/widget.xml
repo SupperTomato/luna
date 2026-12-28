@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        From Android 12 a widget has the corners the phone gives every widget, and cuts what lies on it to them, so the
+        Moon may hang out over the pane's side. Before that nothing cuts it there: it stays clear of the corner.
+    -->
+    <dimen name="widget_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="widget_moon_end">-12dp</dimen>
+    <dimen name="widget_moon_large_end">-20dp</dimen>
+    <dimen name="widget_moon_room">84dp</dimen>
+    <dimen name="widget_moon_large_room">120dp</dimen>
+
+    <style name="WidgetPane" parent="WidgetGround">
+        <item name="android:clipToOutline">true</item>
+    </style>
+</resources>

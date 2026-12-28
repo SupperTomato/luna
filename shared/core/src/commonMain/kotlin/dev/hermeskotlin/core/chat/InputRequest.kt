@@ -8,6 +8,10 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /** How far an approval reaches: this command once, the pattern for the session, or permanently. */
 enum class ApprovalChoice(val wire: String) {
@@ -75,7 +79,23 @@ sealed interface InputRequest {
         override val delivery: InputRequestDelivery = InputRequestDelivery.ServerRequest,
         /** How long the gateway waits before it denies by itself, when the prompt says (`timeout_s`). */
         val timeoutSeconds: Long? = null,
-    ) : InputRequest
+        val ruleProposal: ApprovalRuleProposal? = null,
+    ) : InputRequest {
+        // Local to this particular presentation, not the gateway id (which can be reused).
+        @OptIn(ExperimentalUuidApi::class)
+        val actionId: String = Uuid.random().toString()
+        private val received = TimeSource.Monotonic.markNow()
+        internal val timedOut: Boolean get() = timeoutSeconds?.let { received.elapsedNow() >= it.seconds } == true
+
+        // Keep the original approval fields for exact comparison, including request_id even when
+        // there is no eligible rule. A parsed/normalised choice list alone is not proof of continuity.
+        internal var approvalParams: JsonObject = JsonObject(emptyMap())
+        internal val requestId: String? get() = approvalParams.string("request_id")
+        internal fun sameApproval(other: Approval): Boolean = this == other && approvalParams == other.approvalParams
+        internal fun belongsTo(runtime: String, profile: String?): Boolean =
+            id.isNotBlank() && approvalParams.string("session_id")?.let { it == runtime } != false &&
+                approvalParams.string("profile")?.let { it == profile } != false
+    }
 
     /** The clarify tool: one question, or a batch answered together. */
     data class Clarify(
@@ -136,9 +156,10 @@ sealed interface InputRequest {
                 description = params.string("description").orEmpty(),
                 toolName = params.string("tool_name"),
                 choices = approvalChoices(params),
+                ruleProposal = if (delivery == InputRequestDelivery.ServerRequest) ApprovalRuleProposal.parse(params) else null,
                 delivery = delivery,
                 timeoutSeconds = params.long("timeout_s")?.takeIf { it > 0 },
-            )
+            ).also { it.approvalParams = params }
             "clarify" -> clarifyQuestions(params).takeIf { it.isNotEmpty() }?.let {
                 Clarify(id, it, delivery, timeoutSeconds = params.long("timeout_s")?.takeIf { s -> s > 0 })
             }
@@ -199,7 +220,14 @@ sealed interface InputRequest {
             val found = mutableListOf<InputRequest>()
             val seen = HashSet<String>()
             fun add(request: InputRequest?) {
-                if (request != null && seen.add(request.id)) found += request
+                if (request == null) return
+                if (seen.add(request.id)) {
+                    found += request
+                } else {
+                    // Conflicting copies of an approval are ambiguous; never pick the first command.
+                    val old = found.firstOrNull { it.id == request.id }
+                    if (old is Approval && (request !is Approval || !old.sameApproval(request))) found.remove(old)
+                }
             }
             result["prompts"].asObjectList().forEach { add(parsePendingControl(it, defaultKind = null)) }
             result["open_requests"].asObjectList().forEach { snapshot ->

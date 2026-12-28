@@ -10,6 +10,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -17,20 +19,24 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.chat.ChatState
@@ -71,7 +77,7 @@ class DesktopModelPickerTest {
         slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Off"))
     }
     @Test
-    fun openingTheEffortPanelKeepsTheFillSteady() = runComposeUiTest {
+    fun openingTheEffortPanelKeepsTheMoonsSteady() = runComposeUiTest {
         val option = ModelOption("test-model", "test", reasoning = true)
         val open = mutableStateOf(false)
         setContent {
@@ -88,9 +94,9 @@ class DesktopModelPickerTest {
             }
         }
         val slider = onNodeWithContentDescription("Reasoning effort")
-        fun brightPixelsInFill(): Int {
+        fun litPixels(): Int {
             val image = slider.captureToImage().toPixelMap()
-            // Sample the dark-blue fill before the thumb; the thumb itself is always white.
+            // The least level's moon, before the chat's own, which is the one that grows when it is picked.
             return (0 until image.height).sumOf { y ->
                 (0 until image.width / 4).count { x -> image[x, y].red > .5f }
             }
@@ -99,12 +105,28 @@ class DesktopModelPickerTest {
         repeat(2) {
             runOnIdle { open.value = true }
             mainClock.advanceTimeBy(176)
-            val opening = brightPixelsInFill()
+            val opening = litPixels()
             mainClock.advanceTimeBy(600)
-            val settled = brightPixelsInFill()
+            val settled = litPixels()
             assertEquals(settled, opening)
             runOnIdle { open.value = false }
             mainClock.advanceTimeByFrame()
+        }
+    }
+
+    /** The levels are one sequence: however narrow the window or large its text, no moon goes to a second row. */
+    @Test
+    fun theLevelsKeepToOneRow() {
+        for (width in listOf(260, 320, 412)) for (scale in listOf(1f, 1.6f)) runDesktopComposeUiTest(width = width, height = 700) {
+            setContent {
+                CompositionLocalProvider(LocalDesktopLayout provides false, LocalDensity provides Density(1f, scale)) {
+                    HermesTheme(ColorScheme.Dark) {
+                        EffortMoons(ReasoningEffort.entries, ReasoningEffort.XHigh, onSelect = {}, modifier = Modifier.testTag("moons"))
+                    }
+                }
+            }
+            val moons = onNodeWithTag("moons").getUnclippedBoundsInRoot()
+            assertTrue(moons.bottom - moons.top <= 100.dp, "$width dp, text $scale: ${moons.bottom - moons.top} high")
         }
     }
 

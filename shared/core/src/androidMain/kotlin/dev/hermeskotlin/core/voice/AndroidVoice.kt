@@ -492,6 +492,8 @@ class AndroidSpeechPlayer(
     private var restoreChatAudio: (() -> Unit)? = null
     /** Where the held call routing goes ([VoiceHeadsetRouting.Route.Usual] while none is held). */
     private var heldRoute = VoiceHeadsetRouting.Route.Usual
+    /** The actual communication port, also after its channel has opened. A second headset isn't a substitute. */
+    private var heldHeadsetId: Int? = null
     /** The headset device the held call routing was sent to, until its call channel is seen open. */
     private var headsetPending: AudioDeviceInfo? = null
     /** Decides each route, and when what the chats play through has gone. */
@@ -518,7 +520,7 @@ class AndroidSpeechPlayer(
     /** Headphones or earbuds that come or go during a chained chat change its route, or end it when it played there. */
     private val outputsChanged = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = reroute()
-        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = reroute()
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = reroute(removedDevices)
     }
 
     init {
@@ -660,14 +662,17 @@ class AndroidSpeechPlayer(
     }
 
     /** The route for the chats open now ([VoiceHeadsetRouting.Tracker]), or silence when what they played through went. */
-    private fun reroute() {
+    private fun reroute(removed: Array<out AudioDeviceInfo>? = null) {
         val lost = mutableListOf<() -> Unit>()
         synchronized(lock) {
             val owners = chatAudioOwners.values
+            val ports = VoiceHeadsetPorts.of(audioManager, heldHeadsetId)
+            // The removal can precede Android updating availableCommunicationDevices.
+            val removedHeadset = removed?.any { it.id == heldHeadsetId } == true
             val step = tracker.change(
                 open = owners.isNotEmpty(),
                 talkOver = owners.any { it.talkOver },
-                ports = VoiceHeadsetPorts.of(audioManager),
+                ports = if (removedHeadset) ports.copy(headsetWithMic = false) else ports,
                 callAudio = owners.any { it.callAudio },
             )
             when (step) {
@@ -724,6 +729,8 @@ class AndroidSpeechPlayer(
         val mode = audioManager.mode
         val speaker = audioManager.isSpeakerphoneOn
         val restore = {
+            heldHeadsetId = null
+            headsetPending = null
             // Each step on its own: a chat's end must never throw.
             runCatching { if (Build.VERSION.SDK_INT >= 31) audioManager.clearCommunicationDevice() else audioManager.isSpeakerphoneOn = speaker }
             runCatching { audioManager.mode = mode }
@@ -743,11 +750,14 @@ class AndroidSpeechPlayer(
     private fun callRouting(to: VoiceHeadsetRouting.Route): Boolean {
         audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         if (Build.VERSION.SDK_INT >= 31) {
-            val device = if (to == VoiceHeadsetRouting.Route.Headset) VoiceHeadsetPorts.callHeadset(audioManager)
+            val device = if (to == VoiceHeadsetRouting.Route.Headset) VoiceHeadsetPorts.callHeadset(audioManager, heldHeadsetId)
                 else audioManager.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-            val set = device != null && audioManager.setCommunicationDevice(device)
-            if (set && to == VoiceHeadsetRouting.Route.Headset && audioManager.communicationDevice?.id != device?.id) headsetPending = device
-            return set
+            if (device == null || !audioManager.setCommunicationDevice(device)) return false
+            if (to == VoiceHeadsetRouting.Route.Headset) {
+                heldHeadsetId = device.id
+                headsetPending = device.takeUnless { audioManager.communicationDevice?.id == it.id }
+            }
+            return true
         }
         if (to == VoiceHeadsetRouting.Route.Headset) return false
         audioManager.isSpeakerphoneOn = true

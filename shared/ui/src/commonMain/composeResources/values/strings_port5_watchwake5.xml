@@ -13,7 +13,7 @@
     <string name="watchwake5_hold_title">Hold requests through short gaps</string>
     <string name="watchwake5_hold_detail">If the phone drops out briefly, the watch keeps what you said for up to a minute and sends it when the phone is back. Off until tried on your watch.</string>
     <string name="watchwake5_prompts_title">Quick prompts on the watch</string>
-    <string name="watchwake5_prompts_detail">Up to %1$d saved prompts on the watch, the first %2$d also on its tile. A tap sends one to the watch’s chat.</string>
+    <string name="watchwake5_prompts_detail">Up to %1$d saved prompts on the watch, the first ones also on its tile, %2$d at most. A tap sends one to the watch’s chat.</string>
     <string name="watchwake5_prompts_none">No saved prompts yet: save some in the composer first, then pick them here.</string>
     <string name="watchwake5_prompts_count">%1$d picked</string>
 </resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home: tonight's Moon, what goes on now, the Ask line and the list's own sheet. -->
+<resources>
+    <string name="moon_home_ask">Demander ou chercher</string>
+    <string name="moon_home_ask_clear">Effacer la saisie</string>
+    <string name="moon_home_ask_hermes">Demander à Hermes</string>
+    <string name="moon_home_ask_none">Aucun chat n’en parle</string>
+    <string name="moon_home_ask_settings">Chercher dans les réglages</string>
+    <string name="moon_home_places">Aller à</string>
+    <string name="moon_home_full_tonight">Pleine lune ce soir</string>
+    <string name="moon_home_full_on">Lune éclairée à %1$d %, pleine %2$s</string>
+    <string name="moon_home_lit">%1$s, éclairée à %2$d %</string>
+    <string name="moon_home_review">Examiner</string>
+    <string name="moon_home_more_waiting">%1$d de plus en attente</string>
+    <string name="moon_home_more_working">%1$d de plus en cours</string>
+    <string name="moon_home_catch_up">Rattraper %1$d chats</string>
+    <string name="moon_home_catch_up_one">Rattraper 1 chat</string>
+    <string name="moon_home_catch_up_chip">Rattraper</string>
+    <string name="moon_home_more_projects">%1$d de plus</string>
+    <plurals name="moon_home_need_you">
+        <item quantity="one">%1$d vous attend</item>
+        <item quantity="other">%1$d vous attendent</item>
+    </plurals>
+    <plurals name="moon_home_working">
+        <item quantity="one">%1$d en cours</item>
+        <item quantity="other">%1$d en cours</item>
+    </plurals>
+    <string name="moon_shell_dock_bots">Bots</string>
+    <string name="moon_home_quiet">Rien ne vous attend</string>
+</resources>

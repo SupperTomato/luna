@@ -20,7 +20,7 @@ import org.koin.core.context.GlobalContext
  * Voice › Android call controls) in its own call screen, and a messaging app there (car4): the car's app screen has
  * Talk, the chats read aloud and answered by voice, Call Hermes and the scheduled jobs (car4/Car4Screens.kt).
  *
- * Ported from Giton22/kyllene PR #470 (MIT); the car's screens after SnotacusNexus/hermes-android-conduit e19f985da (MIT).
+ * Ported from Giton22 PR #470 (MIT); the car's screens after SnotacusNexus/hermes-android-conduit e19f985da (MIT).
  */
 internal class AutoCallService : CarAppService() {
     override fun createHostValidator(): HostValidator = HostValidator.Builder(this)

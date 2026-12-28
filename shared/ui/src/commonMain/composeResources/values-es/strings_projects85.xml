@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects85_manage">Gestionar proyecto</string>
+    <string name="projects85_archived">Proyectos archivados</string>
+    <string name="projects85_empty">No hay proyectos archivados.</string>
+    <string name="projects85_folders">Carpetas del proyecto</string>
+    <string name="projects85_hint">Los chats nuevos empiezan en la carpeta principal. Los cambios afectan a todos los perfiles que comparten el proyecto.</string>
+    <string name="projects85_primary">Carpeta principal</string>
+    <string name="projects85_make_primary">Usar como principal</string>
+    <string name="projects85_add">Añadir carpeta</string>
+    <string name="projects85_label">Etiqueta (opcional)</string>
+    <string name="projects85_path_hint">Usa una ruta absoluta o empieza por ~/.</string>
+    <string name="projects85_remove">Quitar carpeta</string>
+    <string name="projects85_remove_detail">¿Quitar esta carpeta de «%1$s»? No se borrarán archivos ni chats.</string>
+    <string name="projects85_add_detail">¿Añadir esta carpeta del gateway a «%1$s»?</string>
+    <string name="projects85_primary_detail">¿Iniciar los nuevos chats de «%1$s» en esta carpeta?</string>
+    <string name="projects85_folder_note">Cada carpeta conserva sus instrucciones del proyecto y sus elementos fijados. No se trasladan al cambiar la carpeta principal.</string>
+    <string name="projects85_archive">Archivar proyecto</string>
+    <string name="projects85_archive_detail">¿Ocultar «%1$s» para todos los perfiles que lo comparten? Los chats siguen disponibles. Puedes restaurar el proyecto desde Proyectos archivados.</string>
+    <string name="projects85_restore">Restaurar proyecto</string>
+    <string name="projects85_restore_detail">¿Volver a mostrar «%1$s» para todos los perfiles que lo comparten?</string>
+    <string name="projects85_unsupported">Este gateway no admite esta acción.</string>
+    <string name="projects85_no_archive">Este gateway no puede listar los proyectos archivados. No se puede archivar.</string>
+    <string name="projects85_missing">Este proyecto ya no está disponible.</string>
+    <string name="projects85_refresh_failed">Proyecto actualizado, pero no se pudo actualizar la lista de chats. Desliza hacia abajo para actualizar.</string>
+</resources>

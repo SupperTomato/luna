@@ -1,6 +1,6 @@
 Luna is a free, open-source app for Hermes Agent on Android, Wear OS and the Linux desktop. Connect straight to the Hermes dashboard running on your own server, homelab, VPS, or Tailnet, so you can chat with your agent, approve what it wants to do, and follow its work from your phone.
 
-Luna is a redesigned fork of Kyllene, with the Moonlight look: Night and Dawn themes, glass and gold, a floating dock with a Talk button in the middle, and a moon that stands for Hermes, lit like tonight's real moon.
+Its look is its own: a true black Night and a silver Day, tonight's real Moon on the home screen, and a voice chat whose light moves along the Moon's edge as you and Hermes speak.
 
 - Streaming replies with Markdown, code highlighting, TeX math, reasoning and live tool progress
 - Send while the agent works: steer the reply, queue the next prompt, or stop and send
@@ -18,4 +18,4 @@ It works over local Wi-Fi, Tailscale, or HTTPS, including gateways behind Cloudf
 
 Source code: https://github.com/SupperTomato/luna
 
-Luna is an independent, MIT-licensed project and is not made or endorsed by Nous Research. Luna is based on Kyllene by Giton22 (MIT licence): https://github.com/Giton22/kyllene
+Luna is an independent, MIT-licensed project and is not made or endorsed by Nous Research. It contains work by Giton22 (MIT licence).

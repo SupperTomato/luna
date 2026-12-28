@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compare86_title">Comparar dois modelos</string>
+    <string name="compare86_question">Pergunta</string>
+    <string name="compare86_text_only">O Luna envia só este texto, sem o histórico nem os anexos. O rascunho e a conversa não mudam.</string>
+    <string name="compare86_choose">Escolher modelo %1$s</string>
+    <string name="compare86_distinct">Escolha dois modelos ou provedores diferentes da lista deste gateway.</string>
+    <string name="compare86_limit">Reduza a pergunta para no máximo %1$d caracteres.</string>
+    <string name="compare86_review">Revisar</string>
+    <string name="compare86_both_cost">Enviar uma nova solicitação a cada modelo? As duas podem gerar cobranças extras.</string>
+    <string name="compare86_one_cost">Enviar uma nova solicitação a este modelo? Ela pode gerar uma cobrança extra mesmo se a anterior já tiver sido cobrada.</string>
+    <string name="compare86_policy">Cada solicitação inicia uma conversa oculta separada que pode ficar no gateway. Ferramentas do perfil e modelos alternativos podem ser usados.</string>
+    <string name="compare86_reported">Modelo informado: %1$s</string>
+    <string name="compare86_unknown">O gateway não informou qual modelo respondeu.</string>
+    <string name="compare86_running">Aguardando resposta…</string>
+    <string name="compare86_stopped">Parado aqui. O gateway ainda pode concluir e cobrar esta solicitação.</string>
+    <string name="compare86_unverified">Não foi possível verificar a nova conversa com este modelo. A pergunta não foi enviada.</string>
+    <string name="compare86_blocked">Interrompido: esta solicitação exigia uma ferramenta ou uma decisão.</string>
+    <string name="compare86_large">Resposta longa demais. Só o início é exibido.</string>
+    <string name="compare86_closing">Fechar interrompe as solicitações pendentes e limpa estes resultados.</string>
+</resources>

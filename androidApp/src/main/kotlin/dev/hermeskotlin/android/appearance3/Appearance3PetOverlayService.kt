@@ -182,6 +182,7 @@ class Appearance3PetOverlayService : Service() {
         )
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ContextCompat.getColor(this, R.color.notification_accent))
             .setContentTitle(getString(R.string.a3_overlay_notice))
             .setContentText(getString(R.string.a3_overlay_notice_text))
             .setContentIntent(open)

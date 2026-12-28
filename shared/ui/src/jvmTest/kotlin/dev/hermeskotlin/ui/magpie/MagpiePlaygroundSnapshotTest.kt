@@ -4,6 +4,7 @@ import dev.hermeskotlin.core.magpie.MagpieApi
 import dev.hermeskotlin.core.magpie.PlaygroundReply
 import dev.hermeskotlin.core.magpie.PlaygroundResult
 import dev.hermeskotlin.core.magpie.decodeMagpie
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.remember
 import dev.hermeskotlin.core.network.ApiResult
@@ -56,7 +57,6 @@ class MagpiePlaygroundSnapshotTest {
         override suspend fun chat(body: JsonObject): ApiResult<JsonObject> = ApiResult.Unavailable("test")
         override suspend fun speech(body: JsonObject): ApiResult<JsonObject> = ApiResult.Unavailable("test")
         override suspend fun play(clip: MagpiePlaygroundClip) = Unit
-        override fun copy(value: String) = Unit
     }
 
     @Test
@@ -93,6 +93,32 @@ class MagpiePlaygroundSnapshotTest {
             runs.add(MagpiePlaygroundRun(1, 1_765_368_000_000, "Hi", 400, listOf(PlaygroundResult(model = "acme/model-a", ok = false, ms = 180000.0, error = "timed out"))))
         }
         val file = magpieLunaSnapshot("playground-fresh", heightDp = 2000) { MagpiePlaygroundView(reply, fresh) }
+        assertTrue(file.length() > 1000)
+    }
+
+    /** The folded parts open, a place that waits for its model, and a model whose price nobody lists. */
+    @Test
+    fun everythingOpen() {
+        val open = state().apply {
+            models = listOf("gamma/model-d", "")
+            system.setTextAndPlaceCursorAtEnd("Answer in two sentences.")
+            systemOpen = true
+            earlierOpen = true
+        }
+        val file = magpieLunaSnapshot("playground-open", heightDp = 3200) { MagpiePlaygroundView(reply, open, inert) }
+        assertTrue(file.length() > 1000)
+    }
+
+    /** The sheet that picks a model: its search stays at the foot of whatever height the list leaves. */
+    @Test
+    fun picksAModel() {
+        val file = magpieLunaSnapshot("playground-pick", heightDp = 640) { Column { MagpiePlaygroundPick(reply, "acme/model-a") {} } }
+        assertTrue(file.length() > 1000)
+    }
+
+    @Test
+    fun nothingToTry() {
+        val file = magpieLunaSnapshot("playground-empty", heightDp = 800) { MagpiePlaygroundView(PlaygroundReply(), MagpiePlaygroundState()) }
         assertTrue(file.length() > 1000)
     }
 }

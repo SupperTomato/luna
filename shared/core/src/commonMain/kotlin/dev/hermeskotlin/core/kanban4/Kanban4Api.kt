@@ -14,6 +14,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -23,6 +24,8 @@ import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -55,6 +58,28 @@ class Kanban4Api(client: HttpClient) : AdminRest(client) {
     suspend fun move(url: GatewayUrl, profile: String?, board: String?, id: String, status: String): ApiResult<Unit> =
         patch(url, profile, board, "tasks/${id.encodeURLPathPart()}", buildJsonObject { put("status", status) })
 
+    /** A blocked card can land in Review or To do instead of Ready. Check the actual receipt, not just HTTP 200. */
+    internal suspend fun unblock(url: GatewayUrl, profile: String?, board: String, id: String): ApiResult<Boolean> =
+        patchResponse(url, profile, board, "tasks/${id.encodeURLPathPart()}", buildJsonObject { put("status", "ready") }).map {
+            val task = it.decode<UnblockReceipt>().task
+            task.id == id && task.status in setOf("ready", "todo", "review")
+        }
+
+    @Serializable
+    private data class UnblockReceipt(val task: UnblockedTask)
+
+    @Serializable
+    private data class UnblockedTask(val id: String, val status: String)
+
+    /** No task-wide fallback: the run route refuses an attempt that's already ended. */
+    internal suspend fun reclaimRun(url: GatewayUrl, profile: String?, board: String, id: String, runId: Long): ApiResult<Boolean> =
+        sendJson<JsonObject, ReclaimReceipt>(url, Verb.Post, path("runs/$runId/terminate"), profile, buildJsonObject {}) {
+            board(board)
+        }.map { it.ok && it.runId == runId && it.taskId == id }
+
+    @Serializable
+    private data class ReclaimReceipt(val ok: Boolean, @SerialName("task_id") val taskId: String, @SerialName("run_id") val runId: Long)
+
     /** Gives a task to [assignee]; blank takes it from whoever has it. */
     suspend fun assign(url: GatewayUrl, profile: String?, board: String?, id: String, assignee: String): ApiResult<Unit> =
         patch(url, profile, board, "tasks/${id.encodeURLPathPart()}", buildJsonObject { put("assignee", assignee.trim()) })
@@ -80,14 +105,17 @@ class Kanban4Api(client: HttpClient) : AdminRest(client) {
     suspend fun archiveBoard(url: GatewayUrl, profile: String?, slug: String): ApiResult<Unit> =
         sendJson<JsonObject, JsonObject>(url, Verb.Delete, path("boards/${slug.encodeURLPathPart()}"), profile, null).map { }
 
-    private suspend fun patch(url: GatewayUrl, profile: String?, board: String?, route: String, body: JsonObject): ApiResult<Unit> = apiCall {
+    private suspend fun patch(url: GatewayUrl, profile: String?, board: String?, route: String, body: JsonObject): ApiResult<Unit> =
+        patchResponse(url, profile, board, route, body).map { it.bodyAsText(); Unit }
+
+    private suspend fun patchResponse(url: GatewayUrl, profile: String?, board: String?, route: String, body: JsonObject): ApiResult<HttpResponse> = apiCall {
         client.patch(url.resolve(path(route))) {
             profile(profile)
             board(board)
             contentType(ContentType.Application.Json)
             setBody(body)
         }
-    }.map { it.bodyAsText(); Unit }
+    }
 
     private fun HttpRequestBuilder.board(board: String?) {
         board?.takeIf { it.isNotBlank() }?.let { parameter("board", it) }

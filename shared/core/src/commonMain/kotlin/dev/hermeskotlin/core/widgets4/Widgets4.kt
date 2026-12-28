@@ -1,5 +1,6 @@
 package dev.hermeskotlin.core.widgets4
 
+import dev.hermeskotlin.core.chat.AppLink
 import dev.hermeskotlin.core.cron.CronJob
 import dev.hermeskotlin.core.cron.problem
 import dev.hermeskotlin.core.kanban4.Kanban4BoardView
@@ -39,6 +40,8 @@ data class Widgets4Snapshot(
     val savedAt: Long = 0,
     /** False when the gateway doesn't serve this (no kanban plugin): the widget says so instead of "nothing". */
     val available: Boolean = true,
+    /** Opaque gateway owner of the chat rows, retained when redrawn offline. */
+    val chatScope: String? = null,
 ) {
     fun encode(): String = Widgets4Json.encodeToString(serializer(), this)
 
@@ -63,8 +66,8 @@ object Widgets4Counts {
 
 private val Widgets4Json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
-/** The link that opens a stored chat ([dev.hermeskotlin.core.chat.AppLinks]' `hermes://session/<id>`). */
-fun widgets4ChatLink(id: String): String = "hermes://session/" + id.encodeLinkPart()
+/** The widget reads the launch profile's sessions, not the list selected in Luna. */
+fun widgets4ChatLink(id: String): String = "hermes://session/${id.encodeLinkPart()}?${AppLink.SESSION_LAUNCH_PROFILE}"
 
 private fun String.encodeLinkPart(): String = buildString {
     for (ch in this@encodeLinkPart) if (ch.isLetterOrDigit() && ch.code < 128 || ch in "-_.~") append(ch) else ch.toString().encodeToByteArray().forEach { append('%').append(((it.toInt() and 0xFF) + 0x100).toString(16).substring(1).uppercase()) }
@@ -83,7 +86,7 @@ fun widgets4Age(epochSeconds: Double?, nowSeconds: Double): String {
 }
 
 /** Chats: the recent ones, those waiting on the user first, each with how long ago it was active. */
-fun widgets4Chats(sessions: List<SessionSummary>, waiting: Set<String>, nowSeconds: Double, savedAt: Long): Widgets4Snapshot {
+fun widgets4Chats(sessions: List<SessionSummary>, waiting: Set<String>, nowSeconds: Double, savedAt: Long, chatScope: String? = null): Widgets4Snapshot {
     val rows = sessions
         .sortedWith(compareByDescending<SessionSummary> { it.id in waiting }.thenByDescending { it.lastActive ?: it.startedAt ?: 0.0 })
         .take(Widgets4Snapshot.MAX_ROWS)
@@ -96,7 +99,7 @@ fun widgets4Chats(sessions: List<SessionSummary>, waiting: Set<String>, nowSecon
                 words = if (s.id in waiting) WORDS_NEEDS_YOU else null,
             )
         }
-    return Widgets4Snapshot(Widgets4Kind.Chats, rows, mapOf(Widgets4Counts.NEEDS_YOU to sessions.count { it.id in waiting }), savedAt)
+    return Widgets4Snapshot(Widgets4Kind.Chats, rows, mapOf(Widgets4Counts.NEEDS_YOU to sessions.count { it.id in waiting }), savedAt, chatScope = chatScope)
 }
 
 /** The order the Tasks widget lists a board's cards in: what's stuck or needs a look first, then what's moving. */
@@ -169,6 +172,7 @@ fun widgets4Now(chats: Widgets4Snapshot?, tasks: Widgets4Snapshot?, scheduled: W
         Widgets4Kind.Now, rows,
         mapOf(Widgets4Counts.NEEDS_YOU to needs.size, Widgets4Counts.RUNNING to running.size),
         savedAt,
+        chatScope = chats?.chatScope,
     )
 }
 

@@ -1,13 +1,12 @@
 package dev.hermeskotlin.wear
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,9 +35,9 @@ import dev.hermeskotlin.wearlink.Wear3PttPhase
 import dev.hermeskotlin.wearlink.Wear3PttPress
 import dev.hermeskotlin.wearlink.Wear3PttState
 import dev.hermeskotlin.wearlink.WearJson
+import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /** What the remote's button sends: the phone's Talk pressed or let go. */
 internal enum class Wear3PttCommand { Start, Stop }
@@ -94,7 +93,7 @@ internal fun wear3PttLine(phase: Wear3PttPhase?, noAnswer: Boolean): Int? = when
     else -> null
 }
 
-/** Whether the talk screen shows the Phone mic button (watch Settings › Phone mic remote). */
+/** Whether the home and the talk page have the Phone mic button (watch Settings › Phone mic remote). */
 @Composable
 internal fun wear3PhoneMicOn(): Boolean {
     val context = LocalContext.current
@@ -154,13 +153,14 @@ internal fun Wear3PhoneMic(link: WatchLink) {
 
     val label = stringResource(if (on) R.string.wear3_ptt_release else R.string.wear3_ptt_hold)
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = WatchGutter.onDial, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(44.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(if (on) colors.primary else colors.surfaceContainer)
+                .heightIn(min = WatchTarget.onDial)
+                .clip(WatchKeyShape)
+                // Lit while the phone listens, as whatever hears is.
+                .background(if (on) colors.primaryContainer else SoftKey)
                 .semantics {
                     role = Role.Button
                     contentDescription = label
@@ -178,12 +178,11 @@ internal fun Wear3PhoneMic(link: WatchLink) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, style = geist(14, FontWeight.Medium, color = if (on) colors.onPrimary else Text1), textAlign = TextAlign.Center)
+            Text(label, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                style = sans(14, FontWeight.SemiBold, color = if (on) colors.onPrimaryContainer else Ink), textAlign = TextAlign.Center)
         }
         val line = problem ?: wear3PttLine(phase, noAnswer)?.let { stringResource(it) }
-        if (line != null) {
-            Text(line, modifier = Modifier.padding(top = 4.dp), style = geist(12, color = Muted), textAlign = TextAlign.Center)
-        }
+        if (line != null) WatchQuiet(line, if (problem != null || noAnswer) Danger else InkQuiet)
     }
 }
 

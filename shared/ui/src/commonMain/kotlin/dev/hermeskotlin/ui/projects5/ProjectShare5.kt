@@ -1,10 +1,7 @@
 package dev.hermeskotlin.ui.projects5
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,19 +12,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Users
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.profiles.Profile
+import dev.hermeskotlin.core.profiles.ProfileRoster
 import dev.hermeskotlin.core.profiles.ProfilesApi
 import dev.hermeskotlin.core.projects.Project
 import dev.hermeskotlin.core.projects5.ProjectAgents5
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.BottomSheet
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Users
+import dev.hermeskotlin.ui.chat.LunaSheetSkeleton
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.resources.Res
+import dev.hermeskotlin.ui.sessions.PlaceRow
+import dev.hermeskotlin.ui.sessions.SheetKeys
+import dev.hermeskotlin.ui.sessions.SheetNote
+import dev.hermeskotlin.ui.sessions.WorldHead
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -59,7 +65,7 @@ internal fun Projects5ShareAction(gateway: GatewayUrl, profile: String?, project
     if (!project.isUserMade) return
     val agents = remember { projects5Agents() } ?: return
     val state by agents.state.collectAsState()
-    // Hidden once the gateway is known to be too old; the dialog says why when it finds out there.
+    // Hidden once the gateway is known to be too old; the sheet says why when it finds out there.
     if (state.supported == false) return
     val shared = state.byProject[project.id].orEmpty()
     val label = if (shared.size > 1) {
@@ -67,7 +73,7 @@ internal fun Projects5ShareAction(gateway: GatewayUrl, profile: String?, project
     } else {
         stringResource(Res.string.projects5_share_menu)
     }
-    SheetAction(label, Lucide.Users, {
+    SheetAction(label, Glyphs.Users, {
         dismiss()
         Projects5ShareRequests.open.value = Projects5ShareRequest(gateway, profile, project)
     })
@@ -86,23 +92,31 @@ fun projects5ShareSuffix(project: Project): String {
 @Composable
 fun Projects5ShareHost() {
     val asked by Projects5ShareRequests.open.collectAsState()
-    val request = asked ?: return
+    // The project last asked for stays on the sheet while it slides out.
+    var last by remember { mutableStateOf(asked) }
+    if (asked != null) last = asked
+    val request = last ?: return
     val agents = remember { projects5Agents() } ?: return
-    ProjectShareDialog(request, agents, profilesOf = { url -> (projects5Profiles()?.roster(url) as? ApiResult.Success)?.value }, onDismiss = { Projects5ShareRequests.open.value = null })
+    ProjectShareSheet(
+        request, agents,
+        profilesOf = { url -> (projects5Profiles()?.roster(url) as? ApiResult.Success)?.value },
+        onDismiss = { Projects5ShareRequests.open.value = null },
+        visible = asked != null,
+    )
 }
 
 /**
- * The gateway's profiles as chips; the project is shared with exactly the chosen ones, never none. On a gateway older
- * than Hermes 1.0.8 the chips are left out and the dialog says what's missing.
+ * The gateway's profiles to pick from; the project is shared with exactly the picked ones, never none. On a gateway older
+ * than Hermes 1.0.8 there are none to pick and the sheet says what's missing.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ProjectShareDialog(
+internal fun ProjectShareSheet(
     request: Projects5ShareRequest,
     agents: ProjectAgents5,
     /** The gateway's profiles; null when they couldn't be read. */
-    profilesOf: suspend (GatewayUrl) -> dev.hermeskotlin.core.profiles.ProfileRoster?,
+    profilesOf: suspend (GatewayUrl) -> ProfileRoster?,
     onDismiss: () -> Unit,
+    visible: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     var profiles by remember(request) { mutableStateOf<List<Profile>?>(null) }
@@ -110,7 +124,14 @@ internal fun ProjectShareDialog(
     var problem by remember(request) { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val state by agents.state.collectAsState()
-    LaunchedEffect(request) {
+    // Put away while the gateway is asked: it comes up again only if there is something to put right.
+    var away by remember(request) { mutableStateOf(false) }
+    LaunchedEffect(request, visible) {
+        if (!visible) {
+            away = false
+            return@LaunchedEffect
+        }
+        problem = null
         try {
             agents.refresh(request.profile)
         } catch (e: CancellationException) {
@@ -125,47 +146,52 @@ internal fun ProjectShareDialog(
         chosen = current.toSet().ifEmpty { setOfNotNull(request.profile ?: listed?.launch) }
     }
     val picked = chosen.orEmpty()
-    Dialog(
-        visible = true,
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = stringResource(Res.string.projects5_share_title, request.project.label),
-        message = if (state.supported == false) null else stringResource(Res.string.projects5_share_detail),
-        actions = {
-            if (state.supported == false) {
-                Button(stringResource(Res.string.projects5_ok), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            } else {
-                Button(stringResource(Res.string.projects5_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = !saving)
-                Button(stringResource(Res.string.projects5_save), onClick = {
-                    saving = true
-                    problem = null
-                    scope.launch {
-                        val failed = agents.set(request.profile, request.project.id, picked.toList())
-                        saving = false
-                        if (failed == null) onDismiss() else problem = failed
-                    }
-                }, size = ButtonSize.Small, enabled = picked.isNotEmpty() && profiles != null, loading = saving)
-            }
-        },
-    ) {
+    val old = state.supported == false
+    BottomSheet(visible = visible && !away, onDismiss = { if (saving) away = true else onDismiss() }) {
         val list = profiles
-        when {
-            state.supported == false -> Text(stringResource(Res.string.projects5_share_unsupported), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            list == null -> Spinner(Modifier.padding(12.dp).size(20.dp))
-            list.isEmpty() -> Text(stringResource(Res.string.projects5_share_no_profiles), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            else -> {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    list.forEach { profile ->
-                        val on = profile.name in picked
-                        Chip(profile.label, selected = on, onClick = {
-                            chosen = if (on) picked - profile.name else picked + profile.name
-                        })
-                    }
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScrollWithBar()) {
+            WorldHead(stringResource(Res.string.projects5_share_title, request.project.label), request.project.path, seed = request.project.label)
+            SheetNote(stringResource(if (old) Res.string.projects5_share_unsupported else Res.string.projects5_share_detail))
+            when {
+                old -> Unit
+                list == null -> LunaSheetSkeleton(rows = 3)
+                list.isEmpty() -> SheetNote(stringResource(Res.string.projects5_share_no_profiles))
+                else -> list.forEach { profile ->
+                    val on = profile.name in picked
+                    PlaceRow(
+                        name = profile.label,
+                        path = null,
+                        onClick = { if (!saving) chosen = if (on) picked - profile.name else picked + profile.name },
+                        picked = on,
+                    ) { World(profile.name, size = 28.dp) }
                 }
-                if (picked.isEmpty()) {
-                    Text(stringResource(Res.string.projects5_share_none), style = Theme[typography][bodySmall], color = Theme[colors][danger])
-                }
+            }
+            if (!old && !list.isNullOrEmpty() && picked.isEmpty()) SheetNote(stringResource(Res.string.projects5_share_none), wrong = true)
+            problem?.takeIf { !old }?.let { SheetNote(it, wrong = true) }
+        }
+        if (!old) {
+            SheetKeys {
+                Button(
+                    stringResource(Res.string.projects5_save),
+                    onClick = {
+                        saving = true
+                        problem = null
+                        scope.launch {
+                            val failed = agents.set(request.profile, request.project.id, picked.toList())
+                            saving = false
+                            if (failed == null) {
+                                onDismiss()
+                            } else {
+                                problem = failed
+                                away = false
+                            }
+                        }
+                    },
+                    size = ButtonSize.Large,
+                    enabled = picked.isNotEmpty() && list != null,
+                    loading = saving,
+                )
             }
         }
-        problem?.takeIf { state.supported != false }?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
     }
 }

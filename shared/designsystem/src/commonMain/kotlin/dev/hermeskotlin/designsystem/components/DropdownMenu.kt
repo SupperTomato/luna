@@ -4,12 +4,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,25 +28,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isFinite
 import androidx.compose.ui.unit.isSpecified
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.AnchorAlignment
 import com.composeunstyled.AnchorSide
 import com.composeunstyled.DropdownMenuPanel
@@ -55,28 +54,38 @@ import com.composeunstyled.UnstyledDropdownMenu
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import com.composeunstyled.theme.ThemeToken
-import androidx.compose.ui.text.TextStyle
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
-import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.code
+import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.lift
+import dev.hermeskotlin.designsystem.danger
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surfaceElevated
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.radiusXSmall
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.surface2
+import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 
-/** The corner radius of Luna's menus and action panels. */
-internal val LUNA_MENU_RADIUS = 18.dp
+/** A menu's panel: a card's corners on a phone, a step tighter around a desktop's compact rows. */
+@Composable
+internal fun menuShape(): RoundedCornerShape = RoundedCornerShape(Theme[radii][if (LocalDesktopLayout.current) radiusSmall else radiusMedium])
 
-/** How far the fade reaches in from an edge that has more rows past it. */
-private val MENU_FADE = 40.dp
+/** What lights up in a menu, [MENU_INSET] in from the panel, so its corners run along the panel's own. */
+@Composable
+internal fun menuRowShape(): RoundedCornerShape = RoundedCornerShape(Theme[radii][if (LocalDesktopLayout.current) radiusXSmall else radiusSmall])
+
+/** How far a menu's rows sit in from its panel's sides. */
+internal val MENU_INSET = 5.dp
+
+/** How far [scrollFade] reaches in from an edge that has more past it. */
+private val SCROLL_FADE = 40.dp
 
 /** Kept free between a menu as tall as the screen and the screen's edges. */
 private val MENU_SCREEN_MARGIN = 16.dp
@@ -91,6 +100,9 @@ private val MENU_MIN_HEIGHT = 56.dp
  * A small menu that opens right under its [anchor] (or above it, when [above], for an anchor at the bottom of
  * the screen), lined up with the anchor's end edge (or its start edge, per [alignment]). Controlled: open with [expanded]; picking an item, tapping
  * outside or Back calls [onExpandedChange] with false.
+ *
+ * Its rows are [MenuAction]s and [MenuChoice]s. A long menu names its groups with [MenuHeading], or parts them with a
+ * [MenuSeparator].
  */
 @Composable
 fun DropdownMenu(
@@ -108,9 +120,6 @@ fun DropdownMenu(
     items: @Composable DropdownMenuPanelScope.() -> Unit,
     anchor: @Composable () -> Unit,
 ) {
-    // Luna's menus: glass at radius 18, lifted on the floating shadow.
-    val shape = RoundedCornerShape(LUNA_MENU_RADIUS)
-    val lifted = Theme[colors][lift]
     UnstyledDropdownMenu(
         expanded,
         onExpandedChange,
@@ -134,78 +143,99 @@ fun DropdownMenu(
                 else -> roomOnScreen
             }.coerceAtLeast(MENU_MIN_HEIGHT)
             val scroll = rememberScrollState()
-            val fadeColor = Theme[colors][surfaceElevated]
+            val fill = panelFill()
             DropdownMenuPanel(
                 Modifier
-                    .widthIn(min = 200.dp, max = 280.dp)
+                    .widthIn(min = 200.dp, max = 296.dp)
                     // As wide as the widest row, so every row can fill it and take a tap anywhere across.
                     .width(IntrinsicSize.Max)
-                    .shadow(18.dp, shape, ambientColor = lifted, spotColor = lifted)
-                    .clip(shape)
-                    .background(Theme[colors][surfaceElevated])
-                    .border(1.dp, Theme[colors][stroke], shape)
+                    .glass(menuShape(), fill, floating = true)
                     // The panel stops at the room on screen (or maxHeight) and scrolls past it: the library
                     // lays every row out and clips the rest, so rows past the edge couldn't be reached.
                     // The rows stay the panel's own children, so arrow keys still move between them.
                     .heightIn(max = tallest)
-                    // An edge with more rows past it fades out, so a cut-off menu reads as one that scrolls.
-                    .drawWithContent {
-                        drawContent()
-                        val fade = MENU_FADE.toPx()
-                        // Each fade grows with how far there is to scroll that way, so opening the menu (which
-                        // nudges it a few pixels to the focused row) doesn't dim the first row.
-                        val top = (scroll.value / fade).coerceIn(0f, 1f)
-                        val bottom = ((scroll.maxValue - scroll.value) / fade).coerceIn(0f, 1f)
-                        if (top > 0f) {
-                            drawRect(
-                                Brush.verticalGradient(listOf(fadeColor.copy(alpha = top), Color.Transparent), endY = fade),
-                                size = Size(size.width, fade),
-                            )
-                        }
-                        if (bottom > 0f) {
-                            drawRect(
-                                Brush.verticalGradient(listOf(Color.Transparent, fadeColor.copy(alpha = bottom)), startY = size.height - fade, endY = size.height),
-                                topLeft = Offset(0f, size.height - fade),
-                                size = Size(size.width, fade),
-                            )
-                        }
-                    }
+                    .scrollFade(scroll, fill)
                     .verticalScroll(scroll)
-                    .padding(vertical = 4.dp),
-                enter = fadeIn() + scaleIn(initialScale = 0.92f),
-                exit = fadeOut() + scaleOut(targetScale = 0.92f),
+                    .padding(vertical = MENU_INSET),
+                enter = fadeIn() + scaleIn(initialScale = 0.96f),
+                exit = fadeOut() + scaleOut(targetScale = 0.96f),
             ) { items() }
         },
         anchor,
     )
 }
 
+/**
+ * Fades what [scroll] moves into [fill], the panel's own colour, at an edge with more past it, so a list the window cuts
+ * off reads as one that scrolls. Goes just before `verticalScroll(scroll)`.
+ */
+fun Modifier.scrollFade(scroll: ScrollState, fill: Color): Modifier = drawWithContent {
+    drawContent()
+    val reach = SCROLL_FADE.toPx().coerceAtMost(size.height / 3)
+    val (top, bottom) = scrollFades(scroll.value, scroll.maxValue, reach)
+    val clear = fill.copy(alpha = 0f)
+    if (top > 0f) {
+        drawRect(
+            Brush.verticalGradient(listOf(fill.copy(alpha = top), clear), endY = reach),
+            size = Size(size.width, reach),
+        )
+    }
+    if (bottom > 0f) {
+        drawRect(
+            Brush.verticalGradient(listOf(clear, fill.copy(alpha = bottom)), startY = size.height - reach, endY = size.height),
+            topLeft = Offset(0f, size.height - reach),
+            size = Size(size.width, reach),
+        )
+    }
+}
+
+/**
+ * How strongly the top and the bottom edge fade, 0 to 1, with [at] of [max] pixels scrolled. Each grows with how far there
+ * is to scroll that way, over [reach], so opening a menu (which nudges it a few pixels to the focused row) doesn't dim the
+ * first row.
+ */
+internal fun scrollFades(at: Int, max: Int, reach: Float): Pair<Float, Float> {
+    if (max <= 0 || max == Int.MAX_VALUE || reach <= 0f) return 0f to 0f
+    return (at / reach).coerceIn(0f, 1f) to ((max - at) / reach).coerceIn(0f, 1f)
+}
+
 /** One row of a [DropdownMenu]: an icon and a label. The menu closes when it is picked. */
 @Composable
 fun DropdownMenuPanelScope.MenuAction(text: String, icon: ImageVector, onClick: () -> Unit) {
+    MenuAction(text, icon, destructive = false, onClick = onClick)
+}
+
+/** The same row, its icon and label in the danger colour when it is [destructive]. */
+@Composable
+fun DropdownMenuPanelScope.MenuAction(text: String, icon: ImageVector, destructive: Boolean, onClick: () -> Unit) {
     val row = MenuRowSize.current()
+    val shape = menuRowShape()
+    val ink = Theme[colors][if (destructive) danger else textColor]
     MenuItem(
         onClick = onClick,
         // The panel lays rows out at their own width; filling it makes the whole row the target, not just the words.
-        modifier = Modifier.fillMaxWidth().heightIn(min = row.height),
-        indication = rememberHoverIndication(Theme[colors][textColor]),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = MENU_INSET).clip(shape).heightIn(min = row.height),
+        indication = rememberHoverIndication(ink, shape),
     ) {
         Row(
-            Modifier.padding(horizontal = row.horizontal, vertical = row.vertical),
+            Modifier.fillMaxWidth().heightIn(min = row.height).padding(horizontal = row.edge - MENU_INSET, vertical = row.vertical),
             horizontalArrangement = Arrangement.spacedBy(row.gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(row.icon))
-            Text(text, style = Theme[typography][row.style], color = Theme[colors][textColor])
+            UnstyledIcon(icon, contentDescription = null, tint = if (destructive) ink else Theme[colors][textSecondary], modifier = Modifier.size(row.icon))
+            Text(text, style = Theme[typography][row.style], color = ink, modifier = Modifier.weight(1f))
         }
     }
 }
 
-/** A menu row's measures: a finger's on a phone, a pointer's (compact, as desktop menus are) on a desktop. */
-private class MenuRowSize(val height: Dp, val horizontal: Dp, val vertical: Dp, val gap: Dp, val icon: Dp, val style: ThemeToken<TextStyle>) {
+/**
+ * A menu row's measures: a finger's on a phone, a pointer's (compact, as desktop menus are) on a desktop. [edge] is where
+ * its icon starts, in from the panel's side; a [MenuHeading] starts there too.
+ */
+internal class MenuRowSize(val height: Dp, val edge: Dp, val vertical: Dp, val gap: Dp, val icon: Dp, val style: ThemeToken<TextStyle>) {
     companion object {
-        private val Phone = MenuRowSize(48.dp, 16.dp, 12.dp, 12.dp, 18.dp, body)
-        private val Desktop = MenuRowSize(32.dp, 12.dp, 6.dp, 10.dp, 16.dp, bodySmall)
+        private val Phone = MenuRowSize(50.dp, 17.dp, 8.dp, 13.dp, 21.dp, body)
+        private val Desktop = MenuRowSize(34.dp, 13.dp, 4.dp, 10.dp, 18.dp, bodySmall)
 
         @Composable
         fun current() = if (LocalDesktopLayout.current) Desktop else Phone
@@ -213,8 +243,8 @@ private class MenuRowSize(val height: Dp, val horizontal: Dp, val vertical: Dp, 
 }
 
 /**
- * One choice in a [DropdownMenu] that picks among options: an icon, the label, an optional [count] in mono, and
- * a tick on the [selected] one. The menu closes when it is picked.
+ * One choice in a [DropdownMenu] that picks among options: an icon, the label, an optional [count], and a full moon at
+ * the end of the [selected] one, whose words are the heavier. The menu closes when it is picked.
  */
 @Composable
 fun DropdownMenuPanelScope.MenuChoice(
@@ -225,38 +255,112 @@ fun DropdownMenuPanelScope.MenuChoice(
     count: Int? = null,
 ) {
     val row = MenuRowSize.current()
+    val shape = menuRowShape()
+    val accented = Theme[colors][accentText]
     MenuItem(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = row.height).semantics { this.selected = selected },
-        indication = rememberHoverIndication(Theme[colors][textColor]),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MENU_INSET)
+            .clip(shape)
+            .heightIn(min = row.height)
+            .semantics { this.selected = selected },
+        indication = rememberHoverIndication(Theme[colors][textColor], shape),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = row.horizontal, vertical = row.vertical),
+            Modifier.fillMaxWidth().heightIn(min = row.height).padding(horizontal = row.edge - MENU_INSET, vertical = row.vertical),
             horizontalArrangement = Arrangement.spacedBy(row.gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(row.icon))
+            UnstyledIcon(icon, contentDescription = null, tint = if (selected) accented else Theme[colors][textSecondary], modifier = Modifier.size(row.icon))
             Text(
                 text,
                 style = Theme[typography][row.style].copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
                 color = Theme[colors][textColor],
-                singleLine = true,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (count != null) {
                 Text(
                     count.toString(),
-                    style = Theme[typography][code].copy(fontSize = 12.sp),
+                    style = Theme[typography][caption],
                     color = Theme[colors][textTertiary],
                     singleLine = true,
                 )
             }
             // Always takes the room, so counts line up whether or not a row is the picked one. Silent: the row's
             // own selected state already says it.
-            Box(Modifier.size(18.dp)) {
-                if (selected) UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][textColor], modifier = Modifier.size(18.dp))
+            Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { if (selected) PhaseMark(1f, size = 12.dp) }
+        }
+    }
+}
+
+/** One of [MenuChoiceTiles]' choices. */
+class MenuTileChoice(val text: String, val icon: ImageVector, val selected: Boolean, val onClick: () -> Unit)
+
+/**
+ * A few short choices two to a row, each its icon beside its word, so on a phone the menu's commands start near its top
+ * rather than under a column of them. On a desktop, whose rows are compact and walked with the arrow keys, and at a large
+ * text size, each is a [MenuChoice] row instead.
+ */
+@Composable
+fun DropdownMenuPanelScope.MenuChoiceTiles(choices: List<MenuTileChoice>) {
+    if (!menuTilesFit(LocalDesktopLayout.current, LocalDensity.current.fontScale)) {
+        for (choice in choices) MenuChoice(choice.text, choice.icon, choice.selected, choice.onClick)
+        return
+    }
+    val menu = this
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = TILE_EDGE, vertical = TILE_EDGE - MENU_INSET),
+        verticalArrangement = Arrangement.spacedBy(MENU_INSET),
+    ) {
+        for (pair in choices.chunked(2)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MENU_INSET)) {
+                for (choice in pair) menu.MenuTile(choice, Modifier.weight(1f))
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
+        }
+    }
+}
+
+/** Where [MenuChoiceTiles] start and end, in from the panel's sides. */
+private val TILE_EDGE = 8.dp
+
+/** Whether a menu's short choices go two to a row: with a finger, at a text size their words still fit half the menu. */
+internal fun menuTilesFit(desktop: Boolean, fontScale: Float): Boolean = !desktop && fontScale <= 1.15f
+
+@Composable
+private fun DropdownMenuPanelScope.MenuTile(choice: MenuTileChoice, modifier: Modifier) {
+    val shape = menuRowShape()
+    MenuItem(
+        onClick = choice.onClick,
+        modifier = modifier
+            .clip(shape)
+            .background(Theme[colors][if (choice.selected) surface3 else surface2])
+            .heightIn(min = MinTouchTarget)
+            .semantics { selected = choice.selected },
+        indication = rememberHoverIndication(Theme[colors][textColor], shape),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            UnstyledIcon(
+                choice.icon,
+                contentDescription = null,
+                tint = Theme[colors][if (choice.selected) accentText else textSecondary],
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                choice.text,
+                style = Theme[typography][bodySmall].copy(fontWeight = if (choice.selected) FontWeight.SemiBold else FontWeight.Medium),
+                color = Theme[colors][textColor],
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

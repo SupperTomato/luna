@@ -162,6 +162,15 @@ val coreModule = module {
     single { LastChatStore(get()) }
     single { AgentScreens() }
     single { DraftStore(get()) }
+    single {
+        val profiles = get<dev.hermeskotlin.core.chats3.PrivateProfilesGuard>()
+        val temporary = get<dev.hermeskotlin.core.chats3.TemporaryChats>()
+        val incognito = get<dev.hermeskotlin.core.memorybots.IncognitoChats>()
+        dev.hermeskotlin.core.scratch.Scratchpads(get(), get()) { chat ->
+            !profiles.isPrivate(chat.profile) && !temporary.isTemporary(chat.gateway.value, chat.session) &&
+                incognito.result(chat.gateway, chat.session) == null
+        }
+    }
     single { ProfilesApi(get()) }
     single { ProfileStore(get()) }
     single { SettingsStore(get(), get()) }
@@ -173,6 +182,7 @@ val coreModule = module {
             scope = get(),
             network = get(),
             endpoints = GatewayEndpoints(get<LocalNetwork>()),
+            spendSettings = get(),
             localNetwork = get(),
         )
     }

@@ -72,7 +72,7 @@
     <string name="rcards_pr_closed">Fermé</string>
     <string name="rcards_pr_files">%1$d fichiers</string>
     <string name="rcards_pr_checks">Vérifications : %1$d réussies, %2$d échouées, %3$d en cours</string>
-    <string name="rcards_pr_checks_need_plugin">Les vérifications s’affichent avec le plugin kyllene-reply-cards de la passerelle.</string>
+    <string name="rcards_pr_checks_need_plugin">Les vérifications s’affichent avec le plugin reply-cards de la passerelle.</string>
     <string name="rcards_pr_open_github">Ouvrir sur GitHub</string>
     <string name="rcards_pr_ask_fix">Demander à %1$s de corriger les vérifications</string>
     <string name="rcards_pr_ask_merge">Demander à %1$s de fusionner</string>
@@ -86,7 +86,7 @@
     <string name="rcards_pr_fix_message">Corrige les vérifications en échec de la pull request #%1$d (%2$s) et pousse la correction.</string>
     <string name="rcards_pr_merge_message">Fusionne la pull request #%1$d si ses vérifications passent et qu’elle est prête.</string>
     <string name="rcards_pr_gh_missing">Carte de pull request : la CLI GitHub (gh) n’est pas installée ou connectée sur la passerelle.</string>
-    <string name="rcards_pr_unsupported">Carte de pull request : cette passerelle n’a ni le plugin kyllene-reply-cards ni les routes git.</string>
+    <string name="rcards_pr_unsupported">Carte de pull request : cette passerelle n’a ni le plugin reply-cards ni les routes git.</string>
     <string name="rcards_react">Composant React</string>
     <string name="rcards_react_run">Exécuter</string>
     <string name="rcards_react_retry">Réessayer</string>

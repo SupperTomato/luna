@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route86_title">Selección automática de modelo</string>
+    <string name="route86_setup">Verificar cuenta y configurar</string>
+    <string name="route86_intro">Luna verifica tu cuenta con la puerta de enlace y elige localmente según tus reglas. No hace otra consulta al modelo. Los proveedores elegidos pueden recibir este chat y sus archivos, y los precios pueden variar.</string>
+    <string name="route86_scope">Elige al menos un modelo. Se aplica a mensajes del cuadro de texto cuando el chat no esté respondiendo. Se usa la primera regla que coincida. Sin asignación se mantiene el modelo actual. Los cambios solo afectan a este chat. Elegir un modelo manualmente desactiva la selección automática.</string>
+    <string name="route86_on">Elegir el modelo automáticamente en este chat</string>
+    <string name="route86_current">Mantener el modelo actual</string>
+    <string name="route86_simple">Preguntas cotidianas</string>
+    <string name="route86_code">Programación y depuración</string>
+    <string name="route86_complex">Solicitudes complejas</string>
+    <string name="route86_long">Mensajes o chats largos</string>
+    <string name="route86_attachment">Archivos adjuntos</string>
+    <string name="route86_preview">Auto · %1$s → %2$s</string>
+    <string name="route86_unavailable">No disponible: %1$s</string>
+    <string name="route86_failed">No se envió. Revisa las reglas o elige un modelo manualmente. Se conserva el borrador.</string>
+    <string name="route86_auth">Conéctate a una puerta de enlace que pueda verificar tu cuenta para usar la selección automática.</string>
+    <string name="route86_confirm">No se envió. Confirma el cambio de modelo y vuelve a enviar el borrador.</string>
+    <string name="route86_keep">Auto · modelo actual</string>
+    <string name="route86_paused">Selección automática en pausa</string>
+</resources>

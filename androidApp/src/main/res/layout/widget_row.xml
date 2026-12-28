@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    One row of a widget's ledger, put into its place by putLine (WidgetPane.kt): when, what, how it stands in words under
+    that, and at the end the small moon that repeats it. The time and the title share a line of text.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/widget_row_time"
+        style="@style/WidgetQuiet"
+        android:layout_width="wrap_content"
+        android:minWidth="48dp" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:baselineAlignedChildIndex="0"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_row_title"
+            style="@style/WidgetRowTitle" />
+
+        <TextView
+            android:id="@+id/widget_row_words"
+            style="@style/WidgetQuiet" />
+
+        <TextView
+            android:id="@+id/widget_row_needs"
+            style="@style/WidgetQuiet.NeedsYou" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_row_mark"
+        android:layout_width="10dp"
+        android:layout_height="10dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="12dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
+</LinearLayout>

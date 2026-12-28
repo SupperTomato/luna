@@ -1,0 +1,22 @@
+<resources>
+    <string name="tasks85_open_task">Abrir tarea</string>
+    <string name="tasks85_recovery">Revisión y recuperación</string>
+    <string name="tasks85_block_kind">Bloqueada: %1$s</string>
+    <string name="tasks85_blocks">Bloqueos por este motivo: %1$d</string>
+    <string name="tasks85_failures">Fallos consecutivos: %1$d</string>
+    <string name="tasks85_parents">Depende de</string>
+    <string name="tasks85_children">Tareas dependientes</string>
+    <string name="tasks85_unblock">Desbloquear tarea</string>
+    <string name="tasks85_reclaim">Recuperar ejecución %1$d</string>
+    <string name="tasks85_unblock_warning">Desbloquea %1$s en %2$s solo tras corregir la causa. Se reinicia el contador de fallos. La pasarela podría volver a ejecutar la tarea y generar costes.</string>
+    <string name="tasks85_reclaim_warning">¿Detener el proceso de %1$s en %2$s y liberar la tarea? Se podría perder el trabajo sin guardar. Se reinicia el contador de fallos. La pasarela podría volver a ejecutar la tarea y generar costes.</string>
+    <string name="tasks85_changed">La tarea cambió. No se envió nada. Revisa primero su estado actual.</string>
+    <string name="tasks85_invalid">La pasarela no confirmó la tarea y la ejecución. Actualiza antes de hacer nada más.</string>
+    <string name="tasks85_unblocked">Tarea desbloqueada.</string>
+    <string name="tasks85_reclaimed">La pasarela liberó la tarea.</string>
+    <string name="tasks85_replay">Ver ejecución %1$d</string>
+    <string name="tasks85_replay_hint">Solo eventos registrados. No se ejecutará nada.</string>
+    <string name="tasks85_replace">¿Reemplazar esta personalidad?</string>
+    <string name="tasks85_replace_hint">Se reemplazará la personalidad que escribiste. El bot solo se crea cuando confirmas en el editor.</string>
+    <string name="tasks85_no_templates">No se pudo leer el catálogo de personalidades.</string>
+</resources>

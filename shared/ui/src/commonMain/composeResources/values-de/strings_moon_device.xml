@@ -1,0 +1,467 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings about this phone, voice and notifications: each page's state in a sentence, and one short line per row. -->
+<resources>
+    <string name="moon_device_does">Was es tut</string>
+    <string name="moon_device_stops">So stoppst du es</string>
+    <string name="moon_device_needs_android">Android gibt das für Luna noch nicht frei.</string>
+    <string name="moon_device_none_picked">Noch nichts</string>
+    <string name="moon_device_from_to">Von %1$s bis %2$s</string>
+
+    <!-- Phone tools -->
+    <string name="moon_device_shelf_you">Über dich</string>
+    <string name="moon_device_shelf_messages">Nachrichten</string>
+    <string name="moon_device_shelf_sound">Ton und Kamera</string>
+    <string name="moon_device_shelf_deep">Tiefere Eingriffe</string>
+    <string name="moon_device_tools_short">Jedes Tool bleibt aus, bis du es erlaubst.</string>
+    <plurals name="moon_device_tools_on">
+        <item quantity="one">Hermes darf auf diesem Telefon %1$d Tool nutzen.</item>
+        <item quantity="other">Hermes darf auf diesem Telefon %1$d Tools nutzen.</item>
+    </plurals>
+    <plurals name="moon_device_tools_ask">
+        <item quantity="one">Bei %1$d davon fragt er dich zuerst.</item>
+        <item quantity="other">Bei %1$d davon fragt er dich zuerst.</item>
+    </plurals>
+    <string name="moon_device_tools_ask_none">Er fragt vorher nicht.</string>
+    <string name="moon_device_tools_ask_all">Er fragt dich jedes Mal zuerst.</string>
+    <string name="moon_device_state_asks">Fragt zuerst</string>
+    <string name="moon_device_state_always">Fragt jedes Mal</string>
+    <string name="moon_device_leave_off">Aus</string>
+    <string name="moon_device_leave_off_detail">Hermes kann es nicht nutzen.</string>
+    <string name="moon_device_leave_ask">Zuerst fragen</string>
+    <string name="moon_device_leave_ask_detail">Du sagst jedes Mal am Telefon Ja.</string>
+    <string name="moon_device_leave_always">Jedes Mal fragen</string>
+    <string name="moon_device_leave_allowed">Erlaubt</string>
+    <string name="moon_device_leave_allowed_detail">Es läuft ohne Rückfrage.</string>
+    <string name="moon_device_leave_unlocked_detail">Es läuft ohne Rückfrage, solange das Telefon entsperrt ist.</string>
+    <string name="moon_device_leave_open_detail">Es läuft ohne Rückfrage, solange Luna offen und das Telefon entsperrt ist.</string>
+    <string name="moon_device_call_me_short">Der Agent ruft dich an, wenn etwas nicht warten kann.</string>
+    <string name="moon_device_rings_short">Freigaben und Fragen klingeln wie ein Anruf.</string>
+    <string name="moon_device_rings_talk_short">Hermes fragt per Stimme, und du antwortest per Stimme.</string>
+    <string name="moon_device_watch_rings_short">Luna auf deiner Uhr klingelt mit.</string>
+    <string name="moon_device_in_chats">In deinen Chats</string>
+    <string name="moon_device_tiles_short">Eine Kachel unter einer Antwort, die erst läuft, wenn du sie antippst.</string>
+    <string name="moon_device_context_short">Ortszeit, Akku und Netzwerk gehen mit jeder Nachricht mit.</string>
+    <string name="moon_device_context_place_short">Der letzte Ort, den Android kennt, auf etwa 100 m genau.</string>
+    <string name="moon_device_instant_short">Timer, Taschenlampe, Anrufe und Musik laufen sofort, auf Englisch.</string>
+    <string name="moon_device_alarms_short">Luna lässt sie selbst klingeln, auch bei „Bitte nicht stören“.</string>
+    <string name="moon_device_call_direct_short">Nach deinem Ja startet der Anruf von selbst.</string>
+    <string name="moon_device_sms_direct_short">Nach deinem Ja geht die SMS von selbst raus.</string>
+    <string name="moon_device_used_ago">vor %1$s genutzt</string>
+    <string name="moon_device_used_now">gerade genutzt</string>
+    <string name="moon_device_seen_ago">vor %1$s gesehen</string>
+    <string name="moon_device_seen_now">gerade gesehen</string>
+    <string name="moon_device_place_arriving">Ankunft bei %1$s, im Umkreis von %2$d m</string>
+    <string name="moon_device_place_leaving">Verlassen von %1$s, ab %2$d m Entfernung</string>
+
+    <!-- What agents may reach here -->
+    <string name="moon_device_connector_short">Für ein Hermes ohne Lunas Plugin.</string>
+    <string name="moon_device_guard_short">Du siehst die ganze Adresse eines Links, bevor er sich öffnet.</string>
+    <string name="moon_device_agent_reach">Wie viel davon</string>
+    <string name="moon_device_needs_health">Health Connect gibt einiges davon für Luna noch nicht frei.</string>
+    <string name="moon_device_people_short">Wer die Menschen in deinem Leben für dich sind.</string>
+    <string name="moon_device_log_short">Was auf diesem Telefon lief. Das Protokoll bleibt hier.</string>
+    <string name="moon_device_health_off">Aus. Nichts wird gesendet.</string>
+    <string name="moon_device_health_short">Die Summen jedes abgeschlossenen Tages gehen einmal täglich ans Gateway.</string>
+    <string name="moon_device_health_sends">Was gesendet wird</string>
+
+    <!-- Anti-theft -->
+    <string name="moon_device_theft_armed">Scharf geschaltet, %1$d von %2$d Tools an.</string>
+    <string name="moon_device_theft_not_armed">Nicht scharf geschaltet. Kein Tool handelt, egal wer fragt.</string>
+    <string name="moon_device_theft_does">Mit deinem Diebstahlcode kann Hermes dieses Telefon orten, Fotos und Ton aufnehmen und es sperren.</string>
+    <string name="moon_device_theft_stops">Schalte „Diebstahlschutz scharf“ aus. Kein Tool handelt, bis du wieder scharf schaltest.</string>
+    <string name="moon_device_theft_arm_short">Die Agenten, denen du diese Tools gibst, dürfen sie dann mit dem Code nutzen.</string>
+    <string name="moon_device_theft_disarm_short">Zum Entschärfen ausschalten. Der Diebstahlcode bleibt gesetzt.</string>
+    <string name="moon_device_theft_code_short">Ein Agent muss ihn nennen, bevor eines dieser Tools handelt.</string>
+    <string name="moon_device_theft_photos_short">Lautlose Fotos mit Front- und Rückkamera.</string>
+    <string name="moon_device_theft_location_short">Wo es ist, sein WLAN und Akku, und eine Spur von Orten.</string>
+    <string name="moon_device_theft_audio_short">Eine kurze Aufnahme der Geräusche rund ums Telefon.</string>
+    <string name="moon_device_theft_lock_short">Sperrt sofort den Bildschirm.</string>
+    <string name="moon_device_theft_response_short">Fotos, Ort, WLAN und Akku auf einmal, dann die Sperre.</string>
+    <string name="moon_device_theft_ask_short">Jedes davon fragt auf dem Telefon, bevor es handelt, und solange es gesperrt ist, kann niemand zustimmen.</string>
+    <string name="moon_device_theft_sim_short">Luna meldet sich und notiert die Zeit, wenn die SIM wechselt.</string>
+    <string name="moon_device_theft_trail_short">Solange eine Spur läuft, bis zu 48 Stunden. Braucht den Standort immer.</string>
+    <string name="moon_device_theft_kept">Fotos: %1$d, Aufnahmen: %2$d, Orte in der Spur: %3$d, SIM-Wechsel: %4$d. Sie bleiben auf diesem Telefon, bis du sie teilst oder löschst.</string>
+    <string name="moon_device_theft_kept_none">Bisher nichts.</string>
+    <string name="moon_device_theft_file">%1$s, %2$d KB</string>
+    <string name="moon_device_theft_log">Jede Nutzung zeigt eine Benachrichtigung und steht im Aktivitätsprotokoll unter Telefon-Tools.</string>
+
+    <!-- Screen control -->
+    <string name="moon_device_control_does">In einer Sitzung, die du jedes Mal erlaubst, liest Hermes den Bildschirm, tippt, schreibt und scrollt. Was er liest, geht an dein Gateway.</string>
+    <string name="moon_device_control_stops">„Stopp“ in der Benachrichtigung beendet eine Sitzung. Sind beide Wege aus, kann keine starten.</string>
+    <string name="moon_device_control_running">Noch %1$d Min., bisher %2$d Schritte</string>
+    <string name="moon_device_control_kept">Luna selbst, die Benachrichtigungsleiste, Berechtigungsabfragen, Banking-, Bezahl-, Passwort- und Authenticator-Apps, Passwortfelder und als sicher markierte Fenster.</string>
+    <string name="moon_device_shizuku_rights">Es hat die Rechte der Shell, wie ein Computer, der per USB-Debugging verbunden ist.</string>
+    <string name="moon_device_separate_short">Hermes öffnet Apps auf einem eigenen, versteckten Bildschirm, damit deiner dir bleibt.</string>
+    <string name="moon_device_separate_rules">Jede Schutzregel dieser Seite gilt auch dort. Stopp, Sperren oder das Zeitlimit schließen diesen Bildschirm samt Apps.</string>
+    <string name="moon_device_stopkey_short">Zweimal schnell drücken stoppt Hermes sofort, aus jeder App.</string>
+
+    <!-- Keyboard, side key and Termux -->
+    <string name="moon_device_powers_off">Alle drei sind aus.</string>
+    <string name="moon_device_powers_on">Gerade an: %1$s.</string>
+    <string name="moon_device_powers_does">Mit jeder davon tut Luna hier mehr, als eine App sonst darf. Keine lässt Hermes das Telefon sehen oder steuern.</string>
+    <string name="moon_device_powers_stops">Schalte sie hier aus. Jede braucht auch einen Schritt in Android, den nur du gehen und zurücknehmen kannst.</string>
+    <string name="moon_device_keyboard_limit">Nur eine Umwandlung, die du antippst, sendet den Text des Felds, als bezahlter Durchlauf.</string>
+    <string name="moon_device_keyboard_other">Gerade ist eine andere Tastatur aktiv.</string>
+    <string name="moon_device_talk_key_limit">Sieht nur Tastendrücke, nie den Bildschirm.</string>
+    <string name="moon_device_termux_limit">Jede Ausführung zeigt den Code und fragt zuerst.</string>
+
+    <!-- Messages and notifications -->
+    <string name="moon_device_messages_off">Alles davon ist aus.</string>
+    <plurals name="moon_device_messages_on">
+        <item quantity="one">%1$d Teil davon ist an.</item>
+        <item quantity="other">%1$d Teile davon sind an.</item>
+    </plurals>
+    <string name="moon_device_messages_does">Was ein Teil weitergibt, geht nur an Hermes auf deinem Gateway und von dort an sein Modell.</string>
+    <string name="moon_device_messages_stops">Schalte einen Teil aus, und er hört sofort auf. Androids Berechtigungen nimmst du in Lunas App-Info zurück.</string>
+    <string name="moon_device_read_short">Nur von diesen Apps, wenn Hermes fragt und du es erlaubst.</string>
+    <string name="moon_device_sms_keep_short">Eine ablaufende Kopie, damit Hermes sie durchsuchen kann, wenn das Telefon weg ist.</string>
+    <string name="moon_device_texts_android">Chats in anderen Apps und die meisten RCS-Chats lassen sich nicht durchsuchen.</string>
+    <string name="moon_device_private_short">Hermes erfährt wer und wann, nie die Worte.</string>
+    <string name="moon_device_reveal_short">Codes sind immer verdeckt. Ist das an, kann Hermes den neuesten erfragen, und du erlaubst es jedes Mal.</string>
+    <string name="moon_device_replies_short">Hermes entwirft eine Antwort in einer Benachrichtigung. Nichts wird gesendet, bis du auf Senden tippst.</string>
+    <string name="moon_device_replies_cost">Je Entwurf ein kurzer Durchlauf auf deinem Gateway</string>
+    <string name="moon_device_forward_short">Neue aus gewählten Apps gehen in einen eigenen Chat, damit Hermes ungefragt handeln kann.</string>
+    <string name="moon_device_forward_stats">Gesendet %1$d, wartend %2$d, abgelaufen %3$d, verdrängt %4$d.</string>
+    <string name="moon_device_watch_short">Hermes legt sie an, etwa „warn mich bei 15 Prozent Akku“, und das Telefon prüft sie selbst.</string>
+    <string name="moon_device_watch_tell_short">Wer und wann geht in den Chat, aus dem die Regel kam, nie die Worte.</string>
+    <string name="moon_device_relay_short">SMS von einer Nummer, der du vertraust, gehen an Hermes, und er antwortet per SMS.</string>
+    <string name="moon_device_relay_risk">Die Nummer eines Absenders lässt sich fälschen, nimm also nur eine, der du vertraust.</string>
+    <string name="moon_device_relay_ask_short">Jede Antwort wartet auf dein Erlauben auf diesem Telefon.</string>
+
+    <!-- What reaches the user, when, and how it sounds -->
+    <string name="moon_device_hear">%1$s abspielen</string>
+    <string name="moon_device_notify_usual">Benachrichtigungen klingeln wie gewohnt, Tag und Nacht.</string>
+    <string name="moon_device_notify_silent">Von %1$s bis %2$s kommt alles ohne Ton an.</string>
+    <string name="moon_device_notify_digest">Von %1$s bis %2$s kommen nur Freigaben und Fragen durch.</string>
+    <string name="moon_device_notify_capped">Nach %1$d am Tag kommen die übrigen lautlos an.</string>
+    <string name="moon_device_notify_gateway_short">Wenn es eine Minute weg ist und wenn es zurück ist.</string>
+    <string name="moon_device_notify_subagents_short">Wenn einer im offenen Chat endet, während Luna nicht zu sehen ist.</string>
+    <string name="moon_device_notify_kanban_short">Ein Bot fragt dich auf einer Karte, oder eine Karte stoppt oder ist fertig.</string>
+    <string name="moon_device_notify_kanban_checks">Luna prüft das Board alle paar Minuten.</string>
+    <string name="moon_device_notify_queued_short">Einer wartet hinter einem laufenden Durchlauf, mit „Jetzt senden“ und „Abbrechen“.</string>
+    <string name="moon_device_notify_elsewhere_short">Für Durchläufe vom Computer. Freigaben und Fragen melden sich immer.</string>
+    <string name="moon_device_notify_off_about">Sie klingeln auch nachts.</string>
+    <string name="moon_device_notify_digest_about">Freigaben und Fragen kommen durch, der Rest am Ende als eine Benachrichtigung.</string>
+    <string name="moon_device_notify_hours_shared">Die Anrufe des Agenten nutzen dieselben Zeiten.</string>
+    <string name="moon_device_notify_cap_short">Nach so vielen am Tag kommen die übrigen lautlos an.</string>
+    <string name="moon_device_notify_sounds">Ton und Vibration</string>
+    <string name="moon_device_notify_sound_short">Ein kurzer Ton, wenn eine Antwort endet, während Luna vorne ist.</string>
+    <string name="moon_device_notify_haptics_short">Kurze Vibrationen bei jedem Schritt, während Luna vorne ist.</string>
+    <string name="moon_device_notify_shows">Was sie zeigen</string>
+    <string name="moon_device_notify_hide_short">Sie sagen nur, dass etwas da ist, auch auf der Uhr.</string>
+    <string name="moon_device_notify_bubbles_short">Nachrichten eines Bots schweben über anderen Apps und öffnen seinen Chat.</string>
+    <string name="moon_device_notify_hooks_short">Antworten, Freigaben und Karten kommen über ntfy auf dieses Telefon, ohne Plugin.</string>
+    <string name="moon_device_notify_hooks_sends">Nur IDs gehen raus. Den Rest liest das Telefon selbst.</string>
+
+    <!-- Push and approvals -->
+    <string name="moon_device_push_all">Jeder Bot darf dieses Telefon benachrichtigen.</string>
+    <plurals name="moon_device_push_quiet">
+        <item quantity="one">%1$d Bot ist für dieses Telefon ausgeschaltet.</item>
+        <item quantity="other">%1$d Bots sind für dieses Telefon ausgeschaltet.</item>
+    </plurals>
+    <string name="moon_device_push_paired">Auch der Hermes-Connector pusht hierher.</string>
+    <string name="moon_device_push_bots_note">Ein ausgeschalteter Bot kann hier weder benachrichtigen noch pushen oder anrufen.</string>
+    <string name="moon_device_push_outside_short">Sie fragen dieses Telefon, bevor sie handeln. Ohne Antwort wird abgelehnt.</string>
+    <string name="moon_device_push_scripts_short">Ein Skript dort fragt dich zuerst, etwa bevor es eine Datenbank ändert.</string>
+    <string name="moon_device_push_cli_short">Hermes im Terminal fragt hier statt an seiner Eingabeaufforderung.</string>
+    <string name="moon_device_push_away">Außer Reichweite</string>
+    <string name="moon_device_push_offline_short">Erlauben und Ablehnen klappt auch, wenn das Gateway nicht erreichbar ist.</string>
+    <string name="moon_device_push_reply_short">„Antworten“ in der Benachrichtigung eines Bots klappt auch, wenn das Gateway nicht erreichbar ist.</string>
+    <string name="moon_device_push_sealed">Es geht versiegelt über den Push-Server, nachdem du das Telefon entsperrt hast.</string>
+    <string name="moon_device_push_log_short">Die neuesten 200 bleiben 30 Tage auf diesem Telefon, zum Lesen im Posteingang.</string>
+    <string name="moon_device_push_proposals_short">Bei einer Nachricht, die etwas vorschlägt. Deine Antwort geht in ihren Chat.</string>
+    <string name="moon_device_push_connector">Hermes-Connector</string>
+    <string name="moon_device_push_connector_short">Seine Pushes kommen über ein kleines Relay, das du auf dem Rechner des Gateways betreibst.</string>
+    <string name="moon_device_push_replace_cost">Ist das an, bekommt die andere App die Pushes von %1$s nicht mehr.</string>
+    <string name="moon_device_push_distributor_short">Welche App die eine Verbindung hält, über die Pushes kommen.</string>
+
+    <!-- A gateway's computer, and what a chat shows of its work -->
+    <string name="moon_device_host_short">Wenn der Computer eines Gateways überlastet oder voll bleibt oder nicht mehr antwortet.</string>
+    <string name="moon_device_host_cost">Luna fragt jeden höchstens alle 15 Minuten, etwa 200 KB am Tag.</string>
+    <string name="moon_device_host_pick">Noch wird kein Gateway beobachtet. Wähle unten eines aus.</string>
+    <string name="moon_device_host_limits">Grenzwerte ändern</string>
+    <string name="moon_device_steps_short">Zählt die Schritte einer laufenden Antwort gegen das Budget des Agenten.</string>
+    <string name="moon_device_jobs_short">Ein Chat mit eigener geplanter Aufgabe zeigt oben, wie sie steht.</string>
+    <string name="moon_device_screenuse_short">Ein Hinweis über dem Chat, einmal pro Bot alle paar Minuten.</string>
+
+    <!-- Voices and engines -->
+    <string name="moon_device_pack_missing">Noch nicht auf diesem Telefon, %1$s zum Herunterladen.</string>
+    <string name="moon_device_pack_here">Auf diesem Telefon, %1$s.</string>
+    <string name="moon_device_pack_get">%1$s herunterladen</string>
+    <string name="moon_device_engine_hermes">Auf deinem Gateway, zum Preis seines Anbieters.</string>
+    <string name="moon_device_engine_whisper">Auf deinem eigenen Whisper-Server, kostenlos. Ist er nicht erreichbar, springt Hermes ein.</string>
+    <string name="moon_device_engine_phone">Auf diesem Telefon, offline und kostenlos, sobald ein Modell hier ist.</string>
+    <string name="moon_device_engine_piper">Auf deinem eigenen Piper-Server, kostenlos. Ist er nicht erreichbar, springt eine andere Stimme ein.</string>
+    <string name="moon_device_engine_server">Auf einem Sprachserver deiner Wahl. Ist er nicht erreichbar, springt eine andere Stimme ein.</string>
+    <string name="moon_device_engine_kokoro">Auf diesem Telefon, offline und kostenlos. Englisch und Mandarin, andere Sprachen mit der Android-Stimme.</string>
+    <string name="moon_device_model_whisper">Viele Sprachen. Schnell, bei schwierigen Wörtern ungenau.</string>
+    <string name="moon_device_model_parakeet">Nur Englisch. Fast so genau wie ein Server, braucht mehr Akku.</string>
+    <string name="moon_device_kokoro_ready">Kokoro ist auf diesem Telefon. Nichts geht an das Gateway.</string>
+    <string name="moon_device_kokoro_missing">Kokoro ist noch nicht auf diesem Telefon, deshalb liest die Android-Stimme vor. Es kommt von Hugging Face, jede Datei wird geprüft.</string>
+    <string name="moon_device_kokoro_never">Kokoro läuft auf diesem Telefon nicht. Es braucht einen 64-Bit-ARM-Prozessor, deshalb liest die Android-Stimme vor.</string>
+    <string name="moon_device_test_hears_short">Sag ein paar Worte, bis zu sechs Sekunden.</string>
+    <string name="moon_device_recognizer_short">Welche Erkennung des Telefons dein Diktat mitschreibt.</string>
+    <string name="moon_device_offline_short">Bittet sie, offline zu arbeiten, damit der Ton hier bleibt.</string>
+    <string name="moon_device_phantoms_short">Rauschen, das er als „Danke fürs Zuschauen“ aufschreibt, wird nicht gesendet.</string>
+    <string name="moon_device_digest_short">Eine lange Antwort wird als kurze Zusammenfassung gesprochen, ihr Text bleibt ganz.</string>
+    <string name="moon_device_digest_cost">Ein zusätzlicher Modellaufruf pro langer Antwort. Die Stimme wartet auf die ganze Antwort.</string>
+    <string name="moon_device_progress_short">Bei langen Durchläufen sagt er, was er gerade tut und gefunden hat.</string>
+    <string name="moon_device_progress_cost">Höchstens 4 zusätzliche Modellaufrufe pro Durchlauf.</string>
+    <string name="moon_device_adaptive_short">Leiser spät am Abend, lauter in einem lauten Raum.</string>
+    <string name="moon_device_silent_mic_short">Nach 5 Sekunden völliger Stille übernimmt das eigene Mikrofon des Telefons.</string>
+    <string name="moon_device_prime_short">Hilft Samsung-Telefonen, bei ausgeschaltetem Bildschirm früher zu sprechen.</string>
+    <string name="moon_device_prime_cost">Braucht bei jeder Antwort etwas mehr Akku.</string>
+    <string name="moon_device_server_address_short">Seine Basisadresse. Verschlüsselt auf diesem Gerät gespeichert.</string>
+    <string name="moon_device_server_key_short">Nur für einen Server, der einen verlangt. Verschlüsselt auf diesem Gerät gespeichert.</string>
+    <string name="moon_device_level_short">Hebt eine geflüsterte Antwort auf normale Lautstärke an.</string>
+    <string name="moon_device_tone_short">Ab und zu ein leiser Ton, während Hermes still arbeitet.</string>
+    <string name="moon_device_missed_short">Hermes erfährt, wenn eine Antwort abgebrochen, übersprungen oder noch einmal gespielt wurde.</string>
+    <string name="moon_device_mood_short">Lässt das Modell die Stimmung einer Antwort markieren, die die Sprachkugel einfärbt.</string>
+    <string name="moon_device_bubble_short">Eine kleine Blase über anderen Apps, solange ein Sprachchat läuft.</string>
+    <string name="moon_device_aloud_short">Die Apps deiner Wahl, mit der Stimme des Telefons. Nichts wird gesendet.</string>
+    <string name="moon_device_aloud_apps_none">Noch keine, deshalb wird nichts vorgelesen.</string>
+    <string name="moon_device_aloud_private_short">Codes, Anmeldungen und Bankmeldungen werden nie vorgelesen.</string>
+    <string name="moon_device_aloud_never_apps">Diese Apps nie vorlesen</string>
+    <string name="moon_device_lang_short">Die Telefonstimme folgt der Sprache, in der eine Antwort geschrieben ist.</string>
+    <string name="moon_device_lang_voices_short">Fehlt eine, hörst du, dass der Teil auf dem Bildschirm steht.</string>
+    <string name="moon_device_voice_online">Braucht eine Verbindung</string>
+    <string name="moon_device_cushion_short">Wartet lieber kurz vor einem Satz, als zu stocken.</string>
+    <string name="moon_device_fallback_short">Sie liest, was die Stimme von Hermes nicht sprechen kann.</string>
+    <string name="moon_device_follow_short">Der Player zeigt die Zeile, die gerade vorgelesen wird.</string>
+    <string name="moon_device_unplayed_short">Bleibt einen Tag auf diesem Gerät, damit der Chat „Erneut abspielen“ anbieten kann.</string>
+    <string name="moon_device_waves_short">Audio in einem Chat zeigt seine Wellenform, sobald es einmal lief.</string>
+    <string name="moon_device_kokoro_short">Natürliche Stimmen für Englisch und Mandarin, offline auf diesem Telefon.</string>
+    <string name="moon_device_kokoro_use_short">Andere Sprachen behalten die Stimmen des Telefons.</string>
+    <string name="moon_device_kokoro_english">Englische Stimme</string>
+    <string name="moon_device_kokoro_mandarin">Stimme für Mandarin</string>
+    <string name="moon_device_queue_place">Absatz %1$d von %2$d, Tempo %3$s</string>
+    <string name="moon_device_queue_reading">Liest Absatz %1$d von %2$d, Tempo %3$s</string>
+    <string name="moon_device_read_at">Vorlesen mit %1$s</string>
+    <string name="moon_device_queue_offline">Sie spielt, sobald dieses Gateway verbunden ist.</string>
+
+    <!-- Wake phrase and voice match -->
+    <string name="moon_device_wake_short">Eine Phrase, mit der du freihändig ein Gespräch beginnst.</string>
+    <string name="moon_device_wake_on">Sag „%1$s“, wenn Luna auf dem Bildschirm erscheint, und ein Sprachchat startet.</string>
+    <string name="moon_device_wake_cost">Das Lauschen auf die Phrase bleibt auf diesem Telefon.</string>
+    <string name="moon_device_wake_standby_short">Auch bei eingeschaltetem Bildschirm, wenn Luna nicht zu sehen ist.</string>
+    <string name="moon_device_wake_standby_cost">Braucht mehr Akku und zeigt eine Benachrichtigung.</string>
+    <string name="moon_device_wake_charging_short">Am Ladegerät hört Luna ständig zu, Bildschirm an oder aus.</string>
+    <string name="moon_device_wake_resume_short">„Resume Hermes“ öffnet deinen letzten Sprachchat und legt gleich los.</string>
+    <string name="moon_device_wake_resume_keeps">Gespeichert wird nur die ID dieses Chats.</string>
+    <string name="moon_device_wake_teach_short">Wie das Telefon sie bei deiner Stimme schreibt, zählt dann auch.</string>
+    <string name="moon_device_teach_mic">Luna braucht das Mikrofon, um dich zu hören.</string>
+    <string name="moon_device_teach_heard">%1$d von %2$d gehört</string>
+    <string name="moon_device_teach_making">Dein Stimmabdruck entsteht…</string>
+    <string name="moon_device_shake_short">Kräftiges Schütteln drückt „Sprechen“ oder startet einen Sprachchat.</string>
+    <string name="moon_device_prebuffer_short">Das Mikrofon öffnet sofort, damit deine ersten Worte nicht fehlen.</string>
+    <string name="moon_device_look_short">Wartet ein Sprachchat auf „Sprechen“, drückt ein Blick aufs Telefon die Taste.</string>
+    <string name="moon_device_look_cost">Nur dann ist die Frontkamera an, und sie speichert nichts. Braucht etwas Akku.</string>
+    <string name="moon_device_end_short">Woran Luna erkennt, dass du zu Ende gesprochen hast.</string>
+    <string name="moon_device_end_loudness">Beendet deinen Zug nach einer Pause im Ton. Kein Download nötig.</string>
+    <string name="moon_device_end_detector">Unterscheidet deine Stimme von Geräuschen. Etwas mehr Akku.</string>
+    <string name="moon_device_end_smart">Hört auch, ob dein Satz zu Ende ist. Etwas mehr Akku.</string>
+    <string name="moon_device_model_local">Alles geschieht auf diesem Telefon. Nichts, was du sagst, wird gespeichert oder gesendet.</string>
+    <string name="moon_device_voice_match_short">Nur deine Stimme weckt Luna oder fällt einer Antwort ins Wort.</string>
+    <string name="moon_device_voice_match_cost">In diesen Momenten etwas mehr Akku.</string>
+    <string name="moon_device_voice_match_cutin_short">Nur deine Stimme stoppt eine Antwort, etwa eine Sekunde später als ohne.</string>
+    <string name="moon_device_listen_recognizer">Sucht die Phrase im Gesagten, in jeder Sprache, die sie kennt.</string>
+    <string name="moon_device_listen_keyword">Schont den Akku, zuverlässiger bei Lärm. Nur englische Buchstaben.</string>
+    <string name="moon_device_listen_sensitivity_short">„Leicht“ hört auch eine ferne Phrase, „Streng“ nur eine deutliche.</string>
+    <string name="moon_device_commands_short">„send now“ sendet sofort, „hold on“ hält deinen Zug offen.</string>
+    <string name="moon_device_commands_limit">Auf Englisch, auf diesem Telefon gehört.</string>
+    <string name="moon_device_watch_keyword">Ein kleines Modell auf der Uhr, das dieses Telefon dorthin schickt.</string>
+
+    <!-- The phone's assistant -->
+    <string name="moon_device_later_short">Was nach einer gesprochenen Frage später eintrifft, wird einmal vorgelesen.</string>
+
+    <!-- Voice chat -->
+    <string name="moon_device_input_push_short">Er hört vom Tipp aufs Mikro bis zum Tipp auf „Senden“ zu.</string>
+    <string name="moon_device_input_talk_short">Eine Anfrage nach der anderen, vom Tippen bis „Senden“. Dann wartet er auf das nächste Tippen.</string>
+    <string name="moon_device_live_short">Wählt das Profil GPT-Live, öffnet die Sprachtaste einen Live-Anruf.</string>
+    <string name="moon_device_screen_short">Solange ein Sprachchat offen ist. Beim Diktieren bleibt er immer an.</string>
+    <string name="moon_device_chat_earphones">Talk und Kopfhörer</string>
+    <string name="moon_device_headset_short">Der Sprachchat läuft über Ohrhörer, Headset oder Auto, wie ein Anruf.</string>
+    <string name="moon_device_button_short">Wartet weiter auf die Taste, auch wenn Luna nicht zu sehen oder das Telefon gesperrt ist.</string>
+    <string name="moon_device_talk_out_short">Verlässt du einen Chat, startet Play/Pause darin 30 Minuten lang Talk.</string>
+    <string name="moon_device_talk_out_cost">Vor dem Drücken hört nichts zu. Solange es bereit ist, steht eine Benachrichtigung da.</string>
+    <string name="moon_device_own_reply_short">Nur die endgültige Antwort auf deine eigene Anfrage wird vorgelesen, einmal.</string>
+    <string name="moon_device_chat_hear">Was du hörst</string>
+    <string name="moon_device_sounds_short">Ein steigender Ton, wenn er zuhört, ein fallender, wenn er dich verstanden hat.</string>
+    <string name="moon_device_narration_short">Er sagt, dass er dran ist, und ab und zu, woran.</string>
+    <string name="moon_device_short_replies_short">Von einer langen Antwort hörst du den Anfang. Der Rest steht im Chat.</string>
+    <string name="moon_device_chat_fallback_short">Kann das Gateway eine Antwort nicht vertonen, liest das Telefon sie vor.</string>
+    <string name="moon_device_chat_watch">Auf deiner Uhr</string>
+    <string name="moon_device_by_earphones_short">Auf Telefon oder Uhr, je nachdem, wo sie hängen. Nie über Lautsprecher.</string>
+    <string name="moon_device_watch_wake_short">Erscheint Luna auf der Uhr, hört sie ein paar Sekunden auf deine Phrasen.</string>
+    <string name="moon_device_watch_wake_cost">Nur auf der Uhr. Vorher wird nichts aufgenommen oder gesendet.</string>
+    <string name="moon_device_hold_short">Ist das Telefon nicht erreichbar, bleibt eine Anfrage bis zu einer Minute erhalten.</string>
+    <string name="moon_device_prefix_short">Anfangswörter, die einer Anfrage Text hinzufügen oder ihren Bot oder ihr Modell wählen.</string>
+    <string name="moon_device_chat_say">Was du sagst</string>
+    <string name="moon_device_confirm_short">Fragt nach, bevor eine gesprochene Anfrage etwas senden, kaufen oder ändern könnte.</string>
+    <string name="moon_device_stop_short">Was noch vorgelesen werden soll, wartet zehn Sekunden, damit du sprechen kannst.</string>
+    <string name="moon_device_goodbye_short">Hermes verabschiedet sich, wenn du eindeutig fertig bist, dann endet der Sprachchat.</string>
+    <string name="moon_device_goodbye_limit">Nicht für Live-Anrufe. Das Gateway braucht Sitzungshoheit.</string>
+
+    <!-- Listening -->
+    <string name="moon_device_pause_short">Wie lange ein Sprachchat wartet, wenn du aufgehört hast zu sprechen.</string>
+    <string name="moon_device_live_words_short">Was du sagst, geht schon beim Sprechen ans Gateway, so stehen die Worte sofort da.</string>
+    <string name="moon_device_smart_pause_short">Ein fertiger Satz geht früher raus, ein offener wartet länger.</string>
+    <string name="moon_device_on_device_short">Die Spracherkennung des Telefons schreibt mit, nicht die des Gateways.</string>
+    <string name="moon_device_on_device_limit">Reinreden während einer Antwort geht weiter ans Gateway.</string>
+    <string name="moon_device_cut_in_short">Reinreden stoppt eine Antwort, wo das Profil es erlaubt.</string>
+    <string name="moon_device_cut_in_line_short">Reinreden stoppt eine Antwort, sobald du lauter bist als deine Rauschgrenze.</string>
+    <string name="moon_device_typing_ends_short">Eine getippte Nachricht legt auf. Aus: Sie macht nur die Stimme still.</string>
+    <string name="moon_device_listen_dictated">Beim Diktieren</string>
+    <string name="moon_device_read_spoken_short">Sobald sie fertig ist. Tippst du die nächste Nachricht, hört es auf.</string>
+    <string name="moon_device_dictation_commands_short">„Senden“, „löschen“ oder „stopp“, allein gesagt, passiert, statt geschrieben zu werden.</string>
+
+    <!-- Live calls -->
+    <string name="moon_device_call_controls_short">Headset-Tasten, Wear OS und Android Auto können annehmen, stummschalten und auflegen.</string>
+    <string name="moon_device_call_ends">Wann er endet</string>
+    <string name="moon_device_silence_short">Er legt auf, wenn beide Seiten so lange still waren.</string>
+    <string name="moon_device_still_there_short">Bevor er wegen Stille auflegt, fragt die Stimme und wartet so lange.</string>
+    <string name="moon_device_watch_silence_short">Dasselbe für Live-Anrufe auf der Uhr.</string>
+    <string name="moon_device_cap_short">Er legt nach dieser Zeit auf und warnt dich eine Minute vorher.</string>
+    <string name="moon_device_call_costs">Was er kostet</string>
+    <string name="moon_device_standby_short">Nach so viel Stille schließt die bezahlte Verbindung, bis du sprichst.</string>
+    <string name="moon_device_price_short">Für die Schätzung nach einem Anruf. Mit ChatGPT-Abo wähle $0.00.</string>
+    <string name="moon_device_call_works">Während Hermes arbeitet</string>
+    <string name="moon_device_followups_short">Was mit dem geschieht, was du zwischendurch hinzufügst.</string>
+    <string name="moon_device_tasks_short">Jede neue Anfrage läuft als Aufgabe in einem eigenen Chat, mehrere zugleich.</string>
+    <string name="moon_device_gap_music_short">Musik pausiert, wenn jemand spricht, und spielt, während Hermes arbeitet.</string>
+    <string name="moon_device_on_call">Während des Anrufs</string>
+    <string name="moon_device_preflight_short">Prüft zuerst Hermes und die Stimme und sagt, welcher Teil ausfällt.</string>
+    <string name="moon_device_visuals_short">Was man besser sieht als hört, erscheint unter den Untertiteln.</string>
+    <string name="moon_device_captions_short">Die Benachrichtigung zeigt die gesprochene Zeile, auch auf dem Sperrbildschirm.</string>
+    <string name="moon_device_link_sounds_short">Ein fallender Ton, wenn die Verbindung abbricht, ein steigender, wenn sie zurück ist.</string>
+    <string name="moon_device_phone_calls_short">Er wird still und hört nicht mehr zu, bis das Telefonat endet.</string>
+    <string name="moon_device_proximity_short">Damit deine Wange nicht „Stumm“ oder „Beenden“ tippt.</string>
+    <string name="moon_device_call_chat">Im Chat</string>
+    <string name="moon_device_memory_short">Die Stimme erinnert sich an frühere Anrufe im selben Chat.</string>
+    <string name="moon_device_memory_cost">Transkripte liegen verschlüsselt hier und gehen in den nächsten Anruf mit.</string>
+    <string name="moon_device_keep_chat_short">Beim Auflegen kommen die Worte eines Anrufs als eine eingeklappte Nachricht in den Chat.</string>
+    <string name="moon_device_keep_chat_cost">Hermes antwortet kurz darauf, das kostet einen Durchlauf.</string>
+    <string name="moon_device_aside_quiet_short">Wurde so lange nichts gesagt, braucht ein Satz den Namen.</string>
+
+    <!-- Dictation -->
+    <string name="moon_device_cleanup_short">Feste Regeln auf diesem Gerät streichen „um“, Wiederholungen und Versprecher.</string>
+    <string name="moon_device_cleanup_limit">Nur englische Wörter.</string>
+    <string name="moon_device_heard_short">So, wie du sie gesagt hast, vor Bereinigung und gelernten Wörtern.</string>
+    <string name="moon_device_heard_written">Geschrieben als „%1$s“</string>
+    <string name="moon_device_learn_short">Ein Name, den du zweimal korrigiert hast, wird von da an so geschrieben.</string>
+    <plurals name="moon_device_learned">
+        <item quantity="one">Bisher %1$d Wort gelernt.</item>
+        <item quantity="other">Bisher %1$d Wörter gelernt.</item>
+    </plurals>
+    <string name="moon_device_known_short">Durch Kommas getrennt. Das Diktat schreibt sie wie hier.</string>
+    <string name="moon_device_dictation_mic">Mikro und Senden</string>
+    <string name="moon_device_gestures_short">Mikro halten zum Sprechen, oder tippen zum Starten und Stoppen. Doppeltippen für einen Sprachchat.</string>
+    <string name="moon_device_gestures_cost">Halten nimmt dann keine Sprachnachricht mehr auf.</string>
+    <string name="moon_device_submit_short">Wenn das Profil es vorsieht, wird ein Diktat gesendet, sobald es aufgeschrieben ist.</string>
+    <string name="moon_device_auto_send_short">Ein fertiges Diktat geht sofort raus, ohne Tipp auf „Senden“.</string>
+    <string name="moon_device_carry_short">Eine schwebende Pille zeigt es. Die Worte landen im Entwurf jenes Chats und werden nie gesendet.</string>
+    <string name="moon_device_oneway_short">Der Agent weiß, dass du nicht antworten kannst: Er tut, was umkehrbar ist, und fasst sich kurz.</string>
+    <string name="moon_device_oneway_cost">Seine Freigaben werden abgelehnt, seine Fragen übersprungen.</string>
+    <string name="moon_device_zh_short">Die Schrift, in der chinesische Diktate stehen.</string>
+    <string name="moon_device_zh_tried">Aus „%1$s“ wird „%2$s“</string>
+    <string name="moon_device_memos">Sprachnotizen</string>
+    <string name="moon_device_memo_hold_short">Sie geht als Ton in den Chat, so bekommt der Agent deine Stimme selbst.</string>
+    <string name="moon_device_memo_words_short">Das Gateway schreibt sie in die Nachricht, zum Prüfen vor dem Senden.</string>
+    <string name="moon_device_kept_here">Auf diesem Gerät behalten</string>
+    <string name="moon_device_review_keep_short">Mit ihren Aufnahmen, 7 Tage lang, zum Anhören und Korrigieren.</string>
+    <string name="moon_device_review_keep_cost">Sie bleiben auf diesem Gerät. Nichts wird hochgeladen.</string>
+    <string name="moon_device_review_fixed">%1$s, korrigiert</string>
+    <plurals name="moon_device_notes_state">
+        <item quantity="one">%1$d Notiz, auf diesem Gerät behalten. Tippe sie an, um sie in einen Prompt zu nehmen.</item>
+        <item quantity="other">%1$d Notizen, auf diesem Gerät behalten. Tippe an, was zusammen in einen Prompt soll.</item>
+    </plurals>
+    <string name="moon_device_notes_none">Noch keine Notizen</string>
+    <string name="moon_device_notes_empty">Schreibe unten eine, oder nimm eine auf, die später aufgeschrieben wird.</string>
+    <string name="moon_device_note_typed">Getippt</string>
+    <string name="moon_device_note_recorded">Aufgenommen, %1$s</string>
+    <string name="moon_device_note_recording">Aufnahme läuft, %1$s</string>
+    <string name="moon_device_prompt_saved">Bei deinen Notizen gespeichert.</string>
+    <string name="moon_device_prompt_short">Deine Notizen als ein Prompt. Ändere ihn, bevor er rausgeht.</string>
+    <string name="moon_device_playback_short">Schreibt auf diesem Telefon auf, was ein Video oder Podcast in einer anderen App sagt.</string>
+
+    <!-- Triggers and shortcuts -->
+    <string name="moon_device_triggers_entry">Auslöser für Auto, Laden und Termine, Verknüpfungen, Widgets, Tasker</string>
+    <string name="moon_device_triggers_none">Kein Auslöser ist an, von selbst startet also nichts.</string>
+    <string name="moon_device_triggers_short">Sie warten auf Androids eigene Ereignisse. Sendet einer einen Prompt, ist das ein bezahlter Durchlauf.</string>
+    <string name="moon_device_triggers_aloud_short">Sobald sie eintreffen, zusätzlich zur Benachrichtigung.</string>
+    <string name="moon_device_charging_short">Das Anstecken in der Nacht sendet deinen Prompt.</string>
+    <string name="moon_device_charging_always">Das Anstecken sendet deinen Prompt, zu jeder Uhrzeit.</string>
+    <string name="moon_device_charging_window">Das Anstecken zwischen %1$s und %2$s sendet deinen Prompt.</string>
+    <string name="moon_device_car_short">Verbindet sich das Audio des Autos, startet ein Sprachchat, oder dein Prompt geht raus.</string>
+    <string name="moon_device_car_tap">Eine Benachrichtigung fragt, ob er starten soll.</string>
+    <string name="moon_device_car_devices">Dein Auto</string>
+    <string name="moon_device_car_any">Jedes Gerät, das sich als Auto oder Freisprecheinrichtung meldet</string>
+    <string name="moon_device_car_note">Ist keines gewählt, zählt jedes Gerät, das sich als Autoradio oder Freisprecheinrichtung meldet.</string>
+    <string name="moon_device_meeting_short">Endet ein Kalendertermin, geht dein Prompt mit seinem Titel raus.</string>
+    <string name="moon_device_ways_share">Teilen und Verknüpfungen</string>
+    <string name="moon_device_share_short">Was du mit Luna teilst, geht mit einem Tippen raus, etwa zum Zusammenfassen.</string>
+    <string name="moon_device_capture_short">Beim langen Drücken auf Lunas Symbol. Du schreibst den Satz zu Ende und sendest ihn.</string>
+    <string name="moon_device_chats_short">Beim langen Drücken auf das Symbol und in Androids Teilen-Menü.</string>
+    <string name="moon_device_chats_cost">Ihre Titel sind auch außerhalb von Luna zu sehen, nur nicht bei aktiver App-Sperre.</string>
+    <string name="moon_device_widgets">Widgets</string>
+    <string name="moon_device_widget_camera_short">Zwei Tasten, die einen neuen Chat mit der Kamera oder deinen Fotos öffnen.</string>
+    <string name="moon_device_widget_bots_short">Zeichnet sich höchstens so oft neu, und wenn Luna die Bots liest.</string>
+    <string name="moon_device_side_key_short">Halten der Seitentaste hört zu. Wischen aus einer Ecke öffnet den Assistenten zum Tippen.</string>
+    <string name="moon_device_side_screen_short">Was du laut fragst, nimmt den Text des Bildschirms mit, ohne Passwörter und Codes.</string>
+    <string name="moon_device_panel_short">Jede Taste fragt mit einem Tippen nach dem Bildschirm. Nur mit ihnen geht er mit.</string>
+    <string name="moon_device_screen_privacy_short">Passwortfelder bleiben draußen, Codes werden maskiert, höchstens 4.000 Zeichen gesendet.</string>
+    <string name="moon_device_reader_short">Dann liest Luna ihn einmal, überspringt Passwortfelder und behält nichts.</string>
+    <string name="moon_device_reader_off">Lunas Bildschirmleser ist in Android noch aus.</string>
+    <string name="moon_device_pip_short">Aus dem Menü des Chats: ein kleines Fenster mit seinen letzten Nachrichten und der Antwort.</string>
+    <string name="moon_device_pip_leave_short">Gehst du während einer Antwort zum Startbildschirm, öffnet es sich von selbst.</string>
+    <string name="moon_device_floating_short">Ein kleiner Luna-Kopf öffnet den Chat, zum Lesen und Schreiben.</string>
+    <string name="moon_device_floating_limit">Nie über dem Sperrbildschirm und nicht dort, wo eine App es verbietet.</string>
+    <string name="moon_device_tasker">Tasker</string>
+    <string name="moon_device_tasker_short">Profile können reagieren, wenn eine Antwort endet oder scheitert, ein Chat dich braucht oder ein Job berichtet.</string>
+    <string name="moon_device_tasker_text_short">Die Antwort oder der Bericht geht mit, lesbar für jede Aufgabe in Tasker.</string>
+    <string name="moon_device_agent_short">Er bittet darum, eine angehakte zu ändern, und jede Änderung braucht dein OK.</string>
+    <string name="moon_device_agent_limit">Nie App-Sperre, Freigaben, Telefon-Tools oder Datenschutz.</string>
+    <string name="moon_device_agent_tool_off">Hermes kann noch nicht fragen: Schalte „%1$s“ unter Telefon-Tools ein.</string>
+    <string name="moon_device_agent_pick">Einstellungen, die er ändern darf</string>
+    <string name="moon_device_agent_none">Keine angehakt, also kann er keine ändern.</string>
+    <string name="moon_device_agent_note">Hermes sieht nur diese und darf nur um ihre Änderung bitten, sobald sie angehakt sind.</string>
+    <string name="moon_device_headset_button_short">Langes Drücken startet einen Sprachchat. Wähle Luna, wenn Android fragt.</string>
+    <string name="moon_device_selection_short">Lass Text, den du in einer App markierst, erklären, übersetzen oder umschreiben.</string>
+    <string name="moon_device_ask_bar_short">Tasker, Bixby Routines oder adb können sie über jeder App öffnen.</string>
+    <string name="moon_device_ask_bar_limit">Gesendet wird immer erst, wenn du tippst.</string>
+    <string name="moon_device_tasker_action_short">Eine Tasker-Aktion sendet im Hintergrund einen Prompt und gibt die Antwort zurück.</string>
+    <string name="moon_device_tasker_action_cost">Nur Apps, die du erlaubst, können sie nutzen. Beim Ausschalten werden sie vergessen.</string>
+
+    <!-- Desktop, updates, sync and diagnostics -->
+    <string name="moon_device_paste_short">Was du markierst, fügt ein Mittelklick ein, hier und in anderen Apps.</string>
+    <string name="moon_device_paste_limit">Passwörter werden nie kopiert.</string>
+    <string name="moon_device_whats_new_short">Zeigt nach einem Update einmal die Versionshinweise.</string>
+    <string name="moon_device_collector_none">Keiner</string>
+    <string name="moon_device_collector_here">Abstürze bleiben auf diesem Gerät.</string>
+    <string name="moon_device_collector_set">Ein Bericht geht nur dorthin, wenn du bei ihm auf „Senden“ tippst.</string>
+    <string name="moon_device_collector_about">Ein OpenTelemetry-Collector, den du selbst betreibst. Ein Absturzbericht geht nur dorthin, wenn du bei ihm auf „Senden“ tippst.</string>
+    <string name="moon_device_collector_address">Seine Adresse, OTLP über HTTP</string>
+    <string name="moon_device_collector_empty">Leer lassen für keinen.</string>
+    <string name="moon_device_sync_short">Einstellungen zu Aussehen, Stimme und Chat, geteilt über das Gateway.</string>
+    <string name="moon_device_sync_limit">Nie Anmeldungen, Passwörter, Zertifikate oder die eigenen Einstellungen dieses Geräts.</string>
+    <string name="moon_device_sync_last">Zuletzt synchronisiert: %1$s</string>
+    <plurals name="moon_device_sync_preview">
+        <item quantity="one">%1$d Einstellung geht ans Gateway, für deine anderen Geräte, auf denen du das einschaltest. Hat sie dort schon einen Wert, ersetzt er den dieses Geräts.</item>
+        <item quantity="other">Diese %1$d Einstellungen gehen ans Gateway, für deine anderen Geräte, auf denen du das einschaltest. Hat eine dort schon einen Wert, ersetzt er den dieses Geräts.</item>
+    </plurals>
+    <string name="moon_device_diag_short">Über die App und ihre Verbindung, ohne Chats, Schlüssel oder Adressen.</string>
+    <string name="moon_device_timing_short">Notiert, wie lange Verbinden, Öffnen von Chats und erste Antworten dauern.</string>
+    <string name="moon_device_timing_limit">Nur Zeiten. Sie bleiben auf diesem Gerät, bis du sie teilst.</string>
+
+    <!-- Voice pendant and the camera in a voice chat -->
+    <string name="moon_device_pendant_short">Ein Omi- oder Hermes-Buddy-Gerät als Mikrofon und Anzeige für Antworten.</string>
+    <string name="moon_device_pendant_cost">Hält eingeschaltet eine Bluetooth-Verbindung: den ganzen Tag etwas Akku.</string>
+    <string name="moon_device_pendant_listening">Hört zu</string>
+    <string name="moon_device_pendant_searching">Wartet, bis er in Reichweite ist</string>
+    <string name="moon_device_pendant_battery">Verbunden, Akku bei %1$d %</string>
+    <string name="moon_device_pendant_connected">Verbunden</string>
+    <string name="moon_device_pendant_missed">Keiner in der Nähe gefunden. Schalte ihn ein und halte ihn nah heran.</string>
+    <string name="moon_device_vision_short">Sag „schau dir das an“, und ein Foto der Rückkamera geht mit.</string>
+    <string name="moon_device_scenes_short">Auch alles andere, was du sagst, nimmt eins auf, gesendet nur bei veränderter Ansicht.</string>
+    <string name="moon_device_scenes_cost">Jeder Zug wartet etwa eine Sekunde auf die Kamera.</string>
+</resources>

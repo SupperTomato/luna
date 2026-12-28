@@ -1,8 +1,8 @@
 package dev.hermeskotlin.ui.chatfinish5
 
 import androidx.compose.runtime.Composable
-import com.composables.icons.lucide.Camera
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.Camera
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
@@ -20,6 +20,6 @@ fun ChatFinish5ComposerRows(settings: AppSettings, onUpdate: ((AppSettings) -> A
         detail = stringResource(Res.string.cf5_cam_setting_detail),
         checked = settings.lunaCamera5,
         onCheckedChange = { on -> onUpdate { it.copy(lunaCamera5 = on) } },
-        icon = Lucide.Camera,
+        icon = Glyphs.Camera,
     )
 }

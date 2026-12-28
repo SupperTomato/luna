@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_activity_no_plugin">Lu dans les conversations elles-mêmes. Avec le plugin kyllene-proactive de la passerelle, chaque tour reçoit un résumé à sa fin.</string>
+    <string name="proactive_activity_no_plugin">Lu dans les conversations elles-mêmes. Avec le plugin proactive de la passerelle, chaque tour reçoit un résumé à sa fin.</string>
     <string name="proactive_activity_none">Rien de fait pendant cette période.</string>
     <string name="proactive_activity_today">Aujourd’hui</string>
     <string name="proactive_activity_week">7 derniers jours</string>
@@ -92,7 +92,7 @@
     <string name="proactive_goals_lead">Mené par %1$s</string>
     <string name="proactive_goals_milestones">Étapes, une par ligne</string>
     <string name="proactive_goals_mine">Mes objectifs</string>
-    <string name="proactive_goals_no_plugin">Les objectifs nécessitent le plugin kyllene-proactive de la passerelle</string>
+    <string name="proactive_goals_no_plugin">Les objectifs nécessitent le plugin proactive de la passerelle</string>
     <string name="proactive_goals_no_plugin_detail">Il conserve les objectifs sur la passerelle et donne à l’agent des outils pour les suivre et les mettre à jour d’une conversation à l’autre. Sans lui, rien n’est conservé ici.</string>
     <string name="proactive_goals_none">Pas encore d’objectifs à vous.</string>
     <string name="proactive_goals_none_agent">L’agent ne suit encore aucun objectif.</string>

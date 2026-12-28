@@ -50,7 +50,7 @@
     <string name="replies4_format_approve">批准</string>
     <string name="replies4_format_update">更新格式</string>
     <string name="replies4_format_sent">Hermes 现在知道此配置文件的 %1$d 个格式。</string>
-    <string name="replies4_format_plugin_missing">Luna 会绘制此格式。要让 Hermes 主动使用，网关需要安装 kyllene-reply-cards 插件的第 4 轮更新；在此之前，请按名称要求。</string>
+    <string name="replies4_format_plugin_missing">Luna 会绘制此格式。要让 Hermes 主动使用，网关需要安装 reply-cards 插件的第 4 轮更新；在此之前，请按名称要求。</string>
     <string name="replies4_format_sync_failed">无法连接网关通知 Hermes；Luna 仍会绘制该格式。</string>
     <string name="replies4_format_design">设计格式…</string>
     <string name="replies4_format_studio_title">设计回复格式</string>

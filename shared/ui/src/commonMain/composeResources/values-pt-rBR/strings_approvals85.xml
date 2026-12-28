@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="approvals85_expired">A aprovação expirou. A solicitação foi recusada.</string>
+    <string name="approvals85_review">Revisar regra</string>
+    <string name="approvals85_title">Salvar uma regra para a próxima vez?</string>
+    <string name="approvals85_scope">Perfil: %1$s · Gateway: %2$s</string>
+    <string name="approvals85_launch">Perfil de inicialização do gateway</string>
+    <string name="approvals85_impact">Em todas as conversas deste perfil, o Hermes vai permitir sem perguntar os comandos futuros que correspondam a esses padrões até você remover a regra. O comando expirado não será executado.</string>
+    <string name="approvals85_command">Comando expirado (recusado)</string>
+    <string name="approvals85_confirm">Salvar regra</string>
+    <string name="approvals85_auth">Salvar uma regra permanente só para comandos futuros.</string>
+    <string name="approvals85_failed">Identidade não confirmada. Nenhuma regra foi enviada.</string>
+    <string name="approvals85_no_rule">O gateway não ofereceu uma regra válida para esta solicitação.</string>
+    <string name="approvals85_saving">Salvando a regra para comandos futuros…</string>
+    <string name="approvals85_saved">Regra salva para comandos futuros.</string>
+    <string name="approvals85_covered">Este perfil já cobre esses padrões.</string>
+    <string name="approvals85_already">Esta regra já foi salva.</string>
+    <string name="approvals85_pending">A solicitação ainda está pendente no gateway. Nenhuma regra foi salva.</string>
+    <string name="approvals85_unknown">O gateway não tem mais essa solicitação expirada. Nenhuma regra foi salva.</string>
+    <string name="approvals85_denied">O gateway não permite salvar essa regra.</string>
+    <string name="approvals85_gone">Este perfil não existe mais. Nenhuma regra foi salva.</string>
+    <string name="approvals85_not_saved">O gateway não conseguiu salvar a regra. Revise a regra para tentar de novo.</string>
+    <string name="approvals85_unsupported">Este gateway não permite salvar regras de aprovações expiradas. Nenhuma regra foi salva.</string>
+    <string name="approvals85_rejected">O gateway recusou o pedido para salvar. Verifique a sessão e o perfil.</string>
+    <string name="approvals85_unconfirmed">Não foi possível confirmar se a regra foi salva. Confira as regras de “Permitir sempre” do perfil.</string>
+</resources>

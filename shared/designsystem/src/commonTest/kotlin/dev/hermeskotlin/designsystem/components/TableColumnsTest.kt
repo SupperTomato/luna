@@ -92,4 +92,15 @@ class TableColumnsTest {
         assertEquals(201, widths.sum())
         assertContentEquals(intArrayOf(40, 80, 81), widths)
     }
+
+    /** A table that takes most of its room takes all of it; a narrow one isn't pulled apart. */
+    @Test
+    fun aTableThatNearlyFillsItsRoomEndsOnTheMargin() {
+        val filled = filledColumnWidths(intArrayOf(300, 200, 100), available = 800)
+        assertEquals(800, filled.sum())
+        assertEquals(listOf(400, 266, 134), filled.toList())
+        assertEquals(listOf(100, 120), filledColumnWidths(intArrayOf(100, 120), available = 800).toList())
+        assertEquals(listOf(500, 400), filledColumnWidths(intArrayOf(500, 400), available = 800).toList())
+        assertEquals(listOf(500, 400), filledColumnWidths(intArrayOf(500, 400), available = Int.MAX_VALUE).toList())
+    }
 }

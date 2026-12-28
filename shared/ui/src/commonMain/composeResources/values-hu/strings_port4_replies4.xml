@@ -50,7 +50,7 @@
     <string name="replies4_format_approve">Jóváhagyás</string>
     <string name="replies4_format_update">Formátum frissítése</string>
     <string name="replies4_format_sent">Hermes most már %1$d formátumot ismer ehhez a profilhoz.</string>
-    <string name="replies4_format_plugin_missing">A Luna megjeleníti ezt a formátumot. Ahhoz, hogy Hermes magától használja, az átjárónak a kyllene-reply-cards bővítmény 4. körös frissítése kell; addig kérd név szerint.</string>
+    <string name="replies4_format_plugin_missing">A Luna megjeleníti ezt a formátumot. Ahhoz, hogy Hermes magától használja, az átjárónak a reply-cards bővítmény 4. körös frissítése kell; addig kérd név szerint.</string>
     <string name="replies4_format_sync_failed">Nem sikerült elérni az átjárót, hogy szóljon Hermesnek; a Luna így is megjeleníti a formátumot.</string>
     <string name="replies4_format_design">Formátum tervezése…</string>
     <string name="replies4_format_studio_title">Válaszformátum tervezése</string>

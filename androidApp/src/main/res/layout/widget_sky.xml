@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    What hangs over a widget's words: the Moon, small, or large where the pane has the room (hangMoon in WidgetPane.kt says
+    which, and which of its phases). Decoration: a screen reader passes it by.
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ImageView
+        android:id="@+id/widget_moon"
+        style="@style/WidgetMoon"
+        android:contentDescription="@null"
+        android:src="@drawable/widget_moon_06" />
+
+    <ImageView
+        android:id="@+id/widget_moon_large"
+        style="@style/WidgetMoon.Large"
+        android:contentDescription="@null"
+        android:visibility="gone" />
+</merge>

@@ -84,7 +84,10 @@ fun discardPlan(files: List<GitReviewFile>, file: String? = null): GitDiscardPla
     return GitDiscardPlan(restored, deleted, kept, (restored + deleted).sumOf { it.added + it.removed })
 }
 
-/** Something that changes the repo or reaches outside it; each runs only from a confirm dialog in the sheet. */
+/**
+ * Something that changes the repo or reaches outside it. Staging, unstaging and a commit run from their own key, as each
+ * can be taken back; everything else only from a dialog that asks first.
+ */
 sealed interface GitAction {
     data class Stage(val file: String?) : GitAction
     data class Unstage(val file: String?) : GitAction

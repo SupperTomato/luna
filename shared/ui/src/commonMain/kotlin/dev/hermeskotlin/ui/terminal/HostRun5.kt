@@ -2,8 +2,6 @@ package dev.hermeskotlin.ui.terminal
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,10 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,12 +28,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -52,7 +47,13 @@ import dev.hermeskotlin.core.terminal.TerminalSession
 import dev.hermeskotlin.core.terminal.TerminalSessionState
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.sidewaysScroll
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Play
+import dev.hermeskotlin.designsystem.icons.Square
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.workspace.rowPress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -135,25 +136,21 @@ private fun HostRun5Button(code: String, language: String?) {
     var lastTap by remember { mutableStateOf(0L) }
     val machine = gateway.host
     val label = stringResource(Res.string.hr5_run_on, machine)
-    val tint = Theme[colors][textTertiary]
-    Box(
-        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(Theme[radii][radiusSmall])).handCursor()
-            .clickable(role = Role.Button, onClickLabel = label) {
+    val tint = Theme[colors][textSecondary]
+    val shape = RoundedCornerShape(Theme[radii][radiusSmall])
+    Row(
+        Modifier.heightIn(min = 40.dp).clip(shape).handCursor()
+            .clickable(interactionSource = null, indication = rowPress(shape), role = Role.Button, onClickLabel = label) {
                 val now = hostRun5Now()
                 if (now - lastTap >= HOST_RUN5_TAP_LOCK_MS && !asking) asking = true
                 lastTap = now
             }
-            .padding(horizontal = 4.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.background(Theme[colors][surface3], CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UnstyledIcon(Lucide.Play, contentDescription = null, tint = tint, modifier = Modifier.size(11.dp))
-            Text(label, style = Theme[typography][caption], color = tint, maxLines = 1)
-        }
+        UnstyledIcon(Glyphs.Play, contentDescription = null, tint = tint, modifier = Modifier.size(13.dp))
+        Text(label, style = Theme[typography][caption], color = tint, maxLines = 1)
     }
     // Composed only once opened: every code block of every reply has this action.
     if (asking) {
@@ -183,7 +180,7 @@ internal fun HostRun5Confirm(command: String, machine: String, folder: String?, 
                 val now = hostRun5Now()
                 if (now - lastTap >= HOST_RUN5_TAP_LOCK_MS) onRun()
                 lastTap = now
-            }, leadingIcon = Lucide.Play)
+            }, leadingIcon = Glyphs.Play)
         },
     ) {
         HostRun5Code(command, maxHeight = 220)
@@ -192,11 +189,12 @@ internal fun HostRun5Confirm(command: String, machine: String, folder: String?, 
     }
 }
 
+/** Where it runs, in a line of its own: [name] in the words' column, [value] beside it, wrapping rather than cut. */
 @Composable
 private fun HostRun5Fact(name: String, value: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(name, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        Text(value, style = Theme[typography][code], color = Theme[colors][text])
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(name, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.width(76.dp).alignByBaseline())
+        Text(value, style = Theme[typography][code], color = Theme[colors][text], modifier = Modifier.weight(1f).alignByBaseline())
     }
 }
 
@@ -204,10 +202,10 @@ private fun HostRun5Fact(name: String, value: String) {
 private fun HostRun5Code(command: String, maxHeight: Int) {
     // The exact command, whole: scrolled, never cut.
     Box(
-        Modifier.fillMaxWidth().heightIn(max = maxHeight.dp).clip(RoundedCornerShape(Theme[radii][radiusSmall]))
-            .background(Theme[colors][well]).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().heightIn(max = maxHeight.dp).clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .background(Theme[colors][well]).verticalScrollWithBar(),
     ) {
-        Box(Modifier.horizontalScroll(rememberScrollState()).padding(10.dp)) {
+        Box(Modifier.sidewaysScroll().padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(command, style = Theme[typography][code], color = Theme[colors][text])
         }
     }
@@ -297,47 +295,53 @@ internal fun HostRun5SheetBody(
     onRunAnyway: () -> Unit,
 ) {
     SheetHeader(stringResource(Res.string.hr5_sheet_title, machine), folder ?: stringResource(Res.string.hr5_home))
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         HostRun5Code(command, maxHeight = 72)
         HostRun5StepLine(step, folder, onRunAnyway = onRunAnyway)
         val density = LocalDensity.current
         val windowHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
         val view = remember(session) { TerminalViewState() }
         val focus = remember { FocusRequester() }
-        // Half the screen's height: the chat stays in sight above it on a phone.
+        // Half the screen's height: the chat stays in sight above it on a phone. On the terminal's own ground, sunk into
+        // the sheet's.
         Box(
             Modifier.fillMaxWidth().height((windowHeight * 0.42f).coerceIn(160.dp, 520.dp))
-                .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
-                .background(Theme[colors][well])
-                .border(1.dp, Theme[colors][stroke], RoundedCornerShape(Theme[radii][radiusSmall]))
-                .padding(6.dp)
-                .clip(RoundedCornerShape(Theme[radii][radiusSmall])),
+                .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+                .background(Theme[colors][background])
+                .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
-            TerminalView(session, view, focus, Modifier.fillMaxWidth(), fontSize = 12)
+            TerminalView(session, view, focus, Modifier.fillMaxWidth())
         }
-        LunaSheetButtons(stop = onStop, close = onClose, canStop = canStop)
+        // Closing leaves the shell for the next run; Stop interrupts what runs in it.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(stringResource(Res.string.hr5_close), onClick = onClose, variant = ButtonVariant.Secondary, modifier = Modifier.weight(1f))
+            Button(stringResource(Res.string.hr5_stop), onClick = onStop, variant = ButtonVariant.Danger, leadingIcon = Glyphs.Square, enabled = canStop, modifier = Modifier.weight(1f))
+        }
     }
 }
 
-@Composable
-private fun LunaSheetButtons(stop: () -> Unit, close: () -> Unit, canStop: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-        Button(stringResource(Res.string.hr5_close), onClick = close, variant = ButtonVariant.Ghost, leadingIcon = Lucide.X)
-        Button(stringResource(Res.string.hr5_stop), onClick = stop, variant = ButtonVariant.Danger, leadingIcon = Lucide.Square, enabled = canStop)
-    }
-}
-
+/** Where the run is, in words after its small moon; a shell that opened somewhere else asks before it runs there. */
 @Composable
 internal fun HostRun5StepLine(step: HostRun5Step, folder: String?, onRunAnyway: () -> Unit) {
-    val (words, bad) = when (step) {
-        HostRun5Step.Opening -> stringResource(Res.string.hr5_opening) to false
-        HostRun5Step.Sent -> stringResource(Res.string.hr5_sent) to false
-        is HostRun5Step.OtherFolder -> stringResource(Res.string.hr5_other_folder, step.opened, folder.orEmpty()) to true
-        is HostRun5Step.Ended -> stringResource(terminalProblemText(step.problem ?: TerminalProblem.Closed)) to (step.problem != TerminalProblem.Exited && step.problem != TerminalProblem.Closed)
+    val broken = step is HostRun5Step.Ended && step.problem != TerminalProblem.Exited && step.problem != TerminalProblem.Closed
+    val words = when (step) {
+        HostRun5Step.Opening -> stringResource(Res.string.hr5_opening)
+        HostRun5Step.Sent -> stringResource(Res.string.hr5_sent)
+        is HostRun5Step.OtherFolder -> stringResource(Res.string.hr5_other_folder, step.opened, folder.orEmpty())
+        is HostRun5Step.Ended -> stringResource(terminalProblemText(step.problem ?: TerminalProblem.Closed))
     }
-    Text(words, style = Theme[typography][bodySmall], color = if (bad) Theme[colors][danger] else Theme[colors][textSecondary])
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.padding(top = 4.dp)) {
+            when {
+                step is HostRun5Step.OtherFolder || broken -> PhaseMark(1f, tone = PhaseTone.NeedsYou)
+                step is HostRun5Step.Ended -> PhaseMark(0f, tone = PhaseTone.Quiet)
+                else -> PhaseMark(if (step == HostRun5Step.Sent) 0.5f else 0.2f, tone = PhaseTone.Working)
+            }
+        }
+        Text(words, style = Theme[typography][bodySmall], color = Theme[colors][if (broken) danger else textSecondary], modifier = Modifier.weight(1f))
+    }
     if (step is HostRun5Step.OtherFolder) {
-        Button(stringResource(Res.string.hr5_run_anyway, step.opened), onClick = onRunAnyway, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.Play)
+        Button(stringResource(Res.string.hr5_run_anyway, step.opened), onClick = onRunAnyway, modifier = Modifier.padding(horizontal = 12.dp), size = ButtonSize.Small, leadingIcon = Glyphs.Play)
     }
 }
 

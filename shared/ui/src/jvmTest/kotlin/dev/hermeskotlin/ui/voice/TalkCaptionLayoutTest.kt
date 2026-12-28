@@ -10,7 +10,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
@@ -46,7 +45,7 @@ class TalkCaptionLayoutTest {
                 val user = visibleCaption("$name 130% user", NARA, "Nara")
                 val reply = visibleCaption("$name 130% reply", REPLY, "Kyoto")
                 assertTrue(user.bottom < reply.top, "Captions must follow conversation order: $user, $reply")
-                checkControlsBelow(reply, "Skip the reply")
+                checkControlsAround(reply, "Skip the reply")
             }
         }
     }
@@ -57,11 +56,11 @@ class TalkCaptionLayoutTest {
             TalkFixture(scheme, state.value)
         }
         val bounds = visibleCaption("$name cover user", NARA, NARA)
-        checkControlsBelow(bounds, "Type instead")
+        checkControlsAround(bounds, "Type instead")
 
         runOnIdle { state.value = VoiceChatState(VoicePhase.Speaking, caption = REPLY, captionIsVoice = true) }
         val reply = visibleCaption("$name cover reply", REPLY, REPLY)
-        checkControlsBelow(reply, "Skip the reply")
+        checkControlsAround(reply, "Skip the reply")
     }
 
     private fun SkikoComposeUiTest.visibleCaption(case: String, caption: String, visibleWords: String): Rect {
@@ -95,12 +94,13 @@ class TalkCaptionLayoutTest {
         return words
     }
 
-    private fun SkikoComposeUiTest.checkControlsBelow(words: Rect, alternateAction: String) {
-        for (name in listOf("Hands-free", "Push to talk", "Talk")) {
-            val bounds = onNode(hasText(name) and hasClickAction()).fetchSemanticsNode().boundsInRoot
-            assertTrue(bounds.top >= words.bottom && bounds.height >= 48f && bounds.width >= 48f, "$name: $bounds over $words")
+    /** The three keys stand under the words, the captions' own key and More over them; none of them is laid across a word. */
+    private fun SkikoComposeUiTest.checkControlsAround(words: Rect, alternateAction: String) {
+        for (name in listOf("Hide captions", "More")) {
+            val bounds = onNode(hasContentDescription(name) and hasClickAction()).fetchSemanticsNode().boundsInRoot
+            assertTrue(bounds.bottom <= words.top + 1f && bounds.height >= 48f && bounds.width >= 48f, "$name: $bounds under $words")
         }
-        for (name in listOf("Mute", "Hide captions", alternateAction, "End voice chat")) {
+        for (name in listOf("Mute", alternateAction, "End voice chat")) {
             val bounds = onNode(hasContentDescription(name) and hasClickAction()).fetchSemanticsNode().boundsInRoot
             assertTrue(bounds.top >= words.bottom && bounds.height >= 48f && bounds.width >= 48f, "$name: $bounds over $words")
         }
@@ -109,8 +109,8 @@ class TalkCaptionLayoutTest {
     @Composable
     private fun TalkFixture(scheme: ColorScheme, state: VoiceChatState, heard: String? = null) {
         ProvideAppLanguage("en") {
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
-                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
+                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Moonlight) {
                     VoiceScreen(
                         active = true,
                         chatTitle = "Trip to Kyoto",

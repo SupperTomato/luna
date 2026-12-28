@@ -1,22 +1,12 @@
 package dev.hermeskotlin.ui.settings
 
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.LockOpen
-import com.composables.icons.lucide.Lock
-import dev.hermeskotlin.ui.admin.rememberAdminForm
-import dev.hermeskotlin.ui.admin.rememberAdminConfirm
-import dev.hermeskotlin.ui.admin.AdminItemRow
-import dev.hermeskotlin.ui.admin.AdminHint
-import dev.hermeskotlin.ui.admin.AdminConfirmDialog
-import dev.hermeskotlin.ui.admin.AdminFormDialog
-import dev.hermeskotlin.ui.admin.AdminForm
-import dev.hermeskotlin.ui.admin.AdminField
-import dev.hermeskotlin.ui.admin.AdminAsk
-import dev.hermeskotlin.core.vault.VaultSource
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,62 +18,89 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.vault.LoginIdentifier
 import dev.hermeskotlin.core.vault.VaultApi
 import dev.hermeskotlin.core.vault.VaultLogin
+import dev.hermeskotlin.core.vault.VaultSource
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
-import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import dev.hermeskotlin.designsystem.components.SegmentedControl
 import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.Switch
 import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.components.glass
 import dev.hermeskotlin.designsystem.components.halo
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.label as labelStyle
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.KeyRound
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusLarge
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.ui.CopyableOnDesktop
-import dev.hermeskotlin.ui.PageRowHeight
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.admin.AdminAsk
+import dev.hermeskotlin.ui.admin.AdminConfirmDialog
+import dev.hermeskotlin.ui.admin.AdminField
+import dev.hermeskotlin.ui.admin.AdminForm
+import dev.hermeskotlin.ui.admin.AdminFormDialog
+import dev.hermeskotlin.ui.admin.LunaHermesActions
+import dev.hermeskotlin.ui.admin.LunaHermesLook
+import dev.hermeskotlin.ui.admin.rememberAdminConfirm
+import dev.hermeskotlin.ui.admin.rememberAdminForm
+import dev.hermeskotlin.ui.backup.FootKey
+import dev.hermeskotlin.ui.backup.FootedPage
+import dev.hermeskotlin.ui.backup.PageProblem
 import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.components.ListSkeleton
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.gateways.savedLabel
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
 import dev.hermeskotlin.ui.sessions.text
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -112,7 +129,7 @@ fun VaultScreen(
         state = state,
         form = viewModel.form,
         // Whose vault this is: logins belong to one gateway and profile.
-        scope = listOfNotNull(gateway.savedLabel(), profile).joinToString(" · "),
+        scope = listOfNotNull(gateway.savedLabel(), profile).joinToString(", "),
         onBack = back,
         onRetry = viewModel::refresh,
         onAdd = viewModel::openForm,
@@ -126,7 +143,7 @@ fun VaultScreen(
     )
 }
 
-/** The page itself, stateless but for the remove being confirmed, so previews can draw it. */
+/** The page itself, stateless but for what's open in it and what's being asked, so previews can draw it. */
 @Composable
 internal fun VaultView(
     state: VaultUiState,
@@ -152,38 +169,47 @@ internal fun VaultView(
         onUnlock = { source -> forms.open(editWords.unlockForm(source) { pw -> onUnlock(source.name, pw) }) },
         onLock = { source -> onLock(source.name) },
     )
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Theme[colors][background])
-            .halo()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-            SubpageHeader(
-                stringResource(if (state.adding) Res.string.vault_add else Res.string.settings_vault),
-                onBack = onBack,
-                subtitle = scope?.takeIf { it.isNotBlank() },
-            ) {
-                // A list read again while it shows, after a reconnect or a save.
-                if (state.loading && state.logins != null && !state.adding) {
-                    Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
+    // The shared rows look as they do on the Settings page this opens from.
+    LunaHermesLook {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Theme[colors][background])
+                .halo()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .imePadding(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
+                LunaPageHead(
+                    stringResource(if (state.adding) Res.string.vault_add else Res.string.settings_vault),
+                    onBack = onBack,
+                    subtitle = scope?.takeIf { it.isNotBlank() },
+                    large = false,
+                ) {
+                    // A list read again while it shows, after a reconnect or a save.
+                    if (state.loading && state.logins != null && !state.adding) VaultBusy()
                 }
-            }
-            val logins = state.logins
-            when {
-                state.adding -> LoginForm(state, form, onIdentifierType, onSave)
-                logins != null -> LoginList(
-                    state, logins, onAdd, onAskRemove = { confirm = it },
-                    onEdit = { login -> forms.open(editWords.editForm(login) { label, id, pw -> onEditLogin(login, label, id, pw) }) },
-                    sourceActions = sourceActions,
-                )
-                state.error != null -> EmptyState(Lucide.CloudOff, stringResource(Res.string.vault_load_failed), state.error, error = true) {
-                    Button(stringResource(Res.string.vault_try_again), onClick = onRetry, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw, loading = state.loading)
+                val logins = state.logins
+                when {
+                    state.adding -> LoginForm(state, form, onIdentifierType, onSave)
+                    logins != null -> {
+                        // Over the list, not in it: what was refused shows however far down its login is.
+                        state.message?.let { PageProblem(it.text(), Modifier.padding(start = PageCardSide, end = PageCardSide, bottom = 12.dp)) }
+                        VaultList(
+                            state,
+                            logins,
+                            onAdd = onAdd,
+                            onAskRemove = { confirm = it },
+                            onEdit = { login -> forms.open(editWords.editForm(login) { label, id, pw -> onEditLogin(login, label, id, pw) }) },
+                            sourceActions = sourceActions,
+                        )
+                    }
+                    state.error != null -> EmptyState(Glyphs.CloudOff, stringResource(Res.string.vault_load_failed), state.error, error = true) {
+                        Button(stringResource(Res.string.vault_try_again), onClick = onRetry, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.RefreshCw, loading = state.loading)
+                    }
+                    else -> ListSkeleton()
                 }
-                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Spinner() }
             }
         }
     }
@@ -192,7 +218,7 @@ internal fun VaultView(
     AdminConfirmDialog(asks)
 }
 
-/** What the Password managers section can ask for. */
+/** What a password manager's row can ask for. */
 internal class VaultSourceActions(
     val onToggle: (VaultSource, Boolean) -> Unit,
     val onUnlock: (VaultSource) -> Unit,
@@ -254,127 +280,142 @@ private class VaultEditWords(
     }
 }
 
-/** The password managers on the gateway's machine: whether the agent may use each, and unlocking it. */
+/** The vault as it was read: what it is, its logins, and the password managers that can add theirs. */
 @Composable
-private fun SourcesSection(sources: List<VaultSource>, busy: String?, actions: VaultSourceActions) {
-    val managers = sources.filterNot { it.local }
-    if (managers.isEmpty()) return
-    Section(stringResource(Res.string.gwadmin_vault_sources)) {
-        AdminHint(stringResource(Res.string.gwadmin_vault_sources_intro))
-        managers.forEach { source ->
-            Divider()
-            AdminItemRow(
-                title = source.displayName,
-                icon = Lucide.KeyRound,
-                detail = stringResource(
-                    when {
-                        !source.installed -> Res.string.gwadmin_vault_not_installed
-                        !source.enabled -> Res.string.gwadmin_vault_off
-                        source.unlocked || !source.needsUnlock -> Res.string.gwadmin_vault_unlocked
-                        else -> Res.string.gwadmin_vault_locked
-                    },
-                ),
-            ) {
-                when {
-                    busy == source.name -> Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
-                    source.enabled && source.needsUnlock && !source.unlocked ->
-                        IconButton(Lucide.LockOpen, contentDescription = stringResource(Res.string.gwadmin_vault_unlock_named, source.displayName), onClick = { actions.onUnlock(source) }, enabled = busy == null)
-                    source.enabled && source.unlocked ->
-                        IconButton(Lucide.Lock, contentDescription = stringResource(Res.string.gwadmin_vault_lock_named, source.displayName), onClick = { actions.onLock(source) }, enabled = busy == null)
-                }
-            }
-            if (source.installed) {
-                SwitchRow(
-                    stringResource(Res.string.gwadmin_vault_source_use, source.displayName),
-                    null,
-                    source.enabled,
-                    { on -> actions.onToggle(source, on) },
-                    enabled = busy == null,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LoginList(
+private fun VaultList(
     state: VaultUiState,
     logins: List<VaultLogin>,
     onAdd: () -> Unit,
     onAskRemove: (VaultLogin) -> Unit,
-    onEdit: (VaultLogin) -> Unit = {},
-    sourceActions: VaultSourceActions? = null,
+    onEdit: (VaultLogin) -> Unit,
+    sourceActions: VaultSourceActions,
 ) {
-    Column(
-        Modifier.fillMaxSize().verticalScrollWithBar().padding(start = 14.dp, end = 14.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
-    ) {
-        Text(
-            stringResource(Res.string.vault_intro),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textTertiary],
-            modifier = Modifier.padding(horizontal = 6.dp),
-        )
-        state.message?.let { message ->
-            CopyableOnDesktop {
-                Text(message.text(), style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(horizontal = 6.dp))
-            }
+    val managers = state.sources.orEmpty().filterNot { it.local }
+    if (logins.isEmpty() && managers.isEmpty()) {
+        EmptyState(Glyphs.KeyRound, stringResource(Res.string.moon_settings_vault_none), stringResource(Res.string.moon_settings_vault_none_detail)) {
+            Button(stringResource(Res.string.vault_add), onClick = onAdd, leadingIcon = Glyphs.Plus)
         }
-        Section(stringResource(Res.string.vault_section_logins)) {
-            ActionRow(stringResource(Res.string.vault_add), Lucide.Plus, onAdd)
-            if (logins.isEmpty()) {
-                Divider()
-                Text(
-                    stringResource(Res.string.vault_empty),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textTertiary],
-                    modifier = Modifier.padding(14.dp),
-                )
-            }
-            for (login in logins) {
-                Divider()
-                LoginRow(login, removing = login.id in state.removing || state.sourceBusy == login.id, onRemove = { onAskRemove(login) }, onEdit = { onEdit(login) }.takeIf { sourceActions != null })
-            }
-        }
-        val sources = state.sources
-        if (sources != null && sourceActions != null) SourcesSection(sources, state.sourceBusy, sourceActions)
+        return
+    }
+    FootedPage(problem = null, keys = { FootKey(stringResource(Res.string.vault_add), onClick = onAdd, icon = Glyphs.Plus) }) {
+        LunaPageNote(stringResource(Res.string.vault_intro))
+        if (logins.isEmpty()) LunaPageNote(stringResource(Res.string.vault_empty)) else Ledger(state, logins, onAskRemove, onEdit)
+        if (managers.isNotEmpty()) Managers(managers, state.sourceBusy, sourceActions)
     }
 }
 
-/** One login: its name, then the account and site; a password manager's says where to change it instead of a Remove. */
+/** The logins by name, one under another on the page itself. A long list has its letters over them, to find a name by. */
 @Composable
-private fun LoginRow(login: VaultLogin, removing: Boolean, onRemove: () -> Unit, onEdit: (() -> Unit)? = null) {
-    val label = login.label.lines().joinToString(" ")
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = PageRowHeight).padding(start = 14.dp, end = if (login.removable || removing) 4.dp else 14.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconTile(Lucide.KeyRound)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            // On one line: a name with a line break in it would show only up to the break.
-            Text(label, style = Theme[typography][body], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            // The site only when the name isn't already it: a login saved from a page is named by its host.
-            val facts = listOfNotNull(
-                login.identifier?.lines()?.joinToString(" "),
-                login.origin?.let(VaultApi::site)?.takeIf { it != login.label && it != label },
-                stringResource(Res.string.vault_badge_two_factor).takeIf { login.hasOtp },
-            )
-            if (facts.isNotEmpty()) {
-                Text(facts.joinToString(" · "), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+private fun Ledger(state: VaultUiState, logins: List<VaultLogin>, onAskRemove: (VaultLogin) -> Unit, onEdit: (VaultLogin) -> Unit) {
+    val letters = remember(logins) { if (logins.size < LETTERS_FROM) emptyList() else logins.map { loginMonogram(it.label) } }
+    Column(Modifier.fillMaxWidth()) {
+        logins.forEachIndexed { index, login ->
+            val letter = letters.getOrNull(index)
+            if (letter != null && letter != letters.getOrNull(index - 1)) {
+                Box(Modifier.padding(top = if (index == 0) 0.dp else 16.dp, bottom = 2.dp)) { LunaGroupLabel(letter) }
             }
-            if (!login.removable) {
-                Text(stringResource(Res.string.vault_from_source, sourceName(login.backend)), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            }
-        }
-        when {
-            removing -> Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
-            login.removable -> Row {
-                if (onEdit != null) IconButton(Lucide.Pencil, contentDescription = stringResource(Res.string.gwadmin_vault_edit_named, label), onClick = onEdit)
-                IconButton(Lucide.Trash2, contentDescription = stringResource(Res.string.vault_remove, label), onClick = onRemove)
+            key(login.id) {
+                LoginEntry(login, busy = login.id in state.removing || state.sourceBusy == login.id, onEdit = { onEdit(login) }, onRemove = { onAskRemove(login) })
             }
         }
     }
+}
+
+/**
+ * One login: the world of its name, then its account and its site in a quiet line. A tap opens it where it stands, with
+ * all of that whole and what can be done to it; a password manager's says where that is done.
+ */
+@Composable
+private fun LoginEntry(login: VaultLogin, busy: Boolean, onEdit: () -> Unit, onRemove: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    // Its line breaks taken out: they'd use up the lines a long name wraps onto, and hide what comes after.
+    val name = login.label.onOneLine()
+    val facts = listOfNotNull(
+        login.identifier?.onOneLine()?.takeIf { it.isNotBlank() },
+        // The site only when the name isn't already it: a login saved from a page is named by its host.
+        login.origin?.let(VaultApi::site)?.takeIf { it != login.label && it != name },
+        if (login.hasOtp) stringResource(if (open) Res.string.moon_settings_vault_codes else Res.string.vault_badge_two_factor) else null,
+        if (open && !login.removable) stringResource(Res.string.vault_from_source, sourceName(login.backend)) else null,
+    )
+    val lines = if (open || facts.isEmpty()) facts else listOf(facts.joinToString(", "))
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(if (open) Modifier.padding(vertical = 4.dp).glass(RoundedCornerShape(Theme[radii][radiusLarge])) else Modifier)
+            .then(if (lunaMotionAllowed()) Modifier.animateContentSize() else Modifier),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 66.dp)
+                .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+                .handCursor()
+                .clickable(interactionSource = null, indication = rememberLunaPress(), role = Role.Button) { open = !open }
+                .semantics { if (open) collapse { open = false; true } else expand { open = true; true } }
+                .padding(horizontal = LunaRowInset, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(WORLD_GAP),
+            // Opened, the words grow downward and the world stays by the name.
+            verticalAlignment = if (lines.size > 1) Alignment.Top else Alignment.CenterVertically,
+        ) {
+            World(name, size = WORLD)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(name, style = lunaRowWords, color = Theme[colors][textColor], maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                for (line in lines) {
+                    Text(
+                        line,
+                        style = Theme[typography][bodySmall],
+                        color = Theme[colors][textTertiary],
+                        maxLines = if (open) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (busy) VaultBusy()
+        }
+        if (open && login.removable) {
+            UnderWords {
+                VaultKey(stringResource(Res.string.common_change), onEdit, enabled = !busy, spoken = stringResource(Res.string.gwadmin_vault_edit_named, name))
+                LunaDangerWords(stringResource(Res.string.common_remove), onRemove, enabled = !busy, accessibleLabel = stringResource(Res.string.vault_remove, name))
+            }
+        }
+    }
+}
+
+/** [this] with its line breaks taken out. */
+private fun String.onOneLine(): String = lines().joinToString(" ")
+
+/** What can be done to the row over it, starting where its words do. */
+@Composable
+private fun UnderWords(keys: @Composable () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = LunaRowInset + WORLD + WORLD_GAP, end = LunaRowInset, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) { keys() }
+}
+
+/** A quiet key under a row, saying [spoken] to a screen reader where what the row is about isn't on it. */
+@Composable
+private fun VaultKey(words: String, onClick: () -> Unit, enabled: Boolean, spoken: String? = null) {
+    Button(
+        words,
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = MinTouchTarget),
+        variant = ButtonVariant.Secondary,
+        size = if (LocalDesktopLayout.current) ButtonSize.Small else ButtonSize.Medium,
+        enabled = enabled,
+        accessibleLabel = spoken,
+    )
+}
+
+/** The first letter or digit of a login's name, as a capital, which a long list is divided by; null when it has neither. */
+internal fun loginMonogram(label: String): String? = label.firstOrNull { it.isLetterOrDigit() }?.uppercase()
+
+/** A spinner at a row's end while what it stands for is being changed. */
+@Composable
+private fun VaultBusy() {
+    Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
 }
 
 /** A password manager's name as its own app calls it; one Luna doesn't know keeps the gateway's. */
@@ -386,14 +427,120 @@ private fun sourceName(backend: String): String = when (backend) {
     else -> backend
 }
 
+/** Whether the agent can use a password manager's logins, as its row says it. */
+internal enum class VaultStanding { Missing, Off, Locked, Unlocked }
+
+internal fun VaultSource.standing(): VaultStanding = when {
+    !installed -> VaultStanding.Missing
+    !enabled -> VaultStanding.Off
+    unlocked || !needsUnlock -> VaultStanding.Unlocked
+    else -> VaultStanding.Locked
+}
+
+/** The moon a manager's world wears: lit once its logins can be used, copper while it waits to be unlocked, dark while it's off. */
+private fun VaultStanding.mark(): WorldMark? = when (this) {
+    VaultStanding.Missing -> null
+    VaultStanding.Off -> WorldMark(0f, PhaseTone.Quiet)
+    VaultStanding.Locked -> WorldMark(1f, PhaseTone.NeedsYou)
+    VaultStanding.Unlocked -> WorldMark(1f, PhaseTone.Lit)
+}
+
+/** The password managers on the gateway's machine, and what they are for. */
+@Composable
+private fun Managers(managers: List<VaultSource>, busy: String?, actions: VaultSourceActions) {
+    LunaStack(Modifier.padding(top = 12.dp), spacing = 10.dp) {
+        LunaGroup(stringResource(Res.string.gwadmin_vault_sources)) {
+            for (manager in managers) {
+                Divider()
+                ManagerRow(manager, busy, actions)
+            }
+        }
+        LunaPageNote(stringResource(Res.string.gwadmin_vault_sources_intro))
+    }
+}
+
+/** One password manager: where it stands, its switch, and under them the key that unlocks or locks it. */
+@Composable
+private fun ManagerRow(source: VaultSource, busy: String?, actions: VaultSourceActions) {
+    val standing = source.standing()
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 66.dp)
+                .then(
+                    if (source.installed) {
+                        Modifier
+                            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+                            .handCursor(busy == null)
+                            .toggleable(
+                                value = source.enabled,
+                                interactionSource = null,
+                                indication = rememberLunaPress(),
+                                enabled = busy == null,
+                                role = Role.Switch,
+                                onValueChange = { on -> actions.onToggle(source, on) },
+                            )
+                    } else {
+                        Modifier.semantics(mergeDescendants = true) {}
+                    },
+                )
+                .padding(horizontal = LunaRowInset, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(WORLD_GAP),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            World(source.displayName, size = WORLD, mark = standing.mark())
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(source.displayName, style = lunaRowWords, color = Theme[colors][textColor])
+                Text(
+                    stringResource(
+                        when (standing) {
+                            VaultStanding.Missing -> Res.string.gwadmin_vault_not_installed
+                            VaultStanding.Off -> Res.string.gwadmin_vault_off
+                            VaultStanding.Unlocked -> Res.string.gwadmin_vault_unlocked
+                            VaultStanding.Locked -> Res.string.gwadmin_vault_locked
+                        },
+                    ),
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][if (standing == VaultStanding.Locked) eclipse else textTertiary],
+                )
+            }
+            if (busy == source.name) VaultBusy()
+            if (source.installed) Switch(source.enabled)
+        }
+        when {
+            // Unlocking is what a locked one waits for.
+            standing == VaultStanding.Locked -> UnderWords {
+                VaultKey(
+                    stringResource(Res.string.gwadmin_vault_unlock),
+                    onClick = { actions.onUnlock(source) },
+                    enabled = busy == null,
+                    spoken = stringResource(Res.string.gwadmin_vault_unlock_named, source.displayName),
+                )
+            }
+            standing == VaultStanding.Unlocked && source.unlocked -> UnderWords {
+                VaultKey(stringResource(Res.string.gwadmin_vault_lock_named, source.displayName), onClick = { actions.onLock(source) }, enabled = busy == null)
+            }
+        }
+    }
+}
+
 /** The Add login form: Save goes once the site, the account and the password are in. */
 @Composable
 private fun LoginForm(state: VaultUiState, form: VaultForm, onIdentifierType: (LoginIdentifier) -> Unit, onSave: () -> Unit) {
     val editable = !state.saving
-    Column(
-        Modifier.fillMaxSize().verticalScrollWithBar().padding(start = 14.dp, end = 14.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    FootedPage(
+        problem = state.formError?.text(),
+        keys = {
+            FootKey(
+                stringResource(if (state.saving) Res.string.vault_saving else Res.string.vault_save),
+                onClick = onSave,
+                enabled = form.complete && !state.saving,
+                loading = state.saving,
+            )
+        },
     ) {
+        // What the login is for, then how Hermes signs in there.
         TextField(
             state = form.site,
             label = stringResource(Res.string.vault_site),
@@ -412,9 +559,8 @@ private fun LoginForm(state: VaultUiState, form: VaultForm, onIdentifierType: (L
             enabled = editable,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Headed as the fields around it are.
-            Text(stringResource(Res.string.vault_sign_in_with), style = Theme[typography][labelStyle], color = Theme[colors][textSecondary], modifier = Modifier.padding(start = 4.dp))
+        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LunaGroupLabel(stringResource(Res.string.vault_sign_in_with))
             // The control takes its labels as a plain lambda, so the words are resolved first.
             val labels = LoginIdentifier.entries.associateWith { identifierLabel(it) }
             SegmentedControl(
@@ -459,16 +605,6 @@ private fun LoginForm(state: VaultUiState, form: VaultForm, onIdentifierType: (L
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
             onKeyboardAction = { onSave() },
         )
-        state.formError?.let { error ->
-            CopyableOnDesktop { Text(error.text(), style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(horizontal = 4.dp)) }
-        }
-        Button(
-            stringResource(if (state.saving) Res.string.vault_saving else Res.string.vault_save),
-            onClick = onSave,
-            enabled = form.complete && !state.saving,
-            loading = state.saving,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 
@@ -491,13 +627,23 @@ private fun RemoveLoginDialog(login: VaultLogin?, onDismiss: () -> Unit, onRemov
         visible = login != null,
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.vault_remove_title),
-        message = stringResource(Res.string.vault_remove_detail, l.label.lines().joinToString(" ")),
+        message = stringResource(Res.string.vault_remove_detail, l.label.onOneLine()),
         actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.common_remove), onClick = { onDismiss(); onRemove(l) }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
+            // They wrap where words run long, as the other questions' buttons do.
+            LunaHermesActions(alignment = Alignment.End) {
+                Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
+                Button(stringResource(Res.string.common_remove), onClick = { onDismiss(); onRemove(l) }, variant = ButtonVariant.Danger)
+            }
         },
     )
 }
+
+/** The world a row of this page starts with, and the air between it and the words. */
+private val WORLD = 42.dp
+private val WORLD_GAP = 14.dp
+
+/** From how many logins on their letters stand over them: fewer are seen at a glance. */
+private const val LETTERS_FROM = 12
 
 /** An address shown greyed in the empty Site field: the same in every language. */
 private const val SITE_PLACEHOLDER = "example.com"

@@ -6,13 +6,9 @@ import kotlin.test.assertTrue
 
 /**
  * The app is Luna in every file, code and hidden identifiers included (REBRAND.md). This walks the whole repository and
- * fails on either old name ([OLD_NAMES], any case) outside [kept]: the identifiers Luna shares with the gateway, the
- * user's other app or other people, the formats old backups use, credits for ported code, and the readers that still
- * take the old names. The names are built from their bytes, so this file doesn't name them.
- *
- * Words and pictures (`*.md`, `docs/`, `fastlane/`) may also name the original project ([keptInDocs]): in prose by its
- * capitalised name, in links to its repository and in the README's based-on badge. An
- * identifier there (a package, a scheme, a class name, a domain) still fails.
+ * fails on either old name ([OLD_NAMES], any case) outside [kept]: the identifiers Luna shares with the gateway or other
+ * people, the formats old backups use, and the readers that still take the old names. Documents, store texts and what
+ * people read in the app have no exceptions. The names are built from their bytes, so this file doesn't name them.
  */
 class LunaRebrandGuardTest {
     private val repo = File("../..").canonicalFile
@@ -20,16 +16,16 @@ class LunaRebrandGuardTest {
     private val older = OLD_NAMES[1].lowercase()
     private val oldName = Regex(OLD_NAMES.joinToString("|"), RegexOption.IGNORE_CASE)
 
-    /** A kept use: [pattern] (any case unless [exactCase]) anywhere, or only in files whose path ends with [file]. */
-    private class Kept(val pattern: String, val file: String? = null, exactCase: Boolean = false) {
-        val regex = if (exactCase) Regex(pattern) else Regex(pattern, RegexOption.IGNORE_CASE)
+    /** A kept use: [pattern] (any case) anywhere, or only in files whose path ends with [file]. */
+    private class Kept(val pattern: String, val file: String? = null) {
+        val regex = Regex(pattern, RegexOption.IGNORE_CASE)
     }
 
     private val kept = listOf(
         // The push plugin on the gateway: its name, routes, protocol constants, repo, and code naming it.
         Kept("""$older[-_]?push"""),
         // Gateway plugins, folders and keys the user's own older app shares on the same gateway.
-        Kept("""$old-(proactive|reply-cards|approval-rules|host|memory-guard|routine-dismissals|settings-sync|hook-push|bot-import-|bot\.json)"""),
+        Kept("""$old-(proactive|reply-cards|approval-rules|host|memory-guard|routine-dismissals|settings-sync|bot-import-|bot\.json)"""),
         Kept("""\.$old-(sync|phone|backups|uploads|bot-imports)"""),
         Kept("""$older-threads"""),
         // Bot Chat reply threads (upstream PR #678): the bot profile's ui_meta keys and the prompt markers every client
@@ -58,25 +54,8 @@ class LunaRebrandGuardTest {
         // Mini-app pages written before Luna call the page API by the old name.
         Kept("""window\.$old\b""", "android/proactive/MiniAppActivity.kt"),
         Kept("""defineProperty\(window,'$old'""", "android/proactive/MiniAppActivity.kt"),
-        // Credits: ported code's sources, the About line, and the links that support the original author.
-        Kept("""Giton22/$old PR #\d+"""),
-        Kept("""Junsung-Lee-coder/$old"""), Kept("""$old/v0\.18\.0-voice-default-and-cache"""),
-        Kept("""the $old fork's WatchSilence""", "wear/WatchSilence.kt"),
+        // Where ported code came from.
         Kept("""oriolj/$older"""),
-        Kept("""<string name="(luna_credit_based_on|settings_support_kofi_detail|settings_support_sponsors_detail|support_card_detail)">.*"""),
-        Kept("""original author of $old\b""", "ui/settings/SupportScreen.kt"),
-        Kept("""Luna is based on $old: to support $old's original author""", ".github/workflows/release.yml"),
-    )
-
-    private val oldCapitalised = OLD_NAMES[0]
-
-    /** What words and pictures may also say (see the class comment). */
-    private val keptInDocs = listOf(
-        // The capitalised name in prose, not joined to identifier characters as in `x.y`, `x_y`, `x-y` or `XName`.
-        Kept("""(?<![-./_:@\w])$oldCapitalised(?![-_/:@\w]|\.\w)""", exactCase = true),
-        Kept("""Giton22/$old\b[\w./#-]*"""),
-        Kept("""faultoverload/$older\b[\w./#-]*"""),
-        Kept("""based%20on-$oldCapitalised-""", exactCase = true),
     )
 
     /** Tests of the readers above, which feed them the old names on purpose. */
@@ -104,9 +83,6 @@ class LunaRebrandGuardTest {
             .filter { it.isFile && it.name != ".git" } // a worktree's .git is a file
     }
 
-    private fun wordsAndPictures(path: String) =
-        path.endsWith(".md") || path.startsWith("docs/") || path.startsWith("fastlane/")
-
     @Test
     fun noFileNamesTheOldAppOutsideWhatIsKept() {
         var read = 0
@@ -118,8 +94,7 @@ class LunaRebrandGuardTest {
             val bytes = file.readBytes()
             if (bytes.take(8000).any { it == 0.toByte() }) return@forEach
             read++
-            val rules = kept.filter { it.file == null || path.endsWith(it.file) } +
-                (if (wordsAndPictures(path)) keptInDocs else emptyList())
+            val rules = kept.filter { it.file == null || path.endsWith(it.file) }
             bytes.decodeToString().lineSequence().forEachIndexed { i, line ->
                 if (!oldName.containsMatchIn(line)) return@forEachIndexed
                 val rest = rules.fold(line) { acc, rule -> rule.regex.replace(acc, "") }

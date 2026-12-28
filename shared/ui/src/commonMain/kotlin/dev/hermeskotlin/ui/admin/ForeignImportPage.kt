@@ -1,35 +1,41 @@
 package dev.hermeskotlin.ui.admin
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Eye
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.Search
+import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.ForeignPreview
 import dev.hermeskotlin.core.admin.ForeignSession
 import dev.hermeskotlin.core.admin.ForeignSessionsApi
+import dev.hermeskotlin.core.admin.ForeignTurn
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Chip
+import dev.hermeskotlin.designsystem.icons.Download
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessagesSquare
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.CopyableOnDesktop
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,6 +115,7 @@ class ForeignImportViewModel(private val api: ForeignSessionsApi, diagnostics: D
     }
 }
 
+/** Other agents' chats on the gateway's machine: found by words and by whose they are; each opens as the conversation it is, and can be brought in from there. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ForeignImportPage(
@@ -128,61 +135,50 @@ internal fun ForeignImportPage(
     val confirm = rememberAdminConfirm()
     val search = rememberTextFieldState(state.query)
     LaunchedEffect(search) { snapshotFlow { search.text.toString() }.collect(model::search) }
-    AdminScaffold(stringResource(Res.string.gwa3_import), onBack, subtitle = profile, loading = state.loading, onRefresh = model::refresh) {
-        AdminHint(stringResource(Res.string.gwadmin_foreign_intro))
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(stringResource(Res.string.gwa3_import_all), selected = state.source == null, onClick = { model.pickSource(null) })
-            Chip("Claude Code", selected = state.source == "claude", onClick = { model.pickSource("claude") })
-            Chip("Codex", selected = state.source == "codex", onClick = { model.pickSource("codex") })
-        }
-        TextField(
-            state = search,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = stringResource(Res.string.gwa3_import_search),
-            leadingIcon = Lucide.Search,
-            clearable = true,
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-        )
-        AdminNoticeLine(notice)
-        state.imported?.let { (id, title) ->
-            if (onOpenSession != null) {
-                AdminButtons {
-                    Button(stringResource(Res.string.gwa3_import_open, title), onClick = { onOpenSession(id, title) }, size = ButtonSize.Small, leadingIcon = Lucide.MessagesSquare)
+    AdminEntryOver(
+        state.previewing, onClose = { model.closePreview() },
+        entry = { session -> ForeignChat(session, state, notice, busy, confirm, model, onOpenSession) },
+    ) {
+        AdminScaffold(stringResource(Res.string.gwa3_import), onBack, subtitle = profile, loading = state.loading, onRefresh = model::refresh) {
+            // What narrows the list is one block: words to look for, then whose chats.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LunaHermesFind(search, stringResource(Res.string.gwa3_import_search))
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(stringResource(Res.string.gwa3_import_all), selected = state.source == null, onClick = { model.pickSource(null) })
+                    Chip("Claude Code", selected = state.source == "claude", onClick = { model.pickSource("claude") })
+                    Chip("Codex", selected = state.source == "codex", onClick = { model.pickSource("codex") })
                 }
             }
-        }
-        val sessions = state.sessions
-        val error = state.loadError
-        if (sessions == null) {
-            if (error != null) AdminLoadError(error, model::refresh) else AdminLoading()
-            return@AdminScaffold
-        }
-        state.previewing?.let { session -> PreviewSection(session, state.preview, busy, confirm, model) }
-        Section(stringResource(Res.string.gwa3_import_found)) {
-            val shown = state.shown
-            if (shown.isEmpty()) AdminHint(stringResource(Res.string.gwadmin_foreign_none))
-            shown.forEachIndexed { i, session ->
-                if (i > 0) Divider()
-                val extra = listOfNotNull(sourceLabel(session.source), stringResource(Res.string.gwadmin_foreign_turns, session.turns), session.cwd).joinToString(" · ")
-                AdminItemRow(title = session.title, detail = session.excerpt.lines().firstOrNull(), icon = Lucide.MessagesSquare, extra = extra) {
-                    IconButton(Lucide.Eye, contentDescription = stringResource(Res.string.gwa3_import_preview, session.title), onClick = { model.preview(session) }, enabled = busy == null)
-                    val import = stringResource(Res.string.gwadmin_foreign_import)
-                    val ask = AdminAsk(import, stringResource(Res.string.gwadmin_foreign_import_detail, session.title, session.label), import) { model.import(session) }
-                    IconButton(Lucide.Download, contentDescription = stringResource(Res.string.gwadmin_foreign_import_named, session.title), onClick = { confirm.ask(ask) }, enabled = busy == null)
+            AdminNews(notice)
+            OpenImported(state.imported, onOpenSession)
+            val sessions = state.sessions
+            val error = state.loadError
+            if (sessions == null) {
+                if (error != null) AdminLoadError(error, model::refresh) else AdminRowsLoading()
+                return@AdminScaffold
+            }
+            LunaGroup(stringResource(Res.string.gwa3_import_found), flat = true) {
+                val shown = state.shown
+                if (shown.isEmpty()) AdminHint(stringResource(Res.string.gwadmin_foreign_none))
+                for (session in shown) {
+                    AdminRow(session.title, foreignFacts(session), seed = session.id, more = session.excerpt.lines().firstOrNull(), enabled = busy == null, onClick = { model.preview(session) })
                 }
             }
             if (state.unreadable > 0) AdminHint(stringResource(Res.string.gwa3_import_unreadable, state.unreadable))
             if (state.nextOffset != null) {
-                AdminButtons {
-                    Button(stringResource(Res.string.gwa3_more), onClick = model::more, size = ButtonSize.Small, variant = ButtonVariant.Secondary, enabled = busy == null, loading = busy == "more")
-                }
+                AdminPageKey(stringResource(Res.string.gwa3_more), onClick = model::more, variant = ButtonVariant.Secondary, enabled = busy == null, loading = busy == "more")
             }
+            AdminHint(stringResource(Res.string.gwadmin_foreign_intro))
         }
     }
-    AdminConfirmDialog(confirm)
+    AdminConfirmSheet(confirm)
 }
 
+/** Whose chat it is, how long, and the folder it was about. */
 @Composable
+private fun foreignFacts(session: ForeignSession): String =
+    listOfNotNull(sourceLabel(session.source), stringResource(Res.string.gwadmin_foreign_turns, session.turns), session.cwd).joinToString(", ")
+
 private fun sourceLabel(source: String): String? = when (source) {
     "claude" -> "Claude Code"
     "codex" -> "Codex"
@@ -190,29 +186,58 @@ private fun sourceLabel(source: String): String? = when (source) {
     else -> source
 }
 
+/** The way to the Hermes chat the last import made, for as long as this page is open. */
 @Composable
-private fun PreviewSection(session: ForeignSession, preview: ForeignPreview?, busy: String?, confirm: AdminConfirmState, model: ForeignImportViewModel) {
-    Section(stringResource(Res.string.gwa3_import_preview_of, session.title)) {
-        if (preview == null) {
-            if (busy == "preview:${session.id}") AdminLoading()
+private fun OpenImported(imported: Pair<String, String>?, onOpenSession: ((String, String?) -> Unit)?) {
+    if (imported == null || onOpenSession == null) return
+    val (id, title) = imported
+    AdminPageKey(stringResource(Res.string.gwa3_import_open, title), onClick = { onOpenSession(id, title) }, icon = Glyphs.MessagesSquare)
+}
+
+/** The end of one such chat, set as Luna sets its own, and bringing it in. */
+@Composable
+private fun ForeignChat(
+    session: ForeignSession,
+    state: ForeignImportUiState,
+    notice: AdminNotice?,
+    busy: String?,
+    confirm: AdminConfirmState,
+    model: ForeignImportViewModel,
+    onOpenSession: ((String, String?) -> Unit)?,
+) {
+    AdminPage(session.title, onBack = { model.closePreview() }, subtitle = foreignFacts(session), loading = busy != null, actions = { AdminHeadWorld(session.id) }) {
+        AdminNews(notice)
+        val mine = state.imported?.takeIf { it.second == session.title }
+        if (mine != null && onOpenSession != null) {
+            OpenImported(mine, onOpenSession)
         } else {
-            preview.cwd?.let { AdminValueRow(stringResource(Res.string.gwa3_import_folder), it, mono = true) }
-            if (preview.alreadyImported != null) AdminHint(stringResource(Res.string.gwa3_import_already_hint))
-            if (preview.truncated) AdminHint(stringResource(Res.string.gwa3_import_tail, preview.turns.size, preview.total))
-            preview.turns.forEach { turn ->
-                Divider()
-                AdminItemRow(
-                    title = if (turn.role == "user") stringResource(Res.string.gwa3_import_you) else turn.role.replaceFirstChar { it.uppercase() },
-                    detail = turn.content.take(600),
-                    extraColor = Theme[colors][textTertiary],
-                )
-            }
-        }
-        AdminButtons {
             val import = stringResource(Res.string.gwadmin_foreign_import)
             val ask = AdminAsk(import, stringResource(Res.string.gwadmin_foreign_import_detail, session.title, session.label), import) { model.import(session) }
-            Button(import, onClick = { confirm.ask(ask) }, size = ButtonSize.Small, leadingIcon = Lucide.Download, enabled = busy == null, loading = busy == "import:${session.id}")
-            Button(stringResource(Res.string.gwa3_close), onClick = model::closePreview, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
+            AdminPageKey(import, onClick = { confirm.ask(ask) }, enabled = busy == null, loading = busy == "import:${session.id}", icon = Glyphs.Download)
+        }
+        val preview = state.preview
+        if (preview == null) {
+            if (busy == "preview:${session.id}") AdminTextLoading(side = LunaHermesTextInset)
+            return@AdminPage
+        }
+        if (preview.alreadyImported != null) AdminHint(stringResource(Res.string.gwa3_import_already_hint))
+        if (preview.truncated) AdminHint(stringResource(Res.string.gwa3_import_tail, preview.turns.size, preview.total))
+        for (turn in preview.turns) ForeignTurnText(turn)
+    }
+}
+
+/** What was asked in the book's voice, what was answered in the text one reads in; anything else (a tool's) under whose it is. */
+@Composable
+private fun ForeignTurnText(turn: ForeignTurn) {
+    val words = turn.content.take(600)
+    val asked = turn.role == "user"
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!asked && turn.role != "assistant") AdminHint(turn.role.replaceFirstChar { it.uppercase() })
+        CopyableOnDesktop {
+            Text(
+                words, style = if (asked) askedStyle(words) else Theme[typography][body], color = Theme[colors][text],
+                modifier = Modifier.padding(horizontal = LunaHermesTextInset).then(if (asked) Modifier.semantics { heading() } else Modifier),
+            )
         }
     }
 }

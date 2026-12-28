@@ -2,10 +2,10 @@ package dev.hermeskotlin.ui.office4
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.composables.icons.lucide.FileSpreadsheet
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Presentation
+import dev.hermeskotlin.designsystem.icons.FileSpreadsheet
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Presentation
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.office4.Office4Export
 import dev.hermeskotlin.core.office4.Office4Format
@@ -44,9 +44,9 @@ internal fun office4ReplyItems(message: ChatMessage.Assistant, text: String): Li
     val slides = stringResource(Res.string.files4_office_slides)
     return formats.map { format ->
         val (label, icon) = when (format) {
-            Office4Format.Word -> word to Lucide.FileText
-            Office4Format.Excel -> excel to Lucide.FileSpreadsheet
-            Office4Format.PowerPoint -> slides to Lucide.Presentation
+            Office4Format.Word -> word to Glyphs.FileText
+            Office4Format.Excel -> excel to Glyphs.FileSpreadsheet
+            Office4Format.PowerPoint -> slides to Glyphs.Presentation
         }
         RowMenuItem(label, icon) {
             office4Scope.launch { office4Save(media, format, title, text, failed, notice) }

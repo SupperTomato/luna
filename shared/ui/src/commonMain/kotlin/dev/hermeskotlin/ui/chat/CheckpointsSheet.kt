@@ -1,57 +1,25 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import com.composables.icons.lucide.CloudOff
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.fade
-import dev.hermeskotlin.designsystem.components.ScrollbarBox
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.FileDiff
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.UnstyledIcon
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.dangerSoft
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.successSoft
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.well
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,8 +29,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
@@ -70,30 +47,48 @@ import dev.hermeskotlin.core.chat.ChatSession
 import dev.hermeskotlin.core.chat.Checkpoint
 import dev.hermeskotlin.core.chat.CheckpointDiff
 import dev.hermeskotlin.core.chat.Checkpoints
-import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.BottomSheet
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
-import dev.hermeskotlin.designsystem.components.SheetHeader
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.ui.components.messageTime
 import dev.hermeskotlin.designsystem.components.HorizontalScrollbar
-import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.ScrollbarBox
+import dev.hermeskotlin.designsystem.components.Skeleton
+import dev.hermeskotlin.designsystem.components.fadeWhereMore
+import dev.hermeskotlin.designsystem.components.ledgerTimeWidth
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.dangerSoft
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.History
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.success
+import dev.hermeskotlin.designsystem.successSoft
+import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textMuted
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.designsystem.well
 import dev.hermeskotlin.ui.CopyableOnDesktop
-import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.agents4.SessionChangesCard
+import dev.hermeskotlin.ui.components.TimeWords
+import dev.hermeskotlin.ui.components.clockTime
+import dev.hermeskotlin.ui.components.dayHeading
+import dev.hermeskotlin.ui.components.localMoment
+import dev.hermeskotlin.ui.components.messageTime
 import dev.hermeskotlin.ui.components.uses24HourClock
+import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -103,7 +98,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -183,7 +177,8 @@ class CheckpointsController(private val scope: CoroutineScope) {
     }
 
     fun restore(chat: ChatSession?, checkpoint: Checkpoint) {
-        if (chat == null || chat !== shown) return
+        if (!open || chat == null || chat !== shown || _state.value.restoring != null) return
+        if (_state.value.list?.checkpoints?.none { it === checkpoint } == true) return
         folderVersion++
         _state.update { it.copy(restoring = checkpoint.hash, message = null) }
         scope.launch {
@@ -219,13 +214,18 @@ fun CheckpointsSheet(
 ) {
     LaunchedEffect(visible) { if (visible) onLoad() else controller.close() }
     CheckpointsSheetView(
-        visible, controller.state.collectAsStateWithLifecycle().value, onDiff, onRestore, running, onDismiss,
+        visible, controller.state.collectAsStateWithLifecycle().value, onDiff, { target ->
+            if (controller.state.value.list?.checkpoints?.any { it === target } == true) onRestore(target)
+        }, running, onDismiss,
         // Everything this session changed, and how it was checked, above the checkpoints (agents4/SessionChangesCard.kt).
-        top = { dev.hermeskotlin.ui.agents4.SessionChangesCard(controller.shownChat) },
+        top = { SessionChangesCard(controller.shownChat) },
     )
 }
 
-/** The checkpoints sheet's layout, apart from its controller, so previews can draw it from sample data. */
+/**
+ * The checkpoints as a ledger: under each day the times they were taken at, what the agent was about to do, and one quiet
+ * way back. A line opens to what has changed since. Apart from its controller, so previews can draw it from sample data.
+ */
 @Composable
 internal fun CheckpointsSheetView(
     visible: Boolean,
@@ -239,58 +239,79 @@ internal fun CheckpointsSheetView(
     top: (@Composable () -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
-    var confirm by remember { mutableStateOf<Checkpoint?>(null) }
+    var confirm by remember(visible, state.list, running, state.restoring) { mutableStateOf<Checkpoint?>(null) }
     val use24Hour = uses24HourClock()
     LunaChatSheet(visible = visible, onDismiss = onDismiss) {
         val list = state.list
-        LunaSheetTitle(
-            stringResource(Res.string.chat_checkpoints_title),
-            subtitle = when {
-                list == null || !list.enabled || list.checkpoints.isEmpty() -> stringResource(Res.string.chat_checkpoints_subtitle)
-                else -> pluralStringResource(Res.plurals.chat_checkpoints_count, list.checkpoints.size, list.checkpoints.size)
-            },
-            leading = { TintedIcon(Lucide.History, Theme[colors][tintLilac], size = TintedIconSize.Medium) },
-        )
-        when {
-            list == null && state.error != null ->
-                LunaSheetEmpty(Lucide.CloudOff, state.error.ifEmpty { stringResource(Res.string.chat_checkpoints_read_failed) }, error = true)
-            list == null && state.unavailable ->
-                LunaSheetEmpty(Lucide.History, stringResource(Res.string.chat_available_after_first_reply), tint = Theme[colors][tintLilac])
-            list == null -> LunaSheetSkeleton(rows = 3, modifier = Modifier.padding(bottom = 8.dp))
-            !list.enabled -> LunaSheetEmpty(Lucide.History, stringResource(Res.string.chat_checkpoints_off), tint = Theme[colors][tintSilver])
-            list.checkpoints.isEmpty() -> LunaSheetEmpty(
-                Lucide.History,
-                stringResource(Res.string.chat_checkpoints_none),
-                body = stringResource(Res.string.luna_sheets_checkpoints_empty_body),
-                tint = Theme[colors][tintLilac],
+        val checkpoints = list?.takeIf { it.enabled }?.checkpoints.orEmpty()
+        TallSheet {
+            SheetHead(
+                stringResource(Res.string.chat_checkpoints_title),
+                note = if (checkpoints.isEmpty()) {
+                    stringResource(Res.string.chat_checkpoints_subtitle)
+                } else {
+                    pluralStringResource(Res.plurals.moon_sheets_checkpoints, checkpoints.size, checkpoints.size)
+                },
             )
-            else -> ScrollbarBox { listState -> LazyColumn(
-                Modifier.fillMaxWidth().heightIn(max = 560.dp),
-                state = listState,
-                contentPadding = PaddingValues(horizontal = LunaSheetCardEdge, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (top != null) item(key = "agents4:session") { top() }
-                items(list.checkpoints, key = { it.hash }) { checkpoint ->
-                    CheckpointRow(
-                        checkpoint,
-                        time = checkpointTime(checkpoint, use24Hour),
-                        expanded = expanded == checkpoint.hash,
-                        diff = state.diffs[checkpoint.hash],
-                        diffAsked = checkpoint.hash in state.diffs,
-                        restoring = state.restoring == checkpoint.hash,
-                        canRestore = state.restoring == null && !running,
-                        onToggle = { expanded = if (expanded == checkpoint.hash) null else checkpoint.hash },
-                        onDiff = { onDiff(checkpoint) },
-                        onRestore = { confirm = checkpoint },
-                    )
+            state.message?.let { SheetNote(it, Modifier.padding(bottom = 10.dp), Theme[colors][textColor]) }
+            if (running && checkpoints.isNotEmpty()) {
+                SheetNote(stringResource(Res.string.chat_checkpoints_restore_waits), Modifier.padding(bottom = 10.dp), Theme[colors][textColor])
+            }
+            when {
+                list == null && state.error != null ->
+                    LunaSheetEmpty(Glyphs.CloudOff, state.error.ifEmpty { stringResource(Res.string.chat_checkpoints_read_failed) }, error = true)
+                list == null && state.unavailable ->
+                    LunaSheetEmpty(Glyphs.History, stringResource(Res.string.chat_available_after_first_reply))
+                list == null -> LunaSheetSkeleton(rows = 3)
+                !list.enabled -> LunaSheetEmpty(
+                    Glyphs.History,
+                    stringResource(Res.string.moon_sheets_checkpoints_off),
+                    body = stringResource(Res.string.moon_sheets_checkpoints_off_body),
+                )
+                checkpoints.isEmpty() -> LunaSheetEmpty(
+                    Glyphs.History,
+                    stringResource(Res.string.moon_sheets_checkpoints_none),
+                    body = stringResource(Res.string.moon_sheets_checkpoints_none_body),
+                )
+                else -> {
+                    val days = remember(checkpoints) { checkpointDays(checkpoints) }
+                    // The column of times, with no room kept for it where none of them has one.
+                    val times = if (days.keys.all { it == null }) 0.dp else ledgerClockWidth(use24Hour)
+                    val listState = rememberLazyListState()
+                    ScrollbarBox(listState, Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                        LazyColumn(
+                            Modifier.fillMaxWidth().then(if (LocalDesktopLayout.current) Modifier.heightIn(max = 560.dp) else Modifier),
+                            state = listState,
+                        ) {
+                            if (top != null) item(key = "session") { Box(Modifier.padding(horizontal = LunaSheetCardEdge)) { top() } }
+                            for ((day, taken) in days) {
+                                if (day != null) item(key = "day-$day") { LunaSheetLabel(day) }
+                                items(taken, key = { it.hash }) { checkpoint ->
+                                    CheckpointRow(
+                                        checkpoint,
+                                        clock = remember(checkpoint, use24Hour) { checkpoint.clock(use24Hour) },
+                                        times = times,
+                                        expanded = expanded == checkpoint.hash,
+                                        diff = state.diffs[checkpoint.hash],
+                                        diffAsked = checkpoint.hash in state.diffs,
+                                        restoring = state.restoring == checkpoint.hash,
+                                        canRestore = state.restoring == null && !running,
+                                        onToggle = { expanded = if (expanded == checkpoint.hash) null else checkpoint.hash },
+                                        onDiff = { onDiff(checkpoint) },
+                                        onRestore = { confirm = checkpoint },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-            } }
+            }
         }
-        if (running && list?.checkpoints?.isNotEmpty() == true) Note(stringResource(Res.string.chat_checkpoints_restore_waits))
-        state.message?.let { Note(it) }
     }
-    RestoreDialog(confirm, use24Hour, onDismiss = { confirm = null }, onConfirm = onRestore)
+    val reviewed = confirm?.takeIf { target -> state.list?.checkpoints?.any { it === target } == true }
+    RestoreDialog(reviewed, use24Hour, onDismiss = { confirm = null }, onConfirm = { target ->
+        if (visible && !running && state.restoring == null && reviewed === target) onRestore(target)
+    })
 }
 
 @Composable
@@ -305,16 +326,18 @@ private fun RestoreDialog(checkpoint: Checkpoint?, use24Hour: Boolean, onDismiss
         title = stringResource(Res.string.chat_checkpoints_restore_title),
         message = stringResource(Res.string.chat_checkpoints_restore_message, checkpointTime(target, use24Hour)),
         actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.chat_restore), onClick = { onDismiss(); onConfirm(target) }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
+            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
+            Button(stringResource(Res.string.chat_restore), onClick = { onDismiss(); onConfirm(target) }, variant = ButtonVariant.Danger)
         },
     )
 }
 
+/** One checkpoint: its [clock] in the column of [times], what was about to happen, its hash as git shows it, and the way back. */
 @Composable
 private fun CheckpointRow(
     checkpoint: Checkpoint,
-    time: String,
+    clock: String?,
+    times: Dp,
     expanded: Boolean,
     diff: CheckpointDiff?,
     diffAsked: Boolean,
@@ -326,103 +349,136 @@ private fun CheckpointRow(
 ) {
     // Also asks again once a restore or reopening the sheet drops the changes read so far.
     LaunchedEffect(expanded, diffAsked) { if (expanded) onDiff() }
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .glass(shape)
-            .then(if (expanded) Modifier.border(1.dp, Theme[colors][accentStroke], shape) else Modifier),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .handCursor()
-                .clickable(role = Role.Button, onClickLabel = stringResource(if (expanded) Res.string.chat_checkpoints_hide_changes else Res.string.chat_checkpoints_show_changes), onClick = onToggle)
-                .padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TintedIcon(Lucide.History, Theme[colors][if (expanded) accent else tintLilac], size = TintedIconSize.Small)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    checkpoint.message.ifBlank { stringResource(Res.string.chat_checkpoint) },
-                    style = Theme[typography][body].copy(fontWeight = FontWeight.Medium),
-                    color = Theme[colors][text],
-                    maxLines = if (expanded) 4 else 2,
-                    overflow = TextOverflow.Ellipsis,
+    val start = LunaSheetEdge + times
+    Column(Modifier.fillMaxWidth()) {
+        LineAndKey(
+            start,
+            line = {
+                val opens = stringResource(if (expanded) Res.string.chat_checkpoints_hide_changes else Res.string.chat_checkpoints_show_changes)
+                Row(Modifier.sheetLine(clickLabel = opens, onClick = onToggle)) {
+                    if (times > 0.dp) {
+                        Text(
+                            clock.orEmpty(),
+                            style = Theme[typography][caption],
+                            color = Theme[colors][textMuted],
+                            singleLine = true,
+                            overflow = TextOverflow.Clip,
+                            modifier = Modifier.width(times).alignByBaseline(),
+                        )
+                    }
+                    Column(Modifier.weight(1f).alignByBaseline(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            checkpoint.message.ifBlank { stringResource(Res.string.chat_checkpoint) },
+                            style = lunaRowWords,
+                            color = Theme[colors][textColor],
+                            maxLines = if (expanded) Int.MAX_VALUE else 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        // A time that can't be read is shown as git wrote it.
+                        val raw = checkpoint.timestamp.takeIf { clock == null && it.isNotBlank() }
+                        Text(
+                            listOfNotNull(raw, checkpoint.shortHash).joinToString(", "),
+                            style = Theme[typography][code],
+                            color = Theme[colors][textTertiary],
+                        )
+                    }
+                }
+            },
+            key = {
+                Button(
+                    stringResource(Res.string.chat_restore),
+                    onClick = onRestore,
+                    modifier = Modifier.heightIn(min = MinTouchTarget),
+                    variant = ButtonVariant.Ghost,
+                    size = ButtonSize.Small,
+                    loading = restoring,
+                    enabled = canRestore,
                 )
-                Text(
-                    "$time · ${checkpoint.shortHash}",
-                    // Geist rather than mono: the narrower face keeps the time and the short hash on the line.
-                    style = Theme[typography][caption].copy(fontSize = 12.5.sp),
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            },
+        )
+        if (expanded) ChangesSince(diff.takeIf { diffAsked }, start)
+    }
+}
+
+/** The ledger's column of times where a row has no other: the whole clock fits, also one that says which half of the day it is. */
+@Composable
+internal fun ledgerClockWidth(use24Hour: Boolean): Dp = ledgerTimeWidth() * (if (use24Hour) 1f else WITH_AM_PM)
+
+/**
+ * A [line] of the ledger and at its end the quiet [key] that goes with it, their words on one baseline. Rows with the same
+ * key either all have it there or, where that leaves the line's words, which begin at [start], too little room, all have it
+ * under them.
+ */
+@Composable
+internal fun LineAndKey(start: Dp, line: @Composable () -> Unit, key: @Composable () -> Unit) {
+    Layout(contents = listOf(line, key)) { (lines, keys), constraints ->
+        val width = constraints.maxWidth
+        val back = keys.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        // A quiet key's word stands in from its edge: it ends on the sheet's margin, or begins where the line's words do.
+        val inset = ButtonSize.Small.horizontalPadding
+        val end = width - (LunaSheetEdge - inset).roundToPx()
+        // The line's own margin may lie under the key; the light it has under a finger may not.
+        val room = end - back.width + LunaSheetCardEdge.roundToPx()
+        if (room - (start + LunaSheetEdge).roundToPx() < NARROWEST_WORDS.roundToPx()) {
+            val words = lines.first().measure(Constraints.fixedWidth(width))
+            val under = words.height - 8.dp.roundToPx()
+            return@Layout layout(width, under + back.height) {
+                words.placeRelative(0, 0)
+                back.placeRelative((start - inset).roundToPx(), under)
             }
-            UnstyledIcon(
-                if (expanded) Lucide.ChevronDown else Lucide.ChevronRight,
-                contentDescription = null,
-                tint = Theme[colors][if (expanded) accentText else textTertiary],
-                modifier = Modifier.size(16.dp),
-            )
-            Button(
-                stringResource(Res.string.chat_restore),
-                onClick = onRestore,
-                variant = ButtonVariant.Secondary,
-                size = ButtonSize.Small,
-                loading = restoring,
-                enabled = canRestore,
-            )
         }
-        if (expanded) {
-            when {
-                !diffAsked || diff == null -> Well { Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { Spinner() } }
-                diff.error != null -> Well {
-                    CopyableOnDesktop { Text(diff.error.orEmpty(), style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(14.dp)) }
-                }
-                diff.unchanged -> Well {
-                    Text(
-                        stringResource(Res.string.chat_checkpoints_unchanged),
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textSecondary],
-                        modifier = Modifier.padding(14.dp),
-                    )
-                }
-                else -> Well { DiffText(diff) }
-            }
+        val words = lines.first().measure(Constraints.fixedWidth(room))
+        val level = words[FirstBaseline] != AlignmentLine.Unspecified && back[FirstBaseline] != AlignmentLine.Unspecified
+        val drop = if (level) words[FirstBaseline] - back[FirstBaseline] else 0
+        val head = maxOf(0, -drop)
+        layout(width, head + maxOf(words.height, back.height + drop)) {
+            words.placeRelative(0, head)
+            back.placeRelative(end - back.width, head + drop)
         }
     }
 }
 
-/** A recessed well under a hairline across the card's foot, as a process's output sits. */
+/** What has changed since a checkpoint, under its line: the diff, or in words that nothing has or why it isn't known. */
+@Composable
+private fun ChangesSince(diff: CheckpointDiff?, start: Dp) {
+    val inWords = Modifier.padding(start = start, end = LunaSheetEdge, bottom = 12.dp)
+    when {
+        diff == null -> {
+            val loading = stringResource(Res.string.app_loading)
+            Column(
+                inWords.padding(top = 4.dp).semantics(mergeDescendants = true) { contentDescription = loading },
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Skeleton(Modifier.fillMaxWidth(0.8f).height(12.dp), CircleShape)
+                Skeleton(Modifier.fillMaxWidth(0.5f).height(12.dp), CircleShape)
+            }
+        }
+        diff.error != null -> CopyableOnDesktop {
+            Text(diff.error.orEmpty(), style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = inWords)
+        }
+        diff.unchanged -> Text(
+            stringResource(Res.string.chat_checkpoints_unchanged),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textSecondary],
+            modifier = inWords,
+        )
+        else -> Box(Modifier.padding(start = LunaSheetCardEdge, end = LunaSheetCardEdge, top = 2.dp, bottom = 12.dp)) { Well { DiffText(diff) } }
+    }
+}
+
+/** A recess for what a machine wrote, as wide as its place: a diff, a command's output. */
 @Composable
 internal fun Well(content: @Composable () -> Unit) {
-    val line = Theme[colors][stroke]
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .background(Theme[colors][well])
-            .drawBehind { drawLine(line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) },
-    ) { content() }
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Theme[radii][radiusMedium])).background(Theme[colors][well])) { content() }
 }
 
 /**
- * A compact summary header for [CheckpointDiff.stat], followed by the unified diff with full-width
- * tinted lines for additions, removals, and hunk headers. Long lines scroll sideways.
+ * What [CheckpointDiff.stat] comes to, then the unified diff. The words keep the ink of text: which lines came and went
+ * shows in the light behind them, and git's own headings stand back. Long lines scroll sideways.
  */
 @Composable
 internal fun DiffText(diff: CheckpointDiff) {
-    val added = Theme[colors][success]
-    val addedBg = Theme[colors][successSoft]
-    val removed = Theme[colors][danger]
-    val removedBg = Theme[colors][dangerSoft]
-    val hunk = Theme[colors][accentText]
-    val hunkBg = Theme[colors][accentSoft]
-    val header = Theme[colors][textTertiary]
-    val plain = Theme[colors][textSecondary]
-    val style = Theme[typography][code].copy(fontSize = 12.sp, lineHeight = 18.sp)
-    val parsedStat = remember(diff.stat) { parseDiffStat(diff.stat) }
+    val stat = remember(diff.stat) { parseDiffStat(diff.stat) }
     val lines = remember(diff.diff) {
         if (diff.diff.isBlank()) {
             emptyList()
@@ -432,49 +488,50 @@ internal fun DiffText(diff: CheckpointDiff) {
             raw.zip(kinds) { line, kind -> trimDiffLine(line) to kind }
         }
     }
+    val style = Theme[typography][code]
+    val changed = Theme[colors][textColor]
+    val context = Theme[colors][textSecondary]
+    val heading = Theme[colors][textTertiary]
+    val added = Theme[colors][successSoft]
+    val removed = Theme[colors][dangerSoft]
     Column(Modifier.fillMaxWidth()) {
-        if (diff.stat.isNotBlank()) {
-            DiffStatBar(rawStat = diff.stat, parsed = parsedStat)
-        }
+        if (diff.stat.isNotBlank()) DiffSummary(diff.stat, stat)
         if (lines.isNotEmpty()) {
             val sideways = rememberScrollState()
             // On the desktop the diff can be selected and copied, and a bar along its foot scrolls the long lines.
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val minLineWidth = maxWidth
+                val across = maxWidth
                 CopyableOnDesktop {
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(max = 320.dp)
                             .verticalScrollWithBar()
-                            .horizontalScroll(sideways)
-                            .padding(vertical = 8.dp),
+                            .fadeWhereMore(sideways, sideways = true).horizontalScroll(sideways)
+                            .padding(vertical = 10.dp),
                     ) {
-                        Column(Modifier.widthIn(min = minLineWidth).width(IntrinsicSize.Max)) {
-                            lines.forEach { (line, kind) ->
-                                val color = when (kind) {
-                                    DiffLineKind.Added -> added
-                                    DiffLineKind.Removed -> removed
-                                    DiffLineKind.Hunk -> hunk
-                                    DiffLineKind.FileHeader -> header
-                                    DiffLineKind.Context -> plain
-                                }
-                                val bg = when (kind) {
-                                    DiffLineKind.Added -> addedBg
-                                    DiffLineKind.Removed -> removedBg
-                                    DiffLineKind.Hunk -> hunkBg
-                                    DiffLineKind.FileHeader, DiffLineKind.Context -> Color.Transparent
-                                }
-                                val verticalPad = if (kind == DiffLineKind.Hunk) 2.dp else 0.dp
+                        // Every line is as wide as the longest, so the light behind a changed one reaches the end.
+                        Column(Modifier.widthIn(min = across).width(IntrinsicSize.Max)) {
+                            for ((line, kind) in lines) {
                                 Text(
                                     line,
-                                    style = if (kind == DiffLineKind.Hunk) style.copy(fontWeight = FontWeight.Medium) else style,
-                                    color = color,
+                                    style = style,
+                                    color = when (kind) {
+                                        DiffLineKind.Added, DiffLineKind.Removed -> changed
+                                        DiffLineKind.Context -> context
+                                        DiffLineKind.Hunk, DiffLineKind.FileHeader -> heading
+                                    },
                                     singleLine = true,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(bg)
-                                        .padding(horizontal = 12.dp, vertical = verticalPad),
+                                        .background(
+                                            when (kind) {
+                                                DiffLineKind.Added -> added
+                                                DiffLineKind.Removed -> removed
+                                                else -> Color.Transparent
+                                            },
+                                        )
+                                        .padding(horizontal = DIFF_EDGE, vertical = if (kind == DiffLineKind.Hunk) 4.dp else 0.dp),
                                 )
                             }
                         }
@@ -486,74 +543,36 @@ internal fun DiffText(diff: CheckpointDiff) {
     }
 }
 
-/** Pinned stat strip above the diff: changed file names and compact +N / -M pills, falling back to raw stat text. */
+/** The file a diff is of, how many more it takes in, and the lines that came and went; git's own words where they can't be read. */
 @Composable
-private fun DiffStatBar(rawStat: String, parsed: DiffStat?) {
-    val line = Theme[colors][stroke]
+private fun DiffSummary(raw: String, stat: DiffStat?) {
+    val style = Theme[typography][code]
     Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Theme[colors][surface2])
-            .drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().padding(start = DIFF_EDGE, end = DIFF_EDGE, top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        UnstyledIcon(Lucide.FileDiff, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-        if (parsed != null) {
-            Row(
-                Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    parsed.files.first(),
-                    style = Theme[typography][code].copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                    color = Theme[colors][text],
-                    maxLines = 1,
-                    overflow = TextOverflow.MiddleEllipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (parsed.extraFiles > 0) {
-                    Text(
-                        "+${parsed.extraFiles}",
-                        style = Theme[typography][code].copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                        color = Theme[colors][textTertiary],
-                        maxLines = 1,
-                    )
-                }
-            }
-            if (parsed.insertions > 0) {
-                DiffCountPill("+${parsed.insertions}", Theme[colors][success], Theme[colors][successSoft])
-            }
-            if (parsed.deletions > 0) {
-                DiffCountPill("-${parsed.deletions}", Theme[colors][danger], Theme[colors][dangerSoft])
-            }
-        } else {
-            Text(
-                rawStat.trim(),
-                style = Theme[typography][code].copy(fontSize = 12.sp),
-                color = Theme[colors][textSecondary],
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+        if (stat == null) {
+            Text(raw.trim(), style = style, color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            return@Row
         }
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stat.files.first(),
+                style = style,
+                color = Theme[colors][textColor],
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (stat.extraFiles > 0) Text("+${stat.extraFiles}", style = style, color = Theme[colors][textTertiary], maxLines = 1)
+        }
+        if (stat.insertions > 0) Text("+${stat.insertions}", style = style, color = Theme[colors][success], maxLines = 1)
+        if (stat.deletions > 0) Text("-${stat.deletions}", style = style, color = Theme[colors][danger], maxLines = 1)
     }
 }
 
-@Composable
-private fun DiffCountPill(text: String, tint: Color, container: Color) {
-    Text(
-        text,
-        style = Theme[typography][code].copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-        color = tint,
-        maxLines = 1,
-        modifier = Modifier
-            .background(container, CircleShape)
-            .padding(horizontal = 7.dp, vertical = 1.dp),
-    )
-}
+/** Where a diff's words start in its well. */
+private val DIFF_EDGE = 14.dp
 
 internal data class DiffStat(
     val files: List<String>,
@@ -648,6 +667,23 @@ private val STAT_DELETIONS_RE = Regex("""(\d+)\s+deletions?\(-\)""")
 /** When [checkpoint] was taken, in the phone's time zone and as a message's time reads; its hash without a time. */
 internal fun checkpointTime(checkpoint: Checkpoint, use24Hour: Boolean, nowMillis: Long = Clock.System.now().toEpochMilliseconds()): String =
     messageTime(checkpoint.epochSeconds, use24Hour, nowMillis).ifEmpty { checkpoint.timestamp.ifBlank { checkpoint.shortHash } }
+
+/** The [checkpoints] by the name of the day they were taken on, in the order they came; under null those without a time. */
+internal fun checkpointDays(checkpoints: List<Checkpoint>, nowMillis: Long = Clock.System.now().toEpochMilliseconds()): Map<String?, List<Checkpoint>> =
+    checkpoints.groupBy { checkpoint -> checkpoint.takenAt?.let { dayHeading(it.toLong(), nowMillis) } }
+
+/** What the clock said when a checkpoint was taken; null without a time. */
+private fun Checkpoint.clock(use24Hour: Boolean): String? =
+    takenAt?.let { clockTime(localMoment((it * 1000).toLong()), use24Hour, TimeWords.current) }
+
+/** A checkpoint's time where it is one: git writes the epoch for a commit without. */
+private val Checkpoint.takenAt: Double? get() = epochSeconds?.takeIf { it > 0 && it.isFinite() }
+
+/** How much wider the column of times is where a clock also says which half of the day it is. */
+private const val WITH_AM_PM = 1.3f
+
+/** The least room a line's words get beside its key, at the usual text size: a dozen letters or so. */
+private val NARROWEST_WORDS = 120.sp
 
 /** The gateway sends at most 4000 characters of diff; this many lines keeps the sheet light on a phone. */
 private const val DIFF_LINES = 400

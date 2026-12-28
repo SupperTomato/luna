@@ -30,6 +30,7 @@ import dev.hermeskotlin.core.chat.ControlAction
 import dev.hermeskotlin.core.chat.DraftStart
 import dev.hermeskotlin.core.chat.DraftStore
 import dev.hermeskotlin.core.chat.ConnectionRequest
+import dev.hermeskotlin.core.chat.ExpiredApproval
 import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.chat.SessionControl
 import dev.hermeskotlin.core.chat.TodoList
@@ -65,6 +66,7 @@ import dev.hermeskotlin.core.sessions.CaughtUp
 import dev.hermeskotlin.core.sessions.SeenStore
 import dev.hermeskotlin.core.sessions.SessionsApi
 import dev.hermeskotlin.core.settings.SettingsStore
+import dev.hermeskotlin.core.sync86.TransferSource86
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.RunningSend
 import dev.hermeskotlin.core.settings.ThemeMode
@@ -299,6 +301,7 @@ class ChatViewModel(
     private val promptHistory: dev.hermeskotlin.core.admin.PromptHistoryApi? = null,
     /** Live call transcripts kept on the device; none where the platform keeps none. */
     liveTranscripts: dev.hermeskotlin.core.voice.LiveTranscripts? = null,
+    routeAccounts86: dev.hermeskotlin.core.auth.VerifiedAccounts? = null,
 ) : ViewModel(), ChatActions {
 
     /** Dictation, voice chat and Read aloud for the open chat. */
@@ -468,6 +471,7 @@ class ChatViewModel(
     }
 
     private val session = MutableStateFlow<ChatSession?>(null)
+    internal val outboxSession = session.asStateFlow()
     private val widgetSession = MutableStateFlow<Pair<ChatSession, ChatTarget>?>(null)
     private var widgetCache: Pair<ChatSession, WidgetPreviewCache>? = null
 
@@ -497,6 +501,7 @@ class ChatViewModel(
 
     internal val gatewayScreenOwner = host.session
     internal val chatOwnerVersion = host.ownerVersion
+    internal val liveComparisons = LiveComparisons(connection, models, viewModelScope, host, ::currentChat)
 
     internal val transcript: StateFlow<ChatTranscript> = widgetSession
         .flatMapLatest { bound ->
@@ -517,6 +522,10 @@ class ChatViewModel(
     val state: StateFlow<ChatState> = session
         .flatMapLatest { it?.state ?: flowOf(ChatState()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ChatState())
+
+    internal val routing86 = RouteController86(connection, routeAccounts86, settings, viewModelScope) {
+        currentChat()?.takeIf { target?.bot == null }
+    }
 
     private val _picker = MutableStateFlow(ModelPickerState())
     private var loadJob: Job? = null
@@ -603,11 +612,18 @@ class ChatViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
+        viewModelScope.launch {
+            combine(host.session, host.ownerVersion) { _, _ -> Unit }.collect { routing86.bind() }
+        }
         // The catalog names the default model, which a new chat shows until it has its own.
         viewModelScope.launch {
             connection.state.collect {
-                if (it !is ConnectionState.Connected) return@collect
-                if (_picker.value.catalog == null) loadModels()
+                val restoreRoute = routing86.bind()
+                if (it !is ConnectionState.Connected) {
+                    _picker.update { picker -> picker.copy(confirm = null) }
+                    return@collect
+                }
+                if (restoreRoute || _picker.value.catalog == null) loadModels()
                 // Another client may have changed the pet while this one was away.
                 target?.let { open -> pets.bind(open.profile) }
             }
@@ -808,7 +824,9 @@ class ChatViewModel(
         val chat = host.open(target.gateway.gatewayUrl, target.storedSessionId, target.title, target.profile, target.cwd)
         // The files behind the last session's pictures may be rewritten before they show again; a `data:` URL can't change.
         if (session.value !== chat) mediaCache = mediaCache.retaining { it.source.startsWith("data:") }
+        if (session.value !== chat) callHandoff.value = null
         session.value = chat
+        routing86.bind()
         widgetSession.value = chat?.let { it to target }
     }
 
@@ -826,6 +844,7 @@ class ChatViewModel(
             if (session.value !== host.session.value) {
                 voice.stopAll()
                 bind(target)
+                if (connectionState.value is ConnectionState.Connected) loadModels()
             }
             return
         }
@@ -957,6 +976,26 @@ class ChatViewModel(
         if (draft.attachments.isNotEmpty()) addAttachments(draft.attachments)
         if (draft.start == DraftStart.Dictation) viewModelScope.launch { _requests.send(ChatRequest.StartDictation) }
         if (draft.start == DraftStart.Typing) viewModelScope.launch { _requests.send(ChatRequest.FocusComposer) }
+    }
+
+    internal val callHandoff = MutableStateFlow<dev.hermeskotlin.ui.voice.LiveHandoff?>(null)
+
+    internal fun openHandoff() {
+        val chat = currentChat() ?: return
+        val id = chat.state.value.storedSessionId ?: return
+        val existing = callHandoff.value
+        if (existing == null || existing.session !== chat || existing.sessionId != id ||
+            existing.view.value.phase == dev.hermeskotlin.core.voice.HandoffPhase.Connected
+        ) {
+            callHandoff.value = dev.hermeskotlin.ui.voice.LiveHandoff(chat, voice, {
+                currentChat() === chat && chat.state.value.storedSessionId == id
+            }, available = {
+                screenShown.value && (connectionState.value as? ConnectionState.Connected)?.gateway == chat.gateway
+            }, scope = viewModelScope) {
+                (settings.settings.value ?: AppSettings()).liveCallExtras(callName = target?.bot?.label)
+            }
+        }
+        callHandoff.value?.visible?.value = true
     }
 
     fun startVoiceChat(ringback: Boolean = false) {
@@ -1097,7 +1136,12 @@ class ChatViewModel(
     /** Opens the journey for the open chat's profile. */
     fun loadJourney() {
         val target = target ?: return
-        journey.load(target.gateway.gatewayUrl, target.profile)
+        val chat = currentChat()
+        journey.load(target.gateway.gatewayUrl, target.profile) {
+            chat != null && currentChat() === chat &&
+                this.target?.let { it.gateway == target.gateway && it.profile == target.profile &&
+                    it.storedSessionId == target.storedSessionId && it.nonce == target.nonce } == true
+        }
     }
 
     /** Shows the usage sheet (from the chat menu). */
@@ -1150,12 +1194,17 @@ class ChatViewModel(
     fun loadModels(withPrices: Boolean = false) {
         // A load still running belongs to whatever chat was open when it started.
         loadJob?.cancel()
+        val routeLoad = routing86.loading()
+        val source = connectionState.value
+        val opened = session.value
         _picker.update { it.copy(loading = true, error = null) }
         loadJob = viewModelScope.launch {
             try {
                 // Without a live session the catalog marks the default of the chat's profile.
                 val runtimeSessionId = session.value?.state?.value?.runtimeSessionId
                 val catalog = models.options(runtimeSessionId, target?.profile)
+                if (source !== connectionState.value || opened !== session.value) return@launch
+                routing86.loaded(routeLoad, catalog)
                 _picker.update { it.copy(catalog = catalog, loading = false, errorCode = null) }
                 if (!withPrices) return@launch
                 // Prices the gateway left out follow a few seconds later; the list works without them.
@@ -1182,6 +1231,8 @@ class ChatViewModel(
         // chat alone, which would leave the bot and its chat running different models (#129460).
         target?.bot?.let { bot -> return setBotModel(chat, bot, model, confirmed) }
         viewModelScope.launch {
+            routing86.manual(chat)
+            if (currentChat() !== chat) return@launch
             val result = chat.setModel(model.id, model.provider, confirmed)
             if (session.value !== chat) return@launch
             if (result is ModelSwitch.NeedsConfirmation) _picker.update { it.copy(confirm = PendingSwitch(model, result.message)) }
@@ -1624,7 +1675,10 @@ class ChatViewModel(
      */
     fun runGatewayCommand(name: String, arg: String) {
         val chat = session.value ?: return
-        viewModelScope.launch { chat.runCommand(SlashCommand(name, arg)) }
+        viewModelScope.launch {
+            if (name == "model" && arg.isNotBlank()) routing86.manual(chat)
+            chat.runCommand(SlashCommand(name, arg))
+        }
     }
 
     /** A command typed in the composer: answered here when this app has its own control for it, else run on the gateway. */
@@ -1645,7 +1699,10 @@ class ChatViewModel(
                     else -> _requests.send(ChatRequest.NewChat)
                 }
                 // Like Desktop: bare opens the picker, `/model <name>` is for the gateway to parse.
-                SlashRoute.PickModel -> if (arg.isEmpty()) _requests.send(ChatRequest.PickModel) else onGateway()
+                SlashRoute.PickModel -> if (arg.isEmpty()) _requests.send(ChatRequest.PickModel) else {
+                    routing86.manual(chat)
+                    onGateway()
+                }
                 SlashRoute.BrowseSessions -> if (arg.isEmpty()) _requests.send(ChatRequest.BrowseSessions) else resume(chat, arg)
                 SlashRoute.Stop -> chat.stopEverything()
                 SlashRoute.Help -> chat.showCommandOutput("/help", helpText(catalog()))
@@ -1792,7 +1849,51 @@ class ChatViewModel(
     }
 
     /** The offline outbox, from the app's Koin graph; none in a test or preview that has no graph. */
-    private val offlineOutbox: OfflineOutbox? by lazy { runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<OfflineOutbox>() }.getOrNull() }
+    internal val offlineOutbox = runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<OfflineOutbox>() }.getOrNull()
+        ?.also { it.follow(host, viewModelScope) }
+
+    internal val transferHost86 get() = host
+    internal val transferSettings86 get() = settings.settings
+
+    internal fun transferOpen86(chat: ChatSession, open: ChatTarget): Boolean =
+        currentChat() === chat && target == open && draftOf != null && open.bot == null &&
+            (chat.durableStoredId != null || open.cwd == null && open.storedSessionId == null) &&
+            settings.settings.value != null && !voice.dictation.value.active && voice.chat.value.phase == VoicePhase.Off
+
+    /** Never retire a newer draft, a quoted reply, an edit of a sent prompt or a different window's queue. */
+    internal suspend fun retireTransfer86(chat: ChatSession, open: ChatTarget, source: TransferSource86): Boolean {
+        if (!transferOpen86(chat, open)) return false
+        source.pending?.let { return offlineOutbox?.takeForTransfer(chat, it) == true }
+        val stored = chat.durableStoredId
+        fun unchanged() = transferOpen86(chat, open) && chat.durableStoredId == stored &&
+            transferDraftAllowed86(chat) && composer.text.toString() == source.text && _attachments.value == source.files
+        if (!unchanged() || !drafts.retireTransfer86(chat.gateway, stored, chat.profile, source.text) || !unchanged()) return false
+        composer.clearText()
+        _attachments.value = emptyList()
+        dictated = null
+        tidy.dismiss()
+        return true
+    }
+
+    internal fun transferDraftAllowed86(chat: ChatSession) = _editing.value == null && _comments.value.isEmpty() &&
+        replyQuote == null && voicePhotoIds.value.isEmpty() &&
+        (chat.durableStoredId == null || settings.settings.value?.sync5?.syncDrafts == false)
+
+    /** A window or chat switch can happen while withdrawal writes storage. Never fill the next composer. */
+    internal suspend fun editOutbox(chat: ChatSession, ids: Set<String>, stillShown: () -> Boolean): Boolean {
+        if (currentChat() !== chat || draftOf == null || _editing.value != null) return false
+        val texts = offlineOutbox?.withdraw(chat, ids).orEmpty()
+        if (texts.isNotEmpty()) {
+            val text = texts.joinToString("\n\n")
+            if (stillShown() && currentChat() === chat && draftOf != null && _editing.value == null) {
+                val typed = composer.text.toString()
+                composer.setTextAndPlaceCursorAtEnd(if (typed.isBlank()) text else "$text\n\n$typed")
+            } else {
+                drafts.prepend(chat.gateway, chat.durableStoredId, text, chat.profile)
+            }
+        }
+        return texts.size == ids.size
+    }
 
     /**
      * Sends what's in the composer. Mid-turn it goes the way [mode] says, or the "While a reply is running"
@@ -1904,7 +2005,9 @@ class ChatViewModel(
             // The thinking for this turn, from its words (AutoEffort5Turns.kt); off by default.
             val autoEffort5 = if (running == null) AutoEffort5Turns.before(chat, settings.settings.value, true, shaped.text, autoEffortSpoken) else null
             val outcome = when (running) {
-                null -> chat.submit(outgoing, attachments, display = shown, replyTo = quoteTo)
+                null -> routing86.submit(chat, text, attachments.isNotEmpty(), ask = { option, warning ->
+                    if (currentChat() === chat) _picker.update { it.copy(confirm = PendingSwitch(option, warning)) }
+                }) { route -> chat.submit(outgoing, attachments, display = shown, replyTo = quoteTo, route86 = route) }
                 RunningSend.Steer -> chat.steer(quoteTo.pastedBefore(outgoing), attachments = attachments)
                 RunningSend.Queue -> chat.submit(outgoing, attachments, display = shown, queue = true, replyTo = quoteTo)
                 RunningSend.Redirect -> chat.steer(quoteTo.pastedBefore(outgoing), redirect = true, attachments = attachments)
@@ -2238,6 +2341,15 @@ class ChatViewModel(
     override fun answerConnection(request: ConnectionRequest, name: String?, allow: Boolean, values: Map<String, String>) {
         val chat = session.value ?: return
         viewModelScope.launch { chat.answerConnection(request, name, allow, values) }
+    }
+
+    override fun saveApprovalRule(card: ExpiredApproval) {
+        val chat = currentChat() ?: return
+        viewModelScope.launch { if (currentChat() === chat) chat.saveApprovalRule(card, confirmed = true) }
+    }
+
+    override fun dismissExpiredApproval(card: ExpiredApproval) {
+        currentChat()?.dismissExpiredApproval(card)
     }
 
     override fun answer(request: InputRequest, result: JsonObject) {

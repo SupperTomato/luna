@@ -85,7 +85,7 @@ internal fun lightColors(accentColors: AccentColors) = mapOf(
 /** Pure black: the dark roles on a true black ground, with each graphite step pulled toward black. */
 internal fun pureBlackColors(accentColors: AccentColors) = darkColors(
     accentColors, Color.Black, Palette.BlackSurface, Palette.BlackSurface2, Palette.BlackSurface3, Palette.BlackWell, Palette.BlackSheet,
-)
+) + (sidebar to Color.Black)
 
 /** Dark and pure black share every role but the grounds they sit on. */
 internal fun darkColors(

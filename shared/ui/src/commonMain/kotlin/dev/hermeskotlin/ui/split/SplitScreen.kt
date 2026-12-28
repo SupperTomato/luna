@@ -1,31 +1,29 @@
 package dev.hermeskotlin.ui.split
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,60 +34,70 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SquarePen
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledButton
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatHost
-import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.Beside
+import dev.hermeskotlin.designsystem.components.FadingColumn
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.LedgerRow
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.panelFill
 import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.fade
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.SquarePen
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.radiusLarge
+import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.title
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.Shortcut
 import dev.hermeskotlin.ui.ShortcutHandler
 import dev.hermeskotlin.ui.chat.ChatTarget
 import dev.hermeskotlin.ui.chat.ChatViewModel
 import dev.hermeskotlin.ui.chat.ProvideReplySpeakerFor
+import dev.hermeskotlin.ui.components.ListSkeleton
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
+import dev.hermeskotlin.ui.home.ledgerTime
+import dev.hermeskotlin.ui.home.reach
 import dev.hermeskotlin.ui.isDesktop
-import dev.hermeskotlin.ui.sessions.SessionsUiState
-import dev.hermeskotlin.ui.sessions.SessionsViewModel
-import kotlin.math.roundToInt
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.port_split_chat
 import dev.hermeskotlin.ui.resources.port_split_choose
 import dev.hermeskotlin.ui.resources.port_split_close
 import dev.hermeskotlin.ui.resources.port_split_new_chat
 import dev.hermeskotlin.ui.resources.port_split_none
+import dev.hermeskotlin.ui.sessions.SessionsUiState
+import dev.hermeskotlin.ui.sessions.SessionsViewModel
+import dev.hermeskotlin.ui.workspace.WordKey
+import dev.hermeskotlin.ui.workspace.rowPress
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
@@ -311,7 +319,7 @@ fun SplitScreen(
 private fun SplitNode.Pane.awaitsChat(blank: List<String>): Boolean =
     id != MAIN_PANE && id !in blank && chat.storedSessionId == null && chat.title == null
 
-/** The part of a pane a chat dropped on it would take: its middle, or the quarter along that edge. */
+/** The part of a pane a chat dropped on it would take, as a soft light a step in from its edges: its middle, or the quarter along that edge. */
 @Composable
 private fun BoxScope.DropHint(zone: SplitDropZone) {
     val at = when (zone) {
@@ -321,10 +329,10 @@ private fun BoxScope.DropHint(zone: SplitDropZone) {
         SplitDropZone.Top -> Modifier.fillMaxWidth().fillMaxHeight(DROP_EDGE_SHARE).align(Alignment.TopCenter)
         SplitDropZone.Bottom -> Modifier.fillMaxWidth().fillMaxHeight(DROP_EDGE_SHARE).align(Alignment.BottomCenter)
     }
-    Box(at.background(Theme[colors][accentText].copy(alpha = 0.16f)).clearAndSetSemantics { })
+    Box(at.padding(8.dp).clip(RoundedCornerShape(Theme[radii][radiusLarge])).background(Theme[colors][accentText].fade(0.14f)).clearAndSetSemantics { })
 }
 
-/** The chat in the hand, under the pointer: the row that lifted out of the sidebar, see-through. */
+/** The chat in the hand, under the pointer: its title on a small floating pane. */
 @Composable
 private fun DragGhost(held: DraggedChat, pane: Rect?) {
     if (pane == null || held.position == Offset.Unspecified) return
@@ -336,14 +344,13 @@ private fun DragGhost(held: DraggedChat, pane: Rect?) {
                     (held.position.y - pane.top).roundToInt() - 24,
                 )
             }
-            .widthIn(max = 200.dp)
-            .graphicsLayer { alpha = 0.85f }
-            .background(Theme[colors][surface], RoundedCornerShape(Theme[radii][radiusSmall]))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .widthIn(max = 220.dp)
+            .glass(RoundedCornerShape(Theme[radii][radiusMedium]), panelFill(), floating = true)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
     ) {
         Text(
             held.title ?: stringResource(Res.string.port_split_chat),
-            style = Theme[typography][bodySmall],
+            style = Theme[typography][label],
             color = Theme[colors][text],
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -353,79 +360,52 @@ private fun DragGhost(held: DraggedChat, pane: Rect?) {
 
 private fun ChatTarget.toPaneChat(): PaneChat = PaneChat(storedSessionId, title, profile)
 
-/**
- * A split pane's own bar: the chat it shows and its close, with the accent on the pane that has the focus.
- * Overlaid rather than stacked, so the bar costs a pane 32 dp and no more.
- */
+/** A split pane's own line: the chat it shows and its close, on the pane's own ground. The pane with the focus has its name in full ink and a small lit moon before it. */
 @Composable
 private fun PaneHeader(title: String, focused: Boolean, onClose: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(32.dp).background(Theme[colors][surface])) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(if (focused) Theme[colors][accentText] else Theme[colors][stroke]),
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp).semantics { selected = focused },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        PhaseMark(if (focused) 1f else 0f, size = 8.dp, tone = if (focused) PhaseTone.Lit else PhaseTone.Quiet)
+        Text(
+            title,
+            modifier = Modifier.weight(1f),
+            style = Theme[typography][label],
+            color = Theme[colors][if (focused) text else textTertiary],
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        Row(
-            Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                title,
-                modifier = Modifier.weight(1f).padding(start = 10.dp),
-                style = Theme[typography][caption],
-                color = if (focused) Theme[colors][text] else Theme[colors][textSecondary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            UnstyledButton(
-                onClick = onClose,
-                modifier = Modifier.size(32.dp),
-                indication = rememberHoverIndication(Theme[colors][text]),
-            ) {
-                UnstyledIcon(Lucide.X, contentDescription = stringResource(Res.string.port_split_close), tint = Theme[colors][textSecondary], modifier = Modifier.size(14.dp))
-            }
-        }
+        IconButton(Glyphs.X, contentDescription = stringResource(Res.string.port_split_close), onClick = onClose, iconSize = 16.dp)
     }
 }
 
-/** A pane with no chat yet: a new one, or one of the chats this gateway and profile already have. */
+/** A pane with no chat yet: one of the chats this gateway and profile already have, as a ledger, or a new one. */
 @Composable
 private fun EmptyPane(state: SessionsUiState?, onPick: (SessionSummary) -> Unit, onNewChat: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(stringResource(Res.string.port_split_choose), style = Theme[typography][title], color = Theme[colors][text], maxLines = 1)
-        Button(
-            stringResource(Res.string.port_split_new_chat),
-            onClick = onNewChat,
-            variant = ButtonVariant.Secondary,
-            leadingIcon = Lucide.SquarePen,
-            modifier = Modifier.fillMaxWidth(),
+    val words = Modifier.padding(horizontal = PageGutter - PageCardSide)
+    Column(Modifier.fillMaxSize().padding(start = PageCardSide, end = PageCardSide, top = 12.dp)) {
+        Beside(
+            start = { Text(stringResource(Res.string.port_split_choose), style = Theme[typography][headingStyle], color = Theme[colors][text], modifier = Modifier.semantics { heading() }) },
+            end = { WordKey(stringResource(Res.string.port_split_new_chat), onNewChat, icon = Glyphs.SquarePen) },
+            modifier = words.fillMaxWidth().padding(bottom = 8.dp),
         )
         when {
-            state == null || (state.loading && state.listed.isEmpty()) -> Unit
-            state.error != null -> Text(state.error, style = Theme[typography][caption], color = Theme[colors][danger])
-            state.listed.isEmpty() -> Text(stringResource(Res.string.port_split_none), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(state.listed, key = { it.id }) { session ->
-                    UnstyledButton(
-                        onClick = { onPick(session) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = MinTouchTarget)
-                            .clip(RoundedCornerShape(Theme[radii][radiusSmall])),
-                        indication = rememberHoverIndication(Theme[colors][text]),
-                    ) {
-                        Text(
+            state == null || (state.loading && state.listed.isEmpty()) -> Box(Modifier.weight(1f).reach(PageCardSide, PageCardSide)) { ListSkeleton() }
+            state.error != null -> Text(state.error, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = words)
+            state.listed.isEmpty() -> Text(stringResource(Res.string.port_split_none), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = words)
+            else -> {
+                val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+                val press = rowPress(shape)
+                FadingColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
+                    items(state.listed, key = { it.id }) { session ->
+                        LedgerRow(
+                            ledgerTime(session.activityAt),
                             session.displayTitle,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
-                            style = Theme[typography][body],
-                            color = Theme[colors][text],
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            Modifier.clip(shape).handCursor().clickable(interactionSource = null, indication = press, role = Role.Button) { onPick(session) },
+                            gutter = PageGutter - PageCardSide,
+                            compact = isDesktop,
                         )
                     }
                 }

@@ -2,7 +2,6 @@ package dev.hermeskotlin.ui.chat
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,9 +29,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -46,8 +45,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusSmall
 import dev.hermeskotlin.designsystem.stroke
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -83,7 +80,7 @@ internal val PDF_BROKEN: FileProblem = FileProblem.PdfBroken
 internal val PDF_NO_ROOM: FileProblem = FileProblem.PdfNoRoom
 
 /**
- * A PDF's pages one under another, each as wide as the screen and drawn only once it scrolls near.
+ * A PDF's pages one under another, each from edge to edge of the screen and drawn only once it scrolls near.
  * Two fingers zoom (up to [MAX_ZOOM]) around where they are; zoomed in, one finger also moves sideways.
  * Double tap zooms in, or back out. A zoomed page is drawn again, sharper, once the pinch settles.
  */
@@ -137,7 +134,7 @@ internal fun PdfDocumentView(pages: PdfPages, modifier: Modifier = Modifier) {
         LazyColumn(
             state = list,
             contentPadding = PaddingValues(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxSize()
                 // As wide as the zoom makes it, shifted sideways; the box clips what falls outside.
@@ -156,14 +153,17 @@ internal fun PdfDocumentView(pages: PdfPages, modifier: Modifier = Modifier) {
 private fun PdfPage(pages: PdfPages, index: Int, count: Int) {
     val aspect = pages.aspects[index].takeIf { it.isFinite() && it > 0f }?.coerceIn(0.1f, 10f) ?: (1f / 1.414f)
     val pageLabel = stringResource(Res.string.chat_pdf_page_of, index + 1, count)
-    val paper = RoundedCornerShape(Theme[radii][radiusSmall])
+    // A sheet's lower edge, which shows where the ground between two of them is as white as they are.
+    val edge = Theme[colors][stroke]
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
             .aspectRatio(aspect)
-            .clip(paper)
             .background(Color.White)
-            .border(1.dp, Theme[colors][stroke], paper)
+            .drawWithContent {
+                drawContent()
+                drawRect(edge, topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx()))
+            }
             .semantics { contentDescription = pageLabel },
     ) {
         val target = renderWidth(constraints.maxWidth, aspect)

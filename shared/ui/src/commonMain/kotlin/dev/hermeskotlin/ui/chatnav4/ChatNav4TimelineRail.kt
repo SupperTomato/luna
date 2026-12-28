@@ -3,8 +3,6 @@ package dev.hermeskotlin.ui.chatnav4
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -28,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,8 +55,7 @@ import kotlin.math.roundToInt
 /*
  * The timeline rail on a phone (chatnav4, R4-2-8): a thin rail on the right edge with a tick per prompt, shown while
  * the chat scrolls and faded when it rests; dragging along it scrubs through the chat, the ticks near the finger
- * spread apart (a fish-eye) and a card shows the prompt under it. After Wing's TranscriptTimelineRail
- * (tarkilhk/Wing @b732b75, MIT), written afresh; the wide screens' PromptNavigatorRail stays as it is.
+ * spread apart (a fish-eye) and the prompt under it is read beside it. Wide screens have the PromptNavigatorRail.
  */
 
 /**
@@ -157,14 +155,15 @@ internal fun TimelineRail(
                     },
                 ),
         ) {
-            Canvas(Modifier.align(Alignment.TopEnd).fillMaxHeight().width(RAIL_WIDTH).padding(end = 2.dp)) {
+            Canvas(Modifier.align(Alignment.TopEnd).fillMaxHeight().width(RAIL_WIDTH).padding(end = 4.dp)) {
                 val count = prompts.size
-                val thickness = maxOf(1f, minOf(3.dp.toPx(), size.height / count - 1f))
+                // Fine lines; in a chat of very many prompts finer still, so they never run together.
+                val thickness = maxOf(1f, minOf(1.5.dp.toPx(), size.height / count - 1f))
                 for (ordinal in 0 until count) {
                     val y = railTickFraction(ordinal, count, focus) * size.height - thickness / 2
                     val on = ordinal in onScreen || ordinal == hovered
-                    val w = if (ordinal == hovered) size.width else if (on) size.width * 0.8f else size.width * 0.55f
-                    drawRect(if (on) lit else tick, Offset(size.width - w, y), Size(w, thickness))
+                    val w = if (ordinal == hovered) size.width else if (on) size.width * 0.7f else size.width * 0.4f
+                    drawRoundRect(if (on) lit else tick, Offset(size.width - w, y), Size(w, thickness), CornerRadius(thickness / 2))
                 }
             }
         }
@@ -180,13 +179,11 @@ internal fun TimelineRail(
                 Modifier
                     .align(Alignment.TopEnd)
                     .offset { IntOffset(-with(density) { (RAIL_TOUCH + 4.dp).roundToPx() }, (y - lift).coerceAtLeast(0)) }
-                    .widthIn(max = 220.dp)
-                    // The sheet glass is see-through: on the ground first, so the chat under it doesn't show.
-                    .background(Theme[colors][background], RoundedCornerShape(Theme[radii][radiusMedium]))
-                    .background(Theme[colors][surfaceElevated], RoundedCornerShape(Theme[radii][radiusMedium]))
-                    .border(1.dp, Theme[colors][strokeStrong], RoundedCornerShape(Theme[radii][radiusMedium]))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                style = Theme[typography][bodySmall],
+                    .widthIn(max = 260.dp)
+                    .glass(RoundedCornerShape(Theme[radii][radiusMedium]), panelFill(), floating = true)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                // What the user asked, in the page's own voice.
+                style = Theme[typography][section],
                 color = Theme[colors][text],
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,

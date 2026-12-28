@@ -1,0 +1,11 @@
+<resources>
+    <string name="timeline85_title">Gesprächsverlauf</string>
+    <string name="timeline85_history">Frühere Nachrichten</string>
+    <string name="timeline85_more">Mehr Eingaben laden · %1$d/%2$d</string>
+    <string name="timeline85_empty">Noch keine Eingaben.</string>
+    <string name="timeline85_unsupported">Dieses Gateway kann nur geladene Eingaben anzeigen.</string>
+    <string name="timeline85_missing">Dieser Chat oder diese Eingabe ist nicht mehr verfügbar.</string>
+    <string name="timeline85_invalid">Das Gateway hat eine unerwartete Verlaufsseite zurückgegeben.</string>
+    <string name="timeline85_refused">Du hast keine Berechtigung, diesen Verlauf zu lesen.</string>
+    <string name="timeline85_newer">Weitere Nachrichten folgen. Gehe zurück, um eine andere Eingabe zu wählen, oder springe zur neuesten Nachricht.</string>
+</resources>

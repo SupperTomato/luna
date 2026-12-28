@@ -1,21 +1,15 @@
 package dev.hermeskotlin.ui.settings
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.Listen4WakeEngineChoice
 import dev.hermeskotlin.core.voice.handsfree.*
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.Status
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,52 +32,30 @@ internal fun WatchWake5ListenWithRow(
     var deleted by remember { mutableStateOf(false) }
     val keyword = settings.watchWakeListenWith == Listen4WakeEngineChoice.KeywordModel
     if (keyword) deleted = false
-    val labels = mapOf(
-        Listen4WakeEngineChoice.Recognizer to stringResource(Res.string.listen4_engine_recognizer),
-        Listen4WakeEngineChoice.KeywordModel to stringResource(Res.string.listen4_engine_keyword),
-    )
     val modelName = stringResource(Res.string.watchwake5_model_title)
     Divider()
-    Field(
-        stringResource(Res.string.watchwake5_listen_title),
-        detail = if (keyword) stringResource(Res.string.watchwake5_keyword_detail)
-        else stringResource(Res.string.watchwake5_recognizer_detail),
-    ) {
-        SegmentedControl(
-            options = Listen4WakeEngineChoice.entries,
-            selected = settings.watchWakeListenWith,
-            onSelect = { picked ->
-                // Nothing downloads until the download is agreed to, with its size shown.
-                val needsDownload = state == HandsFreePackState.NotInstalled || state is HandsFreePackState.Failed
-                if (picked == Listen4WakeEngineChoice.KeywordModel && needsDownload) asking = true
-                else onUpdate { it.copy(watchWakeListenWith = picked) }
-            },
-            optionLabel = { labels.getValue(it) },
-        )
+    ListenWithPicks(
+        title = stringResource(Res.string.watchwake5_listen_title),
+        picked = settings.watchWakeListenWith,
+        recognizer = stringResource(Res.string.watchwake5_recognizer_detail) to null,
+        keyword = stringResource(Res.string.moon_device_watch_keyword) to stringResource(Res.string.watchwake5_keyword_detail),
+    ) { picked ->
+        // Nothing downloads until the download is agreed to, with its size shown.
+        val needsDownload = state == HandsFreePackState.NotInstalled || state is HandsFreePackState.Failed
+        if (picked == Listen4WakeEngineChoice.KeywordModel && needsDownload) asking = true
+        else onUpdate { it.copy(watchWakeListenWith = picked) }
     }
-    if (deleted && !keyword) {
-        Text(
-            stringResource(Res.string.watchwake5_deleted),
-            modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textSecondary],
-        )
-    }
+    if (deleted && !keyword) DeviceState(Status.Neutral, stringResource(Res.string.watchwake5_deleted))
     if (keyword) {
         if (state == HandsFreePackState.NotInstalled) {
-            Text(
-                stringResource(Res.string.watchwake5_needs_model),
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][warning],
-            )
+            DeviceState(Status.Warning, stringResource(Res.string.watchwake5_needs_model))
         } else {
             Divider()
             WakeListening3PackRow(
                 pack = pack,
                 title = modelName,
                 // Its size shows once, in the row's status line (and in the download's question).
-                about = stringResource(Res.string.watchwake5_model_about),
+                about = stringResource(Res.string.moon_device_model_local),
                 // The phone's own keyword listening needs it too: without it everything goes back to the recognizer.
                 onDeleted = {
                     deleted = true
@@ -91,6 +63,7 @@ internal fun WatchWake5ListenWithRow(
                 },
                 deleteTitle = stringResource(Res.string.watchwake5_delete_title),
                 deleteMessage = stringResource(Res.string.watchwake5_delete_message),
+                full = stringResource(Res.string.watchwake5_model_about),
             )
         }
     }

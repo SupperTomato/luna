@@ -498,6 +498,7 @@ class InboxViewModel(
         val first = this.gateway == null
         this.gateway = gateway
         generation++
+        gatewayInbox.reset()
         listOf(bindJob, loadJob, openJob, followJob, saveJob, moreJob, fetchJob).forEach { it?.cancel() }
         older = emptyList()
         places.clear()
@@ -670,9 +671,13 @@ class InboxViewModel(
         val url = gateway?.gatewayUrl?.value ?: return
         if (gen != generation) return
         if (!quiet) _state.update { it.copy(loading = it.runs.isEmpty(), error = null) }
-        refreshOutside()
-        if (connection.state.value is ConnectionState.Connected && gatewayInbox.load(store, url, pluginOn = settings.settings.value?.pushAnywhere == true)) {
-            if (gen != generation) return
+        val link = (connection.state.value as? ConnectionState.Connected)?.takeIf { it.gateway.value == url }
+        if (link != null) refreshOutside()
+        if (gen != generation) return
+        fun current() = gen == generation && store.bound == url && connection.state.value === link
+        val native = link != null && current() && gatewayInbox.load(store, url, settings.settings.value?.pushAnywhere == true, ::current)
+        if (gen != generation) return
+        if (native) {
             _state.update {
                 it.copy(
                     runs = if (store.bound == url) withOlder(store.state.value.runs) else it.runs,
@@ -746,8 +751,9 @@ class InboxViewModel(
 
     /** Whether the gateway can be asked now: connected, with Notifications anywhere on. */
     private suspend fun ready(): Boolean {
-        if (connection.state.value !is ConnectionState.Connected) return false
+        val link = connection.state.value as? ConnectionState.Connected ?: return false
         val prefs = settings.settings.first { it != null }
+        if (connection.state.value !== link || link.gateway != gateway?.gatewayUrl) return false
         if (prefs?.pushAnywhere != true) {
             _state.update { it.copy(block = InboxBlock.PushOff) }
             return false
@@ -764,6 +770,7 @@ class InboxViewModel(
             bindJob?.join()
             if (gen != generation) return@launch
             markRead(url, listOf(run))
+            if (gen != generation) return@launch
             val (full, note) = when {
                 // The gateway's own Inbox keeps the report's start; the whole of it is the run's chat.
                 gatewayInbox.owns(run) -> run to null
@@ -810,27 +817,8 @@ class InboxViewModel(
         _state.update { it.copy(open = null, openLoading = false, openNote = null) }
     }
 
-    override fun markAllRead() {
-        val url = gateway?.gatewayUrl?.value ?: return
-        val also = older
-        val gen = generation
-        // Narrowed to one bot: only its reports, as the count beside the button says.
-        _state.value.shownBot?.let { bot ->
-            val runs = _state.value.botRuns
-            viewModelScope.launch {
-                bindJob?.join()
-                if (gen == generation) markRead(url, runs.filter { it.bot == bot })
-            }
-            return
-        }
-        viewModelScope.launch {
-            bindJob?.join()
-            if (gen != generation) return@launch
-            val all = store.state.value.runs.takeIf { store.bound == url }.orEmpty() + also
-            store.markAllRead(url, also)
-            notices.runsRead(url, all.map { it.key })
-        }
-    }
+    /** The header follows the current folder, job or filter as well as the selected bot. */
+    override fun markAllRead() = markFolderRead(_state.value.shownFilter)
 
     override fun setRead(run: InboxRun, read: Boolean) {
         val url = gateway?.gatewayUrl?.value ?: return
@@ -839,10 +827,7 @@ class InboxViewModel(
         viewModelScope.launch {
             bindJob?.join()
             if (gen != generation) return@launch
-            if (read) markRead(url, listOf(run)) else {
-                store.markUnread(url, run)
-                gatewayInbox.markRead(listOf(run), read = false)
-            }
+            markRead(url, listOf(run), read)
         }
     }
 
@@ -850,7 +835,7 @@ class InboxViewModel(
         val url = gateway?.gatewayUrl?.value ?: return
         val s = _state.value
         // What the folder shows: the kept runs and those paged in from further back alike.
-        val runs = s.runs.filtered(filter, s.groups)
+        val runs = s.botRuns.filtered(filter, s.groups)
         if (runs.isEmpty()) return
         val gen = generation
         viewModelScope.launch {
@@ -860,11 +845,40 @@ class InboxViewModel(
         }
     }
 
-    /** [runs] count as read, and their notifications go. */
-    private suspend fun markRead(url: String, runs: List<InboxRun>) {
-        store.markRead(url, runs)
-        notices.runsRead(url, runs.map { it.key })
-        gatewayInbox.markRead(runs)
+    /** Update the local Inbox once. Only changed, gateway-owned reports need an inbox.read per session. */
+    private suspend fun markRead(url: String, runs: List<InboxRun>, read: Boolean = true) {
+        val gen = generation
+        fun current() = gen == generation && store.bound == url && gateway?.gatewayUrl?.value == url
+        if (!current()) return
+        val before = store.state.value
+        val changed = runs.filter { before.isUnread(it) == read }
+        if (changed.isEmpty()) return
+        val shared = changed.filter(gatewayInbox::owns)
+        val link = (connection.state.value as? ConnectionState.Connected)?.takeIf { it.gateway.value == url }
+        if (read) store.markRead(url, runs) else store.markUnread(url, runs.single())
+        if (!current()) return
+
+        if (shared.isNotEmpty() && link == null) {
+            // Preserve the existing local-only behavior when offline. There is no deferred gateway write.
+            _state.update { it.copy(message = words(Res.string.mobile85_read_local_only)) }
+        } else if (link != null) {
+            for (run in shared) {
+                if (!current()) return
+                if (store.state.value.isUnread(run) == read) continue // A later action already reversed this one.
+                val ok = gatewayInbox.markRead(run, read, link)
+                if (!current()) return
+                if (!ok && store.state.value.isUnread(run) != read) {
+                    // Restore only the refused report. Its notification should stay up so it can be retried.
+                    if (read) store.markUnread(url, run) else store.markRead(url, run)
+                    if (!current()) return
+                    _state.update { it.copy(message = words(Res.string.mobile85_read_sync_failed)) }
+                }
+            }
+        }
+        if (read) {
+            val keys = runs.filterNot(store.state.value::isUnread).map { it.key }
+            if (keys.isNotEmpty()) notices.runsRead(url, keys)
+        }
     }
 
     override fun ask(run: InboxRun) = fetchWhole(run, ask = true) { url, whole, note ->
@@ -885,6 +899,7 @@ class InboxViewModel(
             bindJob?.join()
             if (gen != generation) return@launch
             markRead(url, listOf(run))
+            if (gen != generation) return@launch
             _events.send(InboxEvent.OpenChat(ReportChat(url, run.bot, _state.value.nameOf(run), storedSessionId = session)))
         }
     }

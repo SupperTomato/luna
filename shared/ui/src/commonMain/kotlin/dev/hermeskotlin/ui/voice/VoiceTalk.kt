@@ -1,9 +1,9 @@
 package dev.hermeskotlin.ui.voice
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.composables.icons.lucide.ArrowUp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Mic
+import dev.hermeskotlin.designsystem.icons.ArrowUp
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Mic
 import dev.hermeskotlin.core.settings.VoiceInputMode
 import dev.hermeskotlin.core.voice.VoiceActivity
 import dev.hermeskotlin.ui.resources.*
@@ -91,8 +91,8 @@ internal val VoiceChatState.pressToTalk: Boolean get() = !live && inputMode != V
 
 /** What the panel's talk button does now: talk (or talk over Hermes), or send what's been said. */
 internal enum class TalkButton(val label: StringResource, val icon: ImageVector) {
-    Talk(Res.string.port_voice_talk, Lucide.Mic),
-    Send(Res.string.port_voice_send, Lucide.ArrowUp),
+    Talk(Res.string.port_voice_talk, Glyphs.Mic),
+    Send(Res.string.port_voice_send, Glyphs.ArrowUp),
 }
 
 internal fun talkButton(state: VoiceChatState): TalkButton? = when {

@@ -50,7 +50,7 @@
     <string name="replies4_format_approve">Aprovar</string>
     <string name="replies4_format_update">Atualizar o formato</string>
     <string name="replies4_format_sent">O Hermes agora conhece %1$d formatos para este perfil.</string>
-    <string name="replies4_format_plugin_missing">A Luna desenha este formato. Para o Hermes usá-lo sozinho, o gateway precisa da atualização da rodada 4 do plugin kyllene-reply-cards; até lá, peça pelo nome.</string>
+    <string name="replies4_format_plugin_missing">A Luna desenha este formato. Para o Hermes usá-lo sozinho, o gateway precisa da atualização da rodada 4 do plugin reply-cards; até lá, peça pelo nome.</string>
     <string name="replies4_format_sync_failed">Não foi possível falar com o gateway para avisar o Hermes; a Luna continua desenhando o formato.</string>
     <string name="replies4_format_design">Criar um formato…</string>
     <string name="replies4_format_studio_title">Criar um formato de resposta</string>

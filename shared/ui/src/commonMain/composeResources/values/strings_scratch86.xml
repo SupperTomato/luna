@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scratch86_title">Private scratchpad</string>
+    <string name="scratch86_locked">Connect to verify this account and profile before opening private notes.</string>
+    <string name="scratch86_verify">Verify with gateway</string>
+    <string name="scratch86_ask_upload">Send this note to the gateway and replace any copy shown? The server user can read it.</string>
+    <string name="scratch86_ask_use">Replace your draft on this device with the gateway copy you just saw?</string>
+    <string name="scratch86_ask_delete">Delete the gateway copy? The note on this device will stay.</string>
+    <string name="scratch86_ask_clear">Delete the note on this device? This won’t remove a copy on the gateway.</string>
+    <string name="scratch86_ask_discard">Discard unsaved changes and reopen the last note saved on this device?</string>
+    <string name="scratch86_load_error">Couldn’t read the note on this device. Nothing was replaced.</string>
+    <string name="scratch86_retry">Try again</string>
+    <string name="scratch86_loading">Opening note…</string>
+    <string name="scratch86_upload">Upload my note</string>
+    <string name="scratch86_use">Use gateway copy</string>
+    <string name="scratch86_clear">Delete on this device</string>
+    <string name="scratch86_delete">Delete gateway copy</string>
+    <string name="scratch86_discard">Discard changes</string>
+    <string name="scratch86_local">On this device</string>
+    <string name="scratch86_private">Only for this chat. Saved on this device, not included in prompts, chat exports or backups.</string>
+    <string name="scratch86_limit">Edit not applied. Use up to 16 KiB of UTF-8 text.</string>
+    <string name="scratch86_local_error">Not saved. Storage is unavailable or another window changed the note. Retry or discard your changes.</string>
+    <string name="scratch86_saving">Saving on this device…</string>
+    <string name="scratch86_match">Matches the last gateway copy checked.</string>
+    <string name="scratch86_last_sync">Previously synced. Check for changes manually.</string>
+    <string name="scratch86_saved">Saved on this device.</string>
+    <string name="scratch86_manual">Manual sync</string>
+    <string name="scratch86_server">Checking reads the gateway copy without uploading your draft. If you upload it, the server user can read it. Nothing syncs automatically.</string>
+    <string name="scratch86_access">Can’t verify access. Check your sign-in and secure gateway address.</string>
+    <string name="scratch86_unsupported">This gateway doesn’t support notes or the chat is no longer available. Your local note is unchanged.</string>
+    <string name="scratch86_offline">Gateway unavailable. Your draft is safe here. Try again to check the gateway copy.</string>
+    <string name="scratch86_invalid">Unexpected gateway reply. Your local note is unchanged.</string>
+    <string name="scratch86_check">Check gateway</string>
+    <string name="scratch86_conflict">Another device changed the note. Your draft was kept. Review the latest copy before choosing.</string>
+    <string name="scratch86_none">No note on the gateway.</string>
+    <string name="scratch86_copy">Gateway copy</string>
+</resources>

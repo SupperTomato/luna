@@ -28,11 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Archive
-import com.composables.icons.lucide.ArchiveRestore
-import com.composables.icons.lucide.Lucide
 import dev.hermeskotlin.designsystem.components.SidebarState
 import dev.hermeskotlin.designsystem.components.Toast
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
 import dev.hermeskotlin.ui.chat.AFTER_HOVER_MILLIS
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
@@ -79,9 +77,9 @@ private fun UndoToast(viewModel: SessionsViewModel, modifier: Modifier = Modifie
     if (undo != null) shown = undo
     val accessibility = LocalAccessibilityManager.current
     val timeout = remember(accessibility) {
-        accessibility?.calculateRecommendedTimeoutMillis(UNDO_MILLIS, containsIcons = true, containsText = true, containsControls = true)
-            ?: UNDO_MILLIS
+        accessibility?.calculateRecommendedTimeoutMillis(UNDO_MILLIS, containsText = true, containsControls = true) ?: UNDO_MILLIS
     }
+    val moves = lunaMotionAllowed()
     // Under the pointer it stays, its Undo within reach; once the pointer leaves it has a moment more at least.
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
@@ -96,8 +94,8 @@ private fun UndoToast(viewModel: SessionsViewModel, modifier: Modifier = Modifie
     }
     AnimatedVisibility(
         visible = undo != null,
-        enter = fadeIn() + slideInVertically { it / 2 },
-        exit = fadeOut() + slideOutVertically { it / 2 },
+        enter = if (moves) fadeIn() + slideInVertically { it / 2 } else fadeIn(),
+        exit = if (moves) fadeOut() + slideOutVertically { it / 2 } else fadeOut(),
     ) {
         shown?.let {
             val done = stringResource(it.message)
@@ -115,7 +113,6 @@ private fun UndoToast(viewModel: SessionsViewModel, modifier: Modifier = Modifie
             Toast(
                 text,
                 modifier = modifier.widthIn(max = MaxToastWidth).fillMaxWidth().hoverable(hover),
-                icon = if (it.session.archived) Lucide.ArchiveRestore else Lucide.Archive,
                 actionLabel = stringResource(Res.string.sessions_undo),
                 // The offer it shows: while it fades out, the view model's has already gone.
                 onAction = { viewModel.undoArchive(it) },

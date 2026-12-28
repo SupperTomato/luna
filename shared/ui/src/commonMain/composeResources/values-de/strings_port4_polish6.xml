@@ -49,7 +49,7 @@
     <string name="p6_at_risk_audio">Nimmt Ton auf</string>
     <string name="p6_at_risk_trail">Verfolgt über Zeit</string>
     <string name="p6_at_risk_response">Mehreres auf einmal</string>
-    <string name="p6_at_ask_title">„Zuerst fragen“ kann es blockieren</string>
+    <string name="p6_at_ask_title">Fragt zuerst</string>
     <string name="p6_at_ask_open">Telefon-Tools öffnen</string>
     <string name="p6_at_trail_always">Braucht Standort immer</string>
 </resources>

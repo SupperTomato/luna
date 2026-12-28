@@ -77,7 +77,7 @@
     <string name="p3access_outcome_done">完成</string>
     <string name="p3access_outcome_refused">已拒绝</string>
     <string name="p3access_outcome_failed">失败</string>
-    <string name="p3access_health_sync_intro">手机每天一次把每个已结束日期在你所选类别中的汇总发送到网关，保存为 .kyllene-phone/health/&lt;日期&gt;.json，这样手机不在时计划任务和聊天也能使用。只发送每日汇总，从不发送单个样本。</string>
+    <string name="p3access_health_sync_intro">手机每天一次把每个已结束日期在你所选类别中的汇总发送到网关，这样手机不在时计划任务和聊天也能使用。只发送每日汇总，从不发送单个样本。</string>
     <string name="p3access_health_sync_switch">发送每日摘要</string>
     <string name="p3access_health_sync_last">已发送至 %1$s</string>
     <string name="p3access_health_sync_detail">在你开启前保持关闭。在 Luna 关闭时读取 Health Connect 需要其“关闭时也可读取”权限。</string>

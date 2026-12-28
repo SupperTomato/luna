@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="approvals85_expired">Lejárt a jóváhagyás ideje. A kérés el lett utasítva.</string>
+    <string name="approvals85_review">Szabály átnézése</string>
+    <string name="approvals85_title">Mented a szabályt a következő alkalomra?</string>
+    <string name="approvals85_scope">Profil: %1$s · Átjáró: %2$s</string>
+    <string name="approvals85_launch">Az átjáró indítási profilja</string>
+    <string name="approvals85_impact">A Hermes a profil minden beszélgetésében kérdés nélkül engedélyezi az ezekre a mintákra illő jövőbeli parancsokat, amíg nem törlöd a szabályt. A lejárt parancs nem fut le.</string>
+    <string name="approvals85_command">Lejárt parancs (elutasítva)</string>
+    <string name="approvals85_confirm">Mentés</string>
+    <string name="approvals85_auth">Állandó szabály mentése csak a jövőbeli parancsokra.</string>
+    <string name="approvals85_failed">Azonosítás sikertelen. Nem küldtünk szabályt.</string>
+    <string name="approvals85_no_rule">Az átjáró nem ajánlott menthető szabályt ehhez a kéréshez.</string>
+    <string name="approvals85_saving">Szabály mentése a jövőbeli parancsokra…</string>
+    <string name="approvals85_saved">A szabály mentve a jövőbeli parancsokra.</string>
+    <string name="approvals85_covered">A profil már engedélyezi ezeket a mintákat.</string>
+    <string name="approvals85_already">Ez a szabály már el van mentve.</string>
+    <string name="approvals85_pending">Az átjárón még függőben van a kérés. Nem mentettünk szabályt.</string>
+    <string name="approvals85_unknown">Az átjárón már nincs meg ez a lejárt kérés. Nem mentettünk szabályt.</string>
+    <string name="approvals85_denied">Az átjáró nem engedi menteni ezt a szabályt.</string>
+    <string name="approvals85_gone">Ez a profil már nem létezik. Nem mentettünk szabályt.</string>
+    <string name="approvals85_not_saved">Az átjáró nem tudta menteni a szabályt. Az újrapróbáláshoz nézd át újra.</string>
+    <string name="approvals85_unsupported">Ez az átjáró nem támogatja a lejárt jóváhagyások szabályként mentését. Nem mentettünk szabályt.</string>
+    <string name="approvals85_rejected">Az átjáró elutasította a mentést. Ellenőrizd a munkamenetet és a profilt.</string>
+    <string name="approvals85_unconfirmed">A mentés nincs megerősítve. Ellenőrizd a profil „Mindig engedélyezem” szabályait.</string>
+</resources>

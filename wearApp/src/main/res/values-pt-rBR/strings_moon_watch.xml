@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moon_watch_new_question">No que vamos trabalhar?</string>
+    <string name="moon_watch_earlier">Anteriores</string>
+    <string name="moon_watch_chats_and_bots">Chats e bots</string>
+    <string name="moon_watch_talking">Falar</string>
+    <string name="moon_watch_wrist">No seu pulso</string>
+    <string name="moon_watch_facts">%1$s, %2$s</string>
+</resources>

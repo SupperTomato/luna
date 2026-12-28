@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync86_title">Device transfers</string>
+    <string name="sync86_intro">Refresh checks privacy and lists transfers for this chat. Restore to review without changing your draft. Nothing sends automatically.</string>
+    <string name="sync86_new">New chats share this inbox in the same profile. Send starts a new chat on this device.</string>
+    <string name="sync86_refresh">Refresh transfers</string>
+    <string name="sync86_offline">Reconnect to refresh. Pause a waiting message here before reconnecting to prevent automatic delivery.</string>
+    <string name="sync86_move">Move current draft…</string>
+    <string name="sync86_move_detail">Upload this text and the actual files to your gateway (4 MB total). This moves them out of the composer or outbox. Available for 24 hours, even after sending, unless removed sooner.</string>
+    <string name="sync86_publish">Upload and move</string>
+    <string name="sync86_published">Transferred. Refresh on your other device in this chat.</string>
+    <string name="sync86_finish">Finish interrupted transfer</string>
+    <string name="sync86_pending">Pending message</string>
+    <string name="sync86_pause">Pause for transfer</string>
+    <string name="sync86_paused">Paused. Use Edit in chat to take it back.</string>
+    <string name="sync86_move_pending">Move pending message…</string>
+    <string name="sync86_empty">No transfers for this chat.</string>
+    <string name="sync86_files">Files: %1$d · %2$s</string>
+    <string name="sync86_restore">Restore for review</string>
+    <string name="sync86_review">Check the text and files. Send submits this as a normal prompt, not a command. Only one device can send it.</string>
+    <string name="sync86_send">Send once</string>
+    <string name="sync86_claimed">Already claimed. Check chat history before writing it again. This copy is read-only.</string>
+    <string name="sync86_busy">Wait for this chat to be idle before sending.</string>
+    <string name="sync86_delete_detail">Delete this transfer for all devices? This cannot recall a sent message.</string>
+    <string name="sync86_delete">Delete from gateway</string>
+    <string name="sync86_private">Transfers are off for private profiles, temporary or incognito chats, and new chats in a project.</string>
+    <string name="sync86_plain">Only plain drafts with files or text can move. Finish edits and turn off automatic draft sharing first.</string>
+    <string name="sync86_changed">The draft, chat or transfer changed. Refresh before trying again.</string>
+    <string name="sync86_invalid">Invalid or oversized transfer. Check files and names (4 MB total) or refresh.</string>
+    <string name="sync86_unsupported">This chat needs a supported, secure gateway with device transfers.</string>
+    <string name="sync86_unavailable">Transfer not confirmed. Check your connection and sign-in, then refresh to resume.</string>
+    <string name="sync86_uncertain">Send not confirmed. Check chat history and refresh. Luna will not retry automatically.</string>
+</resources>

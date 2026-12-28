@@ -1,14 +1,26 @@
 package dev.hermeskotlin.ui.settings
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Dialog
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.composeunstyled.Text
+import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.phone.access.PhoneApprovalSpan
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.approvals3.AskAnswers
+import dev.hermeskotlin.ui.approvals3.AskDialog
+import dev.hermeskotlin.ui.approvals3.AskKey
+import dev.hermeskotlin.ui.approvals3.AskSaid
+import dev.hermeskotlin.ui.approvals3.AskWord
+import dev.hermeskotlin.ui.approvals3.AskWords
+import dev.hermeskotlin.ui.approvals3.rememberAsked
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -23,26 +35,44 @@ class PhoneQuestion(
     val allow: () -> Unit,
     val deny: () -> Unit,
     /** Allow, and the tool's next changes too for a while (none for an action that always asks). */
-    val allowFor: ((dev.hermeskotlin.core.phone.access.PhoneApprovalSpan) -> Unit)? = null,
+    val allowFor: ((PhoneApprovalSpan) -> Unit)? = null,
 )
 
-/** [question] as a dialog; Back or a tap outside is Deny, like swiping the notification away. */
+/** [question] on the pane everything is asked on; Back or a tap outside is Deny, like swiping the notification away. */
 @Composable
 fun PhoneQuestionDialog(question: PhoneQuestion?) {
-    // Kept while the dialog fades out, so its text doesn't go blank first.
-    var shown by remember { mutableStateOf(question) }
-    if (question != null) shown = question
-    val q = shown ?: return
-    Dialog(
+    val q = rememberAsked(question) ?: return
+    AskDialog(
         visible = question != null,
         onDismissRequest = q.deny,
         title = q.title,
-        message = q.what,
-        actions = {
-            Button(stringResource(Res.string.common_deny), onClick = q.deny, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.common_allow), onClick = q.allow, size = ButtonSize.Small)
+        foot = {
+            val allowFor = q.allowFor
+            AskAnswers(words = { if (allowFor == null) DenyWord(q) }) {
+                AskKey(stringResource(Res.string.common_allow), onClick = q.allow)
+            }
+            if (allowFor != null) {
+                Text(
+                    stringResource(Res.string.p3access_allow_for),
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][textTertiary],
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                )
+                AskWords {
+                    AskWord(stringResource(Res.string.p3access_span_10_min), onClick = { allowFor(PhoneApprovalSpan.TenMinutes) })
+                    AskWord(stringResource(Res.string.p3access_span_hour), onClick = { allowFor(PhoneApprovalSpan.Hour) })
+                    AskWord(stringResource(Res.string.p3access_span_revoked), onClick = { allowFor(PhoneApprovalSpan.UntilRevoked) })
+                }
+                DenyWord(q, Modifier.fillMaxWidth())
+            }
         },
     ) {
-        q.allowFor?.let { allowFor -> PhoneQuestionTimedAllow(allowFor) }
+        AskSaid(q.what)
     }
+}
+
+@Composable
+private fun DenyWord(question: PhoneQuestion, modifier: Modifier = Modifier) {
+    AskWord(stringResource(Res.string.common_deny), onClick = question.deny, modifier = modifier, color = Theme[colors][danger])
 }

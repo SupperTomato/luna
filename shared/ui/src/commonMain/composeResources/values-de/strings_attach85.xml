@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach85_missing">Hermes konnte diesen Chat nicht zum Fortsetzen finden. Prüfe die Chatliste.</string>
+    <string name="attach85_denied">Du darfst diesen Chat nicht fortsetzen.</string>
+    <string name="attach85_profile">Dieser Chat gehört zu einem anderen Profil. Wechsle zum Fortsetzen das Profil.</string>
+</resources>

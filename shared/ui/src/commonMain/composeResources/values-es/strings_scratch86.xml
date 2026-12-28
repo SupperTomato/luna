@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scratch86_title">Bloc privado</string>
+    <string name="scratch86_locked">Conéctate para verificar esta cuenta y el perfil antes de abrir notas privadas.</string>
+    <string name="scratch86_verify">Verificar con la puerta de enlace</string>
+    <string name="scratch86_ask_upload">¿Enviar esta nota a la puerta de enlace y sustituir la copia mostrada? El usuario del servidor podrá leerla.</string>
+    <string name="scratch86_ask_use">¿Sustituir el borrador de este dispositivo por la copia de la puerta de enlace que acabas de ver?</string>
+    <string name="scratch86_ask_delete">¿Eliminar la copia de la puerta de enlace? La nota de este dispositivo se conservará.</string>
+    <string name="scratch86_ask_clear">¿Eliminar la nota de este dispositivo? No se borrará la copia de la puerta de enlace.</string>
+    <string name="scratch86_ask_discard">¿Descartar los cambios sin guardar y volver a abrir la última nota guardada en este dispositivo?</string>
+    <string name="scratch86_load_error">No se pudo leer la nota de este dispositivo. No se ha sustituido nada.</string>
+    <string name="scratch86_retry">Reintentar</string>
+    <string name="scratch86_loading">Abriendo nota…</string>
+    <string name="scratch86_upload">Subir mi nota</string>
+    <string name="scratch86_use">Usar copia de la puerta de enlace</string>
+    <string name="scratch86_clear">Eliminar en este dispositivo</string>
+    <string name="scratch86_delete">Eliminar copia de la puerta de enlace</string>
+    <string name="scratch86_discard">Descartar cambios</string>
+    <string name="scratch86_local">En este dispositivo</string>
+    <string name="scratch86_private">Solo para este chat. Se guarda en este dispositivo, sin incluirse en los mensajes al modelo, exportaciones del chat ni copias de seguridad.</string>
+    <string name="scratch86_limit">No se aplicó el cambio. Usa hasta 16 KiB de texto UTF-8.</string>
+    <string name="scratch86_local_error">No se ha guardado. El almacenamiento no está disponible u otra ventana cambió la nota. Reintenta o descarta los cambios.</string>
+    <string name="scratch86_saving">Guardando en este dispositivo…</string>
+    <string name="scratch86_match">Coincide con la última copia comprobada en la puerta de enlace.</string>
+    <string name="scratch86_last_sync">Ya se sincronizó. Comprueba los cambios manualmente.</string>
+    <string name="scratch86_saved">Guardada en este dispositivo.</string>
+    <string name="scratch86_manual">Sincronización manual</string>
+    <string name="scratch86_server">Al comprobar se lee la copia de la puerta de enlace sin subir tu borrador. Si lo subes, el usuario del servidor podrá leerlo. No hay sincronización automática.</string>
+    <string name="scratch86_access">No se pudo verificar el acceso. Comprueba tu sesión y la dirección segura de la puerta de enlace.</string>
+    <string name="scratch86_unsupported">Esta puerta de enlace no admite notas o el chat ya no está disponible. Tu nota local no ha cambiado.</string>
+    <string name="scratch86_offline">La puerta de enlace no está disponible. Tu borrador sigue aquí. Reintenta para comprobar la copia remota.</string>
+    <string name="scratch86_invalid">Respuesta inesperada de la puerta de enlace. La nota local no ha cambiado.</string>
+    <string name="scratch86_check">Comprobar puerta de enlace</string>
+    <string name="scratch86_conflict">Otro dispositivo cambió la nota. Tu borrador se conservó. Revisa la última copia antes de elegir.</string>
+    <string name="scratch86_none">No hay ninguna nota en la puerta de enlace.</string>
+    <string name="scratch86_copy">Copia de la puerta de enlace</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms85_browse">浏览所有配置</string>
+    <string name="rooms85_hosted">托管房间</string>
+    <string name="rooms85_launch">网关启动时的配置</string>
+    <string name="rooms85_unsupported">此网关每次只能列出一个配置的房间。</string>
+    <string name="rooms85_restricted">没有列出所有配置的权限。仅显示所选配置。</string>
+    <string name="rooms85_partial">无法读取以下配置的房间：%1$s</string>
+    <string name="rooms85_empty">未找到托管房间。</string>
+    <string name="rooms85_failed">无法加载托管房间。</string>
+    <string name="rooms85_disconnected">连接已更改。请重新连接后重试。</string>
+    <string name="rooms85_read_only">此配置的房间服务已关闭。只能查看。</string>
+</resources>

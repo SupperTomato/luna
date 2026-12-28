@@ -3,6 +3,7 @@ package dev.hermeskotlin.designsystem.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.text.selection.DisableSelection
-import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.accentSoft
 import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.code
@@ -88,7 +88,7 @@ fun CodeView(
     }
     val focusColor = Theme[colors][accentSoft]
     val sideways = rememberScrollState()
-    val horizontal = if (wrap) Modifier else Modifier.horizontalScroll(sideways)
+    val horizontal = if (wrap) Modifier else Modifier.fadeWhereMore(sideways, sideways = true).horizontalScroll(sideways)
     SelectionContainer(modifier) {
       Box {
         Box(horizontal) {

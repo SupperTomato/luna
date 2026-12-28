@@ -94,7 +94,11 @@ internal fun formatReview(comments: List<PendingComment>, typed: String): String
         appendLine(">")
         val quoted = comment.context ?: "«${comment.quote}»"
         quoted.lines().forEach { appendLine("> $it".trimEnd()) }
-        comment.note.text.toString().trim().takeIf { it.isNotEmpty() }?.let { appendLine(it) }
+        comment.note.text.toString().trim().takeIf { it.isNotEmpty() }?.let {
+            // A note can itself start with a Markdown quote. End the selection before it.
+            if (it.startsWith('>')) appendLine()
+            appendLine(it)
+        }
         appendLine("</comment>")
     }
     append(CLOSE)
@@ -103,18 +107,32 @@ internal fun formatReview(comments: List<PendingComment>, typed: String): String
 
 /** The comments in a sent message, or null when it has none. */
 internal fun parseReview(text: String): SentReview? {
-    val open = text.indexOf("$OPEN\n")
-    val close = text.indexOf(CLOSE, startIndex = open.coerceAtLeast(0))
-    if (open < 0 || close < 0) return null
-    val body = text.substring(open + OPEN.length + 1, close)
-    val comments = COMMENT.findAll(body).map { match ->
-        val lines = match.groupValues[3].lines()
-        val quote = lines.takeWhile { it.startsWith(">") }.joinToString("\n") { it.removePrefix(">").removePrefix(" ") }
-        val note = lines.dropWhile { it.startsWith(">") }.joinToString("\n").trim()
-        SentComment(unattribute(match.groupValues[1]), match.groupValues[2].takeIf { it.isNotEmpty() }?.let(::unattribute), quote, note)
-    }.toList()
-    if (comments.isEmpty()) return null
-    return SentReview(comments, before = text.substring(0, open).trim(), after = text.substring(close + CLOSE.length).trim())
+    if (OPEN !in text) return null
+    val normalized = text.replace("\r\n", "\n")
+    val open = normalized.indexOf("$OPEN\n")
+    if (open < 0) return null
+    val start = open + OPEN.length + 1
+    val end = normalized.indexOf("\n$CLOSE", start)
+    if (end < 0) return null
+    // Delimiters occupy whole lines. Quoted code can mention either closing tag, and a partial
+    // match must never throw away the other cards when the user takes a prompt back.
+    val lines = normalized.substring(start, end).lines()
+    val comments = mutableListOf<SentComment>()
+    var i = 0
+    while (i < lines.size) {
+        val header = COMMENT_HEADER.matchEntire(lines[i++]) ?: return null
+        val first = i
+        while (i < lines.size && lines[i].startsWith('>')) i++
+        if (first == i) return null
+        val quote = lines.subList(first, i).joinToString("\n") { it.removePrefix(">").removePrefix(" ") }
+        val noteStart = i
+        while (i < lines.size && lines[i] != "</comment>") i++
+        if (i == lines.size) return null
+        val note = lines.subList(noteStart, i).joinToString("\n").trim()
+        comments += SentComment(unattribute(header.groupValues[1]), header.groupValues[2].takeIf { it.isNotEmpty() }?.let(::unattribute), quote, note)
+        i++
+    }
+    return SentReview(comments, before = normalized.substring(0, open).trim(), after = normalized.substring(end + 1 + CLOSE.length).trim())
 }
 
 /**
@@ -127,7 +145,7 @@ internal fun unsend(texts: List<String>, nextId: () -> Long): Pair<List<PendingC
         PendingComment(
             id = nextId(),
             source = CommentSource(messageKey = "", label = sent.on),
-            quote = sent.quote.substringAfter('«').substringBefore('»'),
+            quote = sent.quote.substringAfter('«').substringBeforeLast('»'),
             where = sent.where,
             context = sent.quote.takeUnless { it.startsWith('«') && it.endsWith('»') },
             highlights = emptyList(),
@@ -251,7 +269,7 @@ private const val OPEN = "<comments>"
 private const val CLOSE = "</comments>"
 private const val CONTEXT_SIDE = 120
 private const val MAX_CONTEXT_LINES = 6
-private val COMMENT = Regex("""<comment on="([^"]*)"(?: where="([^"]*)")?>\n(.*?)\n?</comment>""", RegexOption.DOT_MATCHES_ALL)
+private val COMMENT_HEADER = Regex("""<comment on="([^"]*)"(?: where="([^"]*)")?>""")
 private val NUMBER = Regex("""(\d+)[.)]""")
 private val FENCE = Regex("""(?m)^(\s*)```([^\n`]*)\n(.*?)\n\s*```""", RegexOption.DOT_MATCHES_ALL)
 private val MARKS = Regex("""[*_`]""")

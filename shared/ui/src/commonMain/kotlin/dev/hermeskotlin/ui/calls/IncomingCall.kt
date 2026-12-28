@@ -1,39 +1,30 @@
 package dev.hermeskotlin.ui.calls
 
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clipToBounds
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.title
-import dev.hermeskotlin.ui.voice.LunaCaption
-import dev.hermeskotlin.ui.voice.LunaCaptionCard
-import dev.hermeskotlin.ui.voice.LunaStatusPill
-import dev.hermeskotlin.ui.voice.LunaVoiceButton
-import dev.hermeskotlin.ui.voice.LunaVoiceMoon
-import dev.hermeskotlin.ui.voice.LunaVoiceTone
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -41,49 +32,66 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.MicOff
-import com.composables.icons.lucide.Phone
-import com.composables.icons.lucide.PhoneOff
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.ui.voice.CallAudioOutputButton
-import dev.hermeskotlin.ui.voice.muteControlLabel
-import dev.hermeskotlin.ui.voice.VoicePhase
-import dev.hermeskotlin.ui.components.ProvideAppWords
-import kotlinx.coroutines.delay
-import kotlin.time.TimeSource
+import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
-import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.settings.SettingsStore
-import dev.hermeskotlin.designsystem.AccentPalette
-import dev.hermeskotlin.designsystem.LocalAccentPalette
-import dev.hermeskotlin.designsystem.PureBlack
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.body
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Toast
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.display
-import dev.hermeskotlin.designsystem.hermesTheme
-import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.onAccent
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Phone
+import dev.hermeskotlin.designsystem.icons.PhoneOff
+import dev.hermeskotlin.designsystem.icons.TriangleAlert
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.ui.approvals3.Approvals3DeclineNotes
+import dev.hermeskotlin.ui.components.PageGutter
+import dev.hermeskotlin.ui.components.ProvideAppWords
+import dev.hermeskotlin.ui.darkStyleScheme
+import dev.hermeskotlin.ui.rememberAppAccent
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.voice.CallAudioOutputButton
+import dev.hermeskotlin.ui.voice.FootKey
+import dev.hermeskotlin.ui.voice.LunaVoiceGround
+import dev.hermeskotlin.ui.voice.LunaVoiceKey
+import dev.hermeskotlin.ui.voice.LunaVoiceKeys
+import dev.hermeskotlin.ui.voice.LunaVoiceNotice
+import dev.hermeskotlin.ui.voice.LunaVoicePage
+import dev.hermeskotlin.ui.voice.LunaVoiceState
+import dev.hermeskotlin.ui.voice.RouteSwitch
+import dev.hermeskotlin.ui.voice.VoicePage
+import dev.hermeskotlin.ui.voice.VoicePhase
+import dev.hermeskotlin.ui.voice.VoiceRim
+import dev.hermeskotlin.ui.voice.VoiceSign
+import dev.hermeskotlin.ui.voice.VoiceWords
+import dev.hermeskotlin.ui.voice.muteKey
+import dev.hermeskotlin.ui.voice.mutedAside
+import dev.hermeskotlin.ui.voice.rememberRouteSwitch
+import dev.hermeskotlin.ui.voice.voiceRim
+import dev.hermeskotlin.ui.voice.voiceSign
+import dev.hermeskotlin.ui.voice.voiceWordsBefore
+import dev.hermeskotlin.ui.voice.voiceWordsNow
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import kotlin.time.TimeSource
 
 /**
  * The full screen an approval or a question rings with while the phone is locked or its screen is off: who's
@@ -101,15 +109,19 @@ fun IncomingCallScreen(
     typedNote: Boolean = false,
 ) {
     val settings = koinInject<SettingsStore>().settings.collectAsState().value ?: return
-    val palette = dev.hermeskotlin.ui.rememberAppAccent(settings.accent)
-    hermesTheme(palette)(dev.hermeskotlin.ui.darkStyleScheme(settings)) {
+    val palette = rememberAppAccent(settings.accent)
+    hermesTheme(palette)(darkStyleScheme(settings)) {
         CompositionLocalProvider(LocalAccentPalette provides palette) {
             ProvideAppWords { IncomingCallView(caller, why, onAnswer, onDecline, onDeclineNote, typedNote) }
         }
     }
 }
 
-/** The screen itself, stateless so previews can draw it: the sky, a ringing moon, who's calling and why, Decline and Answer. */
+/**
+ * The screen itself, stateless so previews can draw it: who's calling, in the largest serif, and why under it; at the foot
+ * the Moon's edge with the caller's own world ([RisingWorld]) coming up behind it, and on it Decline and Answer, the lit
+ * one. The two keys are measured first, so they stay on a cover screen and with the decline notes open, which scroll.
+ */
 @Composable
 internal fun IncomingCallView(
     caller: String,
@@ -119,52 +131,132 @@ internal fun IncomingCallView(
     onDeclineNote: ((String) -> Unit)? = null,
     typedNote: Boolean = false,
 ) {
-    BoxWithConstraints(
-        Modifier.fillMaxSize().skyBackground(stars = true).windowInsetsPadding(WindowInsets.safeDrawing),
-    ) {
-        val moon = (maxHeight * 0.2f).coerceIn(72.dp, 150.dp)
-        LunaStatusPill(
-            stringResource(Res.string.call_title),
-            Modifier.align(Alignment.TopCenter).padding(top = (maxHeight * 0.07f).coerceIn(16.dp, 64.dp)),
-        )
-        // Who and why in the middle of the space above the buttons, not stranded at the top.
-        Column(
-            Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 56.dp, bottom = 176.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            // Rings ripple out round the moon while it rings: room for them around it.
-            Box(Modifier.padding(vertical = moon * 0.36f), contentAlignment = Alignment.Center) {
-                MoonOrb(moon, MoonOrbState.Listening(0.7f), phase = MoonPhase.Full)
-            }
-            Text(
-                caller,
-                style = Theme[typography][title],
-                color = Theme[colors][text],
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+    // The words come first: as they take the room (a long name, the notes opened), the world sets behind the edge.
+    var room by remember { mutableIntStateOf(0) }
+    var taken by remember { mutableIntStateOf(0) }
+    LunaVoicePage(
+        top = {
+            LunaVoiceState(
+                VoiceSign.Connecting,
+                stringResource(Res.string.call_title),
+                Modifier.padding(horizontal = PageGutter).semantics(mergeDescendants = true) {},
             )
-            Text(
-                why,
-                style = Theme[typography][body],
-                color = Theme[colors][textSecondary],
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            if (onDeclineNote != null) {
-                Box(Modifier.padding(top = 16.dp)) { dev.hermeskotlin.ui.approvals3.Approvals3DeclineNotes(typedNote, onDeclineNote) }
+        },
+        middle = { page ->
+            Column(Modifier.weight(1f).fillMaxWidth().onSizeChanged { room = it.height }.verticalScrollWithBar()) {
+                Column(Modifier.onSizeChanged { taken = it.height }.padding(top = page.layout.air, bottom = 8.dp)) {
+                    CallerAndWhy(caller, why, page)
+                    if (onDeclineNote != null) {
+                        // Its key has air of its own round its words, which stand on the page's margin.
+                        Box(
+                            Modifier.padding(
+                                start = PageGutter - ButtonSize.Small.horizontalPadding,
+                                end = PageGutter - ButtonSize.Small.horizontalPadding,
+                                top = if (page.layout.roomy) 16.dp else 4.dp,
+                            ),
+                        ) { Approvals3DeclineNotes(typedNote, onDeclineNote) }
+                    }
+                }
             }
-        }
-        Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 56.dp, end = 56.dp, bottom = 56.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            LunaVoiceButton(Lucide.PhoneOff, stringResource(Res.string.call_decline), onDecline, tone = LunaVoiceTone.End, size = 72.dp)
-            LunaVoiceButton(Lucide.Phone, stringResource(Res.string.call_answer), onAnswer, tone = LunaVoiceTone.Answer, size = 72.dp)
-        }
-    }
+        },
+        ground = { page ->
+            val measures = callMeasures(page.height)
+            val free = with(LocalDensity.current) { (room - taken).toDp() } - 12.dp
+            val rise by animateDpAsState(
+                minOf(measures.world * WORLD_SHOWS, free).coerceAtLeast(0.dp),
+                if (lunaMotionAllowed()) tween(RISE_MS, easing = LinearOutSlowInEasing) else snap(),
+                label = "rise",
+            )
+            Box {
+                RisingWorld(caller, measures.world, rise, Modifier.matchParentSize())
+                LunaVoiceGround(VoiceRim.Working, level = 0f, layout = page.layout) {
+                    Row(Modifier.widthIn(max = 440.dp).fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                            LunaVoiceKey(Glyphs.PhoneOff, stringResource(Res.string.call_decline), onDecline, disc = measures.main)
+                        }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                            LunaVoiceKey(Glyphs.Phone, stringResource(Res.string.call_answer), onAnswer, lit = true, disc = measures.main)
+                        }
+                    }
+                }
+            }
+        },
+    )
 }
+
+/** What a call's screen gives the caller's [world] while it rings, and its [main] keys. */
+@Immutable
+internal data class CallMeasures(val world: Dp, val main: Dp)
+
+/** The measures for a window [height] tall, its system bars taken off: the world gives way before the words and the keys. */
+internal fun callMeasures(height: Dp): CallMeasures = when {
+    // A cover screen, or a phone on its side.
+    height < 480.dp -> CallMeasures(world = 88.dp, main = 60.dp)
+    height < 600.dp -> CallMeasures(world = 132.dp, main = 64.dp)
+    else -> CallMeasures(world = (height * 0.26f).coerceIn(150.dp, 232.dp), main = 72.dp)
+}
+
+@Composable
+private fun CallerAndWhy(caller: String, why: String, page: VoicePage) {
+    val roomy = page.layout.roomy
+    Text(
+        caller,
+        style = Theme[typography][if (roomy) display else title].atMost(page.across * 0.135f),
+        color = Theme[colors][text],
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = PageGutter),
+    )
+    Text(
+        why,
+        style = voiceWordsBefore(page.across, roomy),
+        color = Theme[colors][textSecondary],
+        modifier = Modifier.padding(start = PageGutter, end = PageGutter, top = if (roomy) 10.dp else 4.dp),
+    )
+}
+
+/**
+ * Who calls, as the world that is always theirs ([World]), [across] wide and risen [rise] over the top of the ground it
+ * comes up behind. Its picture is made for a list, so it's cut to a clean disc here, with a lit limb, and sinks into the
+ * night toward the ground.
+ */
+@Composable
+private fun RisingWorld(caller: String, across: Dp, rise: Dp, modifier: Modifier) {
+    val night = Theme[colors][background]
+    val lit = Theme[colors][limb]
+    val glowing = LocalGlow.current
+    Box(
+        modifier
+            // Its size is its own: the ground stays as tall as its keys.
+            .wrapContentSize(Alignment.TopCenter, unbounded = true)
+            .offset { IntOffset(0, -rise.roundToPx()) }
+            .size(across)
+            .drawWithCache {
+                val r = size.minDimension / 2
+                val disc = Path().apply { addOval(Rect(Offset.Zero, size)) }
+                val dusk = Brush.verticalGradient(
+                    0f to night.copy(alpha = 0f), 0.24f to night.copy(alpha = 0.10f), 0.5f to night.copy(alpha = 0.52f), 0.74f to night.copy(alpha = 0.92f), 1f to night,
+                )
+                val air = Brush.radialGradient(0.7f to lit.copy(alpha = 0.16f), 0.8f to lit.copy(alpha = 0.05f), 1f to lit.copy(alpha = 0f), radius = r * WORLD_AIR)
+                val line = Stroke(1.2.dp.toPx())
+                val edge = Brush.verticalGradient(0f to lit.copy(alpha = 0.85f), 0.3f to lit.copy(alpha = 0.4f), 0.62f to lit.copy(alpha = 0f))
+                onDrawWithContent {
+                    if (glowing) drawCircle(air, radius = r * WORLD_AIR)
+                    clipPath(disc) {
+                        // A little over its size, so that the disc's edge is this one and not the picture's.
+                        scale(1.05f) { this@onDrawWithContent.drawContent() }
+                        drawRect(dusk)
+                    }
+                    drawCircle(edge, radius = r - line.width / 2, style = line)
+                }
+            },
+    ) { World(caller, size = across) }
+}
+
+/** How much of the caller's world shows over the Moon's edge, how far its light reaches round it, and how long it takes to rise. */
+private const val WORLD_SHOWS = 0.62f
+private const val WORLD_AIR = 1.36f
+private const val RISE_MS = 1_400
 
 /**
  * A call picked up: Hermes on the line. Who it is, how long it's been, what's being said as captions, and
@@ -174,7 +266,7 @@ internal fun IncomingCallView(
 fun InCallScreen(model: PhoneCallModel) {
     val settings = koinInject<SettingsStore>().settings.collectAsState().value ?: return
     val state = model.state.collectAsState().value ?: return
-    val palette = dev.hermeskotlin.ui.rememberAppAccent(settings.accent)
+    val palette = rememberAppAccent(settings.accent)
     // The call's length, from when it was picked up.
     val since = remember { TimeSource.Monotonic.markNow() }
     val seconds by produceState(0L) {
@@ -183,7 +275,7 @@ fun InCallScreen(model: PhoneCallModel) {
             delay(1_000)
         }
     }
-    hermesTheme(palette)(dev.hermeskotlin.ui.darkStyleScheme(settings)) {
+    hermesTheme(palette)(darkStyleScheme(settings)) {
         CompositionLocalProvider(LocalAccentPalette provides palette) {
             ProvideAppWords { InCallView(state, seconds, onMute = model::toggleMute, onEnd = model::hangUp) }
         }
@@ -191,135 +283,148 @@ fun InCallScreen(model: PhoneCallModel) {
 }
 
 /**
- * The call screen itself, stateless so previews can draw it: the voice screen's look, on the sky. Who's on the line
- * with the call's state and length under a full moon that ripples and glows with the voices, the captions in a glass
- * card, and Mute, End and the audio output as round controls.
+ * The call screen itself, stateless so previews can draw it: the voice screen's page with who is on the line and the time
+ * running at its top. The words are the voice screen's too ([VoiceWords]); on the Moon's ground stand Mute, End and where
+ * the voice comes out.
  */
 @Composable
 internal fun InCallView(state: PhoneCallState, seconds: Long, onMute: () -> Unit, onEnd: () -> Unit) {
     val voice = state.voice
-    BoxWithConstraints(
-        Modifier.fillMaxSize().skyBackground(stars = true).windowInsetsPadding(WindowInsets.safeDrawing),
+    // What each of you said last, kept here: the voice only has what is being said.
+    var yours by remember { mutableStateOf<String?>(null) }
+    var its by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(voice.caption, voice.captionIsVoice) {
+        val said = voice.caption ?: return@LaunchedEffect
+        if (voice.captionIsVoice) its = said else yours = said
+    }
+    // A refused switch of the output is said for a moment, and each one anew.
+    val route = rememberRouteSwitch(voice.audioOutput.takeUnless { state.ended })
+    val refused = route?.refused ?: 0
+    LaunchedEffect(route, refused) {
+        if (refused != 0) {
+            delay(4_000)
+            route?.forget()
+        }
+    }
+    LunaVoicePage(
+        top = { CallLine(state, seconds) },
+        middle = { page ->
+            val room = Modifier.weight(1f).fillMaxWidth()
+            if (state.ended) CallOver(state, page, room) else VoiceWords(voice, lastReply = its, yours = yours, page = page, modifier = room)
+            if (!state.ended && state.error != null) {
+                LunaVoiceNotice(Glyphs.TriangleAlert, state.error, Modifier.padding(horizontal = PageGutter, vertical = 8.dp).announced(), tint = Theme[colors][eclipse], maxLines = 6)
+            }
+        },
+        ground = { page ->
+            LunaVoiceGround(
+                voiceRim(callSign(state)),
+                voice.level,
+                page.layout,
+                trouble = state.error != null,
+                between = {
+                    if (refused != 0) {
+                        LunaVoiceNotice(
+                            Glyphs.TriangleAlert,
+                            stringResource(Res.string.call_audio_output_error),
+                            Modifier.padding(horizontal = PageGutter, vertical = 4.dp).announced(),
+                            tint = Theme[colors][eclipse],
+                        )
+                    }
+                },
+            ) {
+                CallKeys(state, route, callMeasures(page.height).main, onMute, onEnd)
+            }
+        },
+    )
+}
+
+/** Who's on the line and what the call is doing, Muted beside that while it applies, and at the end how long it has been. */
+@Composable
+private fun CallLine(state: PhoneCallState, seconds: Long) {
+    val status = callStatus(state, seconds)
+    val words = callStatusText(status)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = PageGutter).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val moon = (maxHeight * 0.2f).coerceIn(64.dp, 168.dp)
-        Column(
-            Modifier.fillMaxSize().padding(top = (maxHeight * 0.06f).coerceIn(12.dp, 56.dp)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(Modifier.padding(vertical = moon * 0.36f), contentAlignment = Alignment.Center) {
-                if (state.ended) {
-                    // At rest once it's over; no alpha layer, which would clip its glow to a square.
-                    MoonOrb(moon, MoonOrbState.Full, phase = MoonPhase.Full)
+        LunaVoiceState(
+            callSign(state),
+            // Once it's over the page itself says so (CallOver).
+            if (state.ended) state.caller else words,
+            Modifier.weight(1f).padding(end = 16.dp),
+            note = state.caller.takeUnless { state.ended },
+            muted = !state.ended && state.voice.mutedAside,
+            trouble = state.error != null,
+            leading = {
+                val picture = state.picture
+                if (picture != null) {
+                    Image(picture, contentDescription = null, modifier = Modifier.size(CallerSize).clip(CircleShape), contentScale = ContentScale.Crop)
                 } else {
-                    LunaVoiceMoon(voice, moon)
+                    World(state.caller, size = CallerSize)
                 }
-                state.picture?.let { picture ->
-                    Image(picture, contentDescription = null, modifier = Modifier.size(moon * 0.92f).clip(CircleShape), contentScale = ContentScale.Crop)
-                }
-            }
+            },
+        )
+        if (status is CallStatus.Live) {
+            // Digits of one width, so nothing sways as the seconds count.
             Text(
-                state.caller,
-                style = Theme[typography][title],
-                color = Theme[colors][text],
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 24.dp),
+                status.length,
+                style = Theme[typography][label].copy(fontSize = 15.sp, lineHeight = 20.sp, fontFeatureSettings = "tnum"),
+                color = Theme[colors][textSecondary],
+                maxLines = 1,
             )
-            Text(
-                callStatusText(callStatus(state, seconds)),
-                style = Theme[typography][body],
-                color = if (state.ended) Theme[colors][textTertiary] else Theme[colors][textSecondary],
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp, start = 24.dp, end = 24.dp),
-            )
-            // What was said last, as captions: Hermes's words, or yours; an error in its place says what went wrong.
-            val caption = state.error ?: voice.caption
-            // Clipped outside the padding, so the card's soft shadow (Dawn) isn't cut to a band.
-            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 28.dp), contentAlignment = Alignment.TopCenter) {
-                if (caption != null && state.error != null) {
-                    Text(
-                        caption,
-                        style = Theme[typography][body],
-                        color = Theme[colors][danger],
-                        textAlign = TextAlign.Center,
-                        maxLines = 6,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else if (caption != null) {
-                    LunaCaptionCard(
-                        listOf(LunaCaption(if (voice.captionIsVoice) "Hermes" else stringResource(Res.string.voice_you), caption, lines = 6)),
-                        Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-            CallControls(state, voice, onMute, onEnd)
         }
     }
 }
 
-/** Mute, End and the audio output (when there's a choice of two or more), End in the middle when all three show. */
+private val CallerSize = 36.dp
+
+/** A call that is over: that it is, in large words, then what went wrong, and that what it rang for still waits. */
 @Composable
-private fun CallControls(state: PhoneCallState, voice: dev.hermeskotlin.ui.voice.VoiceChatState, onMute: () -> Unit, onEnd: () -> Unit) {
-    val output = voice.audioOutput.takeUnless { state.ended }
-    val routes = output?.state?.collectAsState()?.value
-    val showOutput = (routes?.routes?.size ?: 0) >= 2
-    var audioError by remember(output) { mutableStateOf(0) }
-    LaunchedEffect(audioError) {
-        if (audioError != 0) {
-            delay(4_000)
-            audioError = 0
-        }
+private fun CallOver(state: PhoneCallState, page: VoicePage, modifier: Modifier) {
+    val roomy = page.layout.roomy
+    val over = callStatusText(CallStatus.Ended)
+    val quiet = voiceWordsBefore(page.across, roomy)
+    Column(modifier.verticalScrollWithBar().padding(horizontal = PageGutter), verticalArrangement = Arrangement.spacedBy(if (roomy) 14.dp else 6.dp)) {
+        Spacer(Modifier.height(page.layout.air))
+        Text(over, style = voiceWordsNow(over.length, page.across, roomy), color = Theme[colors][text])
+        state.error?.let { Text(it, style = quiet, color = Theme[colors][textSecondary]) }
+        if (state.notAsked?.request != null) Text(stringResource(Res.string.moon_voice_call_still_open), style = quiet, color = Theme[colors][textSecondary])
+        Spacer(Modifier.height(8.dp))
     }
+}
+
+/** Mute, End and the audio output, which is there when there's a choice of two or more. End never moves for the others. */
+@Composable
+private fun CallKeys(state: PhoneCallState, route: RouteSwitch?, disc: Dp, onMute: () -> Unit, onEnd: () -> Unit) {
+    val voice = state.voice
     // A live call mutes from the start; the chained chat once it listens.
     val mutable = !state.ended && (voice.live || voice.phase != VoicePhase.Off && voice.phase != VoicePhase.Connecting)
-    val threeButtons = mutable && showOutput
-    val sidePadding = if (threeButtons) 16.dp else 48.dp
-    Column(
-        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (audioError != 0) {
-            Toast(
-                stringResource(Res.string.call_audio_output_error),
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = sidePadding),
-            horizontalArrangement = when {
-                threeButtons -> Arrangement.spacedBy(8.dp)
-                mutable || showOutput -> Arrangement.SpaceBetween
-                else -> Arrangement.Center
-            },
-        ) {
-            val slot = if (threeButtons) Modifier.weight(1f) else Modifier
-            if (mutable) {
-                LunaVoiceButton(
-                    if (voice.muted) Lucide.MicOff else Lucide.Mic,
-                    stringResource(if (voice.muted) Res.string.voice_unmute else Res.string.voice_mute),
-                    onMute,
-                    slot,
-                    tone = if (voice.muted) LunaVoiceTone.On else LunaVoiceTone.Plain,
-                    size = 72.dp,
-                    description = muteControlLabel(voice),
-                    toggled = voice.muted,
-                )
+    LunaVoiceKeys(
+        before = { LunaVoiceKey(muteKey(voice, onMute, can = mutable), disc) },
+        end = {
+            // Hung up, there is nothing left to end: the key only puts the page away.
+            val words = stringResource(if (state.ended) Res.string.chat_close else Res.string.voice_end)
+            LunaVoiceKey(FootKey(Glyphs.X, words, onClick = onEnd), disc, lit = !state.ended)
+        },
+        after = {
+            CallAudioOutputButton(route) { description, icon, open ->
+                LunaVoiceKey(icon, description, open, disc = disc)
             }
-            LunaVoiceButton(Lucide.PhoneOff, stringResource(Res.string.voice_end), onEnd, slot, tone = LunaVoiceTone.End, size = 72.dp)
-            CallAudioOutputButton(
-                output,
-                above = true,
-                modifier = slot,
-                onError = { failed -> audioError = if (failed) audioError + 1 else 0 },
-            ) { description, icon, open ->
-                LunaVoiceButton(icon, description, open, size = 72.dp)
-            }
-        }
-    }
+        },
+    )
 }
 
-/** Under the caller: the call's state, or its length with what Hermes is doing now. */
+/** Said by a screen reader as it appears. */
+private fun Modifier.announced(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
+
+/** The sign beside [callStatus]'s words: the voice's own, a call still on its way until the voice starts, or hung up. */
+internal fun callSign(state: PhoneCallState): VoiceSign = when {
+    state.ended -> VoiceSign.Off
+    state.voice.phase == VoicePhase.Off || state.voice.phase == VoicePhase.Connecting -> VoiceSign.Connecting
+    else -> voiceSign(state.voice)
+}
+
+/** At the top of the call: its state, or its length with what Hermes is doing now. */
 internal fun callStatus(state: PhoneCallState, seconds: Long): CallStatus {
     val voice = state.voice
     if (state.ended) return CallStatus.Ended
@@ -327,10 +432,13 @@ internal fun callStatus(state: PhoneCallState, seconds: Long): CallStatus {
     val doing = when (voice.phase) {
         VoicePhase.Off, VoicePhase.Connecting -> return CallStatus.Connecting
         VoicePhase.Listening -> if (voice.muted) CallStatus.Doing.Muted else CallStatus.Doing.Listening
-        VoicePhase.Transcribing -> CallStatus.Doing.Listening
+        // The recording is over and being written down: the microphone is shut, so it isn't listening any more.
+        VoicePhase.Transcribing -> CallStatus.Doing.Thinking
         VoicePhase.Thinking -> if (voice.working != null) CallStatus.Doing.Working else CallStatus.Doing.Thinking
         VoicePhase.Speaking -> CallStatus.Doing.Speaking
     }
+    // Another call has the audio: nothing is heard or said on this one until it ends.
+    if (voice.calls3.otherCall) return CallStatus.Live(length, CallStatus.Doing.Paused)
     return CallStatus.Live(length, doing, voice.working.takeIf { doing == CallStatus.Doing.Working })
 }
 
@@ -342,22 +450,22 @@ internal sealed interface CallStatus {
     /** [length] as m:ss; [tool] is what Hermes runs, while [doing] is [Doing.Working]. */
     data class Live(val length: String, val doing: Doing, val tool: String? = null) : CallStatus
 
-    enum class Doing { Listening, Muted, Thinking, Working, Speaking }
+    enum class Doing { Listening, Muted, Thinking, Working, Speaking, Paused }
 }
 
+/** What the call is doing, in a word or two. Its length stands apart from them, at the end of the line. */
 @Composable
-internal fun callStatusText(status: CallStatus): String = when (status) {
+private fun callStatusText(status: CallStatus): String = when (status) {
     CallStatus.Ended -> stringResource(Res.string.call_ended)
-    CallStatus.Connecting -> stringResource(Res.string.voice_connecting)
-    is CallStatus.Live -> {
-        val doing = when (status.doing) {
-            CallStatus.Doing.Listening -> stringResource(Res.string.call_listening)
-            CallStatus.Doing.Muted -> stringResource(Res.string.voice_muted)
-            CallStatus.Doing.Thinking -> stringResource(Res.string.call_thinking)
-            CallStatus.Doing.Working -> stringResource(Res.string.call_working, status.tool.orEmpty())
-            CallStatus.Doing.Speaking -> stringResource(Res.string.call_speaking)
-        }
-        stringResource(Res.string.call_status, status.length, doing)
+    // No dots after it: the light on the Moon's edge already moves.
+    CallStatus.Connecting -> stringResource(Res.string.voice_connecting).trimEnd('…', '.', ' ')
+    is CallStatus.Live -> when (status.doing) {
+        CallStatus.Doing.Listening -> stringResource(Res.string.call_listening)
+        CallStatus.Doing.Muted -> stringResource(Res.string.voice_muted)
+        CallStatus.Doing.Thinking -> stringResource(Res.string.call_thinking)
+        CallStatus.Doing.Working -> stringResource(Res.string.call_working, status.tool.orEmpty())
+        CallStatus.Doing.Speaking -> stringResource(Res.string.call_speaking)
+        CallStatus.Doing.Paused -> stringResource(Res.string.lc3_other_call)
     }
 }
 

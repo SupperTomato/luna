@@ -1,13 +1,10 @@
 package dev.hermeskotlin.ui.skilltools
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,14 +12,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.composables.icons.lucide.FileArchive
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.capabilities.HubScan
 import dev.hermeskotlin.core.capabilities.HubSkill
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.SavedGateway
@@ -31,10 +27,35 @@ import dev.hermeskotlin.core.skilltools.SkillImportApi
 import dev.hermeskotlin.core.skilltools.SkillImportSupport
 import dev.hermeskotlin.core.skilltools.SkillLink
 import dev.hermeskotlin.core.skilltools.ZipSkillScan
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.ui.admin.*
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.MarkdownText
+import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.icons.FileArchive
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.admin.AdminAsk
+import dev.hermeskotlin.ui.admin.AdminAskSheet
+import dev.hermeskotlin.ui.admin.AdminFold
+import dev.hermeskotlin.ui.admin.AdminNotice
+import dev.hermeskotlin.ui.admin.AdminOutcome
+import dev.hermeskotlin.ui.admin.AdminRow
+import dev.hermeskotlin.ui.admin.AdminSaid
+import dev.hermeskotlin.ui.admin.AdminSheet
+import dev.hermeskotlin.ui.admin.AdminSheetKey
+import dev.hermeskotlin.ui.admin.AdminSheetWords
+import dev.hermeskotlin.ui.admin.AdminViewModel
+import dev.hermeskotlin.ui.backup.BackupFileProblem
 import dev.hermeskotlin.ui.backup.rememberBackupFilePicker
+import dev.hermeskotlin.ui.chat.LunaSheetCard
+import dev.hermeskotlin.ui.chat.LunaSheetCardEdge
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
+import dev.hermeskotlin.ui.chat.LunaSheetGroup
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -115,98 +136,110 @@ internal fun SkillImportSheet(gateway: SavedGateway, profile: String?, onDismiss
     val notice by model.notice.collectAsStateWithLifecycle()
     val link = remember { TextFieldState() }
     var badLink by remember { mutableStateOf(false) }
-    var askInstall by remember { mutableStateOf(false) }
-    var pickError by remember { mutableStateOf<String?>(null) }
+    var asking by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<BackupFileProblem?>(null) }
     val pickZip = rememberBackupFilePicker(onPicked = { bytes ->
-        pickError = null
+        problem = null
         model.scanZip(bytes)
-    }, onError = { pickError = it.toString() })
-    BottomSheet(visible = true, onDismiss = onDismiss) {
-        SheetHeader(stringResource(Res.string.st3_import_title), stringResource(Res.string.st3_import_detail))
-        Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextField(
-                link,
-                label = stringResource(Res.string.st3_import_link),
-                placeholder = "https://github.com/owner/repo/tree/main/skills/name",
-                leadingIcon = Lucide.Link,
-                error = if (badLink) stringResource(Res.string.st3_import_bad_link) else null,
-                supportingText = stringResource(Res.string.st3_import_link_hint),
-            )
-            Button(stringResource(Res.string.st3_import_look_up), onClick = {
-                val parsed = SkillLink.parse(link.text.toString())
-                badLink = parsed == null
-                when {
-                    parsed == null -> Unit
-                    parsed.wholeRepo && state.support.repoScan -> model.lookUpRepo(parsed)
-                    else -> openInHub(parsed.asHubSkill())
-                }
-            }, size = ButtonSize.Small, loading = busy == "repo", enabled = busy == null)
-            state.repoSkills?.let { skills ->
-                if (skills.isEmpty()) Text(stringResource(Res.string.st3_import_repo_none), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-                for (skill in skills) {
-                    AdminItemRow(title = skill.name, detail = skill.description.ifBlank { null }) {
-                        Button(stringResource(Res.string.st3_import_open_skill), onClick = { openInHub(skill) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
+    }, onError = { problem = it })
+    AdminSheet(
+        // What it asks has a sheet of its own, in this one's place.
+        of = state.takeIf { !asking }, onDismiss = onDismiss,
+        keys = { shown ->
+            if (shown.zip == null) {
+                AdminSheetKey(stringResource(Res.string.st3_import_look_up), loading = busy == "repo", enabled = busy == null, onClick = {
+                    val parsed = SkillLink.parse(link.text.toString())
+                    badLink = parsed == null
+                    when {
+                        parsed == null -> Unit
+                        parsed.wholeRepo && state.support.repoScan -> model.lookUpRepo(parsed)
+                        else -> openInHub(parsed.asHubSkill())
                     }
+                })
+            } else {
+                if (!shown.zip.asHubScan().blocked) {
+                    AdminSheetKey(stringResource(Res.string.st3_import_zip_install), onClick = { asking = true }, loading = busy == "zip-install", enabled = busy == null)
                 }
-            }
-            if (state.support.zip) {
-                Text(stringResource(Res.string.st3_import_zip_title), style = Theme[typography][body], color = Theme[colors][text], modifier = Modifier.padding(top = 8.dp))
-                Button(stringResource(Res.string.st3_import_zip_pick), onClick = pickZip, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.FileArchive, loading = busy == "zip-scan", enabled = busy == null)
-                pickError?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
-                state.zip?.let { scan -> ZipScanCard(scan) }
-            }
-            AdminNoticeLine(notice)
-        }
-        state.zip?.takeIf { it.policy != "block" }?.let {
-            AdminButtons {
-                Button(stringResource(Res.string.common_cancel), onClick = model::clear, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
-                Button(stringResource(Res.string.st3_import_zip_install), onClick = { askInstall = true }, size = ButtonSize.Small, loading = busy == "zip-install", enabled = busy == null)
-            }
-        }
-    }
-    val scan = state.zip
-    Dialog(
-        visible = askInstall && scan != null,
-        onDismissRequest = { askInstall = false },
-        title = stringResource(Res.string.st3_import_zip_install),
-        message = stringResource(Res.string.st3_import_zip_ask, scan?.name.orEmpty(), scan?.verdict.orEmpty(), scan?.findings?.size ?: 0),
-        actions = {
-            dev.hermeskotlin.ui.admin.LunaHermesActions(alignment = androidx.compose.ui.Alignment.End) {
-                Button(stringResource(Res.string.common_cancel), onClick = { askInstall = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-                Button(stringResource(Res.string.st3_import_zip_install), onClick = {
-                    askInstall = false
-                    model.installZip()
-                }, size = ButtonSize.Small, variant = if (scan?.findings.isNullOrEmpty()) ButtonVariant.Primary else ButtonVariant.Danger)
+                AdminSheetKey(stringResource(Res.string.common_cancel), onClick = model::clear, variant = ButtonVariant.Ghost)
             }
         },
-    )
-}
-
-/** A zip's scan, as the hub shows one: verdict, what the policy says, each finding with where it is. */
-@Composable
-private fun ZipScanCard(scan: ZipSkillScan) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(scan.name, style = Theme[typography][code], color = Theme[colors][text])
-        val tone = when (scan.policy) {
-            "block" -> Theme[colors][danger]
-            "allow" -> if (scan.findings.isEmpty()) Theme[colors][success] else Theme[colors][textSecondary]
-            else -> Theme[colors][textSecondary]
-        }
-        Text(
-            when (scan.policy) {
-                "block" -> stringResource(Res.string.st3_import_zip_blocked, scan.policyReason.ifBlank { scan.summary })
-                else -> stringResource(Res.string.st3_import_zip_verdict, scan.verdict, scan.summary)
-            },
-            style = Theme[typography][bodySmall],
-            color = tone,
-        )
-        for (f in scan.findings) {
-            Text(
-                "${f.severity.replaceFirstChar { it.uppercase() }} · ${f.file}${if (f.line > 0) ":${f.line}" else ""} · ${f.description}",
-                style = Theme[typography][bodySmall],
-                color = if (f.severity == "critical" || f.severity == "high") Theme[colors][danger] else Theme[colors][textSecondary],
+    ) { shown ->
+        if (shown.zip != null) {
+            ZipSkill(shown.zip)
+        } else {
+            LunaSheetTitle(stringResource(Res.string.st3_import_title))
+            AdminSheetWords(stringResource(Res.string.st3_import_detail))
+            TextField(
+                link,
+                modifier = Modifier.padding(start = LunaSheetCardEdge, end = LunaSheetCardEdge, top = 20.dp),
+                label = stringResource(Res.string.st3_import_link),
+                placeholder = "https://github.com/owner/repo/tree/main/skills/name",
+                leadingIcon = Glyphs.Link,
+                error = if (badLink) stringResource(Res.string.st3_import_bad_link) else null,
+                supportingText = stringResource(Res.string.st3_import_link_hint),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
             )
+            shown.repoSkills?.let { skills -> RepoSkills(skills, openInHub) }
+            if (shown.support.zip) {
+                val scanning = busy == "zip-scan"
+                LunaSheetCard(Modifier.padding(top = 14.dp)) {
+                    AdminRow(
+                        stringResource(Res.string.st3_import_zip_pick), icon = Glyphs.FileArchive, enabled = busy == null, onClick = pickZip,
+                        end = if (scanning) { { Spinner(Modifier.size(18.dp)) } } else null,
+                    )
+                }
+            }
+            problem?.let { AdminOutcome(problemWords(it), running = false, failed = true, modifier = Modifier.padding(horizontal = LunaSheetEdge, vertical = 6.dp)) }
         }
-        if (scan.skillMd.isNotBlank()) AdminOutput(scan.skillMd.lines().take(30))
+        notice?.let { AdminSaid(it, start = LunaSheetEdge) }
+    }
+    val zip = state.zip
+    val ask = AdminAsk(
+        stringResource(Res.string.st3_import_zip_install),
+        stringResource(Res.string.st3_import_zip_ask, zip?.name.orEmpty(), zip?.verdict.orEmpty(), zip?.findings.orEmpty().size),
+        stringResource(Res.string.st3_import_zip_install),
+        destructive = !zip?.findings.isNullOrEmpty(),
+        run = model::installZip,
+    )
+    AdminAskSheet(ask.takeIf { asking && zip != null }, onDismiss = { asking = false }) { asked ->
+        asking = false
+        asked.run()
     }
 }
+
+/** The skills a whole repository holds. Each opens on the hub's own page, where it is scanned before it can be installed. */
+@Composable
+private fun RepoSkills(skills: List<HubSkill>, onOpen: (HubSkill) -> Unit) {
+    if (skills.isEmpty()) {
+        Text(stringResource(Res.string.st3_import_repo_none), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 16.dp))
+        return
+    }
+    LunaSheetGroup(stringResource(Res.string.moon_skills_import_found), Modifier.padding(top = 8.dp), count = skills.size) {
+        for (skill in skills) AdminRow(skill.name, skill.description.trim(), onClick = { onOpen(skill) })
+    }
+}
+
+/** A skill that came as a zip, as the hub shows one: its name, what the gateway's scan says of it and found in it, and its text. */
+@Composable
+private fun ZipSkill(zip: ZipSkillScan) {
+    val scan = zip.asHubScan()
+    LunaSheetTitle(zip.name, stringResource(Res.string.st3_import_zip_title))
+    ScanVerdict(scan, Modifier.padding(horizontal = LunaSheetEdge))
+    if (zip.findings.isNotEmpty()) ScanFindings(zip.findings, Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 20.dp))
+    if (zip.skillMd.isNotBlank()) {
+        AdminFold(stringResource(Res.string.moon_skills_text), Modifier.padding(top = 10.dp), start = LunaSheetEdge) {
+            Box(Modifier.padding(horizontal = LunaSheetEdge)) { MarkdownText(remember(zip) { skillReading(zip.skillMd, zip.name) }) }
+        }
+    }
+}
+
+private fun ZipSkillScan.asHubScan() = HubScan(name = name, verdict = verdict, summary = summary, policy = policy, policyReason = policyReason, findings = findings)
+
+@Composable
+private fun problemWords(problem: BackupFileProblem): String = stringResource(
+    when (problem) {
+        BackupFileProblem.DialogFailed -> Res.string.wallpaper_dialog_failed
+        BackupFileProblem.TooLarge -> Res.string.moon_skills_zip_large
+        BackupFileProblem.ReadFailed, BackupFileProblem.WriteFailed -> Res.string.backup_error_read
+    },
+)

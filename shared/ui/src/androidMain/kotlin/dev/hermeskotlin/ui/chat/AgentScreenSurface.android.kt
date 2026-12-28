@@ -204,14 +204,17 @@ internal actual fun AgentScreenSurface(
                                         A2uiSurface(surfaceModel = model)
                                     }
                                 }
-                                AgentColor(accents[surface.id]?.takeIf { takesTaps }) {
-                                    val rootScope = (rootStates[surface.id] as? A2uiComponentState.Success)?.component?.scope
-                                    if (rootScope != null) {
-                                        rootScope.ProvideActionInterceptor(onIntercept = blockWhenQuiet) {
+                                val root = (rootStates[surface.id] as? A2uiComponentState.Success)?.component
+                                CompositionLocalProvider(LocalPaneIsCard provides (surfaces.size == 1 && root?.type in PANE_CARDS)) {
+                                    AgentColor(accents[surface.id]?.takeIf { takesTaps }) {
+                                        val rootScope = root?.scope
+                                        if (rootScope != null) {
+                                            rootScope.ProvideActionInterceptor(onIntercept = blockWhenQuiet) {
+                                                surfaceContent(surface)
+                                            }
+                                        } else {
                                             surfaceContent(surface)
                                         }
-                                    } else {
-                                        surfaceContent(surface)
                                     }
                                 }
                             }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home: tonight's Moon, what goes on now, the Ask line and the list's own sheet. -->
+<resources>
+    <string name="moon_home_ask">Ask or find anything</string>
+    <string name="moon_home_ask_clear">Clear what you typed</string>
+    <string name="moon_home_ask_hermes">Ask Hermes</string>
+    <string name="moon_home_ask_none">No chat mentions that</string>
+    <string name="moon_home_ask_settings">Look in settings</string>
+    <string name="moon_home_places">Go to</string>
+    <string name="moon_home_full_tonight">Full moon tonight</string>
+    <string name="moon_home_full_on">Moon %1$d% lit, full on %2$s</string>
+    <string name="moon_home_lit">%1$s, %2$d% lit</string>
+    <string name="moon_home_review">Review</string>
+    <string name="moon_home_more_waiting">%1$d more waiting</string>
+    <string name="moon_home_more_working">%1$d more working</string>
+    <string name="moon_home_catch_up">Catch up on %1$d chats</string>
+    <string name="moon_home_catch_up_one">Catch up on 1 chat</string>
+    <string name="moon_home_catch_up_chip">Catch up</string>
+    <string name="moon_home_more_projects">%1$d more</string>
+    <plurals name="moon_home_need_you">
+        <item quantity="one">%1$d needs you</item>
+        <item quantity="other">%1$d need you</item>
+    </plurals>
+    <plurals name="moon_home_working">
+        <item quantity="one">%1$d working</item>
+        <item quantity="other">%1$d working</item>
+    </plurals>
+    <string name="moon_shell_dock_bots">Bots</string>
+    <string name="moon_home_quiet">Nothing needs you</string>
+</resources>

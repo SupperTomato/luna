@@ -5,15 +5,19 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
@@ -57,7 +61,10 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.accentStroke
 import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusXLarge
 import dev.hermeskotlin.designsystem.scrim
 import dev.hermeskotlin.designsystem.sidebar as sidebarColor
 import dev.hermeskotlin.designsystem.stroke
@@ -136,7 +143,7 @@ fun rememberSidebarState(
  * A left sidebar next to the main [content]. Where there is room it is docked beside the content and collapses to
  * zero width when closed; elsewhere it is a drawer that slides in over a dimmed content area (swipe right anywhere to
  * open, swipe left or tap outside to close). There is room from [dockedBreakpoint] up when one is given (a desktop's),
- * and otherwise where [sidebarDocks] says so.
+ * and otherwise where [sidebarDocks] says so. A right-to-left layout has it on the right, the swipes with it.
  *
  * Docked, it is [dockedWidth] wide. With [onDockedWidthChange] its edge drags to another width (a desktop's), which
  * is handed over when the drag ends; a double-click on the edge goes back to the usual width.
@@ -181,7 +188,10 @@ fun SidebarLayout(
         val outer = if (docked) width + startInset else width
         val widthPx = with(density) { width.toPx() }
         val scope = rememberCoroutineScope()
-        val dragState = rememberDraggableState { delta -> state.dragBy(delta / widthPx) }
+        // A drag is measured left to right; the sidebar opens and widens towards the content, which is leftwards in a
+        // right-to-left layout.
+        val inward = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+        val dragState = rememberDraggableState { delta -> state.dragBy(delta * inward / widthPx) }
         // One layout for both, the sidebar and the content each in one place in it: crossing the docking point
         // (unfolding, a window resized) then keeps both where they were, and with them all they remember, as a tool
         // group the reader opened or the list's scroll. The sidebar comes first, so the keyboard reaches it first.
@@ -196,8 +206,8 @@ fun SidebarLayout(
                     onDragStarted = { state.stopAnimation() },
                     onDragStopped = { velocity ->
                         val open = when {
-                            velocity > FLING_VELOCITY -> true
-                            velocity < -FLING_VELOCITY -> false
+                            velocity * inward > FLING_VELOCITY -> true
+                            velocity * inward < -FLING_VELOCITY -> false
                             else -> state.fraction > 0.5f
                         }
                         state.settle(open)
@@ -205,6 +215,8 @@ fun SidebarLayout(
                 ),
         ) {
             val edge = Theme[colors][stroke]
+            val radius = Theme[radii][radiusXLarge]
+            val drawer = RoundedCornerShape(topEnd = radius, bottomEnd = radius)
             val (frame, inner) = if (docked) {
                 // Revealed from its end as it slides open, at its full width throughout.
                 Modifier
@@ -221,14 +233,13 @@ fun SidebarLayout(
                     // Over the chat and its dim.
                     .zIndex(2f)
                     .offset { IntOffset((-widthPx * (1f - p)).roundToInt(), 0) }
-                    // A sheet over the chat, its outer corners rounded.
-                    .clip(DrawerShape)
-                    .background(Theme[colors][sidebarColor], DrawerShape)
+                    // A pane over the chat, its outer corners rounded.
+                    .clip(drawer)
+                    .background(Theme[colors][sidebarColor], drawer)
                     // The dim alone doesn't show the edge when both are black (pure black theme): a hairline
                     // along the end and its corners only, none along the screen's own edges.
-                    .drawWithContent {
-                        drawContent()
-                        val r = DRAWER_RADIUS.toPx()
+                    .drawWithCache {
+                        val r = radius.toPx()
                         val s = 1.dp.toPx()
                         val w = size.width - s / 2
                         val h = size.height
@@ -238,7 +249,12 @@ fun SidebarLayout(
                             lineTo(w, h - r)
                             arcTo(Rect(w - 2 * r, h - 2 * r, w, h - s / 2), 0f, 90f, false)
                         }
-                        drawPath(path, edge, style = Stroke(s))
+                        // Drawn for an end on the right, and turned over where the end is on the left.
+                        val turn = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                        onDrawWithContent {
+                            drawContent()
+                            scale(turn, 1f) { drawPath(path, edge, style = Stroke(s)) }
+                        }
                     } to
                     Modifier.fillMaxSize()
             }
@@ -260,8 +276,12 @@ fun SidebarLayout(
             Box(Modifier.fillMaxSize().then(place)) { content() }
 
             if (docked) {
+                val grip = remember { MutableInteractionSource() }
+                val aimed by grip.collectIsHoveredAsState()
                 if (p > 0f) {
-                    Box(Modifier.offset(x = outer * p).width(DIVIDER_WIDTH).fillMaxHeight().background(Theme[colors][stroke]))
+                    // Lit in the accent while the mouse is on it or drags it, so the edge to grab shows itself.
+                    val divider = if (aimed || dragged != null) Theme[colors][accentStroke] else edge
+                    Box(Modifier.offset(x = outer * p).width(DIVIDER_WIDTH).fillMaxHeight().background(divider))
                 }
                 if (onDockedWidthChange != null && p == 1f) {
                     // The hairline is the edge to grab, with a few pixels either side of it to aim at.
@@ -270,13 +290,14 @@ fun SidebarLayout(
                             .offset(x = outer - EDGE_GRIP / 2)
                             .width(EDGE_GRIP)
                             .fillMaxHeight()
+                            .hoverable(grip)
                             .pointerHoverIcon(ResizeHorizontalPointer)
                             .pointerInput(onDockedWidthChange) {
                                 detectTapGestures(onDoubleTap = { onDockedWidthChange(DOCKED_WIDTH) })
                             }
                             .draggable(
                                 state = rememberDraggableState { delta ->
-                                    dragged = ((dragged ?: width) + with(density) { delta.toDp() }).coerceIn(MIN_DOCKED_WIDTH, most)
+                                    dragged = ((dragged ?: width) + with(density) { (delta * inward).toDp() }).coerceIn(MIN_DOCKED_WIDTH, most)
                                 },
                                 orientation = Orientation.Horizontal,
                                 onDragStarted = { dragged = width },
@@ -332,6 +353,3 @@ private val MIN_DOCKED_WIDTH = 240.dp
 private val MAX_DOCKED_WIDTH = 480.dp
 
 private val EDGE_GRIP = 8.dp
-
-private val DRAWER_RADIUS = 28.dp
-private val DrawerShape = RoundedCornerShape(topEnd = DRAWER_RADIUS, bottomEnd = DRAWER_RADIUS)

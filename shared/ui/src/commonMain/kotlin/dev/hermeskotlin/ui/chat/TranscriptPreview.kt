@@ -1,12 +1,9 @@
 package dev.hermeskotlin.ui.chat
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +23,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,10 +34,6 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.media.GatewayFile
 import dev.hermeskotlin.designsystem.background
@@ -49,19 +41,17 @@ import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.LocalFileLinks
 import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.X
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.title
-import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.designsystem.well
 import dev.hermeskotlin.ui.PlatformBackHandler
-import dev.hermeskotlin.ui.clearOfWindowControls
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.fullScreenDialogProperties
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.chat_close
-import dev.hermeskotlin.ui.resources.common_back
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
 
@@ -177,11 +167,8 @@ internal fun AdaptiveTranscriptDisclosure(
         // Measure the real content at chat width. A closed row only needs one pixel over budget.
         val bodyLimit = if (inline == true) constraints.maxHeight else minOf(constraints.maxHeight, (threshold - gap + 1).coerceAtLeast(1))
         val body = subcompose("body") {
-            val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-            Box(
-                Modifier.fillMaxWidth().border(1.dp, Theme[colors][stroke], shape)
-                    .background(Theme[colors][surface], shape).padding(12.dp),
-            ) { content() }
+            // Recessed, as code and output are: what Hermes thought or read, set apart from what it says.
+            Box(Modifier.fillMaxWidth().background(Theme[colors][well], RoundedCornerShape(Theme[radii][radiusMedium])).padding(12.dp)) { content() }
         }.single().measure(constraints.copy(minHeight = 0, maxHeight = bodyLimit))
         val usePreview = body.height + gap > threshold
         val expanded = inline ?: (initiallyOpen && !usePreview)
@@ -206,6 +193,10 @@ internal fun AdaptiveTranscriptDisclosure(
     }
 }
 
+/**
+ * A disclosure too long to open in the chat, on a page of its own: over the chat with Back, or [docked] beside it with a
+ * cross to close it.
+ */
 @Composable
 internal fun TranscriptPreviewViewer(
     preview: TranscriptPreview,
@@ -221,16 +212,10 @@ internal fun TranscriptPreviewViewer(
             Modifier.fillMaxSize().background(Theme[colors][background])
                 .then(if (docked) Modifier.focusRequester(focus).focusable() else Modifier.windowInsetsPadding(WindowInsets.safeDrawing)),
         ) {
-            Row(
-                Modifier.fillMaxWidth().clearOfWindowControls().padding(start = if (docked) 16.dp else 4.dp, end = 16.dp, top = 6.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (!docked) IconButton(Lucide.ArrowLeft, stringResource(Res.string.common_back), onDismiss)
-                Text(preview.title, modifier = Modifier.weight(1f), style = Theme[typography][title], color = Theme[colors][text])
-                if (docked) IconButton(Lucide.X, stringResource(Res.string.chat_close), onDismiss)
+            LunaPageHead(preview.title, onBack = onDismiss.takeUnless { docked }, large = false) {
+                if (docked) IconButton(Glyphs.X, stringResource(Res.string.chat_close), onDismiss)
             }
-            Column(Modifier.fillMaxWidth().weight(1f).verticalScrollWithBar().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScrollWithBar().padding(start = PageGutter, end = PageGutter, top = 4.dp, bottom = 24.dp)) {
                 // Keep any nested disclosures in the preview the reader already opened.
                 CompositionLocalProvider(
                     LocalOpenTranscriptPreview provides null,

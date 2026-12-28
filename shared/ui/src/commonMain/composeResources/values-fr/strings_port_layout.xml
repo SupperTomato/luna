@@ -19,7 +19,7 @@
     <string name="port_accent_brightness">Luminosité</string>
     <string name="port_accent_hex">Code hexadécimal</string>
     <string name="port_dark_style">Style sombre</string>
-    <string name="port_dark_style_detail">Le fond du thème sombre. Ayu, Gruvbox, Kanagawa, Vesper et Hyperliquid ont leur propre accent ; le noir pur l’emporte sur tous.</string>
+    <string name="port_dark_style_detail">Clair de lune utilise le noir AMOLED. Les autres styles changent le fond ou la couleur d’accent.</string>
     <string name="port_dark_style_graphite">Graphite</string>
     <string name="port_preset_save">Enregistrer comme préréglage</string>
     <string name="port_preset_remove">Supprimer le préréglage</string>

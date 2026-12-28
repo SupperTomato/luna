@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_activity_no_plugin">Aus den Chats selbst gelesen. Mit dem Gateway-Plugin kyllene-proactive bekommt jeder Durchgang am Ende eine Zusammenfassung.</string>
+    <string name="proactive_activity_no_plugin">Aus den Chats selbst gelesen. Mit dem Gateway-Plugin proactive bekommt jeder Durchgang am Ende eine Zusammenfassung.</string>
     <string name="proactive_activity_none">In dieser Zeit wurde noch nichts erledigt.</string>
     <string name="proactive_activity_today">Heute</string>
     <string name="proactive_activity_week">Letzte 7 Tage</string>
@@ -92,7 +92,7 @@
     <string name="proactive_goals_lead">Geleitet von %1$s</string>
     <string name="proactive_goals_milestones">Meilensteine, einer pro Zeile</string>
     <string name="proactive_goals_mine">Meine Ziele</string>
-    <string name="proactive_goals_no_plugin">Ziele brauchen das Gateway-Plugin kyllene-proactive</string>
+    <string name="proactive_goals_no_plugin">Ziele brauchen das Gateway-Plugin proactive</string>
     <string name="proactive_goals_no_plugin_detail">Es speichert die Ziele auf dem Gateway und gibt dem Agenten Werkzeuge, um sie chatübergreifend zu verfolgen und zu aktualisieren. Ohne es wird hier nichts gespeichert.</string>
     <string name="proactive_goals_none">Noch keine eigenen Ziele.</string>
     <string name="proactive_goals_none_agent">Der Agent verfolgt noch keine Ziele.</string>

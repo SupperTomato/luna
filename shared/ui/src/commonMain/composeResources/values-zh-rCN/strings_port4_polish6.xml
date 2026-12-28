@@ -49,7 +49,7 @@
     <string name="p6_at_risk_audio">会录音</string>
     <string name="p6_at_risk_trail">持续追踪</string>
     <string name="p6_at_risk_response">一次多项</string>
-    <string name="p6_at_ask_title">“先询问”可能会挡住它</string>
+    <string name="p6_at_ask_title">先询问</string>
     <string name="p6_at_ask_open">打开“手机工具”</string>
     <string name="p6_at_trail_always">需要始终允许定位</string>
 </resources>

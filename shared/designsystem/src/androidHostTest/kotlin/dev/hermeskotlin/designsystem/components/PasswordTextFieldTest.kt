@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextRange
@@ -46,6 +47,18 @@ class PasswordTextFieldTest {
     private fun assertValue(value: String, selection: TextRange = TextRange(value.length)) = composeRule.runOnIdle {
         assertEquals(value, state.text.toString())
         assertEquals(selection, state.selection)
+    }
+
+    @Test
+    fun maskedFieldIsIdentifiedAsAPasswordToAccessibility() {
+        show("example")
+        composeRule.onNode(hasSetTextAction()).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+    }
+
+    @Test
+    fun anOrdinaryFieldIsNotIdentifiedAsAPassword() {
+        show("example", password = false)
+        composeRule.onNode(hasSetTextAction()).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Password))
     }
 
     @Test

@@ -1,45 +1,33 @@
 package dev.hermeskotlin.ui.voice
 
-import com.composeunstyled.UnstyledIcon
-import com.composables.icons.lucide.X
-import com.composables.icons.lucide.Send
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.Lucide
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.remember
-import dev.hermeskotlin.core.voice.GoAheadCheck
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.approvals3.Approvals3VoiceCommand
 import dev.hermeskotlin.core.approvals3.parseApprovals3Voice
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.core.voice.GoAheadCheck
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.section as sectionStyle
+import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.approvals3.AskAnswers
+import dev.hermeskotlin.ui.approvals3.AskKey
+import dev.hermeskotlin.ui.approvals3.AskPane
+import dev.hermeskotlin.ui.approvals3.AskTitle
+import dev.hermeskotlin.ui.approvals3.AskWord
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,93 +59,59 @@ internal suspend fun spoken4ConfirmPrompt(): String = runCatching { getString(Re
 internal fun MutableStateFlow<VoiceChatState>.spoken4Show(decision: Spoken4Decision?) = update { it.copy(spoken4Decision = decision) }
 
 /**
- * The go-ahead before a spoken request with effects reaches Hermes, as a decision that holds the call: sheet glass lifted
- * over the dimmed voice screen, the question in a heading, the request as said with its action picked out (and named
- * above it), how to answer by voice and that silence sends nothing, then two equal answers, the safe one first.
- * [listening] shows that a spoken yes or no is being heard for; [compact] (the cover screen) keeps it to the essentials.
+ * The go-ahead before a spoken request with effects reaches Hermes. It holds the call, so it is asked as everything Hermes
+ * asks for is ([AskPane]): the question, the request as it was said with its action picked out, how to answer by voice and
+ * that silence sends nothing, then the lit key and, in plain words, the way out. [listening] says that a spoken yes or no is
+ * being heard for. [compact] (a short screen, a chat's voice panel) keeps it to the essentials.
  */
 @Composable
 internal fun Spoken4DecisionCard(decision: Spoken4Decision?, listening: Boolean = false, compact: Boolean = false) {
     decision ?: return
-    val effect = remember(decision.request) { runCatching { GoAheadCheck.effect(decision.request) }.getOrNull() }
-    Surface(Modifier.fillMaxWidth(), elevated = true) {
-        Column(
-            Modifier.padding(if (compact) 10.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
-        ) {
-            Text(
-                stringResource(Res.string.spoken4_ahead_card),
-                style = Theme[typography][heading].copy(fontSize = if (compact) 15.sp else 17.sp, lineHeight = if (compact) 19.sp else 22.sp),
-                color = Theme[colors][text],
-            )
-            Spoken4Said(decision.request, effect, if (compact) 56.dp else 112.dp, compact)
-            Spoken4VoiceHint(listening, compact)
-            if (!compact) {
-                Text(
-                    stringResource(Res.string.port4_polish5_ahead_timeout, (SPOKEN4_CONFIRM_MS / 1000).toInt()),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textSecondary],
-                )
-            }
-            DecisionButtons(
-                safe = stringResource(Res.string.spoken4_ahead_cancel),
-                onSafe = { decision.answer(false) },
-                confirm = stringResource(Res.string.spoken4_ahead_send),
-                onConfirm = { decision.answer(true) },
-                modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp),
-                safeIcon = Lucide.X,
-                confirmIcon = Lucide.Send,
-            )
-        }
+    AskPane(floating = true, foot = { Spoken4Answers(decision) }) {
+        AskTitle(stringResource(Res.string.spoken4_ahead_card))
+        // Where the panel leaves the chat in view, a long request scrolls where it is.
+        Spoken4Said(decision.request, if (compact) Modifier.heightIn(max = 112.dp).verticalScrollWithBar() else Modifier)
+        Spoken4Hint(listening, timeout = !compact)
     }
 }
 
-/** The request as it was said, quoted on a well, its action verb picked out where it says it. */
 @Composable
-private fun Spoken4Said(request: String, effect: String?, maxHeight: Dp, compact: Boolean = false) {
-    val verbInk = Theme[colors][text]
-    val said = remember(request, effect, verbInk) {
+private fun Spoken4Answers(decision: Spoken4Decision) {
+    AskAnswers(words = { AskWord(stringResource(Res.string.spoken4_ahead_cancel), onClick = { decision.answer(false) }) }) {
+        AskKey(stringResource(Res.string.spoken4_ahead_send), onClick = { decision.answer(true) })
+    }
+}
+
+/** The request in the voice of the page, as it was said; what it would do stands out of it where it says so. */
+@Composable
+private fun Spoken4Said(request: String, modifier: Modifier = Modifier) {
+    val lit = Theme[colors][textColor]
+    val said = remember(request, lit) {
+        val effect = runCatching { GoAheadCheck.effect(request) }.getOrNull()
+        val at = effect?.let { request.indexOf(it, ignoreCase = true) } ?: -1
         buildAnnotatedString {
             append(request)
-            val at = effect?.let { request.indexOf(it, ignoreCase = true) } ?: -1
-            if (effect != null && at >= 0) addStyle(SpanStyle(color = verbInk, fontWeight = FontWeight.SemiBold), at, at + effect.length)
+            if (effect != null && at >= 0) addStyle(SpanStyle(color = lit, fontWeight = FontWeight.SemiBold), at, at + effect.length)
         }
     }
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Theme[colors][well], shape)
-            .border(1.dp, Theme[colors][stroke], shape)
-            .height(IntrinsicSize.Min),
-    ) {
-        Box(Modifier.padding(vertical = 8.dp).width(3.dp).fillMaxHeight().background(Theme[colors][accent], RoundedCornerShape(2.dp)))
-        Text(
-            said,
-            modifier = Modifier.weight(1f).heightIn(max = maxHeight).verticalScroll(rememberScrollState())
-                .padding(horizontal = if (compact) 10.dp else 12.dp, vertical = if (compact) 7.dp else 9.dp),
-            style = Theme[typography][if (compact) bodySmall else body],
-            color = Theme[colors][text],
-        )
-    }
+    Text(said, style = Theme[typography][sectionStyle], color = Theme[colors][textSecondary], modifier = modifier.fillMaxWidth())
 }
 
-/** That a spoken yes or no answers too, and whether the microphone is taking it now. */
+/** That a spoken yes or no answers too, or that it is being heard for, and what no answer does ([timeout]). */
 @Composable
-private fun Spoken4VoiceHint(listening: Boolean, compact: Boolean = false) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Lit while the microphone takes the answer, quiet otherwise.
-        Box(
-            Modifier.size(if (compact) 20.dp else 26.dp).background(if (listening) Theme[colors][accentSoft] else Theme[colors][surface2], CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            UnstyledIcon(Lucide.Mic, contentDescription = null, tint = Theme[colors][if (listening) accentText else textSecondary], modifier = Modifier.size(14.dp))
-        }
+private fun Spoken4Hint(listening: Boolean, timeout: Boolean) {
+    Column {
         Text(
             stringResource(if (listening) Res.string.port4_polish5_ahead_listening else Res.string.port4_polish5_ahead_voice),
             style = Theme[typography][bodySmall],
-            color = Theme[colors][text],
-            modifier = Modifier.weight(1f),
+            color = Theme[colors][if (listening) textColor else textSecondary],
         )
+        if (timeout) {
+            Text(
+                stringResource(Res.string.port4_polish5_ahead_timeout, (SPOKEN4_CONFIRM_MS / 1000).toInt()),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textTertiary],
+            )
+        }
     }
 }

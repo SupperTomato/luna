@@ -7,9 +7,7 @@ separate from other installations. The stable identity is `io.github.suppertomat
 
 > [!NOTE]
 > Luna has no Flatpak repository, release bundles or Flathub listing: build the
-> Flatpak yourself as described below. The signed repository, its key, storage and
-> publishing workflow belonged to the original Kyllene project's distribution and
-> are not part of Luna.
+> Flatpak yourself as described below.
 
 Flatpak updates come from an installed app's signed remote, through the Flatpak
 update portal (version 2 or newer), software centres or `flatpak update`. A

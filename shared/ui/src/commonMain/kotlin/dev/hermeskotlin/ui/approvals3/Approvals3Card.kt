@@ -3,21 +3,14 @@ package dev.hermeskotlin.ui.approvals3
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,22 +22,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowRight
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Timer
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.approvals3.Approvals3DangerZh
 import dev.hermeskotlin.core.approvals3.Approvals3Deadline
@@ -57,6 +48,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import dev.hermeskotlin.core.chat.ApprovalChoice
 import dev.hermeskotlin.core.chat.ChatHost
 import dev.hermeskotlin.core.chat.InputRequest
+import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.core.settings.Approvals3Confirm
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
@@ -91,7 +83,7 @@ internal object Approvals3Confirmed {
  * says so once the time has run out. Nothing when the setting is off or the request has no deadline.
  */
 @Composable
-internal fun Approvals3Countdown(request: InputRequest) {
+internal fun Approvals3Countdown(request: InputRequest, modifier: Modifier = Modifier) {
     if (!LocalAppSettings.current.approvals3.countdown) return
     val clock = remember { approvals3Koin<Approvals3DeadlineClock>() } ?: return
     val source = remember { approvals3Koin<Approvals3TimeoutsSource>() }
@@ -114,21 +106,20 @@ internal fun Approvals3Countdown(request: InputRequest) {
         else -> stringResource(Res.string.approvals3_countdown_skip, left)
     }
     val urgent = left == null || deadline - now < URGENT_MS
-    val tint = Theme[colors][if (urgent) warning else textTertiary]
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .background(Theme[colors][if (urgent) warningSoft else surface3])
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UnstyledIcon(Lucide.Timer, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-        Text(words, style = Theme[typography][caption], color = tint)
-    }
+    // Figures all as wide as each other, so the line stands still while it counts.
+    Text(words, style = Theme[typography][bodySmall].copy(fontFeatureSettings = "tnum"), color = Theme[colors][if (urgent) eclipse else textTertiary], modifier = modifier)
 }
 
+/** From here on the time left is said in the colour of what waits for the user. */
 private const val URGENT_MS = 60_000L
+
+/** What the gateway in use is called, to say where something will happen; null where there's no app around it (previews, tests). */
+@Composable
+internal fun approvals3Place(): String? {
+    val gateways = remember { approvals3Koin<GatewayRepository>() } ?: return null
+    val list by gateways.list.collectAsState()
+    return list.current?.label?.takeIf { it.isNotBlank() }
+}
 
 /** Whether the app shows its words in Chinese: the string table of that language says so. */
 @Composable
@@ -203,51 +194,55 @@ internal suspend fun approvals3ConfirmLoosening(mode: Approvals3Confirm, proceed
 }
 
 /**
- * "Allow once" as a slider (Settings › Approvals and calls › Slide to approve): drag the handle to the end to allow;
- * let go early and it springs back. A screen reader gets a plain Approve action.
+ * "Allow once" as a slider (Settings › Approvals and calls › Slide to approve): a half moon that grows full on its way to
+ * the dark one at the end, where it allows; let go early and it goes back. A screen reader gets a plain Approve action.
  */
 @Composable
 internal fun Approvals3SlideToApprove(enabled: Boolean, onApprove: () -> Unit, modifier: Modifier = Modifier) {
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    val shape = RoundedCornerShape(24.dp)
     val said = stringResource(Res.string.approvals3_slide_spoken)
     val approve = stringResource(Res.string.approvals3_slide_action)
+    // The way there runs with the reading direction, as the track does.
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .alpha(if (enabled) 1f else 0.45f)
-            .clip(shape)
-            .background(Theme[colors][surface3])
-            .border(1.dp, Theme[colors][warningSoft], shape)
+            .height(SLIDE_HANDLE)
+            .clip(ControlKeyShape(Theme[radii][radiusMedium]))
+            .background(Theme[colors][surface2])
             .semantics(mergeDescendants = true) {
                 contentDescription = said
                 if (enabled) onClick(approve) { onApprove(); true }
             },
     ) {
-        val handle = 56.dp
-        val travel = maxWidth - handle - 8.dp
-        val travelPx = with(LocalDensity.current) { travel.toPx() }
+        val travelPx = with(LocalDensity.current) { (maxWidth - SLIDE_HANDLE).toPx() }
         var fired by remember { mutableStateOf(false) }
-        Box(
-            Modifier.fillMaxHeight().width(handle + 4.dp + travel * progress.value.coerceIn(0f, 1f))
-                .clip(shape).background(Theme[colors][warningSoft]),
-        )
+        // Still here after it allowed: the fingerprint was turned down, say. It can be slid again then.
+        LaunchedEffect(fired) {
+            if (!fired) return@LaunchedEffect
+            delay(SLIDE_AGAIN_MS)
+            progress.animateTo(0f, tween(SPRING_BACK_MS))
+            fired = false
+        }
         Text(
             stringResource(Res.string.approvals3_slide_label),
             style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold),
-            color = Theme[colors][text],
-            modifier = Modifier.align(Alignment.Center).padding(start = 40.dp)
+            color = Theme[colors][if (enabled) text else textTertiary],
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = SLIDE_HANDLE)
                 .graphicsLayer { alpha = (1f - progress.value * 2.2f).coerceIn(0f, 1f) },
         )
+        Box(Modifier.align(Alignment.CenterEnd).size(SLIDE_HANDLE), contentAlignment = Alignment.Center) {
+            PhaseMark(0f, size = SLIDE_MOON, tone = PhaseTone.Quiet)
+        }
+        // A finger has the track's whole height to take it by.
         Box(
             Modifier
-                .offset { IntOffset((4.dp.toPx() + travelPx * progress.value).roundToInt(), 4.dp.roundToPx()) }
-                .size(handle, 40.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(Theme[colors][inverse])
-                .pointerInput(travelPx, enabled) {
+                .offset { IntOffset((travelPx * progress.value).roundToInt(), 0) }
+                .size(SLIDE_HANDLE)
+                .handCursor(enabled)
+                .pointerInput(travelPx, enabled, forward) {
                     if (!enabled) return@pointerInput
                     detectHorizontalDragGestures(
                         onDragEnd = { if (!fired) scope.launch { progress.animateTo(0f, tween(SPRING_BACK_MS)) } },
@@ -255,7 +250,7 @@ internal fun Approvals3SlideToApprove(enabled: Boolean, onApprove: () -> Unit, m
                     ) { change, amount ->
                         change.consume()
                         if (fired) return@detectHorizontalDragGestures
-                        val next = (progress.value + amount / travelPx).coerceIn(0f, 1f)
+                        val next = (progress.value + forward * amount / travelPx).coerceIn(0f, 1f)
                         scope.launch { progress.snapTo(next) }
                         if (next >= SLIDE_DONE) {
                             fired = true
@@ -265,26 +260,18 @@ internal fun Approvals3SlideToApprove(enabled: Boolean, onApprove: () -> Unit, m
                 },
             contentAlignment = Alignment.Center,
         ) {
-            UnstyledIcon(Lucide.ArrowRight, contentDescription = null, tint = Theme[colors][onInverse], modifier = Modifier.size(20.dp))
+            PhaseMark(0.5f + progress.value / 2f, size = SLIDE_MOON, tone = if (enabled) PhaseTone.Lit else PhaseTone.Quiet)
         }
     }
 }
 
 private const val SLIDE_DONE = 0.96f
 private const val SPRING_BACK_MS = 320
+private const val SLIDE_AGAIN_MS = 1_500L
 
-/** "Edit" on an approval card: denies the command and puts it in the composer, to say what to do instead. */
-@Composable
-internal fun Approvals3EditButton(enabled: Boolean, onClick: () -> Unit) {
-    Button(
-        stringResource(Res.string.approvals3_edit),
-        onClick = onClick,
-        variant = ButtonVariant.Ghost,
-        size = ButtonSize.Small,
-        enabled = enabled,
-        accessibleLabel = stringResource(Res.string.approvals3_edit_spoken),
-    )
-}
+/** The slider's height, which is its handle's too, and the moon in the middle of that. */
+private val SLIDE_HANDLE = 54.dp
+private val SLIDE_MOON = 38.dp
 
 /**
  * Before words said in the voice chat go to Hermes: an answer about the approvals and questions waiting, while

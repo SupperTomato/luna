@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins86_open">Űrlap megnyitása</string>
+    <string name="plugins86_opening">Űrlap ellenőrzése…</string>
+    <string name="plugins86_check">Űrlap ellenőrzése</string>
+    <string name="plugins86_check_owner">Űrlap ellenőrzése a következő bővítménynél: %1$s.</string>
+    <string name="plugins86_owner">Csak akkor küldd el a válaszokat, ha megbízol a bővítményben (%1$s). Ne adj meg bizalmas adatokat.</string>
+    <string name="plugins86_submit">Válaszok küldése</string>
+    <string name="plugins86_sending">Küldés…</string>
+    <string name="plugins86_accepted">A válaszok megérkeztek.</string>
+    <string name="plugins86_invalid">Ellenőrizd a válaszokat, majd próbáld újra.</string>
+    <string name="plugins86_stale">Ez az űrlap már nem aktuális.</string>
+    <string name="plugins86_unavailable">A bővítmény vagy az átjáró nem tudja megerősíteni az űrlapot.</string>
+    <string name="plugins86_unconfirmed">A kézbesítés nincs megerősítve. Újrapróbálkozás előtt ellenőrizd az űrlapot.</string>
+</resources>

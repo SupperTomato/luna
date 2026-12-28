@@ -6,9 +6,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -28,21 +28,20 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
@@ -54,26 +53,68 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.roundToIntRect
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.lift
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surfaceElevated
 
 /**
- * A short list of actions on something ([SheetHeader] and [SheetAction] rows): a [BottomSheet] on a phone; on a
+ * A list of actions on something ([SheetHeader] and [SheetAction] rows): a [BottomSheet] on a phone; on a
  * desktop, a menu that opens where the pointer is, as a context menu does, with the same rows made compact.
+ * Either scrolls when the window is shorter than the rows, so the last one is always in reach.
  * Picking a row, a click outside or Escape calls [onDismiss]. Opened from a button, [anchor] is that button in
  * window coordinates: the desktop's menu then hangs from it, as a menu button's does, wherever the pointer is.
  */
 @Composable
 fun ActionSheet(visible: Boolean, onDismiss: () -> Unit, anchor: Rect? = null, content: @Composable ColumnScope.() -> Unit) {
-    if (!LocalDesktopLayout.current) return BottomSheet(visible, onDismiss, content = content)
-    ContextMenu(visible, onDismiss, anchor, content)
+    if (LocalDesktopLayout.current) return ContextMenu(visible, onDismiss, anchor, content)
+    BottomSheet(visible, onDismiss) { SheetRowsColumn(content) }
 }
+
+/** What an [ActionSheet] on a phone learns about its rows as they're measured. */
+internal class SheetRows {
+    /** Its rows are laid out in the sheet itself, not in a column of the caller's that scrolls them. */
+    var direct = false
+
+    /** Such rows didn't all fit: from then on the sheet scrolls them. */
+    var cut by mutableStateOf(false)
+}
+
+/** The [ActionSheet] a [SheetAction] is in, on a phone. */
+internal val LocalSheetRows = staticCompositionLocalOf<SheetRows?> { null }
+
+/**
+ * An action sheet's rows, scrolled when the phone is too short for them: an open chat has some forty, and without this the
+ * last ones, Delete among them, are laid out with no height and can't be reached. The sheet can't scroll from the start,
+ * as some callers scroll a part of their own and need the window's height to do it in. So the rows first get the room
+ * there is; when none is left after them and they are the sheet's own, it scrolls them.
+ */
+@Composable
+private fun SheetRowsColumn(content: @Composable ColumnScope.() -> Unit) {
+    val rows = remember { SheetRows() }
+    val scroll = rememberScrollState()
+    val fill = panelFill()
+    CompositionLocalProvider(LocalSheetRows provides rows) {
+        Column(
+            Modifier.fillMaxWidth().then(if (rows.cut) Modifier.scrollFade(scroll, fill).verticalScroll(scroll).roomForRows() else Modifier),
+        ) {
+            content()
+            // Measured after the rows, with whatever height they left. A part the caller sized to the room there is
+            // (`weight`) is measured later still, so it never counts as having run out.
+            Layout(content = {}) { _, constraints ->
+                if (constraints.maxHeight == 0 && rows.direct) rows.cut = true
+                layout(0, 0) {}
+            }
+        }
+    }
+}
+
+/** Gives a scrolled column plenty of height rather than endless height, which a scrolling part inside it couldn't take. */
+private fun Modifier.roomForRows(): Modifier = layout { measurable, constraints ->
+    val room = if (constraints.hasBoundedHeight) constraints.maxHeight else ROWS_ROOM.roundToPx()
+    val placeable = measurable.measure(constraints.copy(maxHeight = room))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+/** More than any action sheet's rows are tall (over a hundred and sixty of them), and within what a layout can measure. */
+private val ROWS_ROOM = 8_000.dp
 
 /**
  * A desktop's context menu: a [MenuPanel] of [MenuRow]s that opens where the pointer is, for a right-click, or
@@ -118,14 +159,12 @@ fun ContextMenu(visible: Boolean, onDismiss: () -> Unit, anchor: Rect? = null, c
 expect fun MenuPopup(position: PopupPositionProvider, onDismiss: () -> Unit, active: Boolean = true, content: @Composable () -> Unit)
 
 /**
- * A desktop menu's panel, raised on the elevated surface: [MenuRow]s, [MenuSeparator]s, or a [SheetHeader] and
- * [SheetAction]s, which take their compact menu look in it. It scrolls when the window is shorter than the rows.
+ * A desktop menu's panel, raised on the elevated surface: [MenuRow]s, [MenuSeparator]s and [MenuHeading]s, or a
+ * [SheetHeader] and [SheetAction]s, which take their compact menu look in it. It scrolls when the window is shorter than
+ * the rows.
  */
 @Composable
 fun MenuPanel(modifier: Modifier = Modifier, minWidth: Dp = 220.dp, content: @Composable ColumnScope.() -> Unit) {
-    // Luna's menus: glass at radius 18, lifted on the floating shadow.
-    val shape = RoundedCornerShape(LUNA_MENU_RADIUS)
-    val lifted = Theme[colors][lift]
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     // The panel takes the keyboard as it opens, so the arrow keys walk its rows, as a desktop menu's do, and
     // Enter picks the one they're on.
@@ -173,12 +212,9 @@ fun MenuPanel(modifier: Modifier = Modifier, minWidth: Dp = 220.dp, content: @Co
                 .widthIn(min = minWidth, max = 300.dp)
                 .width(IntrinsicSize.Max)
                 .heightIn(max = (window - MENU_MARGIN * 2).coerceAtLeast(120.dp))
-                .shadow(18.dp, shape, ambientColor = lifted, spotColor = lifted)
-                .clip(shape)
-                .background(Theme[colors][surfaceElevated])
-                .border(1.dp, Theme[colors][stroke], shape)
+                .glass(menuShape(), panelFill(), floating = true)
                 .verticalScrollWithBar()
-                .padding(vertical = 4.dp),
+                .padding(vertical = MENU_INSET),
             content = content,
         )
     }

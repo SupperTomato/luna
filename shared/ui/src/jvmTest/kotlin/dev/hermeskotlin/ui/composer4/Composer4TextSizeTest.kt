@@ -79,7 +79,7 @@ class Composer4TextSizeTest {
     fun theRowStepsAndResetsInOneTap() = runComposeUiTest {
         var scale by mutableStateOf<Float?>(null)
         setContent {
-            hermesTheme(AccentPalette.Gold)(ColorScheme.Dark) {
+            hermesTheme(AccentPalette.Moonlight)(ColorScheme.Dark) {
                 Composer4TextSizeRow(scale) { scale = it }
             }
         }

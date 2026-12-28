@@ -1,6 +1,7 @@
 package dev.hermeskotlin.ui.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,9 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,20 +28,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatHost
 import dev.hermeskotlin.core.chat.PageSnapshot
@@ -52,7 +58,11 @@ import dev.hermeskotlin.core.media.GatewayFile
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.rememberLunaPress
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.getKoin
@@ -136,70 +146,43 @@ internal fun ColumnScope.PreviewPane(
                     .onSizeChanged { paneHeight = it.height }
                     .background(Theme[colors][background]),
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    IconButton(Lucide.X, contentDescription = stringResource(Res.string.portmedia_preview_close), onClick = onClose)
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            controller.title.ifBlank { target.label.ifBlank { stringResource(Res.string.portmedia_preview_title) } },
-                            style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
-                            color = Theme[colors][textColor],
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            controller.address.ifBlank { destination.url },
-                            style = Theme[typography][caption],
-                            color = Theme[colors][textTertiary],
-                            maxLines = 1,
-                            overflow = TextOverflow.MiddleEllipsis,
-                        )
-                    }
-                    if (drawn && controller.loading) Spinner(Modifier.size(16.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = PageCardSide, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PreviewName(
+                        title = controller.title.ifBlank { target.label.ifBlank { stringResource(Res.string.portmedia_preview_title) } },
+                        address = controller.address.ifBlank { destination.url },
+                        folded = minimised.takeIf { drawn },
+                        loading = drawn && controller.loading,
+                        onToggle = onToggle,
+                        modifier = Modifier.weight(1f),
+                    )
                     if (drawn) {
-                        IconButton(Lucide.RefreshCw, contentDescription = stringResource(Res.string.portmedia_preview_reload), onClick = { controller.reload?.invoke() })
+                        IconButton(Glyphs.RefreshCw, contentDescription = stringResource(Res.string.portmedia_preview_reload), onClick = { controller.reload?.invoke() })
                     }
-                    IconButton(Lucide.ExternalLink, contentDescription = stringResource(Res.string.portmedia_preview_open_browser), onClick = {
+                    IconButton(Glyphs.ExternalLink, contentDescription = stringResource(Res.string.portmedia_preview_open_browser), onClick = {
                         runCatching { uriHandler.openUri(controller.address.ifBlank { destination.url }) }
                     })
-                    if (drawn) {
-                        IconButton(
-                            if (minimised) Lucide.ChevronDown else Lucide.ChevronUp,
-                            contentDescription = stringResource(if (minimised) Res.string.portmedia_preview_show else Res.string.portmedia_preview_minimise),
-                            onClick = onToggle,
-                        )
-                    }
+                    IconButton(Glyphs.X, contentDescription = stringResource(Res.string.portmedia_preview_close), onClick = onClose)
                 }
                 // Folded, the page stays in the layout one dp high: still loaded, still readable.
                 if (drawn) Box((if (minimised) Modifier.height(1.dp) else Modifier.weight(1f)).fillMaxWidth()) {
                     PreviewWebView(destination.url, target.version, controller, host, Modifier.fillMaxSize())
-                    if (controller.failed && !minimised) {
-                        Column(
-                            Modifier.fillMaxSize().background(Theme[colors][background]).padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                        ) {
-                            Text(stringResource(Res.string.portmedia_preview_failed), style = Theme[typography][body], color = Theme[colors][textColor])
-                            Text(
-                                stringResource(Res.string.portmedia_preview_failed_hint),
-                                style = Theme[typography][bodySmall],
-                                color = Theme[colors][textTertiary],
-                                textAlign = TextAlign.Center,
+                    if (controller.failed && !minimised) Box(Modifier.fillMaxSize().background(Theme[colors][background])) {
+                        EmptyState(Glyphs.Globe, stringResource(Res.string.portmedia_preview_failed), stringResource(Res.string.portmedia_preview_failed_hint), error = true) {
+                            Button(
+                                stringResource(Res.string.chat_retry),
+                                onClick = {
+                                    controller.failed = false
+                                    controller.reload?.invoke()
+                                },
+                                variant = ButtonVariant.Secondary,
                             )
-                            Button(stringResource(Res.string.chat_retry), onClick = {
-                                controller.failed = false
-                                controller.reload?.invoke()
-                            }, size = ButtonSize.Small)
                         }
                     }
                 }
                 if (!minimised && drawn) {
                     // The handle between the page and the chat: drag to give either more room.
                     Box(
-                        Modifier.fillMaxWidth().height(18.dp).pointerInput(Unit) {
+                        Modifier.fillMaxWidth().height(24.dp).pointerInput(Unit) {
                             detectVerticalDragGestures { change, dy ->
                                 change.consume()
                                 if (paneHeight > 0) onFraction((share + dy * share / paneHeight).coerceIn(PREVIEW_MIN_SHARE, PREVIEW_MAX_SHARE))
@@ -207,7 +190,7 @@ internal fun ColumnScope.PreviewPane(
                         },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.width(40.dp).height(4.dp).background(Theme[colors][textTertiary], RoundedCornerShape(2.dp)))
+                        Box(Modifier.size(40.dp, 4.dp).background(Theme[colors][strokeStrong], CircleShape))
                     }
                 }
             }
@@ -218,6 +201,36 @@ internal fun ColumnScope.PreviewPane(
 internal const val PREVIEW_MIN_SHARE = 0.2f
 internal const val PREVIEW_MAX_SHARE = 0.8f
 
+/**
+ * The page by its name, in the serif, and where it came from. A tap on them folds the page away under them or brings it
+ * back; [folded] is null where no page is drawn, and they are only words.
+ */
+@Composable
+private fun PreviewName(title: String, address: String, folded: Boolean?, loading: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val fold = if (folded == null) {
+        Modifier
+    } else {
+        Modifier.clip(RoundedCornerShape(Theme[radii][radiusMedium])).handCursor().clickable(
+            interactionSource = null,
+            indication = rememberLunaPress(),
+            onClickLabel = stringResource(if (folded) Res.string.portmedia_preview_show else Res.string.portmedia_preview_minimise),
+            role = Role.Button,
+            onClick = onToggle,
+        )
+    }
+    Column(modifier.then(fold).heightIn(min = MinTouchTarget).padding(horizontal = PageGutter - PageCardSide, vertical = 4.dp), verticalArrangement = Arrangement.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, Modifier.weight(1f, fill = false), style = Theme[typography][section], color = Theme[colors][textColor], maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (folded != null) {
+                UnstyledIcon(Glyphs.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp).rotate(if (folded) 0f else 180f))
+            }
+            if (loading) Spinner(Modifier.size(14.dp))
+        }
+        Text(address, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+    }
+}
+
+/** An address the pane won't open: why, in words on the chat's own margin, and what it was. */
 @Composable
 private fun PreviewRefusalCard(target: String, refused: PreviewDestination.Refused, onClose: () -> Unit) {
     val reason = when (refused.reason) {
@@ -227,19 +240,18 @@ private fun PreviewRefusalCard(target: String, refused: PreviewDestination.Refus
         PreviewRefusal.NoHost -> stringResource(Res.string.portmedia_preview_refused_no_host)
         PreviewRefusal.Cleartext -> stringResource(Res.string.portmedia_preview_refused_cleartext, refused.detail)
     }
-    Column(
-        Modifier.fillMaxWidth().background(Theme[colors][background]).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            stringResource(Res.string.portmedia_preview_refused_title),
-            style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
-            color = Theme[colors][textColor],
-        )
-        Text(reason, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], textAlign = TextAlign.Center)
-        Text(target, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.MiddleEllipsis)
-        Button(stringResource(Res.string.portmedia_preview_close), onClick = onClose, size = ButtonSize.Small)
+    Row(Modifier.fillMaxWidth().background(Theme[colors][background]).padding(start = PageGutter, end = PageCardSide, top = 2.dp, bottom = 14.dp)) {
+        Column(Modifier.weight(1f).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(Res.string.portmedia_preview_refused_title),
+                style = Theme[typography][section],
+                color = Theme[colors][textColor],
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(reason, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+            if (target.isNotBlank()) Text(target, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+        IconButton(Glyphs.X, contentDescription = stringResource(Res.string.portmedia_preview_close), onClick = onClose)
     }
 }
 

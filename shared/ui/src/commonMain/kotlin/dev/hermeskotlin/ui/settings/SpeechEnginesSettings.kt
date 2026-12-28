@@ -1,11 +1,9 @@
 package dev.hermeskotlin.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
@@ -18,11 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.SpeechInputSource
@@ -36,13 +31,13 @@ import dev.hermeskotlin.core.voice.engines.OnDeviceSpeech
 import dev.hermeskotlin.core.voice.engines.OnDeviceSpeechUnsupported
 import dev.hermeskotlin.core.voice.engines.SpeechEngines
 import dev.hermeskotlin.core.voice.engines.SpeechModelCatalogue
-import dev.hermeskotlin.core.voice.engines.SpeechModelProblem
 import dev.hermeskotlin.core.voice.engines.SpeechModelSpec
 import dev.hermeskotlin.core.voice.engines.SpeechModelState
 import dev.hermeskotlin.core.voice.engines.SpeechRecognizerServices
 import dev.hermeskotlin.core.voice.engines.WyomingAddress
-import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Trash2
 import dev.hermeskotlin.ui.chat.formatBytes
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
@@ -50,7 +45,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
@@ -77,9 +71,9 @@ private fun rememberSpeechEngineObjects(): SpeechEngineObjects = remember {
 }
 
 /**
- * Settings › Voice: which engines write recordings down and voice replies (the gateway's, self-hosted Wyoming
- * servers, a speech model on the phone), which of the phone's recognizers dictation uses, and a test of each way.
- * Starts with a divider, after the rows above it.
+ * Settings › Voice: which engines write recordings down and voice replies (the gateway's, self-hosted Wyoming servers, a
+ * model on the phone), each with where it runs and what it costs, then a test of both ways, and last which of the
+ * phone's own recognizers dictation uses.
  */
 @Composable
 internal fun SpeechEnginesSettings(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, gatewayUrl: String, profile: String? = null) {
@@ -87,15 +81,9 @@ internal fun SpeechEnginesSettings(settings: AppSettings, onUpdate: ((AppSetting
     val gateway = remember(gatewayUrl) { GatewayUrl.parseOrNull(gatewayUrl) }
     val onDevice = objects.engines?.onDeviceSpeech()?.takeIf { !isDesktop }
 
-    Divider()
     SpeechInputRows(settings, onUpdate, gateway, onDevice)
     Divider()
     SpeechOutputRows(settings, onUpdate, gateway)
-    val recognizers = objects.recognizers
-    if (recognizers != null && !isDesktop) {
-        Divider()
-        SpeechRecognizerRows(settings, onUpdate, recognizers)
-    }
     val audio = objects.audio
     if (audio != null && gateway != null) {
         val scope = rememberCoroutineScope()
@@ -104,30 +92,52 @@ internal fun SpeechEnginesSettings(settings: AppSettings, onUpdate: ((AppSetting
         Divider()
         SpeechTestRows(tester, gateway, profile)
     }
+    val recognizers = objects.recognizers
+    if (recognizers != null && !isDesktop) {
+        Divider()
+        SpeechRecognizerRows(settings, onUpdate, recognizers)
+    }
 }
 
 @Composable
 private fun SpeechInputRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, gateway: GatewayUrl?, onDevice: OnDeviceSpeech?) {
     val sources = SpeechInputSource.entries.filter { it != SpeechInputSource.OnDevice || onDevice != null }
-    val labels = sources.associateWith { stringResource(sourceLabel(it.name)) }
-    val source = settings.speechInputSource.takeIf { it in sources } ?: SpeechInputSource.Hermes
-    Field(
-        stringResource(Res.string.speng_input_title),
-        detail = stringResource(
-            when (source) {
+    val names = sources.associateWith {
+        stringResource(
+            when (it) {
+                SpeechInputSource.Hermes -> Res.string.speng_source_hermes
+                SpeechInputSource.Wyoming -> Res.string.kokoro4_label_wyoming
+                SpeechInputSource.OnDevice -> Res.string.speng_source_device
+            },
+        )
+    }
+    val about = sources.associateWith {
+        stringResource(
+            when (it) {
+                SpeechInputSource.Hermes -> Res.string.moon_device_engine_hermes
+                SpeechInputSource.Wyoming -> Res.string.moon_device_engine_whisper
+                SpeechInputSource.OnDevice -> Res.string.moon_device_engine_phone
+            },
+        )
+    }
+    val more = sources.associateWith {
+        stringResource(
+            when (it) {
                 SpeechInputSource.Hermes -> Res.string.speng_input_hermes_detail
                 SpeechInputSource.Wyoming -> Res.string.speng_input_wyoming_detail
                 SpeechInputSource.OnDevice -> Res.string.speng_input_device_detail
             },
-        ),
-    ) {
-        SegmentedControl(
-            options = sources,
-            selected = source,
-            onSelect = { picked -> onUpdate { it.copy(speechInputSource = picked) } },
-            optionLabel = { labels.getValue(it) },
         )
     }
+    val source = settings.speechInputSource.takeIf { it in sources } ?: SpeechInputSource.Hermes
+    DevicePicks(
+        title = stringResource(Res.string.speng_input_title),
+        options = sources,
+        picked = source,
+        name = { names.getValue(it) },
+        about = { about.getValue(it) },
+        more = { more.getValue(it) },
+    ) { picked -> onUpdate { it.copy(speechInputSource = picked) } }
     when (source) {
         SpeechInputSource.Wyoming -> {
             Divider()
@@ -157,14 +167,14 @@ private fun SpeechOutputRows(settings: AppSettings, onUpdate: ((AppSettings) -> 
             SpeechOutputSource.Hermes -> stringResource(Res.string.speng_output_hermes_detail)
             SpeechOutputSource.Wyoming -> stringResource(Res.string.speng_output_wyoming_detail)
             SpeechOutputSource.SpeechServer -> stringResource(Res.string.port4_voice4_output_server_detail)
-            // Kokoro's card under it says the rest.
+            // The line under it says the rest.
             SpeechOutputSource.OnPhone -> null
         },
         caption = stringResource(Res.string.kokoro4_choice_caption),
         options = kokoro4VoiceOptions(outputs),
         selected = picked,
         onSelect = { choice -> onUpdate { it.copy(speechOutputSource = choice) } },
-        // Kokoro's card right under This phone.
+        // Where Kokoro stands, right under This phone.
         under = { if (it == SpeechOutputSource.OnPhone) Engines4PhoneVoiceRow() },
     )
     if (settings.speechOutputSource == SpeechOutputSource.Wyoming) {
@@ -187,13 +197,6 @@ private fun SpeechOutputRows(settings: AppSettings, onUpdate: ((AppSettings) -> 
     if (settings.speechOutputSource == SpeechOutputSource.SpeechServer) SpeechServerRows(settings, onUpdate)
 }
 
-private fun sourceLabel(name: String): StringResource = when (name) {
-    "Wyoming" -> Res.string.speng_source_wyoming
-    "OnDevice" -> Res.string.speng_source_device
-    "SpeechServer" -> Res.string.port4_voice4_source_server
-    else -> Res.string.speng_source_hermes
-}
-
 private fun defaultAddress(gateway: GatewayUrl?, port: Int): String =
     WyomingAddress.resolve("", gateway, port)?.toString() ?: "host:$port"
 
@@ -209,40 +212,44 @@ private fun SpeechTextField(title: String, detail: String, saved: String, placeh
             if (typed.trim() != current) save(typed)
         }
     }
-    Field(title, detail = detail) {
+    DeviceField(title, detail) {
         TextField(state, Modifier.fillMaxWidth(), placeholder = placeholder)
     }
 }
 
+/** The models this phone can write recordings down with: those here to pick from, the others to download. */
 @Composable
 private fun SpeechModelRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, onDevice: OnDeviceSpeech) {
     val states by onDevice.states.collectAsState()
     val scope = rememberCoroutineScope()
     val unsupported = remember(onDevice) { onDevice.unsupported() }
-    InfoRow(
-        stringResource(Res.string.speng_models_title),
-        stringResource(Res.string.speng_models_detail),
-        alert = when (unsupported) {
-            OnDeviceSpeechUnsupported.NotArm64 -> stringResource(Res.string.speng_model_unsupported_arm)
-            OnDeviceSpeechUnsupported.EngineMissing -> stringResource(Res.string.speng_model_unsupported_engine)
-            null -> null
-        },
-    )
-    if (unsupported != null) return
+    DevicePart(stringResource(Res.string.speng_models_title), stringResource(Res.string.speng_models_detail))
+    if (unsupported != null) {
+        DeviceState(
+            Status.Warning,
+            stringResource(
+                when (unsupported) {
+                    OnDeviceSpeechUnsupported.NotArm64 -> Res.string.speng_model_unsupported_arm
+                    OnDeviceSpeechUnsupported.EngineMissing -> Res.string.speng_model_unsupported_engine
+                },
+            ),
+        )
+        return
+    }
     var asked by remember { mutableStateOf<SpeechModelSpec?>(null) }
     var deleting by remember { mutableStateOf<SpeechModelSpec?>(null) }
-    for (model in onDevice.models) {
-        Divider()
-        val state = states[model.id] ?: SpeechModelState.NotInstalled
-        SpeechModelRow(
-            model = model,
-            state = state,
-            inUse = settings.onDeviceSpeechModel == model.id,
-            onUse = { onUpdate { it.copy(onDeviceSpeechModel = model.id) } },
-            onDownload = { asked = model },
-            onStop = { onDevice.cancel(model.id) },
-            onDelete = { deleting = model },
-        )
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).selectableGroup()) {
+        for (model in onDevice.models) {
+            SpeechModelRow(
+                model = model,
+                state = states[model.id] ?: SpeechModelState.NotInstalled,
+                inUse = settings.onDeviceSpeechModel == model.id,
+                onUse = { onUpdate { it.copy(onDeviceSpeechModel = model.id) } },
+                onDownload = { asked = model },
+                onStop = { onDevice.cancel(model.id) },
+                onDelete = { deleting = model },
+            )
+        }
     }
     val toDownload = asked
     Dialog(
@@ -280,6 +287,7 @@ private fun SpeechModelRows(settings: AppSettings, onUpdate: ((AppSettings) -> A
     )
 }
 
+/** One model: while it's here, something to pick, with Delete in its menu; until then its download ([DevicePack]). */
 @Composable
 private fun SpeechModelRow(
     model: SpeechModelSpec,
@@ -290,56 +298,27 @@ private fun SpeechModelRow(
     onStop: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val size = formatBytes(model.totalBytes)
-    val about = stringResource(if (model == SpeechModelCatalogue.parakeet) Res.string.speng_model_parakeet_detail else Res.string.speng_model_whisper_detail, size)
-    val status = when (state) {
-        SpeechModelState.NotInstalled -> null
-        SpeechModelState.Installed -> stringResource(Res.string.speng_model_installed, size)
-        is SpeechModelState.Downloading -> stringResource(Res.string.speng_model_downloading, formatBytes(state.received), formatBytes(state.total))
-        is SpeechModelState.Failed -> stringResource(
-            when (state.problem) {
-                SpeechModelProblem.NoSpace -> Res.string.speng_model_failed_space
-                SpeechModelProblem.Network -> Res.string.speng_model_failed_network
-                SpeechModelProblem.Checksum -> Res.string.speng_model_failed_checksum
-                SpeechModelProblem.Unsupported, SpeechModelProblem.Other -> Res.string.speng_model_failed_other
-            },
-        )
-    }
-    if (!settingShown(model.label, about)) return
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(model.label, style = Theme[typography][body], color = Theme[colors][text])
-            Text(about, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            if (status != null) {
-                Text(status, style = Theme[typography][bodySmall], color = if (state is SpeechModelState.Failed) Theme[colors][warning] else Theme[colors][textSecondary])
-            }
+    val about = stringResource(if (model == SpeechModelCatalogue.parakeet) Res.string.moon_device_model_parakeet else Res.string.moon_device_model_whisper)
+    val pack = when (state) {
+        SpeechModelState.Installed -> {
+            val here = about + " " + stringResource(Res.string.moon_device_pack_here, formatBytes(model.totalBytes))
+            if (!settingShown(model.label, here)) return
+            val delete = stringResource(Res.string.speng_model_delete)
+            DevicePick(model.label, here, picked = inUse, onPick = onUse, beside = {
+                DeviceMore(model.label) { close ->
+                    MenuAction(delete, Glyphs.Trash2, destructive = true, onClick = {
+                        close()
+                        onDelete()
+                    })
+                }
+            })
+            return
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            when (state) {
-                SpeechModelState.Installed -> {
-                    Button(
-                        stringResource(if (inUse) Res.string.speng_model_in_use else Res.string.speng_model_use),
-                        onClick = onUse,
-                        enabled = !inUse,
-                        size = ButtonSize.Small,
-                        variant = ButtonVariant.Secondary,
-                    )
-                    Button(stringResource(Res.string.speng_model_delete), onClick = onDelete, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
-                }
-                is SpeechModelState.Downloading -> {
-                    Spinner(Modifier.size(18.dp))
-                    Button(stringResource(Res.string.speng_model_stop), onClick = onStop, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
-                }
-                SpeechModelState.NotInstalled, is SpeechModelState.Failed -> {
-                    Button(stringResource(Res.string.speng_model_download), onClick = onDownload, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
-                    // A part already downloaded can go too.
-                    if (state is SpeechModelState.Failed) {
-                        Button(stringResource(Res.string.speng_model_delete), onClick = onDelete, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
-                    }
-                }
-            }
-        }
+        SpeechModelState.NotInstalled -> DevicePackState.Missing
+        is SpeechModelState.Downloading -> DevicePackState.Coming(state.received, state.total)
+        is SpeechModelState.Failed -> DevicePackState.Stopped(stringResource(kokoro4FailureText(state.problem)))
     }
+    DevicePack(model.label, about, model.totalBytes, pack, onDownload, onStop, onDelete)
 }
 
 private const val SPEECH_SETTLE_MS = 500L

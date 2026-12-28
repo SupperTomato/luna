@@ -340,6 +340,7 @@
     <string name="check_state_skipped">Ignorado</string>
     <string name="check_state_not_checked">Não verificado</string>
     <string name="check_what_to_do">O que fazer</string>
+    <string name="check_server_answers_without_version">O Hermes responde em %1$s.</string>
     <string name="check_server_answers">O Hermes %1$s responde em %2$s.</string>
     <string name="check_signed_in_as">Conectado como %1$s.</string>
     <string name="check_live_ready">A conexão da conversa abriu e o Gateway disse que está pronto.</string>

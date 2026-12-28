@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round the list of chats: a chat's menu, projects, catching up, the gateways and the ways to them, the scratchpad. -->
+<resources>
+    <string name="moon_lists_menu_tools">Dans cette discussion</string>
+    <string name="moon_lists_menu_work">Ce qu’elle a fait</string>
+    <string name="moon_lists_menu_place">Où elle est rangée</string>
+    <string name="moon_lists_menu_copies">En garder une copie</string>
+    <string name="moon_lists_project_hint">Nommez-le</string>
+    <string name="moon_lists_here_now">Ici en ce moment</string>
+    <string name="moon_lists_side_chats">Autres discussions avec %1$s</string>
+    <plurals name="moon_lists_catchup_intro">
+        <item quantity="one">%1$d discussion a quelque chose pour vous.</item>
+        <item quantity="other">%1$d discussions ont quelque chose pour vous.</item>
+    </plurals>
+    <string name="moon_lists_catchup_all_read">Tout est lu</string>
+    <string name="moon_lists_catchup_was_read">Lue</string>
+    <string name="moon_lists_catchup_was_kept">Laissée non lue</string>
+    <string name="moon_lists_saving">Enregistrement</string>
+    <string name="moon_lists_recents_setting_detail">Balayez latéralement à deux doigts sur une discussion pour ouvrir la discussion récente suivante ou précédente ; pincez à deux doigts pour toutes les voir. Un seul doigt, et un tableau large ou un bloc de code défilé latéralement, ne déclenchent rien. Désactivé : les gestes de la discussion restent inchangés.</string>
+    <string name="moon_lists_emoji_setting_detail">Après le premier vrai échange d’une discussion, le modèle de votre passerelle est sollicité, en un seul court appel, pour un emoji qui lui va. La liste l’affiche après le titre. Les salutations et les commandes slash ne comptent pas, et aucune discussion n’est demandée deux fois. Désactivé : aucun appel n’est fait.</string>
+    <string name="moon_lists_gw_in_use_primary">Utilisée, principale</string>
+    <string name="moon_lists_gw_primary_signed_out">Principale, déconnectée</string>
+    <string name="moon_lists_gw_connected_home">Connectée sur son propre réseau</string>
+    <string name="moon_lists_gw_connected_public">Connectée par son adresse publique</string>
+    <string name="moon_lists_gw_primary_detail">Listée en premier, elle prend le relais quand la passerelle utilisée est retirée.</string>
+    <string name="moon_lists_gw_switch">Passer à celle-ci</string>
+    <string name="moon_lists_way_tailnet">Par votre tailnet</string>
+    <string name="moon_lists_way_tailnet_name">Tailnet</string>
+    <string name="moon_lists_terminal_none">Pas encore d’hôte SSH</string>
+    <plurals name="moon_lists_relay_running">
+        <item quantity="one">Relais actif. %1$d message transmis jusqu’ici.</item>
+        <item quantity="other">Relais actif. %1$d messages transmis jusqu’ici.</item>
+    </plurals>
+    <plurals name="moon_lists_shell_processes">
+        <item quantity="one">%1$d processus du terminal</item>
+        <item quantity="other">%1$d processus du terminal</item>
+    </plurals>
+    <string name="moon_lists_note_hint">Notez-le</string>
+</resources>

@@ -1,90 +1,34 @@
 package dev.hermeskotlin.ui.sessions
 
-import com.composables.icons.lucide.Sun
-import dev.hermeskotlin.ui.chat.ProjectFilesPage
-import com.composables.icons.lucide.Bird
-import dev.hermeskotlin.ui.magpie.MagpiePage
-import dev.hermeskotlin.designsystem.components.Tooltip
-import dev.hermeskotlin.designsystem.components.handCursor
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.em
-import com.composables.icons.lucide.TextSearch
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
-import com.composables.icons.lucide.ChevronsUpDown
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.FolderInput
-import com.composables.icons.lucide.Folders
-import com.composables.icons.lucide.House
-import com.composeunstyled.AnchorAlignment
-import dev.hermeskotlin.designsystem.components.DropdownMenu
-import dev.hermeskotlin.designsystem.components.MenuChoice
-import dev.hermeskotlin.designsystem.components.MenuAction
-import dev.hermeskotlin.designsystem.components.MenuSeparator
-import com.composables.icons.lucide.CircleDot
-import com.composables.icons.lucide.CircleUserRound
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import com.composables.icons.lucide.AppWindow
-import dev.hermeskotlin.ui.gateways.savedLabel
-import dev.hermeskotlin.ui.clearOfWindowControls
-import dev.hermeskotlin.ui.CopyableOnDesktop
-import dev.hermeskotlin.ui.arrowFocus
-import dev.hermeskotlin.ui.isDesktop
-import dev.hermeskotlin.ui.keysLabel
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.MessageCircleQuestion
-import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.PencilLine
-import com.composables.icons.lucide.ShieldAlert
-import dev.hermeskotlin.core.chat.Waiting
-import dev.hermeskotlin.designsystem.code
-import dev.hermeskotlin.designsystem.display
-import dev.hermeskotlin.designsystem.components.glow
-import dev.hermeskotlin.designsystem.components.halo
-import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.textMuted
-import dev.hermeskotlin.designsystem.warningSoft
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import dev.hermeskotlin.designsystem.components.Chip
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.lazy.itemsIndexed
-import dev.hermeskotlin.designsystem.components.skyBackground
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -92,249 +36,342 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.Layout
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberUpdatedState
-import dev.hermeskotlin.ui.MainPageSlot
-import androidx.compose.ui.semantics.selected
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
-import androidx.compose.foundation.text.input.placeCursorAtEnd
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import dev.hermeskotlin.core.settings.AppSettings
-import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
-import dev.hermeskotlin.core.settings.SettingsStore
-import dev.hermeskotlin.core.settings.showsSidebarPage
-import dev.hermeskotlin.core.settings.sidebarMode
-import org.koin.compose.koinInject
-import dev.hermeskotlin.designsystem.components.LocalOpenModals
-import androidx.compose.runtime.mutableIntStateOf
-import dev.hermeskotlin.core.chat.ChatHost
-import com.composables.icons.lucide.Inbox
-import dev.hermeskotlin.core.inbox.InboxLink
-import dev.hermeskotlin.core.inbox.InboxStore
-import dev.hermeskotlin.ui.inbox.InboxPage
-import dev.hermeskotlin.ui.inbox.ReportChat
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isAltPressed
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Archive
-import com.composables.icons.lucide.Blocks
-import com.composables.icons.lucide.Puzzle
-import com.composables.icons.lucide.SlidersHorizontal
-import com.composables.icons.lucide.ArchiveRestore
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.ArrowLeftRight
-import com.composables.icons.lucide.Bot
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.ChartColumn
-import com.composables.icons.lucide.ChartPie
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.CircleUser
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Gauge
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Target
-import com.composables.icons.lucide.LogOut
-import com.composables.icons.lucide.Ellipsis
-import com.composables.icons.lucide.FolderPlus
-import com.composables.icons.lucide.ListChecks
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Hash
-import com.composables.icons.lucide.GripVertical
-import com.composables.icons.lucide.ArrowUp
-import com.composables.icons.lucide.ArrowDown
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.key
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.zIndex
-import dev.hermeskotlin.core.threads.ChatThread
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Pin
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.PinOff
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.Settings
-import com.composables.icons.lucide.SearchX
-import com.composables.icons.lucide.SquarePen
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.X
+import com.composeunstyled.AnchorAlignment
+import com.composeunstyled.DropdownMenuPanelScope
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import androidx.compose.foundation.LocalIndication
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.SidebarMode
+import dev.hermeskotlin.core.chat.ChatHost
+import dev.hermeskotlin.core.chat.Waiting
 import dev.hermeskotlin.core.connection.ConnectionState
-import dev.hermeskotlin.ui.bots.BotActions
-import dev.hermeskotlin.ui.bots.BotsRoster
-import dev.hermeskotlin.ui.bots.BotsUiState
-import dev.hermeskotlin.ui.bots.NeedsYou
-import dev.hermeskotlin.ui.bots.BotsViewModel
 import dev.hermeskotlin.core.gateway.SavedGateway
+import dev.hermeskotlin.core.inbox.InboxLink
+import dev.hermeskotlin.core.inbox.InboxStore
 import dev.hermeskotlin.core.models.displayModelName
+import dev.hermeskotlin.core.plugins.DashboardPlugin
 import dev.hermeskotlin.core.profiles.Profile
 import dev.hermeskotlin.core.profiles.ProfileRoster
 import dev.hermeskotlin.core.projects.Project
 import dev.hermeskotlin.core.projects.ProjectIndex
 import dev.hermeskotlin.core.projects.moveTargetsFor
 import dev.hermeskotlin.core.push.PushSetup
+import dev.hermeskotlin.core.rooms.DesktopRoom
+import dev.hermeskotlin.core.rooms.Room
 import dev.hermeskotlin.core.sessions.SessionListFilter
 import dev.hermeskotlin.core.sessions.SessionSummary
+import dev.hermeskotlin.core.sessions.canBranchStored
 import dev.hermeskotlin.core.sessions.isExternalSource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import dev.hermeskotlin.core.settings.AppSettings
+import dev.hermeskotlin.core.settings.SettingsStore
+import dev.hermeskotlin.core.settings.showsSidebarPage
+import dev.hermeskotlin.core.settings.sidebarMode
+import dev.hermeskotlin.core.threads.ChatThread
 import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.accentSoft
 import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.sidebar as sidebarColor
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.ActionSheet
-import dev.hermeskotlin.designsystem.components.ContextMenu
-import dev.hermeskotlin.designsystem.components.MenuRow
 import dev.hermeskotlin.designsystem.components.BottomSheet
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.VerticalScrollbar
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Chip
+import dev.hermeskotlin.designsystem.components.ContextMenu
 import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.DropdownMenu
+import dev.hermeskotlin.designsystem.components.HeadFold
+import dev.hermeskotlin.designsystem.components.HorizonBarHeight
+import dev.hermeskotlin.designsystem.components.HorizonBarVeil
+import dev.hermeskotlin.designsystem.components.HorizonRise
 import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.LocalHeadFold
+import dev.hermeskotlin.designsystem.components.LocalOpenModals
+import dev.hermeskotlin.designsystem.components.MenuAction
+import dev.hermeskotlin.designsystem.components.MenuChoice
+import dev.hermeskotlin.designsystem.components.MenuRow
+import dev.hermeskotlin.designsystem.components.MenuSeparator
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.SheetAction
 import dev.hermeskotlin.designsystem.components.SheetHeader
 import dev.hermeskotlin.designsystem.components.Spinner
 import dev.hermeskotlin.designsystem.components.Surface
+import dev.hermeskotlin.designsystem.components.TellsTheHead
 import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.components.Tooltip
+import dev.hermeskotlin.designsystem.components.VerticalScrollbar
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.edgeFade
+import dev.hermeskotlin.designsystem.components.fadeUnderBar
+import dev.hermeskotlin.designsystem.components.fadeWhereMore
+import dev.hermeskotlin.designsystem.components.glow
+import dev.hermeskotlin.designsystem.components.halo
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.horizon
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
+import dev.hermeskotlin.designsystem.components.navPressTint
+import dev.hermeskotlin.designsystem.components.rememberHeadFold
+import dev.hermeskotlin.designsystem.components.skyBackground
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.dangerSoft
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.eyebrow
 import dev.hermeskotlin.designsystem.heading
+import dev.hermeskotlin.designsystem.icons.AppWindow
+import dev.hermeskotlin.designsystem.icons.Archive
+import dev.hermeskotlin.designsystem.icons.ArchiveRestore
+import dev.hermeskotlin.designsystem.icons.ArrowDown
+import dev.hermeskotlin.designsystem.icons.ArrowLeftRight
+import dev.hermeskotlin.designsystem.icons.ArrowUp
+import dev.hermeskotlin.designsystem.icons.Bird
+import dev.hermeskotlin.designsystem.icons.Blocks
+import dev.hermeskotlin.designsystem.icons.Bot
+import dev.hermeskotlin.designsystem.icons.CalendarClock
+import dev.hermeskotlin.designsystem.icons.ChartColumn
+import dev.hermeskotlin.designsystem.icons.ChartPie
+import dev.hermeskotlin.designsystem.icons.Check
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.ChevronUp
+import dev.hermeskotlin.designsystem.icons.CircleDot
+import dev.hermeskotlin.designsystem.icons.CircleUser
+import dev.hermeskotlin.designsystem.icons.CircleUserRound
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Ellipsis
+import dev.hermeskotlin.designsystem.icons.Folder
+import dev.hermeskotlin.designsystem.icons.FolderInput
+import dev.hermeskotlin.designsystem.icons.FolderPlus
+import dev.hermeskotlin.designsystem.icons.Folders
+import dev.hermeskotlin.designsystem.icons.GitBranch
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.GripVertical
+import dev.hermeskotlin.designsystem.icons.Hash
+import dev.hermeskotlin.designsystem.icons.House
+import dev.hermeskotlin.designsystem.icons.Inbox
+import dev.hermeskotlin.designsystem.icons.ListChecks
+import dev.hermeskotlin.designsystem.icons.LogOut
+import dev.hermeskotlin.designsystem.icons.MessageCircle
+import dev.hermeskotlin.designsystem.icons.MessageCircleQuestion
+import dev.hermeskotlin.designsystem.icons.MessageSquare
+import dev.hermeskotlin.designsystem.icons.MessagesSquare
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.PencilLine
+import dev.hermeskotlin.designsystem.icons.Pin
+import dev.hermeskotlin.designsystem.icons.PinOff
+import dev.hermeskotlin.designsystem.icons.Puzzle
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.RotateCcw
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.SearchX
+import dev.hermeskotlin.designsystem.icons.Settings
+import dev.hermeskotlin.designsystem.icons.ShieldAlert
+import dev.hermeskotlin.designsystem.icons.SlidersHorizontal
+import dev.hermeskotlin.designsystem.icons.SquarePen
+import dev.hermeskotlin.designsystem.icons.SquareTerminal
+import dev.hermeskotlin.designsystem.icons.Sun
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.icons.duotone
 import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.onAccent
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.sidebar as sidebarColor
 import dev.hermeskotlin.designsystem.stroke
 import dev.hermeskotlin.designsystem.strokeStrong
 import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.surface2
+import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.textMuted
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.title as titleStyle
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.designsystem.warning
+import dev.hermeskotlin.designsystem.warningSoft
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.LocalShortcuts
+import dev.hermeskotlin.ui.MainPageSlot
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.RowClick
 import dev.hermeskotlin.ui.Shortcut
 import dev.hermeskotlin.ui.ShortcutHandler
 import dev.hermeskotlin.ui.SidebarPage
-import dev.hermeskotlin.ui.LocalShortcuts
-import dev.hermeskotlin.ui.RowClick
-import dev.hermeskotlin.ui.rowClick
+import dev.hermeskotlin.ui.arrowFocus
+import dev.hermeskotlin.ui.backup.BackupOfferBanner
+import dev.hermeskotlin.ui.bots.BotActions
+import dev.hermeskotlin.ui.bots.BotsRoster
+import dev.hermeskotlin.ui.bots.BotsUiState
+import dev.hermeskotlin.ui.bots.BotsViewModel
+import dev.hermeskotlin.ui.bots.NeedsYou
 import dev.hermeskotlin.ui.chat.ChatTarget
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.input.pointer.isAltPressed
-import androidx.compose.ui.input.pointer.isCtrlPressed
-import androidx.compose.ui.input.pointer.isMetaPressed
-import androidx.compose.ui.input.pointer.isShiftPressed
-import dev.hermeskotlin.ui.stepChat
-import dev.hermeskotlin.ui.neighbourAfterRemoving
-import androidx.compose.runtime.SideEffect
+import dev.hermeskotlin.ui.chat.ProjectFilesPage
+import dev.hermeskotlin.ui.chatlist4.awayBotSections
+import dev.hermeskotlin.ui.chatlist4.crossRoomSection
+import dev.hermeskotlin.ui.clearOfWindowControls
 import dev.hermeskotlin.ui.components.ConnectionLine
 import dev.hermeskotlin.ui.components.EmptyState
 import dev.hermeskotlin.ui.components.ListSkeleton
-import dev.hermeskotlin.ui.backup.BackupOfferBanner
+import dev.hermeskotlin.ui.components.LocalBarPlace
+import dev.hermeskotlin.ui.components.LocalPageEnd
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.gateways.savedLabel
+import dev.hermeskotlin.ui.home.LunaAskField
+import dev.hermeskotlin.ui.home.LunaAskOffers
+import dev.hermeskotlin.ui.home.LunaGutter
+import dev.hermeskotlin.ui.home.LunaHomeEmpty
+import dev.hermeskotlin.ui.home.LunaHomeEmptyKind
+import dev.hermeskotlin.ui.home.LunaHomeFilter
+import dev.hermeskotlin.ui.home.LunaListKey
+import dev.hermeskotlin.ui.home.LunaListMore
+import dev.hermeskotlin.ui.home.LunaListPicks
+import dev.hermeskotlin.ui.home.LunaListSide
+import dev.hermeskotlin.ui.home.LunaNowCard
+import dev.hermeskotlin.ui.home.LunaPick
+import dev.hermeskotlin.ui.home.LunaPinnedWorlds
+import dev.hermeskotlin.ui.home.LunaProjects
+import dev.hermeskotlin.ui.home.LunaSectionLabel
+import dev.hermeskotlin.ui.home.LunaWhereabouts
+import dev.hermeskotlin.ui.home.lunaNowShown
+import dev.hermeskotlin.ui.home.worldSeed
+import dev.hermeskotlin.ui.inbox.InboxPage
+import dev.hermeskotlin.ui.inbox.ReportChat
+import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.keysLabel
+import dev.hermeskotlin.ui.macKeys
+import dev.hermeskotlin.ui.magpie.MagpiePage
+import dev.hermeskotlin.ui.neighbourAfterRemoving
+import dev.hermeskotlin.ui.plugins.PluginsPage
+import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.rooms.CreateRoomDialog
+import dev.hermeskotlin.ui.rooms.RoomsViewModel
+import dev.hermeskotlin.ui.rowClick
+import dev.hermeskotlin.ui.shell.LocalLunaListMode
+import dev.hermeskotlin.ui.shell.LunaDestination
+import dev.hermeskotlin.ui.shell.LunaDockPlace
+import dev.hermeskotlin.ui.shell.LunaListMode
+import dev.hermeskotlin.ui.shell.comesForward
+import dev.hermeskotlin.ui.shell.icon
+import dev.hermeskotlin.ui.shell.label
+import dev.hermeskotlin.ui.stepChat
 import dev.hermeskotlin.ui.update.SupportBanner
 import dev.hermeskotlin.ui.update.UpdateBanner
+import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import dev.hermeskotlin.ui.chatlist4.awayBotSections
-import dev.hermeskotlin.ui.chatlist4.crossRoomSection
-import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.utf16CodePoint
-import dev.hermeskotlin.ui.macKeys
-import kotlin.time.Clock
-import dev.hermeskotlin.core.rooms.Room
-import dev.hermeskotlin.core.plugins.DashboardPlugin
-import dev.hermeskotlin.core.rooms.DesktopRoom
-import dev.hermeskotlin.ui.rooms.CreateRoomDialog
-import dev.hermeskotlin.ui.plugins.PluginsPage
-import dev.hermeskotlin.ui.rooms.RoomsViewModel
-import org.koin.compose.viewmodel.koinViewModel
-import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 /** A docked sidebar can stay composed after the app leaves the screen. Only poll while both are visible. */
 @Composable
@@ -377,8 +414,8 @@ fun SessionsSidebar(
     onOpenBotSession: (Bot, String, String) -> Unit,
     /** Starts a throwaway chat in a bot's profile. */
     onNewBotChat: (Bot) -> Unit,
-    /** Opens the bot editor: null makes a new bot. */
-    onEditBot: (Bot?) -> Unit,
+    /** Opens a bot's own page: null makes a new bot. From there [routines] opens what it does by itself, a page of this list. */
+    onEditBot: (bot: Bot?, routines: () -> Unit) -> Unit,
     /** A bot was deleted, e.g. to leave its chat if it was open. */
     onBotDeleted: (Bot) -> Unit,
     /** Opens a hosted room from the Rooms section. */
@@ -409,6 +446,8 @@ fun SessionsSidebar(
     onOpenAway: (ChatAway) -> Unit = {},
     /** Opens a room made on this device with bots from several gateways (ui/chatlist4/CrossRoomsUi.kt). */
     onOpenCrossRoom: (String) -> Unit = {},
+    /** Asks Hermes what was typed on Home's bar, in a new chat: in the project the list shows, when one is picked. */
+    onAsk: (words: String, project: Project?) -> Unit = { _, _ -> },
     viewModel: SessionsViewModel = koinViewModel(),
     bots: BotsViewModel = koinViewModel(),
     rooms: RoomsViewModel = koinViewModel(),
@@ -424,8 +463,8 @@ fun SessionsSidebar(
     val roomsState by rooms.state.collectAsStateWithLifecycle()
     LaunchedEffect(gateway) {
         bots.bind(gateway.gatewayUrl)
-        rooms.bind(gateway.gatewayUrl)
     }
+    LaunchedEffect(gateway.gatewayUrl, profile) { rooms.bind(gateway.gatewayUrl, profile) }
     SidebarPollingEffect(visible, viewModel::setVisible)
     SidebarPollingEffect(visible, rooms::setVisible)
     val connection by viewModel.connectionState.collectAsStateWithLifecycle()
@@ -434,6 +473,7 @@ fun SessionsSidebar(
     // A bot's ui_meta title (a name its profile id can't carry) names its profile in the header, menu and sheets.
     val roster = remember(profilesRoster, botsState.all) { profilesRoster?.withBotTitles(botsState.all) }
     val statuses by viewModel.statuses.collectAsStateWithLifecycle()
+    val background by viewModel.backgroundRoster.collectAsStateWithLifecycle()
     val attentionFilter by viewModel.attentionFilter.collectAsStateWithLifecycle()
     val drafts by viewModel.draftChats.collectAsStateWithLifecycle()
     val otherGateways by viewModel.otherGateways.collectAsStateWithLifecycle()
@@ -469,8 +509,8 @@ fun SessionsSidebar(
         shown = visible && pickedMode == SidebarMode.Bots && (settings?.chatList4?.otherGatewaysBots ?: true),
     )
     // Luna's Home and wide sidebar (ui/shell, ui/home); the old sidebar in previews and tests that draw it alone.
-    val listMode = dev.hermeskotlin.ui.shell.LocalLunaListMode.current
-    val luna = listMode != dev.hermeskotlin.ui.shell.LunaListMode.Classic
+    val listMode = LocalLunaListMode.current
+    val luna = listMode != LunaListMode.Classic
     // Without its switch, the sidebar shows the view picked in Settings, whatever was last picked on this gateway.
     // Luna's Bots is a filter chip, always there.
     val modeSwitch = luna || (settings?.sidebarModeSwitch ?: true)
@@ -494,7 +534,7 @@ fun SessionsSidebar(
     }
     var profilesOpen by remember { mutableStateOf(false) }
     // Home's chips narrow the chats to the Unread or Pinned ones; Bots and Archived are the lists they always were.
-    var homeNarrow by rememberSaveable { mutableStateOf(dev.hermeskotlin.ui.home.LunaHomeFilter.All) }
+    var homeNarrow by rememberSaveable { mutableStateOf(LunaHomeFilter.All) }
     // Luna's menu sheet and Edit this menu (ui/shell/LunaMenu.kt); All chats on the cover screen.
     var menuOpen by remember { mutableStateOf(false) }
     var editMenuOpen by remember { mutableStateOf(false) }
@@ -547,7 +587,9 @@ fun SessionsSidebar(
     var hubOpen by remember { mutableStateOf(subscriptionUsageOpen) }
     /** The bot whose routines are showing. */
     var routinesOf by remember { mutableStateOf<Bot?>(null) }
-    var actionTarget by remember { mutableStateOf<SessionSummary?>(null) }
+    val history = viewModel.binding.collectAsStateWithLifecycle().value?.takeIf { it.gateway == gateway && it.profile == profile }
+    val duplicate: (SessionSummary) -> Unit = { if (history != null) viewModel.duplicateChat.duplicate(history, it) }
+    var actionTarget by remember(history) { mutableStateOf<SessionSummary?>(null) }
     var renameTarget by remember { mutableStateOf<SessionSummary?>(null) }
     var moveTarget by remember { mutableStateOf<SessionSummary?>(null) }
     var deleteTarget by remember { mutableStateOf<SessionSummary?>(null) }
@@ -573,22 +615,23 @@ fun SessionsSidebar(
     val unarchiveWord = stringResource(Res.string.sessions_unarchive)
     val deleteWord = stringResource(Res.string.sessions_delete)
     val renameWord = stringResource(Res.string.sessions_rename)
+    val duplicateWord = stringResource(Res.string.branch85_duplicate)
     val moveProjectWord = stringResource(Res.string.sessions_move_to_project)
     val selectWord = stringResource(Res.string.sessions_select)
     val openInWindowWord = stringResource(Res.string.sessions_open_in_new_window)
     val makeThreadWord = stringResource(Res.string.sessions_make_a_thread)
     val pinSwipe = { s: SessionSummary ->
         if (s.id in others) null
-        else if (s.pinned) SwipeAction(unpinWord, Lucide.PinOff, SwipeKind.Pin) { viewModel.togglePinned(s) }
-        else SwipeAction(pinWord, Lucide.Pin, SwipeKind.Pin) { viewModel.togglePinned(s) }
+        else if (s.pinned) SwipeAction(unpinWord, Glyphs.PinOff, SwipeKind.Pin) { viewModel.togglePinned(s) }
+        else SwipeAction(pinWord, Glyphs.Pin, SwipeKind.Pin) { viewModel.togglePinned(s) }
     }
     val archiveSwipe = { s: SessionSummary ->
         if (s.id in others) null
-        else if (s.archived) SwipeAction(unarchiveWord, Lucide.ArchiveRestore, SwipeKind.Archive) { viewModel.toggleArchived(s) }
-        else SwipeAction(archiveWord, Lucide.Archive, SwipeKind.Archive) { viewModel.toggleArchived(s) }
+        else if (s.archived) SwipeAction(unarchiveWord, Glyphs.ArchiveRestore, SwipeKind.Archive) { viewModel.toggleArchived(s) }
+        else SwipeAction(archiveWord, Glyphs.Archive, SwipeKind.Archive) { viewModel.toggleArchived(s) }
     }
-    val deleteSwipe = { s: SessionSummary -> if (s.id in others) null else SwipeAction(deleteWord, Lucide.Trash2, SwipeKind.Delete) { deleteTarget = s } }
-    var projectActions by remember { mutableStateOf<Project?>(null) }
+    val deleteSwipe = { s: SessionSummary -> if (s.id in others) null else SwipeAction(deleteWord, Glyphs.Trash2, SwipeKind.Delete) { deleteTarget = s } }
+    var projectActions by remember(gateway.gatewayUrl, profile) { mutableStateOf<Project?>(null) }
     // The button a desktop menu was opened from, for it to hang from; null for a right-click, which opens it at the pointer.
     var projectAnchor by remember { mutableStateOf<Rect?>(null) }
     var accountAnchor by remember { mutableStateOf<Rect?>(null) }
@@ -602,7 +645,7 @@ fun SessionsSidebar(
     var accountOpen by remember { mutableStateOf(false) }
     var newRoomOpen by remember { mutableStateOf(false) }
     val threads by viewModel.threads.collectAsStateWithLifecycle()
-    var threadActions by remember { mutableStateOf<ThreadRow?>(null) }
+    var threadActions by remember(history) { mutableStateOf<ThreadRow?>(null) }
     var renameThread by remember { mutableStateOf<ChatThread?>(null) }
     var freshThread by remember { mutableStateOf<ChatThread?>(null) }
     var reorderingThreads by remember { mutableStateOf(false) }
@@ -687,8 +730,24 @@ fun SessionsSidebar(
     // sidebar (handled below), and closes an open page even when its docked sidebar is folded away.
     val filterBacks = !isDesktop && state.filter != SessionListFilter.Recent
     val hubBacks = !isDesktop && hubOpen && showHubTab
-    // Home's other chips step back to All, as Archived steps back to the chats.
-    val chipBacks = luna && !isDesktop && (homeNarrow != dev.hermeskotlin.ui.home.LunaHomeFilter.All || mode == SidebarMode.Bots)
+    // Home narrowed to some of its chats is a page of its own, under a title that says which; Back shows them all again.
+    val home = listMode == LunaListMode.Home
+    val narrowedTo: String? = when {
+        !home || mode == SidebarMode.Bots || state.filter != SessionListFilter.Recent -> null
+        state.project != null -> state.project.label
+        homeNarrow != LunaHomeFilter.All -> stringResource(homeNarrow.words)
+        attentionFilter != AttentionFilter.All -> stringResource(attentionFilter.label)
+        state.model != null || chatLens.lens.active -> stringResource(Res.string.luna_shell_dest_chats)
+        else -> null
+    }
+    fun showAllChats() {
+        homeNarrow = LunaHomeFilter.All
+        if (attentionFilter != AttentionFilter.All) viewModel.setAttentionFilter(AttentionFilter.All)
+        if (state.project != null) viewModel.selectProject(null)
+        if (state.model != null) viewModel.setModel(null)
+        chatLens.lens = ChatListLens()
+    }
+    val chipBacks = luna && !isDesktop && (homeNarrow != LunaHomeFilter.All || narrowedTo != null || mode == SidebarMode.Bots)
     PlatformBackHandler(enabled = visible && (selection.active || searchOpen || pageOpen || filterBacks || hubBacks || chipBacks) || pageInMain && pageOpen) {
         when {
             selection.active && visible -> selection = selection.clear()
@@ -696,7 +755,7 @@ fun SessionsSidebar(
             pageOpen -> backFromPage()
             filterBacks -> viewModel.setFilter(SessionListFilter.Recent)
             chipBacks -> {
-                homeNarrow = dev.hermeskotlin.ui.home.LunaHomeFilter.All
+                showAllChats()
                 pickMode(SidebarMode.Chats)
             }
             else -> hubOpen = false
@@ -732,12 +791,12 @@ fun SessionsSidebar(
     // Unread and Pinned narrow the chats; a chat is unread with a reply not yet read.
     val homeKeeps: (SessionSummary) -> Boolean = { s ->
         when (homeNarrow) {
-            dev.hermeskotlin.ui.home.LunaHomeFilter.Unread -> statuses[s.id]?.newReply == true
-            dev.hermeskotlin.ui.home.LunaHomeFilter.Pinned -> s.pinned
+            LunaHomeFilter.Unread -> statuses[s.id]?.newReply == true
+            LunaHomeFilter.Pinned -> s.pinned
             else -> true
         }
     }
-    val homeNarrowed = luna && homeNarrow != dev.hermeskotlin.ui.home.LunaHomeFilter.All
+    val homeNarrowed = luna && homeNarrow != LunaHomeFilter.All
     val shownThreads = sections.threads.filter { keeps(it.session) && (!homeNarrowed || homeKeeps(it.session)) }
     // Sorting moves thread chats into the plain list. They still use thread actions, never bulk chat actions.
     val sortedThreads = if (ordered && !searchOpen && state.filter == SessionListFilter.Recent) {
@@ -877,7 +936,7 @@ fun SessionsSidebar(
                 hubOpen = false
                 closePages()
                 if (state.filter != SessionListFilter.Recent) viewModel.setFilter(SessionListFilter.Recent)
-                homeNarrow = dev.hermeskotlin.ui.home.LunaHomeFilter.All
+                homeNarrow = LunaHomeFilter.All
                 when (shortcut.page) {
                     SidebarPage.Chats -> pickMode(SidebarMode.Chats)
                     SidebarPage.Bots -> pickMode(SidebarMode.Bots)
@@ -910,26 +969,27 @@ fun SessionsSidebar(
     val rowMenu: ((SessionSummary) -> List<RowMenuItem>)? = if (!isDesktop) null else menu@{ s ->
         if (s.id in others) return@menu emptyList()
         listOfNotNull(
-            RowMenuItem(openInWindowWord, Lucide.AppWindow) { popOut(s) }.takeIf { !s.archived },
-            RowMenuItem(selectWord, Lucide.ListChecks) { selection = selection.start(s.id) }.takeUnless { s.id in sortedThreads },
-            RowMenuItem(if (s.pinned) unpinWord else pinWord, if (s.pinned) Lucide.PinOff else Lucide.Pin) { viewModel.togglePinned(s) }
+            RowMenuItem(openInWindowWord, Glyphs.AppWindow) { popOut(s) }.takeIf { !s.archived },
+            RowMenuItem(selectWord, Glyphs.ListChecks) { selection = selection.start(s.id) }.takeUnless { s.id in sortedThreads },
+            RowMenuItem(if (s.pinned) unpinWord else pinWord, if (s.pinned) Glyphs.PinOff else Glyphs.Pin) { viewModel.togglePinned(s) }
                 .takeIf { canTogglePinned(s) },
             readMarkOf(s)?.let { unread ->
-                RowMenuItem(if (unread) markUnreadWord else markReadWord, if (unread) Lucide.CircleDot else Lucide.Check) {
+                RowMenuItem(if (unread) markUnreadWord else markReadWord, if (unread) Glyphs.CircleDot else Glyphs.Check) {
                     viewModel.setUnread(s, unread)
                 }
             },
-            RowMenuItem(renameWord, Lucide.Pencil, key = Key.F2) { renameTarget = s },
+            RowMenuItem(renameWord, Glyphs.Pencil, key = Key.F2) { renameTarget = s },
+            RowMenuItem(duplicateWord, Glyphs.GitBranch) { duplicate(s) }.takeIf { s.canBranchStored },
         ) + chatFolderMenuItems(chatLens, s.id, markDoneWord, markNotDoneWord, moveFolderWord) { folderPick = it } + listOfNotNull(
             // Only where another project has a folder to move it into.
-            RowMenuItem(moveProjectWord, Lucide.FolderInput) { moveTarget = s }
+            RowMenuItem(moveProjectWord, Glyphs.FolderInput) { moveTarget = s }
                 .takeIf { canMoveSessionToProject(s, state.projects) },
-            RowMenuItem(makeThreadWord, Lucide.Hash) { viewModel.makeThread(s) }
+            RowMenuItem(makeThreadWord, Glyphs.Hash) { viewModel.makeThread(s) }
                 .takeIf { !s.archived && threads.none { t -> t.holds(s) } },
-            RowMenuItem(if (s.archived) unarchiveWord else archiveWord, if (s.archived) Lucide.ArchiveRestore else Lucide.Archive) {
+            RowMenuItem(if (s.archived) unarchiveWord else archiveWord, if (s.archived) Glyphs.ArchiveRestore else Glyphs.Archive) {
                 viewModel.toggleArchived(s)
             },
-            RowMenuItem(deleteWord, Lucide.Trash2, destructive = true, key = Key.Delete) { deleteTarget = s },
+            RowMenuItem(deleteWord, Glyphs.Trash2, destructive = true, key = Key.Delete) { deleteTarget = s },
         )
     }
 
@@ -986,7 +1046,7 @@ fun SessionsSidebar(
             inboxOpen -> InboxPage(
                 gateway = gateway,
                 visible = pageVisible,
-                onBack = ::backFromPage,
+                onBack = { backFromPage() },
                 // What the Inbox needs (Notifications anywhere, a newer plugin) is on Settings › Notifications & inbox.
                 onOpenSettings = {
                     dev.hermeskotlin.ui.settings.LunaSettingsLinks.open(dev.hermeskotlin.ui.settings.LunaSettingsPage.Notifications)
@@ -1000,7 +1060,7 @@ fun SessionsSidebar(
                 gateway = gateway,
                 visible = pageVisible,
                 selectedId = selectedId,
-                onBack = ::backFromPage,
+                onBack = { backFromPage() },
                 onOpenRun = openRun,
                 onSessionExpired = onSessionExpired,
                 onPopOutRun = if (isDesktop) popOutRun else null,
@@ -1009,30 +1069,30 @@ fun SessionsSidebar(
                 gateway = gateway,
                 visible = pageVisible,
                 selectedId = selectedId,
-                onBack = ::backFromPage,
+                onBack = { backFromPage() },
                 onOpenRun = openRun,
                 onSessionExpired = onSessionExpired,
                 owner = RoutineOwner(bot.name, bot.label),
             )
             // Luna: Skills & tools is one page over the profile's skills and tools and the Skills Hub (ui/shell).
-            capabilitiesOpen && luna -> dev.hermeskotlin.ui.shell.LunaSkillsToolsHost(gateway, profile, onBack = ::backFromPage, onSessionExpired = onSessionExpired)
+            capabilitiesOpen && luna -> dev.hermeskotlin.ui.shell.LunaSkillsToolsHost(gateway, profile, onBack = { backFromPage() }, onSessionExpired = onSessionExpired)
             capabilitiesOpen -> CapabilitiesPage(
                 gateway = gateway,
                 profile = profile,
-                onBack = ::backFromPage,
+                onBack = { backFromPage() },
                 onSessionExpired = onSessionExpired,
             )
             configOpen -> ConfigPage(
                 gateway = gateway,
                 profile = profile,
-                onBack = ::backFromPage,
+                onBack = { backFromPage() },
                 onSessionExpired = onSessionExpired,
                 visible = pageVisible,
             )
             pluginsOpen -> PluginsPage(
                 gateway = gateway,
                 profile = profile,
-                onBack = ::backFromPage,
+                onBack = { backFromPage() },
                 onSessionExpired = onSessionExpired,
                 onOpenPlugin = onOpenPlugin,
             )
@@ -1042,7 +1102,7 @@ fun SessionsSidebar(
                 profile = profile,
                 initial = if (subscriptionUsageOpen) dev.hermeskotlin.ui.shell.LunaInsightsTab.Usage else dev.hermeskotlin.ui.shell.LunaInsightsTab.Insights,
                 visible = pageVisible,
-                onBack = ::backFromPage,
+                onBack = { backFromPage() },
                 onSessionExpired = onSessionExpired,
                 onOpenChat = { id, title -> onOpenSession(SessionSummary(id, title = title), null) },
                 onTab = { tab ->
@@ -1050,24 +1110,24 @@ fun SessionsSidebar(
                     insightsOpen = tab == dev.hermeskotlin.ui.shell.LunaInsightsTab.Insights
                 },
             )
-            subscriptionUsageOpen -> SubscriptionUsagePage(gateway, profile, visible = pageVisible, onBack = ::backFromPage)
+            subscriptionUsageOpen -> SubscriptionUsagePage(gateway, profile, visible = pageVisible, onBack = { backFromPage() })
             insightsOpen -> InsightsPage(
                 gateway = gateway,
                 profile = profile,
-                onBack = ::backFromPage,
+                onBack = { backFromPage() },
                 onSessionExpired = onSessionExpired,
                 onOpenChat = { id, title -> onOpenSession(SessionSummary(id, title = title), null) },
             )
             magpieOpen -> MagpiePage(
                 gateway = gateway,
                 profile = profile,
-                onBack = ::backFromPage,
+                onBack = { backFromPage() },
                 onSessionExpired = onSessionExpired,
             )
-            chats3Page != null -> dev.hermeskotlin.ui.chats3.Chats3PageView(chats3Page!!, gateway, profile, roster, chats3Opener, statuses, onBack = ::backFromPage)
-            roomsBotsPage != null -> dev.hermeskotlin.ui.roomsbots.RoomsBotsPageView(roomsBotsPage!!, gateway, roster, chats3Opener, statuses, onBack = ::backFromPage)
+            chats3Page != null -> dev.hermeskotlin.ui.chats3.Chats3PageView(chats3Page!!, gateway, profile, roster, chats3Opener, statuses, onBack = { backFromPage() })
+            roomsBotsPage != null -> dev.hermeskotlin.ui.roomsbots.RoomsBotsPageView(roomsBotsPage!!, gateway, roster, chats3Opener, statuses, onBack = { backFromPage() })
             todayOpen -> dev.hermeskotlin.ui.proactive.ProactiveTodayPage(
-                gateway.gatewayUrl, profile, pageVisible, ::backFromPage,
+                gateway.gatewayUrl, profile, pageVisible, { backFromPage() },
                 remember(gateway, profile) { dev.hermeskotlin.ui.proactive.ProactiveOpener(gateway.gatewayUrl, profile, { onOpenSession(it, null) }, onOpenReportChat) },
             )
         }
@@ -1109,88 +1169,139 @@ fun SessionsSidebar(
     }
     // Luna: the pages the menu sheet and the wide sidebar's rows open (ui/shell/LunaDestinations.kt), and Home's chips.
     val menuDestinations = remember(settings?.lunaMenuOrder, settings?.lunaMenuHidden, settings?.sidebarNavHidden, pushAvailable) {
-        dev.hermeskotlin.ui.shell.lunaMenuShown(settings) { it != dev.hermeskotlin.ui.shell.LunaDestination.Inbox || !isDesktop || pushAvailable }
+        dev.hermeskotlin.ui.shell.lunaMenuShown(settings) { it != LunaDestination.Inbox || !isDesktop || pushAvailable }
     }
-    fun openDestination(destination: dev.hermeskotlin.ui.shell.LunaDestination) {
+    fun openDestination(destination: LunaDestination) {
         if (searchOpen) closeSearch()
         if (selection.active) selection = selection.clear()
         hubOpen = false
         closePages()
         when (destination) {
-            dev.hermeskotlin.ui.shell.LunaDestination.Today -> todayOpen = true
-            dev.hermeskotlin.ui.shell.LunaDestination.Chats -> {
-                homeNarrow = dev.hermeskotlin.ui.home.LunaHomeFilter.All
+            LunaDestination.Today -> todayOpen = true
+            LunaDestination.Chats -> {
+                homeNarrow = LunaHomeFilter.All
                 if (state.filter != SessionListFilter.Recent) viewModel.setFilter(SessionListFilter.Recent)
                 pickMode(SidebarMode.Chats)
             }
-            dev.hermeskotlin.ui.shell.LunaDestination.BotsRooms -> {
+            LunaDestination.BotsRooms -> {
                 if (state.filter != SessionListFilter.Recent) viewModel.setFilter(SessionListFilter.Recent)
                 pickMode(SidebarMode.Bots)
             }
-            dev.hermeskotlin.ui.shell.LunaDestination.Inbox -> inboxOpen = true
-            dev.hermeskotlin.ui.shell.LunaDestination.Scheduled -> scheduledOpen = true
-            dev.hermeskotlin.ui.shell.LunaDestination.SkillsTools -> capabilitiesOpen = true
-            dev.hermeskotlin.ui.shell.LunaDestination.Plugins -> pluginsOpen = true
-            dev.hermeskotlin.ui.shell.LunaDestination.Config -> configOpen = true
-            dev.hermeskotlin.ui.shell.LunaDestination.InsightsUsage -> insightsOpen = true
-            dev.hermeskotlin.ui.shell.LunaDestination.Magpie -> magpieOpen = true
-            dev.hermeskotlin.ui.shell.LunaDestination.Settings -> onOpenSettings()
+            LunaDestination.Inbox -> inboxOpen = true
+            LunaDestination.Scheduled -> scheduledOpen = true
+            LunaDestination.SkillsTools -> capabilitiesOpen = true
+            LunaDestination.Plugins -> pluginsOpen = true
+            LunaDestination.Config -> configOpen = true
+            LunaDestination.InsightsUsage -> insightsOpen = true
+            LunaDestination.Magpie -> magpieOpen = true
+            LunaDestination.Settings -> onOpenSettings()
         }
     }
     val shownDestination = lunaShownDestination(pageKey, mode == SidebarMode.Bots)
-    val homeChip = when {
-        state.filter == SessionListFilter.Archived -> dev.hermeskotlin.ui.home.LunaHomeFilter.Archived
-        mode == SidebarMode.Bots -> dev.hermeskotlin.ui.home.LunaHomeFilter.Bots
-        else -> homeNarrow
-    }
-    val selectChip: (dev.hermeskotlin.ui.home.LunaHomeFilter) -> Unit = { chip ->
+    val narrowHome: (LunaHomeFilter) -> Unit = { to ->
         if (selection.active) selection = selection.clear()
         if (searchOpen) closeSearch()
         closePages()
-        homeNarrow = if (chip == dev.hermeskotlin.ui.home.LunaHomeFilter.Unread || chip == dev.hermeskotlin.ui.home.LunaHomeFilter.Pinned) chip else dev.hermeskotlin.ui.home.LunaHomeFilter.All
-        val archived = chip == dev.hermeskotlin.ui.home.LunaHomeFilter.Archived
-        if ((state.filter == SessionListFilter.Archived) != archived) viewModel.setFilter(if (archived) SessionListFilter.Archived else SessionListFilter.Recent)
-        pickMode(if (chip == dev.hermeskotlin.ui.home.LunaHomeFilter.Bots) SidebarMode.Bots else SidebarMode.Chats)
+        homeNarrow = to
+        if (state.filter != SessionListFilter.Recent) viewModel.setFilter(SessionListFilter.Recent)
+        pickMode(SidebarMode.Chats)
     }
-    // The sheet's Show filter: on Luna, Unread and Pinned are Home's own chips, so the two never disagree.
+    // The sheet's Show filter: on Luna, Unread and Pinned are Home's own, so the two never disagree.
     val showChosen = when {
-        luna && homeNarrow == dev.hermeskotlin.ui.home.LunaHomeFilter.Unread -> AttentionFilter.Unread
-        luna && homeNarrow == dev.hermeskotlin.ui.home.LunaHomeFilter.Pinned -> AttentionFilter.Pinned
+        luna && homeNarrow == LunaHomeFilter.Unread -> AttentionFilter.Unread
+        luna && homeNarrow == LunaHomeFilter.Pinned -> AttentionFilter.Pinned
         else -> attentionFilter
     }
     val chooseShow: (AttentionFilter) -> Unit = { picked ->
         when {
             luna && picked == AttentionFilter.Unread -> {
                 viewModel.setAttentionFilter(AttentionFilter.All)
-                selectChip(dev.hermeskotlin.ui.home.LunaHomeFilter.Unread)
+                narrowHome(LunaHomeFilter.Unread)
             }
             luna && picked == AttentionFilter.Pinned -> {
                 viewModel.setAttentionFilter(AttentionFilter.All)
-                selectChip(dev.hermeskotlin.ui.home.LunaHomeFilter.Pinned)
+                narrowHome(LunaHomeFilter.Pinned)
             }
             else -> {
-                if (luna && homeNarrow != dev.hermeskotlin.ui.home.LunaHomeFilter.All) homeNarrow = dev.hermeskotlin.ui.home.LunaHomeFilter.All
+                if (luna && homeNarrow != LunaHomeFilter.All) homeNarrow = LunaHomeFilter.All
                 viewModel.setAttentionFilter(picked)
             }
         }
     }
     val unreadCount = state.listed.count { statuses[it.id]?.newReply == true }
-    val runningHere = state.listed.count { statuses[it.id]?.running == true }
-    val waitingHere = state.listed.count { statuses[it.id]?.waiting != null }
+    val runningHere = state.listed.count { AttentionFilter.Running.keeps(statuses[it.id]) }
     val needsHere = state.listed.count { statuses[it.id]?.needsAttention == true }
-    // The floating dock: on Home, the Inbox and Today, not over a search, a selection or the keyboard.
+    // Where Hermes is, how the link stands and what is wrong with it: over Home's greeting, the menu and the sidebar.
+    val profileInUse = roster?.active(profile)?.label?.takeIf { (roster?.profiles?.size ?: 0) > 1 }
+    val whereabouts = LunaWhereabouts(
+        listOfNotNull(gateway.savedLabel(), profileInUse).joinToString(", "),
+        connected = when (connection) {
+            is ConnectionState.Connected -> true
+            is ConnectionState.Failed, is ConnectionState.SessionExpired -> false
+            else -> null
+        },
+        trouble = connection?.takeIf { it is ConnectionState.Failed || it is ConnectionState.SessionExpired || it is ConnectionState.Reconnecting }?.let { stringResource(connectionWord(it)) },
+    )
+    val tonight = if (dev.hermeskotlin.designsystem.components.LocalLunaSky.current.realMoon) dev.hermeskotlin.designsystem.components.rememberShownMoon() else null
+    // Home's card of what goes on at this moment names some chats itself: the list under it leaves those out.
+    val homeWhole = home && narrowedTo == null && mode == SidebarMode.Chats && state.filter == SessionListFilter.Recent && !selection.active && !searchOpen
+    val nowChats = if (homeWhole) shownThreads.map { it.session.copy(title = it.thread.name) } + recentChats else emptyList()
+    val nowWaiting = splitPriorityWaiting(nowChats, statuses).first
+    val nowWorking = nowChats.filter { statuses[it.id]?.running == true && statuses[it.id]?.waiting == null }
+    val nowIds = remember(nowWaiting, nowWorking) { lunaNowShown(nowWaiting, nowWorking).let { (waits, works) -> (waits + works).mapTo(HashSet()) { it.id } } }
+    val startChat = {
+        closePages()
+        onNewChat(state.project.takeIf { state.filter == SessionListFilter.Recent })
+    }
+    val ask: (String) -> Unit = { words ->
+        val typed = words.trim()
+        val project = state.project.takeIf { state.filter == SessionListFilter.Recent }
+        closeSearch()
+        if (typed.isEmpty()) onNewChat(project) else onAsk(typed, project)
+    }
+    // Everything about the list is behind one key, at the end of its first heading or in its page's head.
+    var filterAnchor by remember { mutableStateOf<Rect?>(null) }
+    val showChanged = listFiltered || ordered || showChosen != AttentionFilter.All || state.project != null || chatLens.lens.active
+    val listKey: @Composable RowScope.() -> Unit = { LunaListKey(showChanged, onClick = { at -> filterAnchor = at.takeIf { isDesktop }; filterOpen = true }) }
+    val lunaProjects = LunaProjects(
+        all = state.projects,
+        picked = state.project,
+        onPick = { filterOpen = false; viewModel.selectProject(it) },
+        onNew = if (state.canMakeProjects) ({ filterOpen = false; newProject = ProjectDraft() }) else null,
+        onArchived = if (state.canMakeProjects) ({ filterOpen = false; viewModel.projectEditor.open(gateway.gatewayUrl, profile, null) }) else null,
+        onOptions = { project, button -> filterOpen = false; projectAnchor = button; projectActions = project },
+    )
+    val listPicks = buildList {
+        // On Home the page's own title says the first of them.
+        if (showChosen != AttentionFilter.All && (narrowedTo == null || state.project != null)) add(LunaPick(stringResource(showChosen.label)) { chooseShow(AttentionFilter.All) })
+        state.model?.let { add(LunaPick(it) { viewModel.setModel(null) }) }
+        if (state.sort != ChatSort.Recent) add(LunaPick(stringResource(state.sort.label)) { viewModel.setSort(ChatSort.Recent) })
+    }
+    // What the app itself has to say, over the chats (a backup to make, an update).
+    val banners: @Composable () -> Unit = {
+        BackupOfferBanner(Modifier.padding(bottom = 8.dp))
+        SupportBanner(Modifier.padding(bottom = 8.dp))
+        UpdateBanner(Modifier.padding(bottom = 8.dp))
+        // The summary across bots, when it's on (ui/proactive/OverviewStrip.kt).
+        if (sidebarTab == MobileSidebarTab.Chats) dev.hermeskotlin.ui.proactive.ProactiveOverviewStrip(
+            gateway.gatewayUrl, profile, state.sessions.filter { statuses[it.id]?.waiting != null }.map { it.displayTitle },
+            Modifier.padding(bottom = 8.dp),
+        )
+    }
+    // The bar: on Home, the Inbox, Today and Bots, not over a search, a selection or the keyboard.
     val imeUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val coverHome = listMode == dev.hermeskotlin.ui.shell.LunaListMode.Home && dev.hermeskotlin.ui.LocalWindowFit.current == dev.hermeskotlin.ui.WindowFit.Cover &&
+    val coverHome = listMode == LunaListMode.Home && dev.hermeskotlin.ui.LocalWindowFit.current == dev.hermeskotlin.ui.WindowFit.Cover &&
         !coverAll && pageKey == null && !searchOpen && !selection.active
     PlatformBackHandler(enabled = visible && coverAll && dev.hermeskotlin.ui.LocalWindowFit.current == dev.hermeskotlin.ui.WindowFit.Cover && pageKey == null && !searchOpen) {
         coverAll = false
     }
-    val dockShown = listMode == dev.hermeskotlin.ui.shell.LunaListMode.Home && !selection.active && !searchOpen && !imeUp && !coverHome &&
+    val dockShown = listMode == LunaListMode.Home && !selection.active && !searchOpen && !imeUp && !coverHome &&
         (pageKey == null || inboxOpen || todayOpen)
     val dockPlace = when {
-        inboxOpen -> dev.hermeskotlin.ui.shell.LunaDockPlace.Inbox
-        todayOpen -> dev.hermeskotlin.ui.shell.LunaDockPlace.Today
-        else -> dev.hermeskotlin.ui.shell.LunaDockPlace.Chats
+        inboxOpen -> LunaDockPlace.Inbox
+        todayOpen -> LunaDockPlace.Today
+        mode == SidebarMode.Bots -> LunaDockPlace.Bots
+        else -> LunaDockPlace.Chats
     }
     if (pageInMain && mainPage != null) {
         val latest by rememberUpdatedState(pageView)
@@ -1203,9 +1314,20 @@ fun SessionsSidebar(
         }
     }
 
+    // On a phone every page here takes the place of the one before it, on the same sky.
+    val forward = if (!home) Modifier else Modifier.comesForward(
+        when {
+            coverHome -> "cover"
+            searchOpen -> "ask"
+            pageKey != null -> pageKey
+            else -> listOf(mode, state.filter, narrowedTo)
+        },
+    )
     SidebarFrame(
-        // Home stands on the sky, with its stars (Settings › Appearance › Sky); the wide sidebar on its nav glass.
-        modifier = Modifier.then(if (listMode == dev.hermeskotlin.ui.shell.LunaListMode.Home) Modifier.skyBackground(stars = true) else Modifier).onPreviewKeyEvent { event ->
+        // Home stands on the sky, with its stars (Settings › Appearance › Sky); the wide sidebar on its own ground.
+        overBar = home,
+        fold = rememberHeadFold(pageKey ?: listOf(mode, state.filter, narrowedTo), lunaMotionAllowed()).takeIf { home },
+        modifier = Modifier.then(if (home) Modifier.skyBackground(stars = true) else Modifier).onPreviewKeyEvent { event ->
             if (isDesktop && sidebarTab == MobileSidebarTab.Hub && !pageOpen && !searchOpen &&
                 !selection.active && state.filter == SessionListFilter.Recent &&
                 event.type == KeyEventType.KeyDown && event.key == Key.Escape
@@ -1226,11 +1348,22 @@ fun SessionsSidebar(
                 onOpen = open,
                 onTalk = onTalk,
                 onAll = { coverAll = true },
+                moon = tonight,
             )
         } else if (pageKey != null && !pageInMain && !searchOpen) {
-            // The Inbox and Today keep the dock below them on Home.
-            Box(Modifier.fillMaxSize().padding(bottom = if (dockShown) dev.hermeskotlin.ui.shell.LunaDockReserve else 0.dp)) { pageView() }
-        } else Column(Modifier.fillMaxSize()) {
+            // The Inbox and Today keep the bar below them on Home.
+            CompositionLocalProvider(LocalBarPlace provides dockShown, LocalPageEnd provides if (dockShown) HorizonBarVeil else 0.dp) {
+                Box(
+                    Modifier.fillMaxSize().then(forward).then(
+                        when {
+                            !home -> Modifier
+                            dockShown -> Modifier.padding(bottom = LocalFooterInset.current)
+                            else -> Modifier.navigationBarsPadding()
+                        },
+                    ),
+                ) { pageView() }
+            }
+        } else Column(Modifier.fillMaxSize().then(forward)) {
             when {
                 selection.active -> SelectionHeader(
                     count = selectedSessions.size,
@@ -1239,7 +1372,8 @@ fun SessionsSidebar(
                     onCancel = { selection = selection.clear() },
                     onToggleAll = { selection = selection.toggleAll(selectableSessions.map { it.id }) },
                 )
-                searchOpen -> SearchHeader(viewModel, focusAsks = searchFocusAsks, list = searchList, onClose = ::closeSearch, onSubmit = {
+                searchOpen && home -> LunaAskField(viewModel.query, searchFocusAsks, onAsk = { ask(viewModel.query.text.toString()) }, onClose = { closeSearch() })
+                searchOpen -> SearchHeader(viewModel, focusAsks = searchFocusAsks, list = searchList, onClose = { closeSearch() }, onSubmit = {
                     // Only results for the words in the box now: none while a search is on its way or still to start.
                     // An empty box shows the recent chats, so Enter opens the first of them.
                     val typed = viewModel.query.text.toString().trim()
@@ -1259,7 +1393,7 @@ fun SessionsSidebar(
                     actions = {
                         if (state.sessions.isNotEmpty()) {
                             IconButton(
-                                Lucide.ListChecks,
+                                Glyphs.ListChecks,
                                 contentDescription = stringResource(Res.string.sessions_select_chats),
                                 onClick = { selection = selection.start() },
                                 tint = Theme[colors][textSecondary],
@@ -1267,42 +1401,38 @@ fun SessionsSidebar(
                         }
                     },
                 )
-                // Luna: the wordmark, then Home's greeting or the wide sidebar's pages, then the chips (ui/home, ui/shell).
+                // Luna: the archived chats, a narrowed Home and the bots head themselves, as any page does. The whole Home
+                // begins with the Moon and its greeting, which scroll away with the list; the wide sidebar with the pages.
+                luna && state.filter != SessionListFilter.Recent -> LunaPageHead(
+                    stringResource(state.filter.label), onBack = { viewModel.setFilter(SessionListFilter.Recent) }, large = home,
+                    actions = {
+                        if (state.sessions.isNotEmpty()) {
+                            IconButton(Glyphs.ListChecks, contentDescription = stringResource(Res.string.sessions_select_chats), onClick = { selection = selection.start() }, tint = Theme[colors][textSecondary])
+                        }
+                        listKey()
+                    },
+                )
+                home && mode == SidebarMode.Bots -> LunaPageHead(stringResource(Res.string.luna_shell_dest_bots_rooms), onBack = null)
+                home && narrowedTo != null -> LunaPageHead(
+                    narrowedTo, onBack = { showAllChats() },
+                    actions = {
+                        val project = state.project
+                        if (project != null) {
+                            IconButton(Glyphs.Ellipsis, contentDescription = stringResource(Res.string.sessions_project_options, project.label), onClick = { lunaProjects.onOptions(project, null) }, tint = Theme[colors][textSecondary])
+                        }
+                        listKey()
+                    },
+                )
+                home -> Unit
                 luna -> Column(Modifier.fillMaxWidth()) {
-                    dev.hermeskotlin.ui.home.LunaHomeBar(
-                        onSearch = { searchOpen = true },
-                        onNewChat = {
-                            closePages()
-                            onNewChat(state.project.takeIf { state.filter == SessionListFilter.Recent })
-                        },
-                        modifier = Modifier.clearOfWindowControls(),
+                    dev.hermeskotlin.ui.shell.LunaNavTop(whereabouts, tonight, onWhere = { accountAnchor = null; openAccount() }, modifier = Modifier.clearOfWindowControls())
+                    dev.hermeskotlin.ui.shell.LunaNavRows(
+                        menuDestinations, shownDestination.takeIf { pageInMain || pageKey == null }, inboxUnread, { openDestination(it) },
+                        rowHeight = if (isDesktop) 36.dp else 48.dp,
                     )
-                    if (listMode == dev.hermeskotlin.ui.shell.LunaListMode.Home && roomyHome()) {
-                        dev.hermeskotlin.ui.home.LunaGreetingBlock(
-                            greeting = dev.hermeskotlin.ui.home.lunaGreetingFor(dev.hermeskotlin.ui.components.localMoment(recentNow).hour),
-                            moon = if (dev.hermeskotlin.designsystem.components.LocalLunaSky.current.realMoon) dev.hermeskotlin.designsystem.components.rememberShownMoon() else null,
-                            working = runningHere,
-                            waiting = waitingHere,
-                        )
-                    }
-                    if (listMode == dev.hermeskotlin.ui.shell.LunaListMode.Nav) {
-                        dev.hermeskotlin.ui.shell.LunaNavRows(
-                            menuDestinations, shownDestination.takeIf { pageInMain || pageKey == null }, inboxUnread, ::openDestination,
-                            modifier = Modifier.padding(bottom = 6.dp),
-                            rowHeight = if (isDesktop) 38.dp else 48.dp,
-                        )
-                    }
-                    dev.hermeskotlin.ui.home.LunaHomeChips(
-                        selected = homeChip,
-                        unread = unreadCount,
-                        onSelect = selectChip,
-                        modifier = Modifier.padding(bottom = 6.dp),
-                        needsYou = needsHere,
-                        needsYouOn = attentionFilter == AttentionFilter.NeedsAttention,
-                        onNeedsYou = { viewModel.setAttentionFilter(if (attentionFilter == AttentionFilter.NeedsAttention) AttentionFilter.All else AttentionFilter.NeedsAttention) },
-                        working = runningHere,
-                        workingOn = attentionFilter == AttentionFilter.Running,
-                        onWorking = { viewModel.setAttentionFilter(if (attentionFilter == AttentionFilter.Running) AttentionFilter.All else AttentionFilter.Running) },
+                    dev.hermeskotlin.ui.shell.LunaNavFind(
+                        onSearch = { searchOpen = true }, onNewChat = startChat, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
+                        keys = if (isDesktop) keysLabel("Ctrl+Shift+F") else null, newChatKeys = if (isDesktop) keysLabel("Ctrl+N") else null,
                     )
                 }
                 else -> MainHeader(
@@ -1327,16 +1457,10 @@ fun SessionsSidebar(
                     onOpenGateways = onOpenGateways,
                 )
             }
-            if (!selection.active && !searchOpen && state.filter == SessionListFilter.Recent) {
+            // On the whole Home they are in the list, under its greeting.
+            if (!homeWhole && !selection.active && !searchOpen && state.filter == SessionListFilter.Recent) {
                 if (sidebarTab == MobileSidebarTab.Chats || (isDesktop && sidebarTab == MobileSidebarTab.Bots)) {
-                    BackupOfferBanner(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
-                    SupportBanner(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
-                    UpdateBanner(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
-                    // The summary across bots, when it's on (ui/proactive/OverviewStrip.kt).
-                    if (sidebarTab == MobileSidebarTab.Chats) dev.hermeskotlin.ui.proactive.ProactiveOverviewStrip(
-                        gateway.gatewayUrl, profile, state.sessions.filter { statuses[it.id]?.waiting != null }.map { it.displayTitle },
-                        Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-                    )
+                    Column(Modifier.padding(horizontal = 12.dp)) { banners() }
                 }
             }
 
@@ -1366,8 +1490,8 @@ fun SessionsSidebar(
                                         onOpenBotSession(bot, recent.id ?: return, recent.title?.takeIf { it.isNotBlank() } ?: bot.label)
                                     }
                                     override fun newChat(bot: Bot) = onNewBotChat(bot)
-                                    override fun create() = onEditBot(null)
-                                    override fun edit(bot: Bot) = onEditBot(bot)
+                                    override fun create() = onEditBot(null) {}
+                                    override fun edit(bot: Bot) = onEditBot(bot) { routinesOf = bot }
                                     override fun duplicate(bot: Bot) = bots.duplicate(bot)
                                     override fun delete(bot: Bot) = bots.delete(bot) { onBotDeleted(bot) }
                                     override fun checkAgain(bot: Bot) = bots.checkAgain(bot)
@@ -1385,6 +1509,8 @@ fun SessionsSidebar(
                             needsYou = needsYou,
                             rooms = roomsState.rooms,
                             roomsAvailable = roomsState.available,
+                            onBrowseRooms = if (roomsState.canBrowse) rooms.browser::show else null,
+                            launchProfile = roster?.takeIf { it.launchKnown }?.launch,
                             unreadRooms = roomsState.unread,
                             onOpenRoom = onOpenRoom,
                             onOpenDesktopRoom = onOpenDesktopRoom,
@@ -1410,6 +1536,7 @@ fun SessionsSidebar(
                             },
                         )
                         val hereLabel = gateway.savedLabel()
+                        dev.hermeskotlin.ui.rooms.RoomBrowserDialog(rooms.browser, hereLabel, onOpenRoom)
                         dev.hermeskotlin.ui.chatlist4.CreateCrossRoomDialog(
                             visible = newCrossRoomOpen,
                             candidates = remember(botsState.all, awayBots, gateway, hereLabel) {
@@ -1441,6 +1568,30 @@ fun SessionsSidebar(
                             },
                         )
                     }
+                    searchOpen && home -> AskResults(
+                        query = viewModel.query, found = searchResults, searching = state.searching, searchedFor = state.searchedFor,
+                        extras = { words ->
+                            // Saved messages that match, and the device's copy of chats when the gateway had nothing (chats3).
+                            dev.hermeskotlin.ui.chats3.Chats3SearchExtras(
+                                gateway, profile, words,
+                                gatewayFailed = !state.searching && (searchResults.isNullOrEmpty() || connection !is ConnectionState.Connected),
+                                opener = chats3Opener,
+                            )
+                        },
+                        offers = { typed ->
+                            LunaAskOffers(
+                                typed, menuDestinations.filter { it != LunaDestination.Chats },
+                                onAsk = ask, onNewChat = { ask("") }, onTalk = { closeSearch(); onTalk() }, onPlace = { openDestination(it) },
+                                onSettings = { closeSearch(); shortcutBus.fire(Shortcut.CommandPalette) },
+                            )
+                        },
+                    ) { chats, header ->
+                        SessionList(
+                            chats, selectedId, click, rowActions, menu = rowMenu, listMode = listMode, swipeRight = pinSwipe, swipeLeft = archiveSwipe,
+                            showSnippets = true, statuses = statuses, drafts = drafts, focus = searchList, selectionMode = selection.active, selectedIds = selection.ids,
+                            onToggleSelect = toggleSelect, header = header,
+                        )
+                    }
                     // On a desktop, the recent chats stay in view until a word is typed, so search (opened from
                     // the keyboard as often as not) never shows a blank list. A phone keeps the field alone.
                     searchOpen && searchResults == null && !isDesktop -> Unit
@@ -1467,7 +1618,7 @@ fun SessionsSidebar(
                     Box(Modifier.weight(1f).fillMaxWidth()) { when {
                         state.searching && searchResults.isEmpty() -> CenteredSpinner()
                         searchResults.isEmpty() -> EmptyState(
-                            Lucide.SearchX,
+                            Glyphs.SearchX,
                             stringResource(Res.string.sessions_no_matches),
                             stringResource(Res.string.sessions_no_matches_detail),
                         )
@@ -1522,6 +1673,9 @@ fun SessionsSidebar(
                         mobileGrouped = !ordered,
                         showPriorityWaiting = !listFiltered && !ordered && !homeNarrowed,
                         nowMillis = recentNow,
+                        nowIds = nowIds,
+                        tools = if (luna && !selection.active && (!home || homeWhole)) listKey else null,
+                        behindBar = homeWhole,
                         projectIndex = projectIndex,
                         shownProject = state.project,
                         pinnedCollapsed = pinnedCollapsed,
@@ -1547,8 +1701,8 @@ fun SessionsSidebar(
                                 // the list then fills in where it will be.
                                 state.loading -> item(key = "loading") { ListSkeleton() }
                                 luna && state.error != null && state.listed.isEmpty() -> item(key = "error") {
-                                    dev.hermeskotlin.ui.home.LunaHomeEmpty(
-                                        dev.hermeskotlin.ui.home.LunaHomeEmptyKind.Offline,
+                                    LunaHomeEmpty(
+                                        LunaHomeEmptyKind.Offline,
                                         detail = state.error,
                                         onAction = viewModel::refresh,
                                     )
@@ -1563,8 +1717,8 @@ fun SessionsSidebar(
                                 state.project != null && state.projectSessions == null -> item(key = "project-loading") { ListSkeleton() }
                                 // Luna's designed empty states: a first run, and a gateway out of reach with nothing saved.
                                 luna && state.listed.isEmpty() && state.project == null -> item(key = "empty") {
-                                    dev.hermeskotlin.ui.home.LunaHomeEmpty(
-                                        dev.hermeskotlin.ui.home.LunaHomeEmptyKind.FirstRun,
+                                    LunaHomeEmpty(
+                                        LunaHomeEmptyKind.FirstRun,
                                         onAction = { onNewChat(null) },
                                     )
                                 }
@@ -1574,15 +1728,16 @@ fun SessionsSidebar(
                                     )
                                 }
                                 homeNarrowed && state.listed.none(homeKeeps) -> item(key = "narrow-empty") {
-                                    dev.hermeskotlin.ui.home.LunaHomeEmpty(
-                                        if (homeNarrow == dev.hermeskotlin.ui.home.LunaHomeFilter.Unread) dev.hermeskotlin.ui.home.LunaHomeEmptyKind.NoUnread
-                                        else dev.hermeskotlin.ui.home.LunaHomeEmptyKind.NoPinned,
+                                    LunaHomeEmpty(
+                                        if (homeNarrow == LunaHomeFilter.Unread) LunaHomeEmptyKind.NoUnread
+                                        else LunaHomeEmptyKind.NoPinned,
+                                        onAction = { showAllChats() },
                                     )
                                 }
                                 listFiltered && attentionFilter != AttentionFilter.Running && attentionFilter != AttentionFilter.NeedsAttention && state.listed.none(keeps) -> item(key = "none-match") {
                                     ListNotice(stringResource(Res.string.port4_chatlist4_none_match))
                                 }
-                                attentionFilter == AttentionFilter.Running && state.listed.none { statuses[it.id]?.running == true } -> item(key = "none-running") {
+                                attentionFilter == AttentionFilter.Running && state.listed.none(keeps) -> item(key = "none-running") {
                                     ListNotice(stringResource(Res.string.sessions_none_running))
                                 }
                                 attentionFilter == AttentionFilter.NeedsAttention && state.listed.none { statuses[it.id]?.needsAttention == true } ->
@@ -1590,60 +1745,56 @@ fun SessionsSidebar(
                             }
                         },
                     ) {
-                        if (!selection.active && !state.loading && state.error == null) {
-                            val runningCount = state.listed.count { statuses[it.id]?.running == true }
-                            val needsAttentionCount = state.listed.count { statuses[it.id]?.needsAttention == true }
+                        if (homeWhole) {
+                            item(key = "home-hero") {
+                                dev.hermeskotlin.ui.home.LunaHomeHero(
+                                    whereabouts,
+                                    dev.hermeskotlin.ui.home.LunaHomeHello(
+                                        greeting = dev.hermeskotlin.ui.home.lunaGreetingFor(dev.hermeskotlin.ui.components.localMoment(recentNow).hour),
+                                        moon = tonight,
+                                    ),
+                                    onWhere = { accountAnchor = null; openAccount() },
+                                    modifier = Modifier.padding(bottom = 18.dp),
+                                    roomy = dev.hermeskotlin.ui.shell.roomyWindow(),
+                                    quiet = connection is ConnectionState.Connected && !state.loading && state.sessions.isNotEmpty(),
+                                    now = if (nowWaiting.isEmpty() && nowWorking.isEmpty() && needsHere == 0) null else ({
+                                        LunaNowCard(
+                                            nowWaiting, nowWorking, statuses, onOpen = click, onActions = rowActions,
+                                            // The deck is for what the card doesn't show itself.
+                                            catchUp = if (needsHere > nowWaiting.size) needsHere else 0, onCatchUp = { catchUpOpen = true },
+                                            onMore = { waiting -> chooseShow(if (waiting) AttentionFilter.NeedsAttention else AttentionFilter.Running) },
+                                        )
+                                    }),
+                                )
+                            }
+                            item(key = "home-banners") { Column(Modifier.fillMaxWidth()) { banners() } }
+                        }
+                        if (luna && !selection.active) item(key = "list-picks") {
+                            LunaListPicks(listPicks, chatLens, state.listed, lunaProjects.takeIf { !home || narrowedTo == null })
+                        }
+                        if (!luna && !selection.active && !state.loading && state.error == null) {
                             item(key = "chat-context") {
                                 MobileContextRow(
                                     projects = state.projects,
                                     selectedProject = state.project,
                                     onSelectProject = viewModel::selectProject,
-                                    // With no project yet, Luna's New project sits in the chips' row below, not in a row alone.
-                                    onNewProject = if (state.canMakeProjects && !(luna && state.projects.isEmpty() && !(isDesktop && !projectsAsDropdown))) ({ newProject = ProjectDraft() }) else null,
-                                    onProjectOptions = { project, button ->
-                                        projectAnchor = button
-                                        projectActions = project
-                                    },
-                                    // Luna's chips carry Needs you and Working: the row keeps the projects alone.
-                                    attentionFilter = if (luna) AttentionFilter.All else attentionFilter,
-                                    runningCount = if (luna) 0 else runningCount,
-                                    needsAttentionCount = if (luna) 0 else needsAttentionCount,
+                                    onNewProject = if (state.canMakeProjects) ({ newProject = ProjectDraft() }) else null,
+                                    onProjectOptions = { project, button -> projectAnchor = button; projectActions = project },
+                                    attentionFilter = attentionFilter,
+                                    runningCount = runningHere,
+                                    needsAttentionCount = needsHere,
                                     onSelectAttention = viewModel::setAttentionFilter,
                                     projectsAsChips = isDesktop && !projectsAsDropdown,
                                 )
                             }
-                            item(key = "chat-sort") {
-                                // The list's chips share one row that scrolls sideways: a row each put New project, Sort and
-                                // Fleet at three left edges and pushed the chats a third of a phone down (seen on an emulator).
-                                Row(
-                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    if (state.canMakeProjects && luna && state.projects.isEmpty() && !(isDesktop && !projectsAsDropdown)) {
-                                        Chip(text = stringResource(Res.string.sessions_new_project), selected = false, onClick = { newProject = ProjectDraft() })
-                                    }
-                                    ChatListSortChips(
-                                        state.sort, changed = listFiltered || ordered || showChosen != AttentionFilter.All, onClick = { filterOpen = true },
-                                        catchUp = needsHere, onCatchUp = { catchUpOpen = true },
-                                    )
-                                    // The chats Hermes finished today and that wait unopened (sync5/Sync5DoneToday.kt).
-                                    dev.hermeskotlin.ui.sync5.Sync5DoneTodayEntry(state.listed, statuses) { openHere(it) }
-                                    dev.hermeskotlin.ui.chats3.Chats3ListEntries(gateway, roster) { closePages(); chats3Page = it }
-                                    dev.hermeskotlin.ui.roomsbots.RoomsBotsListEntries(roster) { closePages(); roomsBotsPage = it }
-                                }
-                            }
-                            item(key = "chat-lens") {
-                                ChatListLensRow(chatLens, state.listed, shown = lensListed.size)
-                            }
                         }
                     }
                     state.loading -> ListSkeleton()
-                    state.error != null -> EmptyState(Lucide.CloudOff, stringResource(Res.string.sessions_load_failed), state.error, error = true) {
-                        Button(stringResource(Res.string.sessions_try_again), onClick = viewModel::refresh, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
+                    state.error != null -> EmptyState(Glyphs.CloudOff, stringResource(Res.string.sessions_load_failed), state.error, error = true) {
+                        Button(stringResource(Res.string.sessions_try_again), onClick = viewModel::refresh, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.RefreshCw)
                     }
                     state.sessions.isEmpty() -> EmptyState(
-                        Lucide.Archive,
+                        Glyphs.Archive,
                         stringResource(Res.string.sessions_nothing_archived),
                         stringResource(Res.string.sessions_nothing_archived_detail),
                     )
@@ -1693,20 +1844,32 @@ fun SessionsSidebar(
                     modifier = footer,
                     onMove = { bulkMove = selectedSessions }.takeIf { state.projects.any { it.path != null && !it.isNoProject } },
                 )
-            } else if (listMode == dev.hermeskotlin.ui.shell.LunaListMode.Home) {
-                // Home's floating dock: Chats, Inbox, Talk, Today and Menu (ui/shell/LunaMenu.kt).
+            } else if (listMode == LunaListMode.Home) {
+                // The bar: a line to ask or find anything, Talk, and the app's places (ui/shell/LunaMenu.kt).
                 Column(footer.fillMaxWidth()) {
-                    state.message?.let { MessageBanner(it.text(), onDismiss = viewModel::dismissMessage, modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) }
+                    state.message?.let {
+                        MessageBanner(it.text(), onDismiss = viewModel::dismissMessage, modifier = Modifier.then(if (dockShown) Modifier else Modifier.navigationBarsPadding()).padding(bottom = 8.dp))
+                    }
                     if (dockShown) {
                         dev.hermeskotlin.ui.shell.LunaHomeDock(
-                            place = dockPlace.takeIf { pageKey == null || inboxOpen || todayOpen },
-                            inboxUnread = inboxUnread > 0,
+                            place = dockPlace,
+                            inboxUnread = inboxUnread,
                             onPlace = { place ->
-                                when (place) {
-                                    dev.hermeskotlin.ui.shell.LunaDockPlace.Chats -> openDestination(dev.hermeskotlin.ui.shell.LunaDestination.Chats)
-                                    dev.hermeskotlin.ui.shell.LunaDockPlace.Inbox -> openDestination(dev.hermeskotlin.ui.shell.LunaDestination.Inbox)
-                                    dev.hermeskotlin.ui.shell.LunaDockPlace.Today -> openDestination(dev.hermeskotlin.ui.shell.LunaDestination.Today)
-                                }
+                                openDestination(
+                                    when (place) {
+                                        LunaDockPlace.Chats -> LunaDestination.Chats
+                                        LunaDockPlace.Inbox -> LunaDestination.Inbox
+                                        LunaDockPlace.Today -> LunaDestination.Today
+                                        LunaDockPlace.Bots -> LunaDestination.BotsRooms
+                                    },
+                                )
+                            },
+                            onAsk = {
+                                // Over the chats, wherever it was asked from.
+                                closePages()
+                                pickMode(SidebarMode.Chats)
+                                searchOpen = true
+                                searchFocusAsks++
                             },
                             onTalk = onTalk,
                             onMenu = { menuOpen = true },
@@ -1736,15 +1899,13 @@ fun SessionsSidebar(
                     connection = connection,
                     message = state.message,
                     onDismissMessage = viewModel::dismissMessage,
-                    onNewChat = {
-                        if (searchOpen) closeSearch()
-                        onNewChat(state.project.takeIf { state.filter == SessionListFilter.Recent })
-                    },
+                    onNewChat = startChat,
                     onAccount = {
                         accountAnchor = accountRow[0]
                         openAccount()
                     },
                     onAccountBounds = { accountRow[0] = it },
+                    onSettings = onOpenSettings.takeIf { luna },
                     modifier = footer,
                 )
             }
@@ -1763,8 +1924,42 @@ fun SessionsSidebar(
         model = state.model,
         hideScheduled = state.hideScheduled,
         pinsFirst = state.pinsFirst,
-        runningCount = state.listed.count { statuses[it.id]?.running == true },
-        needsAttentionCount = state.listed.count { statuses[it.id]?.needsAttention == true },
+        runningCount = runningHere,
+        needsAttentionCount = needsHere,
+        unreadCount = unreadCount,
+        archived = state.filter == SessionListFilter.Archived,
+        onArchived = if (!luna) null else ({ archived ->
+            closePages()
+            showAllChats()
+            pickMode(SidebarMode.Chats)
+            viewModel.setFilter(if (archived) SessionListFilter.Archived else SessionListFilter.Recent)
+            filterOpen = false
+        }),
+        anchor = filterAnchor,
+        more = {
+            val activeWork = background?.takeIf {
+                it.first == (gateway.gatewayUrl to profile) && it.second.phase != dev.hermeskotlin.core.chat.BackgroundPhase.Disabled
+            }
+            val workEntry: (@Composable () -> Unit)? = if (activeWork == null) null else ({
+                val (target, work) = activeWork
+                androidx.compose.runtime.key(target) {
+                    val known = remember(state.sessions, state.projectSessions) { state.sessions + state.projectSessions.orEmpty() }
+                    BackgroundWorkEntry(work, known, viewModel::refreshBackground) {
+                        if (viewModel.listedFor.value == target) onOpenSession(it, viewModel.readUpTo(it))
+                    }
+                }
+            })
+            LunaListMore(
+                chatLens, state.listed, lunaProjects.takeIf { luna },
+                work = workEntry,
+                views = {
+                    if (needsHere > 0) Chip(stringResource(Res.string.moon_home_catch_up_chip), selected = false, onClick = { filterOpen = false; catchUpOpen = true }, count = needsHere)
+                    dev.hermeskotlin.ui.sync5.Sync5DoneTodayEntry(state.listed, statuses) { filterOpen = false; openHere(it) }
+                    dev.hermeskotlin.ui.chats3.Chats3ListEntries(gateway, roster) { filterOpen = false; closePages(); chats3Page = it }
+                    dev.hermeskotlin.ui.roomsbots.RoomsBotsListEntries(roster) { filterOpen = false; closePages(); roomsBotsPage = it }
+                },
+            )
+        },
         onDismiss = { filterOpen = false },
         onSort = viewModel::setSort,
         onShow = chooseShow,
@@ -1773,17 +1968,18 @@ fun SessionsSidebar(
         onPinsFirst = viewModel::setPinsFirst,
         onReset = {
             viewModel.resetListFilters()
-            if (luna && homeNarrowed) homeNarrow = dev.hermeskotlin.ui.home.LunaHomeFilter.All
+            if (luna) showAllChats()
             filterOpen = false
         },
     )
-    SessionActionsSheet(
+    ChatActionsSheet(
         session = actionTarget,
         onDismiss = { actionTarget = null },
         onSelect = { selection = selection.start(it.id) },
         onTogglePinned = { viewModel.togglePinned(it) },
         onSetUnread = viewModel::setUnread,
         readMark = actionTarget?.let(readMarkOf),
+        onDuplicate = duplicate,
         onRename = { renameTarget = it },
         onToggleArchived = { viewModel.toggleArchived(it) },
         onDelete = { deleteTarget = it },
@@ -1812,28 +2008,30 @@ fun SessionsSidebar(
         onMove = viewModel::moveThread,
         onReorder = {
             viewModel.setAttentionFilter(AttentionFilter.All)
-            homeNarrow = dev.hermeskotlin.ui.home.LunaHomeFilter.All
+            homeNarrow = LunaHomeFilter.All
             reorderingThreads = true
         },
         onRemove = { viewModel.removeThread(it.thread) },
         onNewWindow = { row: ThreadRow -> popOut(row.session) }.takeIf { isDesktop },
+        onDuplicate = duplicate,
     )
+    if (visible && history != null) DuplicateChatResult(viewModel.duplicateChat, history, openHere)
     RenameThreadDialog(renameThread, onDismiss = { renameThread = null }, onRename = viewModel::renameThread)
     StartThreadFreshDialog(freshThread, onDismiss = { freshThread = null }) { thread ->
         viewModel.startFresh(thread) { fresh -> onOpenSession(SessionSummary(fresh.sessionId, title = fresh.title, pinned = true), null) }
     }
     SideChatsDialogs(sideChats, selectedId, statuses, profile, onOpenBotSession) { onDeleted(it, null) }
     RenameDialog(renameTarget, onDismiss = { renameTarget = null }, onRename = { session, title ->
-        // On the desktop the chat itself shows the new name too, open here or in a window of its own, once the
-        // gateway has it: a refused rename goes back in the list, and so stays the old name there.
+        // The list changes optimistically, but the open chat takes the new title only once the gateway accepts it.
         viewModel.rename(session, title) {
-            if (isDesktop) chatHost.retitled(session.id, title.trim().ifBlank { null })
+            chatHost.retitled(session.id, title.trim().ifBlank { null })
         }
     })
     ProjectActionsSheet(
         project = projectActions,
         anchor = projectAnchor,
         onDismiss = { projectActions = null },
+        onManage = { viewModel.projectEditor.open(gateway.gatewayUrl, profile, it) },
         onRename = { renameProject = it },
         onDelete = { deleteProject = it },
         onSave = { newProject = ProjectDraft(name = it.label, folder = it.path.orEmpty()) },
@@ -1842,6 +2040,7 @@ fun SessionsSidebar(
         gateway = gateway.gatewayUrl,
         profile = profile,
     )
+    ProjectEditorHost(viewModel, gateway.gatewayUrl, profile)
     RenameProjectDialog(renameProject, onDismiss = { renameProject = null }, onRename = viewModel::renameProject)
     DeleteProjectDialog(deleteProject, onDismiss = { deleteProject = null }, onDelete = viewModel::deleteProject)
     NewProjectDialog(
@@ -1924,14 +2123,19 @@ fun SessionsSidebar(
     )
     if (luna) {
         // Luna's menu sheet and Edit this menu (ui/shell/LunaMenu.kt).
-        val profileWords = activeProfile?.label?.takeIf { (roster?.profiles?.size ?: 0) > 1 }
         dev.hermeskotlin.ui.shell.LunaMenuSheet(
             visible = menuOpen,
             tiles = menuDestinations,
-            where = listOfNotNull(gateway.savedLabel(), profileWords).joinToString(" · "),
-            connected = connection?.let { it is ConnectionState.Connected },
+            where = whereabouts.label,
+            connected = whereabouts.connected,
             inboxUnread = inboxUnread,
-            onPick = ::openDestination,
+            here = shownDestination,
+            notes = buildMap {
+                if (unreadCount > 0) put(LunaDestination.Chats, dev.hermeskotlin.ui.shell.LunaMenuNote(pluralStringResource(Res.plurals.sessions_unread_count, unreadCount, unreadCount)))
+                if (needsYou.isNotEmpty()) put(LunaDestination.BotsRooms, dev.hermeskotlin.ui.shell.LunaMenuNote(pluralStringResource(Res.plurals.moon_home_need_you, needsYou.size, needsYou.size), urgent = true))
+                else if (runningBots.isNotEmpty()) put(LunaDestination.BotsRooms, dev.hermeskotlin.ui.shell.LunaMenuNote(pluralStringResource(Res.plurals.moon_home_working, runningBots.size, runningBots.size)))
+            },
+            onPick = { openDestination(it) },
             onAccount = openAccount,
             onSearch = { shortcutBus.fire(Shortcut.CommandPalette) },
             onEdit = { editMenuOpen = true },
@@ -1994,14 +2198,14 @@ internal fun SessionsSidebarSample(
     val visibleOthers = visiblePinned(samplePinned, pinnedCollapsed, selectedId, statuses, drafts = emptySet(), selectedIds = selection.ids) + sampleRest
     val selectedSessions = if (selection.active) visibleOthers.filter { it.id in selection.ids } else emptyList()
     val sampleHub = listOf(
-        HubEntry(SidebarPage.Inbox, Lucide.Inbox, stringResource(Res.string.sessions_nav_inbox), stringResource(Res.string.sessions_hub_inbox_detail), badge = 2) {},
-        HubEntry(SidebarPage.Scheduled, Lucide.CalendarClock, stringResource(Res.string.sessions_nav_scheduled), stringResource(Res.string.sessions_hub_scheduled_detail)) {},
-        HubEntry(SidebarPage.Archived, Lucide.Archive, stringResource(Res.string.sessions_nav_archived), stringResource(Res.string.sessions_hub_archived_detail)) {},
-        HubEntry(SidebarPage.Capabilities, Lucide.Blocks, stringResource(Res.string.sessions_nav_capabilities), stringResource(Res.string.sessions_hub_capabilities_detail)) {},
-        HubEntry(SidebarPage.Plugins, Lucide.Puzzle, stringResource(Res.string.sessions_nav_plugins), stringResource(Res.string.sessions_hub_plugins_detail)) {},
-        HubEntry(SidebarPage.Insights, Lucide.ChartColumn, stringResource(Res.string.sessions_nav_insights), stringResource(Res.string.sessions_hub_insights_detail)) {},
-        HubEntry(SidebarPage.Magpie, Lucide.Bird, stringResource(Res.string.sessions_nav_magpie), stringResource(Res.string.sessions_hub_magpie_detail)) {},
-        HubEntry(SidebarPage.Config, Lucide.SlidersHorizontal, stringResource(Res.string.sessions_nav_config), stringResource(Res.string.sessions_hub_config_detail)) {},
+        HubEntry(SidebarPage.Inbox, Glyphs.Inbox, stringResource(Res.string.sessions_nav_inbox), stringResource(Res.string.sessions_hub_inbox_detail), badge = 2) {},
+        HubEntry(SidebarPage.Scheduled, Glyphs.CalendarClock, stringResource(Res.string.sessions_nav_scheduled), stringResource(Res.string.sessions_hub_scheduled_detail)) {},
+        HubEntry(SidebarPage.Archived, Glyphs.Archive, stringResource(Res.string.sessions_nav_archived), stringResource(Res.string.sessions_hub_archived_detail)) {},
+        HubEntry(SidebarPage.Capabilities, Glyphs.Blocks, stringResource(Res.string.sessions_nav_capabilities), stringResource(Res.string.sessions_hub_capabilities_detail)) {},
+        HubEntry(SidebarPage.Plugins, Glyphs.Puzzle, stringResource(Res.string.sessions_nav_plugins), stringResource(Res.string.sessions_hub_plugins_detail)) {},
+        HubEntry(SidebarPage.Insights, Glyphs.ChartColumn, stringResource(Res.string.sessions_nav_insights), stringResource(Res.string.sessions_hub_insights_detail)) {},
+        HubEntry(SidebarPage.Magpie, Glyphs.Bird, stringResource(Res.string.sessions_nav_magpie), stringResource(Res.string.sessions_hub_magpie_detail)) {},
+        HubEntry(SidebarPage.Config, Glyphs.SlidersHorizontal, stringResource(Res.string.sessions_nav_config), stringResource(Res.string.sessions_hub_config_detail)) {},
     )
     SidebarFrame { footer ->
         Column(Modifier.fillMaxSize()) {
@@ -2107,104 +2311,136 @@ internal fun SessionsSidebarSample(
 
 /**
  * Luna's Home ([mode] Home) or wide sidebar ([mode] Nav) drawn from [sessions] alone, for previews and snapshots: the
- * same bar, greeting, chips, list and dock as [SessionsSidebar] draws them there, with nothing to load or act on.
- * [menuOpen], [editOpen] and [actionsFor] draw the menu sheet, Edit this menu or a chat's long-press sheet open.
+ * same greeting, card, list and bar as [SessionsSidebar] draws there, with nothing to load or act on. [toolsOpen] draws
+ * the list's own sheet open; [menuOpen], [editOpen] and [actionsFor] the menu, Edit this menu or a chat's long-press sheet.
  */
 @Composable
 internal fun LunaHomeSample(
     sessions: List<SessionSummary>,
     statuses: Map<String, RowStatus> = emptyMap(),
-    mode: dev.hermeskotlin.ui.shell.LunaListMode = dev.hermeskotlin.ui.shell.LunaListMode.Home,
+    mode: LunaListMode = LunaListMode.Home,
     hour: Int = 20,
     moon: dev.hermeskotlin.designsystem.components.MoonPhase? = dev.hermeskotlin.designsystem.components.MoonPhase.ofAge(10.5),
-    chip: dev.hermeskotlin.ui.home.LunaHomeFilter = dev.hermeskotlin.ui.home.LunaHomeFilter.All,
+    chip: LunaHomeFilter = LunaHomeFilter.All,
     selectedId: String? = null,
-    selectedPage: dev.hermeskotlin.ui.shell.LunaDestination? = dev.hermeskotlin.ui.shell.LunaDestination.Chats,
+    selectedPage: LunaDestination? = LunaDestination.Chats,
     inboxUnread: Int = 3,
-    empty: dev.hermeskotlin.ui.home.LunaHomeEmptyKind? = null,
+    empty: LunaHomeEmptyKind? = null,
     menuOpen: Boolean = false,
     editOpen: Boolean = false,
     editSettings: AppSettings = AppSettings(),
     actionsFor: SessionSummary? = null,
+    projects: List<Project> = emptyList(),
+    toolsOpen: Boolean = false,
     nowMillis: Long = Clock.System.now().toEpochMilliseconds(),
 ) {
-    val home = mode == dev.hermeskotlin.ui.shell.LunaListMode.Home
+    val home = mode == LunaListMode.Home
     val keeps: (SessionSummary) -> Boolean = { s ->
         when (chip) {
-            dev.hermeskotlin.ui.home.LunaHomeFilter.Unread -> statuses[s.id]?.newReply == true
-            dev.hermeskotlin.ui.home.LunaHomeFilter.Pinned -> s.pinned
+            LunaHomeFilter.Unread -> statuses[s.id]?.newReply == true
+            LunaHomeFilter.Pinned -> s.pinned
             else -> true
         }
     }
-    val shown = sessions.filter(keeps)
-    val running = sessions.count { statuses[it.id]?.running == true }
-    val waiting = sessions.count { statuses[it.id]?.waiting != null }
-    CompositionLocalProvider(dev.hermeskotlin.ui.shell.LocalLunaListMode provides mode) {
-        SidebarFrame(Modifier.then(if (home) Modifier.skyBackground(stars = true) else Modifier)) { footer ->
+    val shown = if (empty != null) emptyList() else sessions.filter(keeps)
+    val whole = home && chip == LunaHomeFilter.All
+    val waiting = if (whole) splitPriorityWaiting(shown, statuses).first else emptyList()
+    val working = if (whole) shown.filter { statuses[it.id]?.running == true && statuses[it.id]?.waiting == null } else emptyList()
+    val named = lunaNowShown(waiting, working).let { (waits, works) -> (waits + works).mapTo(HashSet()) { it.id } }
+    val offline = empty == LunaHomeEmptyKind.Offline
+    val whereabouts = LunaWhereabouts("Home server", connected = !offline, trouble = stringResource(Res.string.sessions_connection_not_connected).takeIf { offline })
+    val lens = rememberChatListLens("sample")
+    var sheetOpen by remember { mutableStateOf(toolsOpen) }
+    val listKey: @Composable RowScope.() -> Unit = { LunaListKey(changed = false, onClick = { sheetOpen = true }) }
+    CompositionLocalProvider(LocalLunaListMode provides mode) {
+        SidebarFrame(Modifier.then(if (home) Modifier.skyBackground(stars = true) else Modifier), overBar = home) { footer ->
             Column(Modifier.fillMaxSize()) {
-                dev.hermeskotlin.ui.home.LunaHomeBar(onSearch = {}, onNewChat = {})
-                if (home) {
-                    dev.hermeskotlin.ui.home.LunaGreetingBlock(dev.hermeskotlin.ui.home.lunaGreetingFor(hour), moon, running, waiting)
-                } else {
-                    dev.hermeskotlin.ui.shell.LunaNavRows(
-                        dev.hermeskotlin.ui.shell.lunaMenuShown(AppSettings()), selectedPage, inboxUnread, onPick = {},
-                        modifier = Modifier.padding(bottom = 6.dp), rowHeight = 38.dp,
+                if (!home) {
+                    dev.hermeskotlin.ui.shell.LunaNavTop(whereabouts, moon, onWhere = {})
+                    dev.hermeskotlin.ui.shell.LunaNavRows(dev.hermeskotlin.ui.shell.lunaMenuShown(AppSettings()), selectedPage, inboxUnread, onPick = {}, rowHeight = 36.dp)
+                    dev.hermeskotlin.ui.shell.LunaNavFind(
+                        onSearch = {}, onNewChat = {}, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
+                        keys = if (isDesktop) keysLabel("Ctrl+Shift+F") else null, newChatKeys = if (isDesktop) keysLabel("Ctrl+N") else null,
                     )
+                } else if (!whole) {
+                    LunaPageHead(stringResource(chip.words), onBack = {}, actions = listKey)
                 }
-                dev.hermeskotlin.ui.home.LunaHomeChips(
-                    selected = chip,
-                    unread = sessions.count { statuses[it.id]?.newReply == true },
-                    onSelect = {},
-                    modifier = Modifier.padding(bottom = 6.dp),
-                    needsYou = sessions.count { statuses[it.id]?.needsAttention == true }.takeIf { !home } ?: 0,
-                    onNeedsYou = {},
-                )
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     SessionList(
-                        sessions = if (empty != null) emptyList() else shown,
+                        sessions = shown,
                         selectedId = selectedId,
                         onOpen = {},
                         onActions = {},
                         statuses = statuses,
                         sectioned = true,
                         mobileGrouped = true,
-                        showPriorityWaiting = chip == dev.hermeskotlin.ui.home.LunaHomeFilter.All,
+                        showPriorityWaiting = chip == LunaHomeFilter.All,
                         nowMillis = nowMillis,
+                        nowIds = named,
+                        // With nothing listed because the gateway is out of reach there is nothing to sort or narrow.
+                        tools = listKey.takeIf { empty == null && (whole || !home) },
+                        behindBar = whole,
                         listMode = mode,
                         status = {
-                            if (empty != null) item(key = "empty") { dev.hermeskotlin.ui.home.LunaHomeEmpty(empty, onAction = {}) }
+                            if (empty != null) item(key = "empty") { LunaHomeEmpty(empty, onAction = {}) }
                         },
-                    )
+                    ) {
+                        if (whole) item(key = "home-hero") {
+                            dev.hermeskotlin.ui.home.LunaHomeHero(
+                                whereabouts, dev.hermeskotlin.ui.home.LunaHomeHello(dev.hermeskotlin.ui.home.lunaGreetingFor(hour), moon), onWhere = {},
+                                modifier = Modifier.padding(bottom = 18.dp), roomy = dev.hermeskotlin.ui.shell.roomyWindow(), quiet = empty == null && waiting.isEmpty() && working.isEmpty(),
+                                now = if (waiting.isEmpty() && working.isEmpty()) null else ({ LunaNowCard(waiting, working, statuses, onOpen = {}, onActions = {}) }),
+                            )
+                        }
+                    }
                 }
             }
             if (home) {
                 dev.hermeskotlin.ui.shell.LunaHomeDock(
-                    place = dev.hermeskotlin.ui.shell.LunaDockPlace.Chats,
-                    inboxUnread = inboxUnread > 0,
+                    place = LunaDockPlace.Chats,
+                    inboxUnread = inboxUnread,
                     onPlace = {},
+                    onAsk = {},
                     onTalk = {},
                     onMenu = {},
+                    modifier = Modifier.align(Alignment.BottomCenter).then(footer),
+                )
+            } else {
+                BottomBar(
+                    userLabel = "Alex Morgan", connection = null, message = null, onDismissMessage = {}, onNewChat = {}, onAccount = {}, onSettings = {},
                     modifier = Modifier.align(Alignment.BottomCenter).then(footer),
                 )
             }
         }
     }
+    ChatFiltersSheet(
+        visible = sheetOpen, sessions = sessions, sort = ChatSort.Recent, show = AttentionFilter.All, model = null, hideScheduled = false, pinsFirst = true,
+        runningCount = working.size, needsAttentionCount = waiting.size, onDismiss = { sheetOpen = false }, onSort = {}, onShow = {}, onModel = {}, onHideScheduled = {},
+        onPinsFirst = {}, onReset = {}, onArchived = {},
+        more = {
+            LunaListMore(
+                lens, sessions, LunaProjects(projects, picked = null, onPick = {}, onNew = {}, onArchived = {}),
+                views = { dev.hermeskotlin.ui.roomsbots.RoomsBotsListEntries(null) {} },
+            )
+        },
+    )
     dev.hermeskotlin.ui.shell.LunaMenuSheet(
         visible = menuOpen,
         tiles = dev.hermeskotlin.ui.shell.lunaMenuShown(AppSettings()),
-        where = "Home · Hermes",
+        where = "Home server",
         connected = true,
         inboxUnread = inboxUnread,
         onPick = {}, onAccount = {}, onSearch = {}, onEdit = {}, onDismiss = {},
     )
     dev.hermeskotlin.ui.shell.LunaMenuEditSheet(visible = editOpen, settings = editSettings, onUpdate = {}, onDismiss = {})
-    SessionActionsSheet(
+    ChatActionsSheet(
         session = actionsFor,
         onDismiss = {},
         onSelect = {},
         onTogglePinned = {},
         onSetUnread = { _, _ -> },
         readMark = true,
+        onDuplicate = {},
         onRename = {},
         onToggleArchived = {},
         onDelete = {},
@@ -2328,11 +2564,11 @@ internal fun MainHeader(
                         profiles.forEach { profile ->
                             val picked = profile.name == activeProfile
                             // A bot, as the account sheet's Profile row: the account row below is the person.
-                            MenuChoice(profile.label, Lucide.Bot, selected = picked, onClick = { if (!picked) onProfile(profile) })
+                            MenuChoice(profile.label, Glyphs.Bot, selected = picked, onClick = { if (!picked) onProfile(profile) })
                         }
                         MenuSeparator()
-                        MenuAction(stringResource(Res.string.sessions_switch_gateway), Lucide.ArrowLeftRight, onClick = onOpenGateways)
-                        MenuAction(accountLabel, Lucide.CircleUserRound, onClick = onAccount)
+                        MenuAction(stringResource(Res.string.sessions_switch_gateway), Glyphs.ArrowLeftRight, onClick = onOpenGateways)
+                        MenuAction(accountLabel, Glyphs.CircleUserRound, onClick = onAccount)
                     },
                 ) {
                 Column(
@@ -2397,7 +2633,7 @@ internal fun MainHeader(
                             )
                         }
                         UnstyledIcon(
-                            if (menuOpen) Lucide.ChevronUp else Lucide.ChevronDown,
+                            if (menuOpen) Glyphs.ChevronUp else Glyphs.ChevronDown,
                             contentDescription = null,
                             tint = Theme[colors][textTertiary],
                             modifier = Modifier.size(12.dp),
@@ -2408,7 +2644,7 @@ internal fun MainHeader(
             }
             if (!isDesktop && onSearch != null) {
                 IconButton(
-                    Lucide.Search,
+                    Glyphs.Search,
                     contentDescription = stringResource(Res.string.sessions_search_chats),
                     onClick = onSearch,
                     tint = Theme[colors][textSecondary],
@@ -2416,7 +2652,7 @@ internal fun MainHeader(
             }
             if (onFilters != null) {
                 IconButton(
-                    Lucide.SlidersHorizontal,
+                    Glyphs.SlidersHorizontal,
                     contentDescription = stringResource(Res.string.port4_chatlist4_filter_sort),
                     onClick = onFilters,
                     tint = if (filtersActive) Theme[colors][accentText] else Theme[colors][textSecondary],
@@ -2424,7 +2660,7 @@ internal fun MainHeader(
             }
             val settingsWord = stringResource(Res.string.common_settings)
             IconButton(
-                Lucide.Settings,
+                Glyphs.Settings,
                 contentDescription = if (isDesktop) "$settingsWord (${keysLabel("Ctrl+,")})" else settingsWord,
                 onClick = onSettings,
                 tint = Theme[colors][textSecondary],
@@ -2494,7 +2730,7 @@ private fun SearchPill(onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(Lucide.Search, contentDescription = null, tint = Theme[colors][textMuted], modifier = Modifier.size(15.dp))
+            UnstyledIcon(Glyphs.Search, contentDescription = null, tint = Theme[colors][textMuted], modifier = Modifier.size(15.dp))
             Text(stringResource(Res.string.sessions_search_chats), style = Theme[typography][body].copy(fontSize = 14.sp), color = Theme[colors][textMuted], maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             // Its keys, as New chat names Ctrl+N.
             if (isDesktop) Text(keysLabel("Ctrl+Shift+F"), style = Theme[typography][caption], color = Theme[colors][textMuted], maxLines = 1)
@@ -2515,19 +2751,19 @@ internal fun SelectionHeader(
         Modifier
             .fillMaxWidth()
             .clearOfWindowControls()
-            .padding(start = 6.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = 8.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(
-            Lucide.X,
+            Glyphs.X,
             contentDescription = stringResource(Res.string.sessions_cancel_selection),
             onClick = onCancel,
             tint = Theme[colors][textSecondary],
         )
         Text(
             pluralStringResource(Res.plurals.sessions_selected_count, count, count),
-            style = Theme[typography][heading].copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+            style = Theme[typography][heading],
             color = Theme[colors][text],
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -2544,93 +2780,10 @@ internal fun SelectionHeader(
     }
 }
 
-/** A page's header: Back with the page's [actions] at the other end, then its title, large, underneath. */
+/** A page's head: its title, Back unless it's a place on the phone's bar, and the page's [actions]. */
 @Composable
-internal fun SubpageHeader(title: String, onBack: () -> Unit, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // A narrow page, such as one in the sidebar, takes the smaller title style.
-        val style = Theme[typography][if (maxWidth < 360.dp) titleStyle else display]
-        // A desktop page beside the sidebar heads itself as a desktop window's toolbar does: Back, the title and
-        // the actions on one line, so the page starts higher up.
-        if (isDesktop && maxWidth >= 360.dp) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().clearOfWindowControls().padding(start = 4.dp, end = 8.dp, top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(
-                        Lucide.ArrowLeft,
-                        contentDescription = stringResource(Res.string.common_back),
-                        onClick = onBack,
-                        tint = Theme[colors][textSecondary],
-                    )
-                    Text(
-                        title,
-                        style = Theme[typography][titleStyle],
-                        color = Theme[colors][text],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        // A long title (a job's name) is cut short rather than the buttons after it.
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        content = actions,
-                    )
-                }
-                if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = Theme[typography][bodySmall].copy(fontSize = 13.5.sp),
-                        color = Theme[colors][textTertiary],
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
-                    )
-                }
-            }
-            return@BoxWithConstraints
-        }
-        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-            Row(
-                Modifier.fillMaxWidth().clearOfWindowControls().padding(start = 4.dp, end = 8.dp, top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    Lucide.ArrowLeft,
-                    contentDescription = stringResource(Res.string.common_back),
-                    onClick = onBack,
-                    tint = Theme[colors][textSecondary],
-                )
-                // The actions get all the room past Back, pushed to the end; a weighted one can take it all.
-                Row(
-                    Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
-                    content = actions,
-                )
-            }
-            Text(
-                title,
-                style = style,
-                color = Theme[colors][text],
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
-            )
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = Theme[typography][bodySmall].copy(fontSize = 13.5.sp),
-                    color = Theme[colors][textTertiary],
-                    // Not cut short: it can carry a note the page relies on, like when changes apply.
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp),
-                )
-            }
-        }
-    }
-}
+internal fun SubpageHeader(title: String, onBack: () -> Unit, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) =
+    LunaPageHead(title, onBack.takeUnless { LocalBarPlace.current }, subtitle = subtitle, actions = actions)
 
 @Composable
 private fun SearchHeader(viewModel: SessionsViewModel, focusAsks: Int, list: ListFocus, onClose: () -> Unit, onSubmit: () -> Unit) {
@@ -2646,7 +2799,7 @@ private fun SearchHeader(viewModel: SessionsViewModel, focusAsks: Int, list: Lis
         TextField(
             state = viewModel.query,
             placeholder = stringResource(Res.string.sessions_search_chats),
-            leadingIcon = Lucide.Search,
+            leadingIcon = Glyphs.Search,
             clearable = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             // On a desktop Enter opens the top match and Down steps from the field into the list. A phone's Search
@@ -2659,7 +2812,7 @@ private fun SearchHeader(viewModel: SessionsViewModel, focusAsks: Int, list: Lis
                 }
             },
         )
-        IconButton(Lucide.X, contentDescription = stringResource(Res.string.sessions_close_search), onClick = onClose, tint = Theme[colors][text])
+        IconButton(Glyphs.X, contentDescription = stringResource(Res.string.sessions_close_search), onClick = onClose, tint = Theme[colors][text])
     }
 }
 
@@ -2753,18 +2906,18 @@ internal fun shownNavPages(settings: AppSettings?, desktop: Boolean, pushAvailab
 
 /** A sidebar page's icon, on its button and in Settings › Sidebar pages. */
 internal fun navIcon(page: SidebarPage): ImageVector = when (page) {
-    SidebarPage.Chats -> Lucide.MessagesSquare
-    SidebarPage.Bots -> Lucide.Bot
-    SidebarPage.Inbox -> Lucide.Inbox
-    SidebarPage.Scheduled -> Lucide.CalendarClock
-    SidebarPage.Insights -> Lucide.ChartColumn
-    SidebarPage.SubscriptionUsage -> Lucide.ChartPie
-    SidebarPage.Magpie -> Lucide.Bird
-    SidebarPage.Capabilities -> Lucide.Blocks
-    SidebarPage.Plugins -> Lucide.Puzzle
-    SidebarPage.Config -> Lucide.SlidersHorizontal
-    SidebarPage.Archived -> Lucide.Archive
-    SidebarPage.Today -> Lucide.Sun
+    SidebarPage.Chats -> Glyphs.MessagesSquare
+    SidebarPage.Bots -> Glyphs.Bot
+    SidebarPage.Inbox -> Glyphs.Inbox
+    SidebarPage.Scheduled -> Glyphs.CalendarClock
+    SidebarPage.Insights -> Glyphs.ChartColumn
+    SidebarPage.SubscriptionUsage -> Glyphs.ChartPie
+    SidebarPage.Magpie -> Glyphs.Bird
+    SidebarPage.Capabilities -> Glyphs.Blocks
+    SidebarPage.Plugins -> Glyphs.Puzzle
+    SidebarPage.Config -> Glyphs.SlidersHorizontal
+    SidebarPage.Archived -> Glyphs.Archive
+    SidebarPage.Today -> Glyphs.Sun
 }
 
 /** A sidebar page's name on its button and in Settings › Sidebar pages. */
@@ -2808,21 +2961,77 @@ internal val LocalFooterInset = compositionLocalOf { 96.dp }
 /** The height of the Undo toast shown above the sidebar's footer ([SidebarFooterStack]), added to [LocalFooterInset]. */
 private val LocalToastInset = compositionLocalOf { mutableStateOf(0.dp) }
 
-/** The sidebar's ground, under the system bars' insets; [content] puts the modifier it's given on the footer. */
+/**
+ * What stands under Home's Ask line: what it can do with the words so far ([offers]), then what they are found in: saved
+ * messages and the copies on this device ([extras]), and the chats the gateway [found]. The [list] of those draws the
+ * rest over itself, so that it all scrolls as one page.
+ */
 @Composable
-internal fun SidebarFrame(modifier: Modifier = Modifier, content: @Composable BoxScope.(footer: Modifier) -> Unit) {
+private fun AskResults(
+    query: TextFieldState,
+    found: List<SessionSummary>?,
+    searching: Boolean,
+    searchedFor: String?,
+    extras: @Composable (words: String) -> Unit,
+    offers: @Composable (typed: String) -> Unit,
+    list: @Composable (chats: List<SessionSummary>, header: LazyListScope.() -> Unit) -> Unit,
+) {
+    val typed = query.text.toString()
+    val chats = found.orEmpty().takeIf { typed.isNotBlank() }.orEmpty()
+    list(chats) {
+        item(key = "ask-offers") { offers(typed) }
+        if (typed.isBlank()) return@list
+        item(key = "ask-extras") { extras(searchedFor.orEmpty()) }
+        when {
+            chats.isNotEmpty() -> item(key = "ask-chats") { LunaSectionLabel(stringResource(Res.string.luna_shell_dest_chats)) }
+            searching || searchedFor != typed.trim() -> item(key = "ask-searching") { ListSpinner() }
+            else -> item(key = "ask-none") {
+                Text(
+                    stringResource(Res.string.moon_home_ask_none), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary],
+                    modifier = Modifier.padding(horizontal = LunaGutter, vertical = 14.dp),
+                )
+            }
+        }
+    }
+}
+
+/** How far a page under the status bar can run on up behind it: the bar's height on a phone's Home, nothing elsewhere. */
+private val LocalBehindBar = compositionLocalOf { 0.dp }
+
+/** Takes [up] more room over its top edge, where the page's own ground goes on. */
+private fun Modifier.reachesUp(up: Dp): Modifier = if (up <= 0.dp) this else layout { measurable, constraints ->
+    val more = up.roundToPx()
+    val placed = measurable.measure(constraints.copy(minHeight = constraints.minHeight + more, maxHeight = constraints.maxHeight + more))
+    layout(placed.width, placed.height - more) { placed.placeRelative(0, -more) }
+}
+
+/**
+ * The sidebar's ground, under the system bars' insets; [content] puts the modifier it's given on the footer. With [overBar]
+ * the footer is a phone's bar, which runs on under the system's own and keeps clear of it itself. A page's head goes on [fold].
+ */
+@Composable
+internal fun SidebarFrame(modifier: Modifier = Modifier, overBar: Boolean = false, fold: HeadFold? = null, content: @Composable BoxScope.(footer: Modifier) -> Unit) {
     val density = LocalDensity.current
     var measured by remember { mutableStateOf<Dp?>(null) }
     val toast = remember { mutableStateOf(0.dp) }
+    // Until it has been laid out, a footer is taken to be as tall as it will be.
+    val footer = if (overBar) measured ?: HorizonBarHeight else measured.takeIf { isDesktop } ?: 96.dp
+    val sides = if (overBar) WindowInsetsSides.Top + WindowInsetsSides.Start else WindowInsetsSides.Vertical + WindowInsetsSides.Start
+    val above = if (overBar) with(density) { WindowInsets.safeDrawing.getTop(this).toDp() } else 0.dp
     CompositionLocalProvider(
-        LocalFooterInset provides (measured.takeIf { isDesktop } ?: 96.dp) + toast.value,
+        LocalFooterInset provides footer + toast.value,
         LocalToastInset provides toast,
+        LocalBehindBar provides above,
+        LocalHeadFold provides fold,
     ) {
         Box(
             modifier
+                .then(if (fold != null) Modifier.nestedScroll(fold) else Modifier)
                 .fillMaxSize()
                 .halo()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
+                // The keyboard still pushes the page up: only the system's bar is run under.
+                .then(if (overBar) Modifier.imePadding() else Modifier),
         ) {
             content(Modifier.onSizeChanged { measured = with(density) { it.height.toDp() } })
         }
@@ -2847,22 +3056,22 @@ private fun SelectionBottomBar(
     /** Moves the picked chats into a project (chats3); null leaves Move out. */
     onMove: (() -> Unit)? = null,
 ) {
-    val ground = Theme[colors][sidebarColor]
+    // On a phone's Home it stands on the horizon, over the system's bar, where the bar was.
+    val home = LocalLunaListMode.current == LunaListMode.Home
     Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(16.dp).background(Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground))))
-        Column(Modifier.fillMaxWidth().background(ground)) {
-            if (message != null) MessageBanner(message.text(), onDismiss = onDismissMessage, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        if (message != null) MessageBanner(message.text(), onDismiss = onDismissMessage, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        Box(Modifier.fillMaxWidth().horizon(veil = HorizonBarVeil).pointerInput(Unit) { }.then(if (home) Modifier.navigationBarsPadding() else Modifier)) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+                    .padding(start = 8.dp, end = 8.dp, top = HorizonRise, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!archivedView) {
                     SelectionActionButton(
                         label = stringResource(if (pinTarget) Res.string.sessions_pin else Res.string.sessions_unpin),
-                        icon = if (pinTarget) Lucide.Pin else Lucide.PinOff,
+                        icon = if (pinTarget) Glyphs.Pin else Glyphs.PinOff,
                         enabled = enabled,
                         onClick = onPin,
                         modifier = Modifier.weight(1f),
@@ -2870,7 +3079,7 @@ private fun SelectionBottomBar(
                 }
                 SelectionActionButton(
                     label = stringResource(if (archivedView) Res.string.sessions_unarchive else Res.string.sessions_archive),
-                    icon = if (archivedView) Lucide.ArchiveRestore else Lucide.Archive,
+                    icon = if (archivedView) Glyphs.ArchiveRestore else Glyphs.Archive,
                     enabled = enabled,
                     onClick = onArchive,
                     modifier = Modifier.weight(1f),
@@ -2886,7 +3095,7 @@ private fun SelectionBottomBar(
                 }
                 SelectionActionButton(
                     label = stringResource(Res.string.sessions_delete),
-                    icon = Lucide.Trash2,
+                    icon = Glyphs.Trash2,
                     enabled = enabled,
                     destructive = true,
                     onClick = onDelete,
@@ -2908,44 +3117,33 @@ private fun SelectionActionButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    val fill = if (destructive) Theme[colors][dangerSoft] else Theme[colors][surface2]
     val fg = if (destructive) Theme[colors][danger] else Theme[colors][text]
-    val border = if (destructive) Theme[colors][danger].copy(alpha = 0.25f) else Theme[colors][stroke]
-    Box(
+    Column(
         modifier
-            .heightIn(min = MinTouchTarget)
+            .heightIn(min = 60.dp)
             .alpha(if (enabled) 1f else 0.4f)
+            .clip(shape)
             .handCursor(enabled)
-            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .navPressTint(interaction, fg)
+            .clickable(interaction, rememberHoverIndication(fg, shape), enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(shape)
-                .background(fill, shape)
-                .border(1.dp, border, shape)
-                .indication(interaction, rememberHoverIndication(fg))
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        ) {
-            UnstyledIcon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
-            Text(
-                label,
-                style = Theme[typography][dev.hermeskotlin.designsystem.label].copy(fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium),
-                color = fg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        UnstyledIcon(icon.duotone(), contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+        Text(
+            label,
+            style = Theme[typography][dev.hermeskotlin.designsystem.label].copy(fontSize = 12.5.sp, lineHeight = 16.sp),
+            color = fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 /**
- * Footer: the full-width "New chat" pill and the account avatar, the list fading out above them. A failed
- * row action shows its message just above.
+ * The wide sidebar's foot: who is signed in, with Settings beside it ([onSettings]), the list going dark above them. A
+ * failed row action shows its message just above. In the classic sidebar, on a phone, a "New chat" key and the account.
  */
 @Composable
 private fun BottomBar(
@@ -2959,15 +3157,21 @@ private fun BottomBar(
     modifier: Modifier = Modifier,
     /** Where the desktop's account row is, for its menu to open over it. */
     onAccountBounds: (Rect) -> Unit = {},
+    onSettings: (() -> Unit)? = null,
 ) {
     val ground = Theme[colors][sidebarColor]
     Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(16.dp).background(Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground))))
+        Box(Modifier.fillMaxWidth().height(24.dp).background(Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground))))
         // Opaque under the banner too, so no row shows around it.
         Column(Modifier.fillMaxWidth().background(ground)) {
             if (message != null) MessageBanner(message.text(), onDismiss = onDismissMessage, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
-            if (isDesktop) {
-                AccountRow(userLabel, connection, onClick = onAccount, modifier = Modifier.onGloballyPositioned { onAccountBounds(it.boundsInWindow()) })
+            if (isDesktop || onSettings != null) {
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AccountRow(userLabel, connection, onClick = onAccount, modifier = Modifier.weight(1f).onGloballyPositioned { onAccountBounds(it.boundsInWindow()) })
+                    if (onSettings != null) IconButton(
+                        LunaDestination.Settings.icon, contentDescription = stringResource(LunaDestination.Settings.label), onClick = onSettings, tint = Theme[colors][textSecondary],
+                    )
+                }
                 return@Column
             }
             Row(
@@ -3007,7 +3211,7 @@ private fun NewChatPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(Lucide.SquarePen, contentDescription = null, tint = Theme[colors][onAccent], modifier = Modifier.size(16.dp))
+            UnstyledIcon(Glyphs.SquarePen, contentDescription = null, tint = Theme[colors][onAccent], modifier = Modifier.size(16.dp))
             Text(
                 stringResource(Res.string.sessions_new_chat),
                 style = Theme[typography][body].copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
@@ -3080,7 +3284,7 @@ private fun AvatarButton(
             contentAlignment = Alignment.Center,
         ) {
             if (initials.isNullOrEmpty()) {
-                UnstyledIcon(Lucide.CircleUser, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(22.dp))
+                UnstyledIcon(Glyphs.CircleUser, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(22.dp))
             } else {
                 Text(initials, style = Theme[typography][label].copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Theme[colors][textSecondary])
             }
@@ -3099,8 +3303,8 @@ private fun AvatarButton(
 }
 
 /**
- * The desktop's footer: who's signed in, their initials and the link's state, one row that opens the account
- * menu, as desktop apps keep the account at the sidebar's foot.
+ * Who is signed in, one row that opens the account's menu, as desktop apps keep the account at the sidebar's foot: their
+ * initials, their name, and under it how the link stands when it isn't well.
  */
 @Composable
 private fun AccountRow(userLabel: String?, connection: ConnectionState?, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -3109,35 +3313,30 @@ private fun AccountRow(userLabel: String?, connection: ConnectionState?, onClick
     val accountWord = stringResource(Res.string.sessions_account)
     val name = userLabel?.takeIf { it.isNotBlank() } ?: accountWord
     val connectionText = stringResource(connectionWord(connection))
+    val down = connection != null && connection !is ConnectionState.Connected
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp)
-            .then(modifier)
+        modifier
+            .heightIn(min = if (isDesktop) 44.dp else 52.dp)
             .clip(shape)
             .handCursor()
-            .clickable(interaction, indication = rememberHoverIndication(Theme[colors][text]), role = Role.Button, onClickLabel = accountWord, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .clickable(interaction, indication = rememberHoverIndication(Theme[colors][text], shape), role = Role.Button, onClickLabel = accountWord, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
             .semantics(mergeDescendants = true) { stateDescription = connectionText },
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(28.dp).background(Theme[colors][surface3], CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(30.dp).background(Theme[colors][surface3], CircleShape), contentAlignment = Alignment.Center) {
             val initials = userLabel?.initials()
             if (initials.isNullOrEmpty()) {
-                UnstyledIcon(Lucide.CircleUser, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(16.dp))
+                UnstyledIcon(Glyphs.CircleUser, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(18.dp))
             } else {
-                Text(initials, style = Theme[typography][label].copy(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold), color = Theme[colors][textSecondary])
+                Text(initials, style = Theme[typography][label].copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), color = Theme[colors][textSecondary])
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(name, style = Theme[typography][label].copy(fontSize = 13.5.sp, fontWeight = FontWeight.Medium), color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).background(connectionDot(connection), CircleShape))
-                Text(connectionText, style = Theme[typography][caption].copy(fontSize = 11.5.sp), color = Theme[colors][textTertiary], maxLines = 1)
-            }
+            Text(name, style = Theme[typography][label], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (down) Text(connectionText, style = Theme[typography][caption], color = Theme[colors][if (connection is ConnectionState.Failed || connection is ConnectionState.SessionExpired) eclipse else textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        UnstyledIcon(Lucide.ChevronsUpDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
     }
 }
 
@@ -3203,11 +3402,17 @@ private fun SessionList(
     onToggleSelect: (SessionSummary) -> Unit = {},
     status: LazyListScope.() -> Unit = {},
     /** Luna's Home (pinned chats as cards) or wide sidebar draws the rows in glass lists; Classic as they were. */
-    listMode: dev.hermeskotlin.ui.shell.LunaListMode = dev.hermeskotlin.ui.shell.LunaListMode.Classic,
+    listMode: LunaListMode = LunaListMode.Classic,
     /** With more than one gateway, where each chat is ("gateway · profile"); null shows no origin. */
     originOf: (SessionSummary) -> String? = { null },
     /** The pinned chats are moved to the top; off, they stay where [sessions] orders them (upstream #741). */
     pinsFirst: Boolean = true,
+    /** The chats Home's card of what goes on names itself: the list leaves them out. */
+    nowIds: Set<String> = emptySet(),
+    /** What stands at the end of the list's first heading: the key to what it shows and its order. */
+    tools: (@Composable RowScope.() -> Unit)? = null,
+    /** Home's Moon stands at its top: the list runs on up behind the status bar, or the Moon would be cut there. */
+    behindBar: Boolean = false,
     header: LazyListScope.() -> Unit = {},
 ) {
     // Side chats are reached from the chat they came from, not listed (chatnav4/ChatNav4SideChat.kt).
@@ -3265,34 +3470,27 @@ private fun SessionList(
         }
     }
 
-    val luna = listMode != dev.hermeskotlin.ui.shell.LunaListMode.Classic
-    // Home's pinned chats as cards (ui/home/LunaHomeRows.kt).
-    val lunaPinCard: @Composable (SessionSummary, Modifier) -> Unit = { session, m ->
-        dev.hermeskotlin.ui.home.LunaPinnedCard(
-            session,
-            status = statuses[session.id],
-            draft = session.id in drafts,
-            selected = session.id == selectedId,
-            onClick = { onOpen(session) },
-            onActions = { onActions(session) },
-            modifier = m,
-        )
-    }
+    val luna = listMode != LunaListMode.Classic
     // Folders the user made of chats whose titles start alike (chatnav4/ChatNav4SmartFolders.kt); none, no change.
     val smartFolders = dev.hermeskotlin.ui.chatnav4.rememberSmartFolders()
     // The list under project headings, when that option is on and the list shows every project (projects5).
     val byProject5 = chatList5Prefs().byProject && shownProject == null
     val lunaRows: LazyListScope.() -> Unit = lunaRows@{
         header()
-        val compact = listMode == dev.hermeskotlin.ui.shell.LunaListMode.Nav
-        val cards = listMode == dev.hermeskotlin.ui.shell.LunaListMode.Home && !selectionMode
-        val (priorityWaiting, remaining) = if (sectioned && showPriorityWaiting && !selectionMode) {
+        val compact = listMode == LunaListMode.Nav
+        // Home names what goes on in its card and shows the pinned chats as worlds; picking several takes plain rows.
+        val worlds = listMode == LunaListMode.Home && !selectionMode
+        // The list's key stands at the end of its first heading, whichever that is.
+        var key = tools
+        fun takeKey() = key.also { key = null }
+        val (priorityWaiting, remaining) = if (sectioned && showPriorityWaiting && !selectionMode && !worlds) {
             splitPriorityWaiting(sessions, statuses)
         } else {
             emptyList<SessionSummary>() to sessions
         }
-        val (pinned, unnested) = if (sectioned) remaining.partition { it.pinned } else emptyList<SessionSummary>() to remaining
-        val lunaRow: @Composable (SessionSummary, Boolean, Boolean, Boolean) -> Unit = { session, first, last, branch ->
+        val (pinned, others) = if (sectioned) remaining.partition { it.pinned } else emptyList<SessionSummary>() to remaining
+        val unnested = if (worlds && nowIds.isNotEmpty()) others.filter { it.id !in nowIds } else others
+        val lunaRow: @Composable (SessionSummary, Boolean) -> Unit = { session, branch ->
             val focus = remember(session.id) { FocusRequester() }
             DisposableEffect(session.id) {
                 requesters[session.id] = focus
@@ -3301,15 +3499,13 @@ private fun SessionList(
             SwipeRow(
                 start = if (selectionMode) null else swipeRight(session),
                 end = if (selectionMode) null else swipeLeft(session),
-                shape = dev.hermeskotlin.ui.home.lunaSegmentShape(first, last),
+                shape = RoundedCornerShape(Theme[radii][radiusMedium]),
             ) { swipeActions ->
                 dev.hermeskotlin.ui.home.LunaChatRow(
                     session,
                     status = statuses[session.id],
                     draft = session.id in drafts,
                     selected = !selectionMode && session.id == selectedId,
-                    first = first,
-                    last = last,
                     onClick = { if (selectionMode) onToggleSelect(session) else onOpen(session) },
                     onActions = { if (selectionMode) onToggleSelect(session) else onActions(session) },
                     menu = if (selectionMode) null else menu?.let { items -> { items(session) } },
@@ -3320,19 +3516,17 @@ private fun SessionList(
                     snippet = showSnippets,
                     compact = compact,
                     indent = if (branch) BRANCH_INDENT else 0.dp,
-                    onAvatarClick = if (!isDesktop && !selectionMode && onStartSelect != null) ({ onStartSelect(session) }) else null,
+                    nowMillis = nowMillis,
                     modifier = swipeActions.focusRequester(focus),
                 )
             }
         }
-        // A glass list of [chats], its branches nested under the chats they came from.
+        // The rows of [chats], its branches nested under the chats they came from.
         fun LazyListScope.lunaGroup(chats: List<SessionSummary>) {
             val nested = nestBranches(chats)
             val shown = nested.map { it.session }
             val branched = nested.filter { it.nested }.mapTo(HashSet()) { it.session.id }
-            itemsIndexed(shown, key = { _, s -> s.id }, contentType = { _, _ -> SessionRowType }) { i, s ->
-                lunaRow(s, i == 0, i == shown.lastIndex, s.id in branched)
-            }
+            items(shown, key = { it.id }, contentType = { SessionRowType }) { s -> lunaRow(s, s.id in branched) }
         }
         if (!sectioned) {
             lunaGroup(pinned + unnested)
@@ -3340,8 +3534,9 @@ private fun SessionList(
             return@lunaRows
         }
         if (priorityWaiting.isNotEmpty()) {
+            val atEnd = takeKey()
             item(key = "label-needs-you", contentType = SectionLabelType) {
-                dev.hermeskotlin.ui.home.LunaSectionLabel(stringResource(Res.string.luna_shell_section_needs_you), tint = Theme[colors][warning])
+                LunaSectionLabel(stringResource(Res.string.luna_shell_section_needs_you), tint = Theme[colors][eclipse], tools = atEnd)
             }
             lunaGroup(priorityWaiting)
         }
@@ -3351,28 +3546,29 @@ private fun SessionList(
                     ThreadReorder(threads, { projectIndex.labelFor(it.session, shownProject) }, onDone = onReordered)
                 }
             } else {
+                val atEnd = takeKey()
                 item(key = "label-threads", contentType = SectionLabelType) {
-                    dev.hermeskotlin.ui.home.LunaSectionLabel(
+                    LunaSectionLabel(
                         stringResource(Res.string.luna_shell_section_threads),
+                        tools = atEnd,
                         collapsed = threadsCollapsed.takeIf { onToggleThreads != null },
                         onToggle = onToggleThreads,
                         toggleLabel = stringResource(if (threadsCollapsed) Res.string.sessions_show_threads else Res.string.sessions_hide_threads),
                     )
                 }
                 val shownThreads = visibleThreads(threads, threadsCollapsed, selectedId, statuses, drafts)
-                itemsIndexed(shownThreads, key = { _, t -> "thread-${t.thread.id}" }, contentType = { _, _ -> SessionRowType }) { i, t ->
+                items(shownThreads, key = { "thread-${it.thread.id}" }, contentType = { SessionRowType }) { t ->
                     dev.hermeskotlin.ui.home.LunaChatRow(
                         t.session.copy(title = t.thread.name),
                         status = statuses[t.session.id],
                         draft = t.session.id in drafts,
                         selected = !selectionMode && (t.session.id == selectedId || t.thread.sessionId == selectedId),
-                        first = i == 0,
-                        last = i == shownThreads.lastIndex,
                         onClick = { if (!selectionMode) onOpenThread(t) },
                         onActions = { if (!selectionMode) onThreadActions(t) },
                         thread = true,
                         projectLabel = projectIndex.labelFor(t.session, shownProject),
                         compact = compact,
+                        nowMillis = nowMillis,
                         modifier = Modifier
                             .then(if (selectionMode) Modifier.alpha(0.45f) else Modifier)
                             .then(if (isDesktop && !selectionMode) Modifier.onSecondaryPress { onThreadActions(t) } else Modifier),
@@ -3381,42 +3577,43 @@ private fun SessionList(
             }
         }
         dev.hermeskotlin.ui.chatextras4.forMeListItems(this, sessions, onOpen) // For me, above Pinned (chatextras4)
-        if (pinned.isNotEmpty()) {
+        if (pinned.isNotEmpty() && worlds) {
+            item(key = "pins", contentType = "luna-pins") {
+                LunaPinnedWorlds(pinned, statuses, selectedId, onOpen, onActions, Modifier.padding(top = 4.dp, bottom = 10.dp))
+            }
+        } else if (pinned.isNotEmpty()) {
+            val atEnd = takeKey()
             item(key = "label-pinned", contentType = SectionLabelType) {
-                dev.hermeskotlin.ui.home.LunaSectionLabel(
+                LunaSectionLabel(
                     stringResource(Res.string.luna_shell_section_pinned),
                     collapsed = pinnedCollapsed.takeIf { onTogglePinned != null },
                     onToggle = onTogglePinned,
                     toggleLabel = stringResource(if (pinnedCollapsed) Res.string.sessions_show_pinned else Res.string.sessions_hide_pinned),
+                    tools = atEnd,
                 )
             }
-            val shownPinned = visiblePinned(pinned, pinnedCollapsed, selectedId, statuses, drafts, selectedIds)
-            if (cards) {
-                // Two to a row (the mockup's pinned cards).
-                items(shownPinned.chunked(2), key = { pair -> "pins-${pair.first().id}" }, contentType = { "luna-pins" }) { pair ->
-                    dev.hermeskotlin.ui.home.LunaPinnedPair(
-                        left = { m -> lunaPinCard(pair[0], m) },
-                        right = pair.getOrNull(1)?.let { second -> { m: Modifier -> lunaPinCard(second, m) } },
-                    )
-                }
-            } else {
-                lunaGroup(shownPinned)
-            }
+            lunaGroup(visiblePinned(pinned, pinnedCollapsed, selectedId, statuses, drafts, selectedIds))
+        }
+        val byDay = mobileGrouped && !byProject5
+        // With no heading of its own to stand by, the key gets one: there is always a way to change what the list shows.
+        if (key != null && (unnested.isEmpty() || !byDay && !byProject5 || smartFolders.folders.isNotEmpty())) {
+            val atEnd = takeKey()
+            item(key = "label-chats", contentType = SectionLabelType) { LunaSectionLabel(stringResource(Res.string.luna_shell_dest_chats), tools = atEnd) }
         }
         status()
-        val rest = dev.hermeskotlin.ui.chatnav4.smartFolderItems(this, smartFolders, unnested, statuses) { s, first, last -> lunaRow(s, first, last, false) }
+        val rest = dev.hermeskotlin.ui.chatnav4.smartFolderItems(this, smartFolders, unnested, statuses) { s, _, _ -> lunaRow(s, false) }
         if (byProject5 && rest.isNotEmpty()) {
             chatProjectSections5(rest, projectIndex).forEach { section ->
+                val atEnd = takeKey()
                 item(key = "project5-${section.project?.id ?: "none"}", contentType = SectionLabelType) {
-                    dev.hermeskotlin.ui.home.LunaSectionLabel(section.project?.label ?: stringResource(Res.string.projects5_list_no_project))
+                    LunaSectionLabel(section.project?.label ?: stringResource(Res.string.projects5_list_no_project), tools = atEnd)
                 }
                 lunaGroup(section.chats)
             }
-        } else if (mobileGrouped && rest.isNotEmpty()) {
+        } else if (byDay && rest.isNotEmpty()) {
             groupByDateBucket(rest, nowMillis).forEach { (bucket, chats) ->
-                item(key = "bucket-${bucket.name}", contentType = SectionLabelType) {
-                    dev.hermeskotlin.ui.home.LunaSectionLabel(stringResource(bucket.lunaLabel))
-                }
+                val atEnd = takeKey()
+                item(key = "bucket-${bucket.name}", contentType = SectionLabelType) { LunaSectionLabel(stringResource(bucket.lunaLabel), tools = atEnd) }
                 lunaGroup(chats)
             }
         } else {
@@ -3572,12 +3769,15 @@ private fun SessionList(
         items(pinned + rest, key = { it.id }, contentType = { SessionRowType }) { row(it) }
         if (loadingMore) item(key = "loading-more") { ListSpinner() }
     }
+    val side = if (luna) LunaListSide else 8.dp
+    val up = if (behindBar) LocalBehindBar.current else 0.dp
+    TellsTheHead(listState)
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().arrowFocus().then(if (isDesktop) Modifier.onKeyEvent(jump) else Modifier),
+            modifier = Modifier.fillMaxSize().reachesUp(up).then(if (up > 0.dp) Modifier.fadeUnderBar(listState, up) else Modifier.fadeWhereMore(listState, length = edgeFade())).arrowFocus().then(if (isDesktop) Modifier.onKeyEvent(jump) else Modifier),
             // Room to scroll the last rows out from under the floating footer.
-            contentPadding = PaddingValues(start = if (luna) 12.dp else 8.dp, end = if (luna) 12.dp else 8.dp, bottom = LocalFooterInset.current + if (luna) 16.dp else 0.dp),
+            contentPadding = PaddingValues(start = side, end = side, top = up, bottom = LocalFooterInset.current + if (luna) 16.dp else 0.dp),
             content = {
                 positions.clear()
                 PositionsScope(this, positions).rows()
@@ -3678,17 +3878,17 @@ private fun ThreadReorder(rows: List<ThreadRow>, projectLabel: (ThreadRow) -> St
     val byId = rows.associateBy { it.thread.id }
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 10.dp, top = 6.dp).semantics(mergeDescendants = true) { heading() },
+            Modifier.fillMaxWidth().padding(start = LunaGutter, top = 14.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(Res.string.sessions_threads_drag_to_reorder).uppercase(),
-                style = Theme[typography][eyebrow],
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
+                stringResource(Res.string.sessions_threads_drag_to_reorder),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textSecondary],
                 modifier = Modifier.weight(1f),
             )
-            Button(stringResource(Res.string.sessions_done), onClick = { onDone(order.toList()) }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            Button(stringResource(Res.string.sessions_done), onClick = { onDone(order.toList()) }, variant = ButtonVariant.Tonal, size = ButtonSize.Small)
         }
         order.forEach { id ->
             val row = byId[id] ?: return@forEach
@@ -3705,17 +3905,15 @@ private fun ThreadReorder(rows: List<ThreadRow>, projectLabel: (ThreadRow) -> St
                         .graphicsLayer { translationY = if (lifted) offset else 0f }
                         .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
                         .then(if (lifted) Modifier.background(Theme[colors][surface2]) else Modifier)
-                        .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(start = LunaGutter, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-                        UnstyledIcon(Lucide.Hash, contentDescription = null, tint = Theme[colors][textMuted], modifier = Modifier.size(14.dp))
-                    }
+                    World(row.session.worldSeed, size = 28.dp)
                     TitleAndProject(projectLabel(row), Modifier.weight(1f)) {
                         Text(
                             row.thread.name,
-                            style = Theme[typography][body].copy(fontSize = 14.5.sp, lineHeight = 19.sp),
+                            style = Theme[typography][body],
                             color = Theme[colors][text],
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -3750,7 +3948,7 @@ private fun ThreadReorder(rows: List<ThreadRow>, projectLabel: (ThreadRow) -> St
                             .semantics { contentDescription = dragLabel },
                         contentAlignment = Alignment.Center,
                     ) {
-                        UnstyledIcon(Lucide.GripVertical, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
+                        UnstyledIcon(Glyphs.GripVertical, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -3775,6 +3973,7 @@ internal fun ThreadActionsSheet(
     onRemove: (ThreadRow) -> Unit,
     /** Opens the thread's chat in a window of its own, as a chat's menu does; null where there are no windows. */
     onNewWindow: ((ThreadRow) -> Unit)? = null,
+    onDuplicate: ((SessionSummary) -> Unit)? = null,
 ) {
     // Keep the last row, and the section as it was then, while the sheet animates out: a move that lands
     // meanwhile mustn't add or drop items.
@@ -3788,13 +3987,22 @@ internal fun ThreadActionsSheet(
         val below = order.getOrNull(at + 1)?.takeIf { at >= 0 }
         SheetHeader(r.thread.name, stringResource(Res.string.sessions_thread))
         fun act(block: (ThreadRow) -> Unit) = { onDismiss(); block(r) }
-        onNewWindow?.let { SheetAction(stringResource(Res.string.sessions_open_in_new_window), Lucide.AppWindow, act(it)) }
-        SheetAction(stringResource(Res.string.sessions_start_fresh), Lucide.RotateCcw, act(onStartFresh))
-        SheetAction(stringResource(Res.string.sessions_rename_thread), Lucide.Pencil, act(onRename))
-        above?.let { other -> SheetAction(stringResource(Res.string.sessions_move_up), Lucide.ArrowUp, act { onMove(it.thread, other) }) }
-        below?.let { other -> SheetAction(stringResource(Res.string.sessions_move_down), Lucide.ArrowDown, act { onMove(it.thread, other) }) }
-        if (above != null || below != null) SheetAction(stringResource(Res.string.sessions_reorder), Lucide.GripVertical, { onDismiss(); onReorder() })
-        SheetAction(stringResource(Res.string.sessions_remove_thread), Lucide.X, act(onRemove))
+        MenuRows {
+            onNewWindow?.let { SheetAction(stringResource(Res.string.sessions_open_in_new_window), Glyphs.AppWindow, act(it)) }
+            SheetAction(stringResource(Res.string.sessions_start_fresh), Glyphs.RotateCcw, act(onStartFresh))
+            if (row != null && r.session.canBranchStored && onDuplicate != null) {
+                SheetAction(stringResource(Res.string.branch85_duplicate), Glyphs.GitBranch, act { onDuplicate(it.session) })
+            }
+            SheetAction(stringResource(Res.string.sessions_rename_thread), Glyphs.Pencil, act(onRename))
+            if (above != null || below != null) {
+                MenuRule()
+                above?.let { other -> SheetAction(stringResource(Res.string.sessions_move_up), Glyphs.ArrowUp, act { onMove(it.thread, other) }) }
+                below?.let { other -> SheetAction(stringResource(Res.string.sessions_move_down), Glyphs.ArrowDown, act { onMove(it.thread, other) }) }
+                SheetAction(stringResource(Res.string.sessions_reorder), Glyphs.GripVertical, { onDismiss(); onReorder() })
+            }
+            MenuRule()
+            SheetAction(stringResource(Res.string.sessions_remove_thread), Glyphs.X, act(onRemove))
+        }
     }
 }
 
@@ -3894,7 +4102,7 @@ private fun SectionToggle(title: String, count: Int, collapsed: Boolean, show: S
             modifier = Modifier.weight(1f),
         )
         UnstyledIcon(
-            Lucide.ChevronDown,
+            Glyphs.ChevronDown,
             contentDescription = null,
             tint = Theme[colors][textTertiary],
             modifier = Modifier.size(14.dp).rotate(if (collapsed) -90f else 0f),
@@ -4156,7 +4364,7 @@ private fun SessionRowContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val marked = thread || session.pinned
-        val mark = if (thread) Lucide.Hash else Lucide.Pin
+        val mark = if (thread) Glyphs.Hash else Glyphs.Pin
         val markLabel = stringResource(if (thread) Res.string.sessions_thread else Res.string.sessions_section_pinned)
         val pinOnly = marked && tone == RowTone.Idle
         val selectLabel = stringResource(Res.string.sessions_select)
@@ -4286,7 +4494,7 @@ private fun SelectionCheck(checked: Boolean) {
                 Modifier.size(circleSize).background(Theme[colors][accent], CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][onAccent], modifier = Modifier.size(if (isDesktop) 12.dp else 14.dp))
+                UnstyledIcon(Glyphs.Check, contentDescription = null, tint = Theme[colors][onAccent], modifier = Modifier.size(if (isDesktop) 12.dp else 14.dp))
             }
         } else {
             Box(
@@ -4312,12 +4520,12 @@ private fun StatusDisc(tone: RowTone, color: Color) {
             RowTone.Running -> Spinner(Modifier.size(if (isDesktop) 11.dp else 13.dp), color = color)
             else -> UnstyledIcon(
                 when (tone) {
-                    RowTone.Approval -> Lucide.ShieldAlert
-                    RowTone.Question -> Lucide.MessageCircleQuestion
-                    RowTone.Background -> Lucide.SquareTerminal
-                    RowTone.Reply -> Lucide.MessageCircle
-                    RowTone.Draft -> Lucide.PencilLine
-                    else -> Lucide.MessageSquare
+                    RowTone.Approval -> Glyphs.ShieldAlert
+                    RowTone.Question -> Glyphs.MessageCircleQuestion
+                    RowTone.Background -> Glyphs.SquareTerminal
+                    RowTone.Reply -> Glyphs.MessageCircle
+                    RowTone.Draft -> Glyphs.PencilLine
+                    else -> Glyphs.MessageSquare
                 },
                 contentDescription = null,
                 tint = color,
@@ -4364,7 +4572,7 @@ internal fun ProjectChips(
             }
         }
         Row(
-            Modifier.weight(1f).horizontalScroll(scroll).padding(start = 6.dp, end = 6.dp),
+            Modifier.weight(1f).fadeWhereMore(scroll, sideways = true).horizontalScroll(scroll).padding(start = 6.dp, end = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (projects.isNotEmpty()) Chip(text = stringResource(Res.string.sessions_all_projects), selected = selected == null, onClick = { onSelect(null) })
@@ -4402,13 +4610,13 @@ internal fun ProjectActions(selected: Project?, onNew: (() -> Unit)?, onOptions:
         // A plain holder: only the click reads it.
         val bounds = remember { arrayOfNulls<Rect>(1) }
         IconButton(
-            Lucide.Ellipsis,
+            Glyphs.Ellipsis,
             contentDescription = stringResource(Res.string.sessions_project_options, selected.label),
             onClick = { onOptions(selected, bounds[0]) },
             modifier = Modifier.onGloballyPositioned { bounds[0] = it.boundsInWindow() },
         )
     }
-    if (onNew != null && showNew) IconButton(Lucide.FolderPlus, contentDescription = stringResource(Res.string.sessions_new_project), onClick = onNew)
+    if (onNew != null && showNew) IconButton(Glyphs.FolderPlus, contentDescription = stringResource(Res.string.sessions_new_project), onClick = onNew)
 }
 
 /** Whether a project has options to show: one the user made, or one with a folder (its Files; saved as a project when [canMake]). */
@@ -4437,18 +4645,7 @@ internal fun RowScope.ProjectMenuButton(projects: List<Project>, selected: Proje
             onExpandedChange = { open = it },
             alignment = AnchorAlignment.Start,
             maxHeight = PROJECT_MENU_MAX_HEIGHT,
-            items = {
-                MenuChoice(stringResource(Res.string.sessions_all_projects), projectIcon(null), selected = selected == null, onClick = { onSelect(null) })
-                projects.forEach { project ->
-                    MenuChoice(
-                        project.label + dev.hermeskotlin.ui.projects5.projects5ShareSuffix(project),
-                        projectIcon(project),
-                        selected = project.id == selected?.id,
-                        onClick = { onSelect(project) },
-                        count = project.sessionCount,
-                    )
-                }
-            },
+            items = { ProjectChoices(projects, selected, onSelect) },
         ) {
             val interaction = remember { MutableInteractionSource() }
             val content = Theme[colors][textSecondary]
@@ -4466,7 +4663,6 @@ internal fun RowScope.ProjectMenuButton(projects: List<Project>, selected: Proje
                     Modifier
                         .heightIn(min = 32.dp)
                         .clip(shape)
-                        .border(1.dp, Theme[colors][stroke], shape)
                         .background(Theme[colors][surface2], shape)
                         .indication(interaction, rememberHoverIndication(content))
                         .padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
@@ -4486,13 +4682,13 @@ internal fun RowScope.ProjectMenuButton(projects: List<Project>, selected: Proje
                     selected?.let {
                         Text(
                             it.sessionCount.toString(),
-                            style = Theme[typography][code].copy(fontSize = 12.sp),
+                            style = Theme[typography][caption],
                             color = Theme[colors][textTertiary],
                             singleLine = true,
                         )
                     }
                     UnstyledIcon(
-                        if (open) Lucide.ChevronUp else Lucide.ChevronDown,
+                        if (open) Glyphs.ChevronUp else Glyphs.ChevronDown,
                         contentDescription = null,
                         tint = Theme[colors][textTertiary],
                         modifier = Modifier.size(16.dp),
@@ -4503,11 +4699,26 @@ internal fun RowScope.ProjectMenuButton(projects: List<Project>, selected: Proje
     }
 }
 
+/** The projects menu's rows: all projects, then each one with how many chats it has, the [selected] one ticked. */
+@Composable
+internal fun DropdownMenuPanelScope.ProjectChoices(projects: List<Project>, selected: Project?, onSelect: (Project?) -> Unit) {
+    MenuChoice(stringResource(Res.string.sessions_all_projects), projectIcon(null), selected = selected == null, onClick = { onSelect(null) })
+    projects.forEach { project ->
+        MenuChoice(
+            project.label + dev.hermeskotlin.ui.projects5.projects5ShareSuffix(project),
+            projectIcon(project),
+            selected = project.id == selected?.id,
+            onClick = { onSelect(project) },
+            count = project.sessionCount,
+        )
+    }
+}
+
 /** A project's icon in the projects menu and on its button: Home a house, all projects a stack, the rest a folder. */
 internal fun projectIcon(project: Project?): ImageVector = when {
-    project == null -> Lucide.Folders
-    project.isNoProject -> Lucide.House
-    else -> Lucide.Folder
+    project == null -> Glyphs.Folders
+    project.isNoProject -> Glyphs.House
+    else -> Glyphs.Folder
 }
 
 @Composable
@@ -4531,95 +4742,6 @@ internal fun moveToProjectActionFor(
     projects: List<Project>,
     onMove: (SessionSummary) -> Unit,
 ): ((SessionSummary) -> Unit)? = onMove.takeIf { session != null && canMoveSessionToProject(session, projects) }
-
-/** A session's verbs, from a sidebar row or the open chat's menu; the chat adds export and copy id. */
-@Composable
-internal fun SessionActionsSheet(
-    session: SessionSummary?,
-    onDismiss: () -> Unit,
-    /** Null leaves Rename, Pin, Archive and Delete out, as for a bot's chat, whose title is what makes it the bot's. */
-    onTogglePinned: ((SessionSummary) -> Unit)?,
-    onRename: ((SessionSummary) -> Unit)?,
-    onToggleArchived: ((SessionSummary) -> Unit)?,
-    onDelete: ((SessionSummary) -> Unit)?,
-    onExport: ((SessionSummary) -> Unit)? = null,
-    onCopyId: ((SessionSummary) -> Unit)? = null,
-    onUsage: ((SessionSummary) -> Unit)? = null,
-    onProcesses: ((SessionSummary) -> Unit)? = null,
-    onCheckpoints: ((SessionSummary) -> Unit)? = null,
-    /** The chat's goal and loops sheet; null when the chat has no goal, loop or heartbeat. */
-    onControl: ((SessionSummary) -> Unit)? = null,
-    /** A bot's chat: archive it and begin an empty one. */
-    onStartFresh: ((SessionSummary) -> Unit)? = null,
-    /** Moves the chat to another project; null when there is no other project with a folder. */
-    onMoveToProject: ((SessionSummary) -> Unit)? = null,
-    /** Makes the chat a thread; null when it can't be one (a thread's chat already, or archived). */
-    onMakeThread: ((SessionSummary) -> Unit)? = null,
-    /** Enters multi-select mode with this chat ticked; null from inside an open chat's menu. */
-    onSelect: ((SessionSummary) -> Unit)? = null,
-    /** Marks the chat unread (true) or read (false); null from inside an open chat's menu, which is being read. */
-    onSetUnread: ((SessionSummary, Boolean) -> Unit)? = null,
-    /** Which of those the chat gets, by what its row shows: Mark unread (true), Mark read (false) or neither (null). */
-    readMark: Boolean? = null,
-    /** Find in chat, for the open chat's options; null in the chat list's. */
-    onFind: ((SessionSummary) -> Unit)? = null,
-    /** The button it opened from, on the desktop; null opens it at the pointer, as a right-click's menu. */
-    anchor: Rect? = null,
-    /** More rows from the open chat's menu (its files, its working folder), given the sheet's dismiss. */
-    extraActions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
-) {
-    // Keep the last target while the sheet animates out.
-    var shown by remember { mutableStateOf(session) }
-    var shownMark by remember { mutableStateOf(readMark) }
-    if (session != null) {
-        shown = session
-        shownMark = readMark
-    }
-    ActionSheet(visible = session != null, onDismiss = onDismiss, anchor = anchor) {
-        val s = shown ?: return@ActionSheet
-        val age = ageOf(s.activityAt)?.let { stringResource(Res.string.sessions_active_ago, agoPhrase(it)) }
-        SheetHeader(s.displayTitle, age)
-        fun act(block: (SessionSummary) -> Unit) = { onDismiss(); block(s) }
-        onFind?.let { SheetAction(stringResource(Res.string.app_find_in_chat), Lucide.TextSearch, act(it)) }
-        onSelect?.let { SheetAction(stringResource(Res.string.sessions_select), Lucide.ListChecks, act(it)) }
-        onStartFresh?.let { SheetAction(stringResource(Res.string.sessions_start_fresh), Lucide.RotateCcw, act(it)) }
-        onRename?.let { SheetAction(stringResource(Res.string.sessions_rename), Lucide.Pencil, act(it)) }
-        onMoveToProject?.let { SheetAction(stringResource(Res.string.sessions_move_to_project), Lucide.FolderInput, act(it)) }
-        onMakeThread?.let { SheetAction(stringResource(Res.string.sessions_make_thread), Lucide.Hash, act(it)) }
-        onTogglePinned?.let {
-            SheetAction(
-                stringResource(if (s.pinned) Res.string.sessions_unpin else Res.string.sessions_pin),
-                if (s.pinned) Lucide.PinOff else Lucide.Pin,
-                act(it),
-            )
-        }
-        onSetUnread?.let { set ->
-            shownMark?.let { unread ->
-                SheetAction(
-                    stringResource(if (unread) Res.string.sessions_mark_unread else Res.string.sessions_mark_read),
-                    if (unread) Lucide.CircleDot else Lucide.Check,
-                    act { chat -> set(chat, unread) },
-                )
-            }
-        }
-        ChatMuteSheetAction(s.id, onDismiss)
-        onUsage?.let { SheetAction(stringResource(Res.string.sessions_usage_and_cost), Lucide.Gauge, act(it)) }
-        onProcesses?.let { SheetAction(stringResource(Res.string.sessions_background_processes), Lucide.SquareTerminal, act(it)) }
-        onCheckpoints?.let { SheetAction(stringResource(Res.string.sessions_checkpoints), Lucide.History, act(it)) }
-        extraActions?.invoke(onDismiss)
-        onControl?.let { SheetAction(stringResource(Res.string.sessions_goal_and_loops), Lucide.Target, act(it)) }
-        onExport?.let { SheetAction(stringResource(Res.string.sessions_export_markdown), Lucide.Download, act(it)) }
-        onCopyId?.let { SheetAction(stringResource(Res.string.sessions_copy_session_id), Lucide.Copy, act(it)) }
-        onToggleArchived?.let {
-            SheetAction(
-                stringResource(if (s.archived) Res.string.sessions_unarchive else Res.string.sessions_archive),
-                if (s.archived) Lucide.ArchiveRestore else Lucide.Archive,
-                act(it),
-            )
-        }
-        onDelete?.let { SheetAction(stringResource(Res.string.sessions_delete), Lucide.Trash2, act(it), destructive = true) }
-    }
-}
 
 @Composable
 internal fun RenameDialog(session: SessionSummary?, onDismiss: () -> Unit, onRename: (SessionSummary, String) -> Unit) {
@@ -4743,19 +4865,19 @@ private fun AccountSheet(
             ConnectionLine(connection, gateway.gatewayUrl, detailed = true)
         }
         if (profileLabel != null) {
-            SheetAction(stringResource(Res.string.sessions_profile_named, profileLabel), Lucide.Bot, onClick = { onDismiss(); onOpenProfiles() })
+            SheetAction(stringResource(Res.string.sessions_profile_named, profileLabel), Glyphs.Bot, onClick = { onDismiss(); onOpenProfiles() })
         }
-        SheetAction(stringResource(Res.string.common_settings), Lucide.Settings, onClick = { onDismiss(); onOpenSettings() })
+        SheetAction(stringResource(Res.string.common_settings), Glyphs.Settings, onClick = { onDismiss(); onOpenSettings() })
         SheetAction(
             stringResource(if (refreshing) Res.string.sessions_refreshing_chats else Res.string.sessions_refresh_chats),
-            Lucide.RefreshCw,
+            Glyphs.RefreshCw,
             onClick = { onDismiss(); onRefresh() },
         )
         if (connection is ConnectionState.Reconnecting || connection is ConnectionState.Failed) {
-            SheetAction(stringResource(Res.string.sessions_retry_connection), Lucide.RefreshCw, onClick = onRetry)
+            SheetAction(stringResource(Res.string.sessions_retry_connection), Glyphs.RefreshCw, onClick = onRetry)
         }
-        SheetAction(stringResource(Res.string.sessions_sign_out), Lucide.LogOut, onClick = { onDismiss(); onSignOut() })
-        SheetAction(stringResource(Res.string.sessions_switch_gateway), Lucide.ArrowLeftRight, onClick = { onDismiss(); onOpenGateways() })
+        SheetAction(stringResource(Res.string.sessions_sign_out), Glyphs.LogOut, onClick = { onDismiss(); onSignOut() })
+        SheetAction(stringResource(Res.string.sessions_switch_gateway), Glyphs.ArrowLeftRight, onClick = { onDismiss(); onOpenGateways() })
     }
 }
 
@@ -4818,24 +4940,15 @@ private fun ProfileRow(profile: Profile, checked: Boolean, onClick: () -> Unit, 
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(28.dp).clip(CircleShape).background(Theme[colors][if (checked) accent else surface]),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                profile.label.take(1).uppercase(),
-                style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold),
-                color = Theme[colors][if (checked) onAccent else textSecondary],
-            )
-        }
+        World(profile.name, size = 34.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(profile.label, style = Theme[typography][body], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(profile.label, style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = listOfNotNull(stringResource(Res.string.sessions_profile_default).takeIf { profile.isDefault }, detail).joinToString(" · ")
             if (sub.isNotEmpty()) {
                 Text(sub, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (checked) UnstyledIcon(Lucide.Check, contentDescription = stringResource(Res.string.sessions_profile_active), tint = Theme[colors][accentText], modifier = Modifier.size(20.dp))
+        if (checked) UnstyledIcon(Glyphs.Check, contentDescription = stringResource(Res.string.sessions_profile_active), tint = Theme[colors][accentText], modifier = Modifier.size(20.dp))
     }
 }
 
@@ -4849,7 +4962,7 @@ internal fun MessageBanner(message: String, onDismiss: () -> Unit, modifier: Mod
     Surface(modifier.padding(horizontal = 16.dp).fillMaxWidth(), elevated = true) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(message, style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.weight(1f))
-            IconButton(Lucide.X, contentDescription = stringResource(Res.string.sessions_dismiss), onClick = onDismiss, tint = Theme[colors][accentText])
+            IconButton(Glyphs.X, contentDescription = stringResource(Res.string.sessions_dismiss), onClick = onDismiss, tint = Theme[colors][accentText])
         }
     }
 }
@@ -4858,24 +4971,19 @@ internal fun MessageBanner(message: String, onDismiss: () -> Unit, modifier: Mod
 private val BRANCH_INDENT = 16.dp
 
 /** The page a wide sidebar's rows mark as showing, from the open page's [pageKey]; the chats or the bots without one. */
-internal fun lunaShownDestination(pageKey: String?, bots: Boolean): dev.hermeskotlin.ui.shell.LunaDestination? = when {
-    pageKey == "inbox" -> dev.hermeskotlin.ui.shell.LunaDestination.Inbox
-    pageKey == "today" -> dev.hermeskotlin.ui.shell.LunaDestination.Today
-    pageKey == "scheduled" -> dev.hermeskotlin.ui.shell.LunaDestination.Scheduled
-    pageKey == "capabilities" -> dev.hermeskotlin.ui.shell.LunaDestination.SkillsTools
-    pageKey == "plugins" -> dev.hermeskotlin.ui.shell.LunaDestination.Plugins
-    pageKey == "config" -> dev.hermeskotlin.ui.shell.LunaDestination.Config
-    pageKey == "insights" || pageKey == "subscription-usage" -> dev.hermeskotlin.ui.shell.LunaDestination.InsightsUsage
-    pageKey == "magpie" -> dev.hermeskotlin.ui.shell.LunaDestination.Magpie
+internal fun lunaShownDestination(pageKey: String?, bots: Boolean): LunaDestination? = when {
+    pageKey == "inbox" -> LunaDestination.Inbox
+    pageKey == "today" -> LunaDestination.Today
+    pageKey == "scheduled" -> LunaDestination.Scheduled
+    pageKey == "capabilities" -> LunaDestination.SkillsTools
+    pageKey == "plugins" -> LunaDestination.Plugins
+    pageKey == "config" -> LunaDestination.Config
+    pageKey == "insights" || pageKey == "subscription-usage" -> LunaDestination.InsightsUsage
+    pageKey == "magpie" -> LunaDestination.Magpie
     pageKey != null -> null
-    bots -> dev.hermeskotlin.ui.shell.LunaDestination.BotsRooms
-    else -> dev.hermeskotlin.ui.shell.LunaDestination.Chats
+    bots -> LunaDestination.BotsRooms
+    else -> LunaDestination.Chats
 }
-
-/** Home has room for its greeting: not a phone on its side, where the chats would be squeezed under it. */
-@Composable
-internal fun roomyHome(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } >= 560.dp
-
 /** A day group's label in Luna's lists: Today, Yesterday, This week, Earlier. */
 private val SessionDateBucket.lunaLabel: StringResource
     get() = when (this) {

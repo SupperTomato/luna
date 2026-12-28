@@ -13,6 +13,7 @@
     <string name="wear_phone_reconnecting">Verbindet erneut</string>
     <string name="wear_phone_not_connected">Nicht verbunden</string>
     <string name="wear_phone_not_connected_detail">Dein Telefon ist nicht verbunden.</string>
+    <string name="wear_reconnect_phone">Verbinde dein Telefon erneut.</string>
     <string name="wear_phone_no_app">Luna auf deinem Telefon hat nicht geantwortet. Öffne es dort oder aktualisiere es.</string>
     <string name="wear_phone_signed_out">Melde dich zuerst in Luna auf deinem Telefon an.</string>
     <string name="wear_phone_unreachable">Luna erreicht dein Gateway nicht. Prüfe es auf deinem Telefon.</string>

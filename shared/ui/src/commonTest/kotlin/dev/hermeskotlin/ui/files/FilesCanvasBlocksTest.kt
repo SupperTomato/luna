@@ -3,6 +3,7 @@ package dev.hermeskotlin.ui.files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 class FilesCanvasBlocksTest {
 
@@ -38,6 +39,20 @@ class FilesCanvasBlocksTest {
     @Test
     fun aPlainReplyIsOnlyADocument() {
         assertEquals(listOf<FilesCanvasBlock>(FilesCanvasBlock.Document("Just words.")), filesCanvasBlocks("Just words."))
+    }
+
+    @Test
+    fun blocksOfOneKindAreToldApartByHowTheyBegin() {
+        assertEquals("val x = 1", filesBlockName(FilesCanvasBlock.Code("kotlin", "\n\n  val x = 1\nval y = 2")))
+        assertEquals("Bed, Crop", filesBlockName(FilesCanvasBlock.Table(listOf(listOf("Bed", "", "Crop"), listOf("North", "", "Beans")))))
+        assertEquals(120, filesBlockName(FilesCanvasBlock.Code("js", "a".repeat(50_000)))?.length)
+    }
+
+    @Test
+    fun aBlockWithNothingToKnowItByHasNoName() {
+        assertNull(filesBlockName(FilesCanvasBlock.Code("", " \n\t")))
+        assertNull(filesBlockName(FilesCanvasBlock.Table(listOf(listOf("", " "), listOf("1", "2")))))
+        assertNull(filesBlockName(FilesCanvasBlock.Document("Just words.")))
     }
 
     @Test

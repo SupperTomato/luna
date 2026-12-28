@@ -1,54 +1,17 @@
 package dev.hermeskotlin.ui.magpie
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import dev.hermeskotlin.designsystem.components.*
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
-import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.core.magpie.LiveChat
+import dev.hermeskotlin.core.magpie.LiveLoopChat
+import dev.hermeskotlin.core.magpie.LiveReply
+import dev.hermeskotlin.core.magpie.LiveRequest
+import dev.hermeskotlin.core.magpie.livePhaseCounts
+import dev.hermeskotlin.core.magpie.overviewEpochMs
 import dev.hermeskotlin.ui.components.TimeWords
 import dev.hermeskotlin.ui.components.clockTime
 import dev.hermeskotlin.ui.components.localMoment
@@ -60,8 +23,8 @@ import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-// Parts the Live and Overview tabs share: the clock that moves their timers, words for a request's phase and speed,
-// a quiet link to another tab.
+// What the Live tab knows apart from how it draws it, and what other tabs share of it: the clock that moves the timers,
+// words for a request's phase and speed, and the requests that have ended since the page was opened.
 
 /** Now, in epoch ms, moved on every [stepMs] while shown: the Live tab's timers run between readings. */
 @Composable
@@ -130,125 +93,50 @@ internal fun livePhaseName(phase: String): String = stringResource(
     },
 )
 
-/** A request's phase as a colour: waiting orange, thinking the accent, answering green, a tool violet. */
-@Composable
-internal fun livePhaseColor(phase: String): Color = when (phase) {
-    "waiting" -> Theme[colors][warning]
-    "thinking" -> Theme[colors][accent]
-    "answering" -> Theme[colors][success]
-    "tool" -> LIVE_VIOLET
-    else -> Theme[colors][textTertiary]
+/** How much of a request's moon is lit in each phase: it waxes from the first wait to the answer. */
+internal fun livePhaseLit(phase: String): Float = when (phase) {
+    "waiting" -> 0.12f
+    "answering" -> 0.8f
+    else -> 0.5f
 }
 
-internal val LIVE_VIOLET: Color
-    @Composable get() = magpieSeriesColor(4)
-
-/** "1 thinking · 2 answering" for the requests in flight. */
+/** "1 thinking", "2 answering" for the requests in flight. */
 @Composable
-internal fun livePhaseSummary(items: List<dev.hermeskotlin.core.magpie.LiveRequest>): List<String> =
-    dev.hermeskotlin.core.magpie.livePhaseCounts(items).map { (phase, n) -> "$n ${livePhaseName(phase).lowercase()}" }
+internal fun livePhaseSummary(items: List<LiveRequest>): List<String> =
+    livePhaseCounts(items).map { (phase, n) -> "$n ${livePhaseName(phase).lowercase()}" }
 
-/** A quiet link in the accent colour, to another tab or a detail. */
-@Composable
-internal fun MagpieLiveLink(words: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier.heightIn(min = 36.dp).clip(CircleShape).clickable(onClick = onClick).padding(horizontal = 6.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(
-            words,
-            style = Theme[typography][dev.hermeskotlin.designsystem.label],
-            color = Theme[colors][accentText],
-            maxLines = 1,
-        )
-    }
+/**
+ * A request that was seen under way and no longer is: what it was, how long it had run when it was last seen ([ms]), and
+ * when it was found gone ([at], epoch ms).
+ */
+internal data class LiveDone(val request: LiveRequest, val ms: Long, val at: Long)
+
+/** How many of them the Live tab keeps. */
+private const val DONE_KEPT = 12
+
+/** Between two readings further apart than this nobody saw when a request ended, so nothing is said of it. */
+private const val DONE_WITHIN_MS = 90_000L
+
+/**
+ * What has ended while the Live tab is open, newest first: Hermes's requests of one reading ([before]) that the next one
+ * ([now]) no longer has, in front of those [kept] so far. How they ended a reading doesn't say.
+ */
+internal fun liveDone(kept: List<LiveDone>, before: LiveReply?, now: LiveReply): List<LiveDone> {
+    if (before == null) return kept
+    val from = overviewEpochMs(before.fetchedAt) ?: return kept
+    val at = overviewEpochMs(now.fetchedAt) ?: return kept
+    if (at <= from || at - from > DONE_WITHIN_MS) return kept
+    val running = now.hermes.inflight.map { it.id }.toSet()
+    val ended = before.hermes.inflight.filter { it.id.isNotBlank() && it.id !in running }.map { LiveDone(it, it.elapsedMs, at) }
+    return (ended + kept).distinctBy { it.request.id }.take(DONE_KEPT)
 }
 
-/** A masked account's start ("som…"), as a small grey tag. */
-@Composable
-internal fun MagpieLiveTag(account: String, modifier: Modifier = Modifier) {
-    if (account.isBlank()) return
-    Text(
-        account.removeSuffix("…") + "…",
-        style = Theme[typography][caption].copy(fontSize = 12.sp),
-        color = Theme[colors][textSecondary],
-        maxLines = 1,
-        modifier = modifier.background(Theme[colors][surface2], CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
-    )
-}
+/** A chat of the last ten minutes ([chat]) with what Magpie caught of its loops ([loop]); either can be all there is of it. */
+internal class LiveChatLine(val chat: LiveChat?, val loop: LiveLoopChat?)
 
-/** A tinted row for something that needs a look: an [icon] in [tone], a [headline] and its [detail]. */
-@Composable
-internal fun MagpieLiveProblemRow(
-    icon: ImageVector,
-    tone: MagpieTone,
-    headline: String,
-    detail: String?,
-    modifier: Modifier = Modifier,
-    extra: (@Composable ColumnScope.() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    Row(
-        modifier.fillMaxWidth().background(tone.soft(), RoundedCornerShape(Theme[radii][radiusMedium])).padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        TintedIcon(icon, tone.tint(), size = TintedIconSize.Small)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(headline, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-            if (!detail.isNullOrBlank()) Text(detail, style = Theme[typography][caption], color = Theme[colors][textSecondary])
-            extra?.invoke(this)
-        }
-        trailing?.invoke()
-    }
-}
-
-/** A small number with its caption and a line under it, for a card's row of minis. */
-@Composable
-internal fun MagpieLiveMini(
-    name: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    sub: String? = null,
-    tone: MagpieTone = MagpieTone.Neutral,
-    faint: Boolean = false,
-) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(name, style = Theme[typography][caption].copy(fontSize = 12.sp), color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            value,
-            style = Theme[typography][title].copy(fontSize = 19.sp, lineHeight = 24.sp),
-            color = when {
-                tone != MagpieTone.Neutral -> tone.textColor()
-                faint -> Theme[colors][textTertiary]
-                else -> Theme[colors][text]
-            },
-            maxLines = 1,
-        )
-        if (sub != null) Text(sub, style = Theme[typography][caption].copy(fontSize = 12.sp), color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** [items] as rows of [perRow] equal cells. */
-@Composable
-internal fun <T> MagpieLiveGrid(
-    items: List<T>,
-    perRow: Int,
-    modifier: Modifier = Modifier,
-    gap: androidx.compose.ui.unit.Dp = 12.dp,
-    /** Each row's cells as tall as its tallest (the cell must fill the height it's given). */
-    equalHeight: Boolean = false,
-    cell: @Composable (T, Modifier) -> Unit,
-) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
-        items.chunked(perRow.coerceAtLeast(1)).forEach { row ->
-            Row(
-                Modifier.fillMaxWidth().then(if (equalHeight) Modifier.height(IntrinsicSize.Min) else Modifier),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-            ) {
-                row.forEach { cell(it, if (equalHeight) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f)) }
-                repeat(perRow - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
+/** The [chats] of the last ten minutes, those Magpie caught looping ([loops]) first, each once. */
+internal fun liveChatLines(chats: List<LiveChat>, loops: List<LiveLoopChat>): List<LiveChatLine> {
+    val looping = loops.map { loop -> LiveChatLine(chats.firstOrNull { loop.chat.isNotBlank() && it.chat == loop.chat }, loop) }
+    val told = looping.mapNotNull { it.chat }
+    return looping + chats.filter { chat -> told.none { it === chat } }.map { LiveChatLine(it, null) }
 }

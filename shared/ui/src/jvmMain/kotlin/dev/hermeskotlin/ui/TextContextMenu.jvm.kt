@@ -29,16 +29,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.window.PopupPositionProvider
-import com.composables.icons.lucide.ClipboardPaste
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Lightbulb
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircleQuestion
-import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.Scissors
-import com.composables.icons.lucide.TextSelect
+import dev.hermeskotlin.designsystem.icons.ClipboardPaste
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Lightbulb
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessageCircleQuestion
+import dev.hermeskotlin.designsystem.icons.MessageSquare
+import dev.hermeskotlin.designsystem.icons.Scissors
+import dev.hermeskotlin.designsystem.icons.TextSelect
 import dev.hermeskotlin.designsystem.components.LinkUnderPointer
 import dev.hermeskotlin.designsystem.components.MenuPanel
 import dev.hermeskotlin.designsystem.components.MenuPopup
@@ -123,7 +123,7 @@ private fun TextMenu(open: OpenMenu, anchor: LayoutCoordinates) {
         MenuPanel(minWidth = 180.dp) {
             entries.forEach { entry ->
                 if (entry == null) MenuSeparator()
-                else MenuRow(entry.label, iconFor(entry.key), onClick = { entry.onClick(open) }, enabled = entry.enabled)
+                else MenuRow(entry.label, iconFor(entry.key), onClick = { entry.onClick(open) }, enabled = entry.enabled, keys = keysFor(entry.key))
             }
         }
     }
@@ -171,17 +171,25 @@ private fun TextContextMenuComponent.entry(): Entry? = runCatching {
 }.getOrNull()
 
 private fun iconFor(key: Any): ImageVector? = when (key) {
-    TextContextMenuKeys.CutKey -> Lucide.Scissors
-    TextContextMenuKeys.CopyKey -> Lucide.Copy
-    TextContextMenuKeys.PasteKey -> Lucide.ClipboardPaste
-    TextContextMenuKeys.SelectAllKey -> Lucide.TextSelect
-    LinkKey.Open -> Lucide.ExternalLink
-    LinkKey.Copy -> Lucide.Link
-    SelectionAction.Comment -> Lucide.MessageSquare
-    SelectionAction.Explain -> Lucide.Lightbulb
-    SelectionAction.AskAside -> Lucide.MessageCircleQuestion
+    TextContextMenuKeys.CutKey -> Glyphs.Scissors
+    TextContextMenuKeys.CopyKey -> Glyphs.Copy
+    TextContextMenuKeys.PasteKey -> Glyphs.ClipboardPaste
+    TextContextMenuKeys.SelectAllKey -> Glyphs.TextSelect
+    LinkKey.Open -> Glyphs.ExternalLink
+    LinkKey.Copy -> Glyphs.Link
+    SelectionAction.Comment -> Glyphs.MessageSquare
+    SelectionAction.Explain -> Glyphs.Lightbulb
+    SelectionAction.AskAside -> Glyphs.MessageCircleQuestion
     else -> null
 }
+
+/** The keys that do the same without the menu, for the rows whose keys work in a field and on a selected reply alike. */
+private fun keysFor(key: Any): String? = when (key) {
+    TextContextMenuKeys.CutKey -> "Ctrl+X"
+    TextContextMenuKeys.CopyKey -> "Ctrl+C"
+    TextContextMenuKeys.PasteKey -> "Ctrl+V"
+    else -> null
+}?.let { keysLabel(it) }
 
 /**
  * Opens at [point] (where the click was, inside the anchor), down and to the right, or flipped up and left

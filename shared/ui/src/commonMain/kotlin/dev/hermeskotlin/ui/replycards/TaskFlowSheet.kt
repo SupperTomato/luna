@@ -1,85 +1,74 @@
 package dev.hermeskotlin.ui.replycards
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Brain
-import com.composables.icons.lucide.Code
-import com.composables.icons.lucide.Crosshair
-import com.composables.icons.lucide.FilePen
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.Lightbulb
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircleQuestion
-import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.User
-import com.composables.icons.lucide.Users
-import com.composables.icons.lucide.Workflow
-import com.composables.icons.lucide.Wrench
-import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.replycards.TaskFlow
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.BottomSheet
+import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.SheetHeader
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.FadingColumn
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.earthshine
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.icons.Crosshair
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.TriangleAlert
+import dev.hermeskotlin.designsystem.icons.Workflow
+import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.ui.chat.LocalOpenToolDetails
+import dev.hermeskotlin.ui.chat.LunaChatSheet
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
+import dev.hermeskotlin.ui.chat.formatDuration
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** Under the newest reply that ran two or more tools: "Task flow", which opens the task as a graph. */
+/**
+ * Under the newest reply that ran two or more tools: "Task flow", which opens the task step by step. A quiet row without
+ * a ground of its own, so it never reads as one of the answers above it.
+ */
 @Composable
 internal fun TaskFlowButton(message: ChatMessage.Assistant, last: Boolean) {
     if (!last || message.tools.size < 2) return
     var open by remember { mutableStateOf(false) }
-    // A suggestion chip from the reply's edge, as the mockup's under a reply.
-    dev.hermeskotlin.designsystem.components.SuggestionChip(stringResource(Res.string.rcards_flow), onClick = { open = true }, icon = Lucide.Workflow)
+    CardRow(
+        stringResource(Res.string.rcards_flow),
+        Modifier.widthIn(max = CardRowsWidth),
+        mark = { CardMark(Glyphs.Workflow) },
+        onClick = { open = true },
+    )
     if (open) TaskFlowSheet(message, onDismiss = { open = false })
 }
 
 /**
- * The current or latest task as a vertical graph: a node per step (prompt, thinking, each tool by kind, the answer)
- * with its state, joined by a line (dashed to steps not reached yet). Follow keeps the running step in view; a tap on a
- * tool's node opens that call in the tool details.
+ * The current or latest task from top to bottom: a moon per step (prompt, thinking, each tool, the answer) that shows how
+ * far it is, joined by a hairline. Follow keeps the running step in view; a tap on a tool's step opens that call in the
+ * tool details.
  */
 @Composable
 internal fun TaskFlowSheet(message: ChatMessage.Assistant, onDismiss: () -> Unit) {
@@ -92,89 +81,92 @@ internal fun TaskFlowSheet(message: ChatMessage.Assistant, onDismiss: () -> Unit
         }
     }
     val steps = remember(prompt, message, host?.questionOpen) { runCatching { TaskFlow.steps(prompt, message, host?.questionOpen == true) }.getOrDefault(emptyList()) }
+    val took = remember(message.tools) { message.tools.associate { it.id to it.durationSeconds } }
     val current = TaskFlow.current(steps)
     var follow by remember { mutableStateOf(message.streaming) }
     val list = rememberLazyListState()
-    LaunchedEffect(follow, current, steps.size) { if (follow && current >= 0) list.animateScrollToItem(current) }
-    BottomSheet(visible = true, onDismiss = onDismiss) {
-        SheetHeader(stringResource(Res.string.rcards_flow), stringResource(Res.string.rcards_flow_steps, steps.size))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-            Button(
-                stringResource(if (follow) Res.string.rcards_flow_following else Res.string.rcards_flow_follow),
-                onClick = { follow = !follow },
-                size = ButtonSize.Small,
-                variant = if (follow) ButtonVariant.Secondary else ButtonVariant.Ghost,
-                leadingIcon = Lucide.Crosshair,
-            )
-        }
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp), state = list) {
+    val moves = lunaMotionAllowed()
+    LaunchedEffect(follow, current, steps.size) {
+        if (!follow || current < 0) return@LaunchedEffect
+        if (moves) list.animateScrollToItem(current) else list.scrollToItem(current)
+    }
+    LunaChatSheet(visible = true, onDismiss = onDismiss) {
+        LunaSheetTitle(
+            stringResource(Res.string.rcards_flow),
+            stringResource(Res.string.rcards_flow_steps, steps.size),
+            trailing = {
+                Button(
+                    stringResource(if (follow) Res.string.rcards_flow_following else Res.string.rcards_flow_follow),
+                    onClick = { follow = !follow },
+                    size = ButtonSize.Small,
+                    variant = if (follow) ButtonVariant.Secondary else ButtonVariant.Ghost,
+                    leadingIcon = Glyphs.Crosshair,
+                )
+            },
+        )
+        FadingColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp), state = list, contentPadding = PaddingValues(bottom = 12.dp)) {
             itemsIndexed(steps) { i, step ->
-                FlowRowItem(step, first = i == 0, last = i == steps.lastIndex, next = steps.getOrNull(i + 1), onTap = step.toolId?.let { id -> openDetails?.let { open -> { onDismiss(); open(message.key, id) } } })
+                FlowStep(
+                    step,
+                    first = i == 0,
+                    last = i == steps.lastIndex,
+                    seconds = step.toolId?.let { took[it] },
+                    onOpen = step.toolId?.let { id -> openDetails?.let { open -> { onDismiss(); open(message.key, id) } } },
+                )
             }
         }
     }
 }
 
+/** One step on the rail: what it was and what it was about, and at the row's end how long it took, or how it stands. */
 @Composable
-private fun FlowRowItem(step: TaskFlow.Step, first: Boolean, last: Boolean, next: TaskFlow.Step?, onTap: (() -> Unit)?) {
-    val (tint, stateWord) = when (step.state) {
-        TaskFlow.State.Running -> Theme[colors][accent] to stringResource(Res.string.rcards_flow_running)
-        TaskFlow.State.Waiting -> Theme[colors][warning] to stringResource(Res.string.rcards_flow_waiting)
-        TaskFlow.State.Queued -> Theme[colors][textTertiary] to stringResource(Res.string.rcards_flow_queued)
-        TaskFlow.State.Done -> Theme[colors][success] to stringResource(Res.string.rcards_flow_done)
-        TaskFlow.State.Failed -> Theme[colors][danger] to stringResource(Res.string.rcards_flow_failed)
-        TaskFlow.State.Stopped -> Theme[colors][textTertiary] to stringResource(Res.string.rcards_flow_stopped)
+private fun FlowStep(step: TaskFlow.Step, first: Boolean, last: Boolean, seconds: Double?, onOpen: (() -> Unit)?) {
+    val (state, ink) = when (step.state) {
+        TaskFlow.State.Running -> stringResource(Res.string.rcards_flow_running) to Theme[colors][earthshine]
+        TaskFlow.State.Waiting -> stringResource(Res.string.rcards_flow_waiting) to Theme[colors][eclipse]
+        TaskFlow.State.Queued -> stringResource(Res.string.rcards_flow_queued) to Theme[colors][textTertiary]
+        // The full moon says it's done; the end of the row is free for its time.
+        TaskFlow.State.Done -> seconds?.let { formatDuration(it) }.orEmpty() to Theme[colors][textTertiary]
+        TaskFlow.State.Failed -> stringResource(Res.string.rcards_flow_failed) to Theme[colors][danger]
+        TaskFlow.State.Stopped -> stringResource(Res.string.rcards_flow_stopped) to Theme[colors][textTertiary]
     }
-    val line = Theme[colors][stroke]
-    val ahead = next?.state == TaskFlow.State.Queued
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .then(if (onTap != null) Modifier.handCursor().clickable(role = Role.Button, onClick = onTap) else Modifier)
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    CardRailRow(
+        first,
+        last,
+        mark = { FlowMoon(step.state) },
+        modifier = Modifier
+            .padding(horizontal = LunaSheetEdge)
+            .then(if (onOpen != null) Modifier.cardRowPress(onClick = onOpen) else Modifier.semantics(mergeDescendants = true) {}),
+        pad = 14.dp,
     ) {
-        Box(Modifier.width(32.dp).fillMaxHeight().heightIn(min = 56.dp), contentAlignment = Alignment.TopCenter) {
-            // The edges in and out of this node.
-            Canvas(Modifier.width(32.dp).height(56.dp)) {
-                val x = size.width / 2
-                if (!first) drawLine(line, Offset(x, 0f), Offset(x, 10.dp.toPx()), 2f)
-                if (!last) drawLine(line, Offset(x, 42.dp.toPx()), Offset(x, size.height), 2f, pathEffect = if (ahead) PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) else null)
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f).alignByBaseline()) {
+                CardWords(
+                    when (step.kind) {
+                        TaskFlow.Kind.Prompt -> stringResource(Res.string.rcards_flow_prompt)
+                        TaskFlow.Kind.Thinking -> stringResource(Res.string.rcards_flow_thinking)
+                        TaskFlow.Kind.Reply -> stringResource(Res.string.rcards_flow_reply)
+                        else -> toolWords(step.label)
+                    },
+                )
+                // A prompt is its own words; any other step says beside its name what it was about.
+                val about = if (step.kind == TaskFlow.Kind.Prompt) step.label else step.detail
+                if (about.isNotEmpty()) CardQuiet(about, Modifier.padding(top = 1.dp), lines = 3)
             }
-            Box(Modifier.padding(top = 10.dp).size(32.dp).background(tint.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-                if (step.state == TaskFlow.State.Running) Spinner(Modifier.size(16.dp))
-                else UnstyledIcon(iconOf(step.kind), contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
-            }
-        }
-        Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(kindWord(step), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Text(stateWord, style = Theme[typography][caption], color = tint)
-            }
-            if (step.detail.isNotEmpty()) Text(step.detail, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (state.isNotEmpty()) CardCaption(state, Modifier.alignByBaseline(), color = ink, lines = 1)
         }
     }
 }
 
-private fun iconOf(kind: TaskFlow.Kind): ImageVector = when (kind) {
-    TaskFlow.Kind.Prompt -> Lucide.User
-    TaskFlow.Kind.Thinking -> Lucide.Lightbulb
-    TaskFlow.Kind.Browser -> Lucide.Globe
-    TaskFlow.Kind.Search -> Lucide.Search
-    TaskFlow.Kind.ReadFile -> Lucide.FileText
-    TaskFlow.Kind.WriteFile -> Lucide.FilePen
-    TaskFlow.Kind.Code -> Lucide.Code
-    TaskFlow.Kind.Terminal -> Lucide.SquareTerminal
-    TaskFlow.Kind.Question -> Lucide.MessageCircleQuestion
-    TaskFlow.Kind.Delegate -> Lucide.Users
-    TaskFlow.Kind.Memory -> Lucide.Brain
-    TaskFlow.Kind.Tool -> Lucide.Wrench
-    TaskFlow.Kind.Reply -> Lucide.MessageSquare
+@Composable
+private fun FlowMoon(state: TaskFlow.State) = when (state) {
+    TaskFlow.State.Done -> StateMoon(done = true)
+    TaskFlow.State.Running -> PhaseMark(0.5f, size = CardRailMark, tone = PhaseTone.Working)
+    TaskFlow.State.Waiting -> PhaseMark(1f, size = CardRailMark, tone = PhaseTone.NeedsYou)
+    TaskFlow.State.Queued, TaskFlow.State.Stopped -> PhaseMark(0f, size = CardRailMark, tone = PhaseTone.Quiet)
+    TaskFlow.State.Failed -> UnstyledIcon(Glyphs.TriangleAlert, contentDescription = null, tint = Theme[colors][danger], modifier = Modifier.size(CardRailMark))
 }
 
-@Composable
-private fun kindWord(step: TaskFlow.Step): String = when (step.kind) {
-    TaskFlow.Kind.Prompt -> step.label.ifEmpty { stringResource(Res.string.rcards_flow_prompt) }
-    TaskFlow.Kind.Thinking -> stringResource(Res.string.rcards_flow_thinking)
-    TaskFlow.Kind.Reply -> stringResource(Res.string.rcards_flow_reply)
-    else -> step.label
-}
+/** A tool's name as words: `web_search` is "Web search", and one a server brings along drops the server's part. */
+internal fun toolWords(name: String): String =
+    name.substringAfterLast("__").replace('_', ' ').replace('-', ' ').trim().replaceFirstChar { it.uppercaseChar() }.ifEmpty { name }

@@ -1,8 +1,6 @@
 package dev.hermeskotlin.ui.chat
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,10 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,15 +16,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Activity
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.chat.Ops4Budget
@@ -37,7 +29,9 @@ import dev.hermeskotlin.core.chat.Ops4Iterations
 import dev.hermeskotlin.core.chat.Ops4StepStats
 import dev.hermeskotlin.core.chat.Ops4TurnBudgets
 import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.proactive.LocalProactiveChat
 import dev.hermeskotlin.ui.resources.*
@@ -45,7 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /**
- * While a reply runs, its steps (model calls) against the agent's step budget: "Step 23 / 60", or "23 steps" with
+ * While a reply runs, its steps (model calls) against the agent's step budget: "Step 23 of 60", or "23 steps" with
  * no cap (Hermes' default). It shows from the second step on, so a quick answer doesn't flash it. A tap shows the
  * chat's per-reply steps, their average and how often a reply hit the cap. The budget is read once per gateway and
  * profile the first time the meter shows; nothing else is fetched.
@@ -69,65 +63,69 @@ internal fun Ops4IterationMeter(state: ChatState) {
     }
 }
 
+/** The count over the chat. Its moon is as full as the budget is spent, and the words warn once little of it is left. */
 @Composable
 internal fun Ops4IterationPill(steps: Long, budget: Ops4Budget, onClick: () -> Unit) {
-    val fraction = Ops4Iterations.fraction(steps, budget.cap)
-    val near = fraction != null && fraction >= NEAR_CAP
-    val words = budget.cap?.let { stringResource(Res.string.ops4_steps_of, steps.toInt(), it) }
-        ?: stringResource(Res.string.ops4_steps, steps.toInt())
-    Row(
-        Modifier
-            .heightIn(min = 32.dp)
-            .background(Theme[colors][surface], CircleShape)
-            .border(1.dp, if (near) Theme[colors][warning].fade(0.6f) else Theme[colors][strokeStrong], CircleShape)
-            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.ops4_steps_open), onClick = onClick)
-            .handCursor()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val spent = Ops4Iterations.fraction(steps, budget.cap)
+    Ops4StatusLine(
+        budget.cap?.let { stringResource(Res.string.chat_plan_step_of, steps.toInt(), it) } ?: stringResource(Res.string.ops4_steps, steps.toInt()),
+        label = stringResource(Res.string.ops4_steps_open),
+        onClick = onClick,
+        ink = Theme[colors][if (nearCap(spent)) warning else textSecondary],
     ) {
-        UnstyledIcon(Lucide.Activity, contentDescription = null, tint = if (near) Theme[colors][warning] else Theme[colors][accentText], modifier = Modifier.size(14.dp))
-        Text(words, style = Theme[typography][caption], color = Theme[colors][text], maxLines = 1)
-        if (fraction != null) {
-            // A strong neutral track stays visible beside the filled portion in either theme.
-            val fill = if (near) Theme[colors][warning] else Theme[colors][accent]
-            Box(Modifier.width(40.dp).height(5.dp).clip(CircleShape).background(Theme[colors][strokeStrong])) {
-                Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(CircleShape).background(fill))
-            }
-        }
+        // Without a cap there is no share to show: half, as whatever is under way.
+        PhaseMark(spent ?: 0.5f, size = 12.dp, tone = PhaseTone.Working)
     }
 }
 
+private fun nearCap(spent: Float?): Boolean = spent != null && spent >= NEAR_CAP
+
+/** The running reply's steps as the one large figure, how much of the budget they are, and the chat's other replies beside it. */
 @Composable
 private fun Ops4IterationSheet(steps: Long, budget: Ops4Budget, stats: Ops4StepStats?, onDismiss: () -> Unit) {
-    BottomSheet(visible = true, onDismiss = onDismiss) {
-        SheetHeader(stringResource(Res.string.ops4_steps_title), stringResource(Res.string.ops4_steps_subtitle))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Ops4StatLine(stringResource(Res.string.ops4_steps_now), steps.toString())
-            Ops4StatLine(
-                stringResource(Res.string.ops4_steps_budget),
-                when {
-                    budget.cap != null -> budget.cap.toString()
-                    budget.known -> stringResource(Res.string.ops4_steps_no_cap)
-                    else -> "—"
-                },
-            )
-            if (stats != null && stats.turns > 0) {
-                Ops4StatLine(stringResource(Res.string.ops4_steps_replies), stats.turns.toString())
-                stats.average?.let { Ops4StatLine(stringResource(Res.string.ops4_steps_average), ((it * 10).toLong() / 10.0).toString()) }
-                stats.most?.let { Ops4StatLine(stringResource(Res.string.ops4_steps_most), it.toString()) }
-                if (budget.cap != null) Ops4StatLine(stringResource(Res.string.ops4_steps_at_cap), stats.atCeiling.toString())
+    LunaChatSheet(visible = true, onDismiss = onDismiss) {
+        LunaSheetTitle(stringResource(Res.string.ops4_steps_title), stringResource(Res.string.ops4_steps_subtitle))
+        Column(
+            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScrollWithBar().padding(start = LunaSheetEdge, end = LunaSheetEdge, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            LunaBigNumber(steps.toString(), stringResource(Res.string.ops4_steps_now))
+            Ops4Iterations.fraction(steps, budget.cap)?.let { ShareLine(it, Theme[colors][if (nearCap(it)) warning else accent]) }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Ops4StatLine(
+                    stringResource(Res.string.ops4_steps_budget),
+                    when {
+                        budget.cap != null -> budget.cap.toString()
+                        budget.known -> stringResource(Res.string.ops4_steps_no_cap)
+                        else -> stringResource(Res.string.common_unknown)
+                    },
+                )
+                if (stats != null && stats.turns > 0) {
+                    Ops4StatLine(stringResource(Res.string.ops4_steps_replies), stats.turns.toString())
+                    stats.average?.let { Ops4StatLine(stringResource(Res.string.ops4_steps_average), ((it * 10).toLong() / 10.0).toString()) }
+                    stats.most?.let { Ops4StatLine(stringResource(Res.string.ops4_steps_most), it.toString()) }
+                    if (budget.cap != null) Ops4StatLine(stringResource(Res.string.ops4_steps_at_cap), stats.atCeiling.toString())
+                }
             }
-            Text(stringResource(Res.string.ops4_steps_note), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+            Text(stringResource(Res.string.ops4_steps_note), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
         }
     }
 }
 
+/** A [share] of something as a thin line, drawn in [ink] as far as it goes. The figures beside it say the same, so it is silent. */
+@Composable
+internal fun ShareLine(share: Float, ink: Color) {
+    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(Theme[colors][strokeStrong])) {
+        Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(CircleShape).background(ink))
+    }
+}
+
+/** A figure at the end of its name's line, the digits of one width so that they stand in a column. One node for a screen reader. */
 @Composable
 private fun Ops4StatLine(name: String, value: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
-        Text(value, style = Theme[typography][body], color = Theme[colors][text])
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(name, modifier = Modifier.weight(1f), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+        Text(value, style = Theme[typography][bodySmall].tabular(), color = Theme[colors][text])
     }
 }
 

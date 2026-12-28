@@ -17,10 +17,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CircleAlert
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquareReply
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.CircleAlert
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessageSquareReply
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -70,7 +70,7 @@ private fun Push5ReplyNote(reply: Push5PendingReply, onDismiss: (String) -> Unit
             // The icon, the title's line and the close button's glyph share one centre line.
             Box(Modifier.padding(top = 16.dp)) {
                 UnstyledIcon(
-                    if (failed) Lucide.CircleAlert else Lucide.MessageSquareReply,
+                    if (failed) Glyphs.CircleAlert else Glyphs.MessageSquareReply,
                     contentDescription = null,
                     tint = if (failed) Theme[colors][danger] else Theme[colors][accentText],
                     modifier = Modifier.size(16.dp),
@@ -100,7 +100,7 @@ private fun Push5ReplyNote(reply: Push5PendingReply, onDismiss: (String) -> Unit
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
-            IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = { onDismiss(reply.id) })
+            IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = { onDismiss(reply.id) })
         }
     }
 }

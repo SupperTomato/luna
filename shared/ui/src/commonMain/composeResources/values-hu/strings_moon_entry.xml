@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first minutes: the welcome, finding Hermes, signing in, pairing a computer and the first question. -->
+<resources>
+    <string name="moon_entry_step">%1$d. lépés a %2$d közül: %3$s</string>
+    <string name="moon_entry_welcome_line">A saját Hermesed,\nközel éjjel-nappal.</string>
+    <string name="moon_entry_welcome_connect">Csatlakozás a Hermeshez</string>
+    <string name="moon_entry_welcome_scan">Párosító kód beolvasása</string>
+    <string name="moon_entry_welcome_how">Új neked a Hermes? Nézd meg, hogyan működik</string>
+    <string name="moon_entry_how_title">Hogyan működik</string>
+    <string name="moon_entry_how_home_title">A Hermes a te gépeden él</string>
+    <string name="moon_entry_how_home">Otthon vagy a felhőben. Ott vannak a csevegéseid, az eszközei és az emlékezete.</string>
+    <string name="moon_entry_how_start_title">Indítsd el a vezérlőpultját</string>
+    <string name="moon_entry_how_start">Ha a Hermes már telepítve van, futtasd ezt azon a gépen:</string>
+    <string name="moon_entry_how_connect_title">Csatlakoztasd hozzá a Lunát</string>
+    <string name="moon_entry_how_connect">Ugyanazon a wifin a Luna megtalálja neked. Bárhonnan máshonnan írd be a címét.</string>
+    <string name="moon_entry_find_title">Hol van a Hermesed?</string>
+    <string name="moon_entry_find_detail">Írd be annak a gépnek a címét, amelyen fut, vagy hagyd, hogy a Luna megkeresse.</string>
+    <string name="moon_entry_link_title">Ez a te Hermesed?</string>
+    <string name="moon_entry_restore_detail">Az átjáróid és a beállításaid egy fájlból</string>
+    <string name="moon_entry_scan_detail">A Luna mutat egyet a másik eszközödön, a Beállításokban a „Másik eszköz beállítása” alatt.</string>
+    <string name="moon_entry_scan_misread">Ez a kód nem vezet Hermeshez</string>
+    <string name="moon_entry_search_none">Ezen a hálózaton egy Hermes sem válaszolt</string>
+    <string name="moon_entry_search_none_detail">Más eszközöknek csak akkor válaszol, ha a vezérlőpultját a --host 0.0.0.0 kapcsolóval indították.</string>
+    <string name="moon_entry_from_phone_detail">A telefonod beolvas itt egy kódot, és bejelentkezteti ezt a gépet.</string>
+    <string name="moon_entry_agent_on">Az ügynöke fut.</string>
+    <string name="moon_entry_agent_off">Az ügynöke le van állítva.</string>
+    <string name="moon_entry_takes_both">Jelszóval vagy a böngészőben jelentkezhetsz be.</string>
+    <string name="moon_entry_takes_password">Felhasználónévvel és jelszóval jelentkezel be.</string>
+    <string name="moon_entry_takes_browser">A böngészőben jelentkezel be.</string>
+    <string name="moon_entry_takes_token">A munkamenet-tokenjével jelentkezel be.</string>
+    <string name="moon_entry_profiles">Profilok: %1$s.</string>
+    <string name="moon_entry_problem_silent">Ezen a címen semmi sem válaszol</string>
+    <string name="moon_entry_problem_other">Valami válaszol ott, de nem a Hermes</string>
+    <string name="moon_entry_problem_access">Ezt a címet a Cloudflare Access védi</string>
+    <string name="moon_entry_problem_access_refused">A Cloudflare Access elutasította a tokenedet</string>
+    <string name="moon_entry_problem_pangolin">A Pangolin elutasította a tokenedet</string>
+    <string name="moon_entry_problem_certificate">A szerver előbb egy tanúsítványt szeretne látni</string>
+    <string name="moon_entry_problem_network">Az Android nem engedi a Lunát a helyi hálózatodra</string>
+    <string name="moon_entry_problem_untrusted">Ez az eszköz nem ismeri a szerver tanúsítványát</string>
+    <string name="moon_entry_problem_changed">A szerver más tanúsítványt mutat, mint korábban</string>
+    <string name="moon_entry_fix_access">Hozz létre egy szolgáltatási tokent a Cloudflare Zero Trustban, az Access, Service credentials alatt, és adj hozzá egy Service Auth szabályt az Access-alkalmazáshoz. Aztán írd be ide.</string>
+    <string name="moon_entry_fix_certificate">Válaszd ki azt, amelyet tőle kaptál, majd ellenőrizd újra.</string>
+    <string name="moon_entry_signin_title">Ki jelentkezik be?</string>
+    <string name="moon_entry_signin_password">Használd a Hermes-vezérlőpultod felhasználónevét és jelszavát.</string>
+    <string name="moon_entry_signin_browser">A böngésződ megnyitja a vezérlőpultod bejelentkezési oldalát.</string>
+    <string name="moon_entry_signin_token">Illeszd be a Hermes-vezérlőpultod munkamenet-tokenjét.</string>
+    <string name="moon_entry_signin_token_given">A beállítási hivatkozás magával hozta a munkamenet-tokent, így semmit sem kell beírnod.</string>
+    <string name="moon_entry_other_ways">Más módok</string>
+    <string name="moon_entry_use_password">Felhasználónév és jelszó használata</string>
+    <string name="moon_entry_try_title">Mivel kezdjük?</string>
+    <string name="moon_entry_try_detail">A Hermes készen áll itt: %1$s. Kérdezz tőle valamit, vagy csak beszélj hozzá.</string>
+    <string name="moon_entry_ask_help">Miben tudsz segíteni?</string>
+    <string name="moon_entry_ask_know">Mit tudsz rólam?</string>
+    <string name="moon_entry_ask_computer">Hogy van ma a géped?</string>
+</resources>

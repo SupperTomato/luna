@@ -1,7 +1,8 @@
 package dev.hermeskotlin.ui.admin
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,12 +12,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.SquarePen
-import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.designsystem.icons.BookOpen
+import dev.hermeskotlin.designsystem.icons.Brain
+import dev.hermeskotlin.designsystem.icons.CalendarClock
+import dev.hermeskotlin.designsystem.icons.Cat
+import dev.hermeskotlin.designsystem.icons.Cpu
+import dev.hermeskotlin.designsystem.icons.Folder
+import dev.hermeskotlin.designsystem.icons.GitBranch
+import dev.hermeskotlin.designsystem.icons.GraduationCap
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessageCircle
+import dev.hermeskotlin.designsystem.icons.MessagesSquare
+import dev.hermeskotlin.designsystem.icons.Monitor
+import dev.hermeskotlin.designsystem.icons.Plug
+import dev.hermeskotlin.designsystem.icons.Puzzle
+import dev.hermeskotlin.designsystem.icons.QrCode
+import dev.hermeskotlin.designsystem.icons.RotateCcw
+import dev.hermeskotlin.designsystem.icons.Route
+import dev.hermeskotlin.designsystem.icons.ServerCog
+import dev.hermeskotlin.designsystem.icons.SquareKanban
+import dev.hermeskotlin.designsystem.icons.UserRound
 import dev.hermeskotlin.core.admin.OpsArea
 import dev.hermeskotlin.core.admin.OpsCatalog
 import dev.hermeskotlin.core.admin.OpsField
@@ -26,11 +44,12 @@ import dev.hermeskotlin.core.admin.OpsRunner
 import dev.hermeskotlin.core.admin.adminPrettyText
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Spinner
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -98,6 +117,49 @@ private val OpsArea.title: StringResource
         OpsArea.Recovery -> Res.string.gwa3_area_recovery
     }
 
+/** The headings the console's areas are listed under, in order, named as the hub's own groups are. */
+internal enum class OpsGroup(val title: StringResource) {
+    Running(Res.string.luna_hermes_admin_running),
+    Agent(Res.string.luna_hermes_admin_agent),
+    Apps(Res.string.obsidian_workspace_ops_apps),
+    Work(Res.string.obsidian_workspace_ops_work),
+}
+
+internal val OpsArea.group: OpsGroup
+    get() = when (this) {
+        OpsArea.Gateway, OpsArea.Display, OpsArea.Recovery -> OpsGroup.Running
+        OpsArea.Models, OpsArea.Plugins, OpsArea.Memory, OpsArea.Learning, OpsArea.Delegation, OpsArea.Profiles, OpsArea.Pets -> OpsGroup.Agent
+        OpsArea.Connections, OpsArea.Messaging, OpsArea.Pairing -> OpsGroup.Apps
+        OpsArea.Library, OpsArea.Schedules, OpsArea.Projects, OpsArea.Git, OpsArea.Boards, OpsArea.Rooms -> OpsGroup.Work
+    }
+
+internal val OpsArea.icon: ImageVector
+    get() = when (this) {
+        OpsArea.Gateway -> Glyphs.ServerCog
+        OpsArea.Models -> Glyphs.Cpu
+        OpsArea.Plugins -> Glyphs.Puzzle
+        OpsArea.Connections -> Glyphs.Plug
+        OpsArea.Memory -> Glyphs.Brain
+        OpsArea.Learning -> Glyphs.GraduationCap
+        OpsArea.Library -> Glyphs.BookOpen
+        OpsArea.Schedules -> Glyphs.CalendarClock
+        OpsArea.Projects -> Glyphs.Folder
+        OpsArea.Git -> Glyphs.GitBranch
+        OpsArea.Boards -> Glyphs.SquareKanban
+        OpsArea.Delegation -> Glyphs.Route
+        OpsArea.Messaging -> Glyphs.MessageCircle
+        OpsArea.Pairing -> Glyphs.QrCode
+        OpsArea.Profiles -> Glyphs.UserRound
+        OpsArea.Rooms -> Glyphs.MessagesSquare
+        OpsArea.Display -> Glyphs.Monitor
+        OpsArea.Pets -> Glyphs.Cat
+        OpsArea.Recovery -> Glyphs.RotateCcw
+    }
+
+/**
+ * The operations console: every route and method by the area it is in, or found by a word of it. Each row opens its form,
+ * and what the gateway answers stands under the row that asked.
+ */
 @Composable
 internal fun OperationsPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, onSessionExpired: () -> Unit, model: OpsViewModel = koinViewModel()) {
     LaunchedEffect(gateway, profile) { model.bind(gateway, profile) }
@@ -107,52 +169,35 @@ internal fun OperationsPage(gateway: GatewayUrl, profile: String?, onBack: () ->
     val notice by model.notice.collectAsStateWithLifecycle()
     val forms = rememberAdminForm()
     var openArea by rememberSaveable(gateway.toString()) { mutableStateOf<String?>(null) }
+    // Which operation was sent last, by its signature: a refusal goes under its row as an answer does.
+    var asked by rememberSaveable(gateway.toString()) { mutableStateOf<String?>(null) }
     val search = rememberTextFieldState(state.query)
     LaunchedEffect(search) { snapshotFlow { search.text.toString() }.collect(model::search) }
-    val area = openArea?.let { n -> OpsArea.entries.firstOrNull { it.name == n } }
-    dev.hermeskotlin.ui.PlatformBackHandler(enabled = area != null) { openArea = null }
-    AdminScaffold(area?.let { stringResource(it.title) } ?: stringResource(Res.string.gwa3_ops), onBack = { if (area != null) openArea = null else onBack() }, subtitle = profile) {
-        AdminNoticeLine(notice)
-        state.result?.let { result ->
-            Section(stringResource(Res.string.gwa3_ops_result, result.operation.label)) {
-                if (result.operation.confidential) AdminHint(stringResource(Res.string.gwa3_ops_confidential))
-                AdminOutput(result.text.ifBlank { stringResource(Res.string.gwa3_ops_empty) }.lines().take(OPS_MAX_LINES))
-                AdminButtons { Button(stringResource(Res.string.gwa3_clear), onClick = model::clearResult, size = ButtonSize.Small, variant = ButtonVariant.Ghost) }
+    val row: @Composable (OpsOperation) -> Unit = { op ->
+        OperationRow(op, state.result?.takeIf { it.operation == op }, notice?.takeIf { it.error && asked == op.signature }, busy, forms, model, onAsk = { asked = op.signature })
+    }
+    AdminEntryOver(
+        openArea?.let { n -> OpsArea.entries.firstOrNull { it.name == n } }, onClose = { openArea = null },
+        entry = { area ->
+            val ops = OpsCatalog.areas.firstOrNull { it.first == area }?.second.orEmpty()
+            AdminScaffold(stringResource(area.title), onBack = { openArea = null }, subtitle = stringResource(Res.string.gwa3_ops_count, ops.size)) {
+                LunaGroup(title = null, flat = true) { for (op in ops) row(op) }
             }
-        }
-        if (area == null) {
-            AdminHint(stringResource(Res.string.gwa3_ops_intro))
-            TextField(
-                state = search,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = stringResource(Res.string.gwa3_ops_search),
-                leadingIcon = Lucide.Search,
-                clearable = true,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-            )
+        },
+    ) {
+        AdminScaffold(stringResource(Res.string.gwa3_ops), onBack, subtitle = profile) {
+            LunaHermesFind(search, stringResource(Res.string.gwa3_ops_search))
             if (state.query.isNotBlank()) {
                 val found = OpsCatalog.search(state.query)
-                Section(stringResource(Res.string.gwa3_ops_found, found.size)) {
-                    found.take(60).forEachIndexed { i, (_, op) ->
-                        if (i > 0) Divider()
-                        OperationRow(op, busy, forms, model)
-                    }
-                }
+                if (found.isEmpty()) WorkspaceNothingFound(state.query)
+                else LunaGroup(stringResource(Res.string.gwa3_ops_found, found.size), flat = true) { for ((_, op) in found.take(60)) row(op) }
             } else {
-                Section(stringResource(Res.string.gwa3_ops)) {
-                    OpsCatalog.areas.forEachIndexed { i, (a, ops) ->
-                        if (i > 0) Divider()
-                        dev.hermeskotlin.ui.settings.NavRow(stringResource(a.title), stringResource(Res.string.gwa3_ops_count, ops.size), Lucide.BookOpen, onClick = { openArea = a.name })
+                for ((group, areas) in OpsCatalog.areas.inGroups(OpsGroup.entries) { it.first.group }) {
+                    LunaGroup(stringResource(group.title), flat = true) {
+                        for ((area, ops) in areas) AdminRow(stringResource(area.title), stringResource(Res.string.gwa3_ops_count, ops.size), icon = area.icon, onClick = { openArea = area.name })
                     }
                 }
-            }
-        } else {
-            val ops = OpsCatalog.areas.firstOrNull { it.first == area }?.second.orEmpty()
-            Section(stringResource(area.title)) {
-                ops.forEachIndexed { i, op ->
-                    if (i > 0) Divider()
-                    OperationRow(op, busy, forms, model)
-                }
+                AdminHint(stringResource(Res.string.gwa3_ops_intro))
             }
         }
     }
@@ -161,16 +206,27 @@ internal fun OperationsPage(gateway: GatewayUrl, profile: String?, onBack: () ->
 
 private const val OPS_MAX_LINES = 600
 
+/** One operation: what it does, how it is called, and whether it changes anything. Its answer stands under it until it is cleared. */
 @Composable
-private fun OperationRow(op: OpsOperation, busy: String?, forms: AdminFormState, model: OpsViewModel) {
-    val form = opsForm(op) { values -> model.run(op, OpsViewModel.cleaned(values)) }
-    AdminItemRow(
-        title = op.label,
-        detail = op.signature,
-        extra = if (op.readOnly) stringResource(Res.string.gwa3_ops_reads) else stringResource(Res.string.gwa3_ops_changes),
-        extraColor = if (op.readOnly) null else Theme[colors][warning],
-    ) {
-        if (busy == op.signature) Spinner() else IconButton(Lucide.SquarePen, contentDescription = op.label, onClick = { forms.open(form) }, enabled = busy == null)
+private fun OperationRow(op: OpsOperation, answer: OpsResult?, refusal: AdminNotice?, busy: String?, forms: AdminFormState, model: OpsViewModel, onAsk: () -> Unit) {
+    val form = opsForm(op) { values ->
+        onAsk()
+        model.run(op, OpsViewModel.cleaned(values))
+    }
+    Column {
+        AdminRow(
+            op.label, op.signature, lineCode = true, more = stringResource(if (op.readOnly) Res.string.gwa3_ops_reads else Res.string.gwa3_ops_changes).replaceFirstChar { it.uppercase() },
+            enabled = busy == null, end = if (busy == op.signature) { { Spinner(Modifier.size(18.dp)) } } else null, onClick = { forms.open(form) },
+        )
+        if (refusal != null) AdminSaid(refusal, start = LunaHermesInset)
+        if (answer != null) {
+            AdminOutcome(
+                stringResource(if (op.confidential) Res.string.gwa3_ops_confidential else Res.string.gwadmin_action_done), running = false, failed = false,
+                modifier = Modifier.padding(horizontal = LunaHermesInset, vertical = 4.dp),
+            )
+            AdminPrinted(answer.text.ifBlank { stringResource(Res.string.gwa3_ops_empty) }.lines().take(OPS_MAX_LINES), openAtFirst = true)
+            Button(stringResource(Res.string.gwa3_clear), onClick = { model.clearResult() }, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
+        }
     }
 }
 

@@ -13,6 +13,7 @@
     <string name="wear_phone_reconnecting">Reconectando</string>
     <string name="wear_phone_not_connected">Não conectado</string>
     <string name="wear_phone_not_connected_detail">Seu telefone não está conectado.</string>
+    <string name="wear_reconnect_phone">Reconecte seu telefone.</string>
     <string name="wear_phone_no_app">O Luna no seu telefone não respondeu. Abra o app lá ou atualize-o.</string>
     <string name="wear_phone_signed_out">Primeiro, entre no Luna no seu telefone.</string>
     <string name="wear_phone_unreachable">O Luna não alcança o seu Gateway. Verifique no seu telefone.</string>
@@ -78,7 +79,7 @@
     <string name="wear_channel_calls_name">Chamadas para responder</string>
     <string name="wear_channel_calls_description">O Hermes liga quando precisa de uma aprovação ou resposta, ou quando algo não pode esperar, se o telefone tocar para isso.</string>
 
-    <string name="wear_chats">Conversas</string>
+    <string name="wear_chats">Chats</string>
     <string name="wear_bots">Bots</string>
     <string name="wear_settings">Configurações</string>
     <string name="wear_no_bots">Nenhum bot ainda.</string>

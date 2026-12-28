@@ -41,7 +41,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * call screens: Bluetooth headset buttons, Wear OS and Android Auto can then answer, mute and end them, and Android's
  * mute shows in the app. Opt-in (Settings › Voice › Android call controls).
  *
- * Ported from Giton22/kyllene PR #470 (MIT).
+ * Ported from Giton22 PR #470 (MIT).
  */
 internal class TelecomLiveCalls(private val context: Context, private val settings: SettingsStore) {
     private val calls by lazy { CallsManager(context) }

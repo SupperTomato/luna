@@ -10,9 +10,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
-import com.composables.icons.lucide.Hourglass
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Terminal
+import dev.hermeskotlin.designsystem.icons.Hourglass
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Terminal
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.GevSeries
 import dev.hermeskotlin.core.chat.*
@@ -64,7 +64,7 @@ class GatewayEvents3UiTest {
             HermesTheme {
                 GevBanner(
                     "No response from the model for 1:32",
-                    Lucide.Hourglass,
+                    Glyphs.Hourglass,
                     Theme[colors][warning],
                     detail = "It may be stuck.",
                     onDismiss = { dismissed++ },
@@ -84,14 +84,14 @@ class GatewayEvents3UiTest {
     fun snapshotOfTheCards() {
         val file = magpieSnapshot("gateway-events-cards", heightDp = 520) {
             Column {
-                GevBanner("No response from the model for 1:32", Lucide.Hourglass, Theme[colors][warning], detail = "It may be stuck on a provider call. Stop this reply, or keep waiting.") {
-                    Button("Stop this reply", onClick = {}, variant = ButtonVariant.Danger, size = ButtonSize.Small)
+                GevBanner("No response from the model for 1:32", Glyphs.Hourglass, Theme[colors][warning], detail = "It may be stuck on a provider call. Stop this reply, or keep waiting.") {
+                    Button("Stop this reply", onClick = {}, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
                 }
-                GevBanner("Hermes restarted in the middle of a reply", Lucide.Hourglass, Theme[colors][warning], detail = "Last finished step: Read · notes.md") {
-                    Button("Discard", onClick = {}, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+                GevBanner("Hermes restarted in the middle of a reply", Glyphs.Hourglass, Theme[colors][warning], detail = "Last finished step: Read notes.md") {
                     Button("Continue", onClick = {}, size = ButtonSize.Small)
+                    Button("Discard", onClick = {}, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
                 }
-                GevBanner("Background process 1a2b3c", Lucide.Terminal, Theme[colors][success], detail = "Compiled 120 files", onDismiss = {})
+                GevBanner("Background process 1a2b3c", Glyphs.Terminal, Theme[colors][success], detail = "Compiled 120 files", onDismiss = {})
                 GevSparkline(GevSeries(listOf(10.0, 30.0, 25.0, 80.0, 40.0)), Theme[colors][accent], Modifier.padding(16.dp).width(120.dp).height(32.dp))
             }
         }

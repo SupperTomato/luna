@@ -29,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform
 import kotlin.uuid.ExperimentalUuidApi
@@ -103,14 +104,16 @@ internal class RoomsBotsRoom(
     private var unansweredMembers: Pair<List<String>, String>? = null
 
     fun capabilities(methods: List<String>) {
+        if (!scope.isActive) return
         this.methods = methods
         opened.update { it?.copy(extras = it.extras.supported()) }
     }
 
     /** What a room opening now starts with; the follow-up chain starts over. */
-    fun opening(roomId: String): RoomExtras {
+    fun opening(roomId: String, browsing: Boolean = false): RoomExtras {
         rounds = RoomBotRounds()
-        halted = false
+        // Just browsing another profile must not start a paid follow-up chain.
+        halted = browsing
         unansweredMembers = null
         return RoomExtras(maxRounds = maxRounds(roomId)).supported()
     }
@@ -135,7 +138,7 @@ internal class RoomsBotsRoom(
     fun afterRead(roomId: String, events: List<RoomEvent>, state: RoomState, readThrough: Int) {
         // What was in the log when the room opened is history: only what settles from now on is followed up.
         if (rounds.liveFrom < 0) rounds.liveFrom = readThrough
-        if (opened.value?.room?.roomId != roomId) return
+        if (!scope.isActive || opened.value?.room?.roomId != roomId) return
         val max = maxRounds(roomId)
         val followUp = rounds.observe(events, state.room.members, max, halted)
         opened.update { open ->
@@ -170,16 +173,16 @@ internal class RoomsBotsRoom(
     }
 
     override fun setMaxRounds(rounds: Int) {
-        val open = opened.value ?: return
+        val open = opened.value?.takeIf { scope.isActive && it.canAct } ?: return
         val roomId = open.room.roomId
         val url = gateway() ?: return
         val store = settings
         if (store != null) store.update { it.withRoomBotRounds(url, roomId, rounds) } else localRounds[roomId] = rounds
-        opened.update { it?.takeIf { it.room.roomId == roomId }?.copy(extras = it.extras.copy(maxRounds = maxRounds(roomId))) ?: it }
+        opened.update { it?.takeIf { scope.isActive && it.room.roomId == roomId }?.copy(extras = it.extras.copy(maxRounds = maxRounds(roomId))) ?: it }
     }
 
     override fun saveSettings(purpose: String, notes: String, routing: String, leadMemberId: String?) {
-        val open = opened.value ?: return
+        val open = opened.value?.takeIf { scope.isActive && it.canAct && !it.extras.saving } ?: return
         val roomId = open.room.roomId
         val current = open.extras.context ?: RoomContext()
         // Routing goes only when it changed, so a client can't switch a room's routing back by saving its notes.
@@ -189,7 +192,7 @@ internal class RoomsBotsRoom(
         scope.launch {
             try {
                 val saved = controls.setContext(roomId, newId("context"), purpose.trim(), notes.trim(), routing.takeIf { routingChanged }, lead)
-                opened.update { it?.takeIf { it.room.roomId == roomId }?.copy(extras = it.extras.copy(context = saved ?: it.extras.context)) ?: it }
+                opened.update { it?.takeIf { scope.isActive && it.room.roomId == roomId }?.copy(extras = it.extras.copy(context = saved ?: it.extras.context)) ?: it }
                 readSoon(roomId)
             } catch (e: CancellationException) {
                 throw e
@@ -203,7 +206,7 @@ internal class RoomsBotsRoom(
     }
 
     override fun continueDiscussion() {
-        val open = opened.value ?: return
+        val open = opened.value?.takeIf { scope.isActive && it.canAct } ?: return
         val roomId = open.room.roomId
         val discussion = open.extras.pausedDiscussion ?: return
         // Shown gone at once, so a second tap can't ask twice; the next read brings it back if it didn't take.
@@ -223,7 +226,7 @@ internal class RoomsBotsRoom(
     }
 
     override fun discard(action: RoomPendingAction) {
-        val open = opened.value ?: return
+        val open = opened.value?.takeIf { scope.isActive && it.canAct } ?: return
         val roomId = open.room.roomId
         scope.launch {
             try {
@@ -240,8 +243,9 @@ internal class RoomsBotsRoom(
     }
 
     override fun updateMembers(picked: List<Bot>) {
-        val open = opened.value ?: return
+        val open = opened.value?.takeIf { scope.isActive && it.canAct } ?: return
         val roomId = open.room.roomId
+        if (open.extras.saving) return
         val method = open.extras.membersMethod ?: return
         if (picked.size !in ROOM_MEMBER_RANGE) {
             say(roomId, words(Res.string.roomsbots_members_range, ROOM_MEMBER_RANGE.first, ROOM_MEMBER_RANGE.last))
@@ -257,7 +261,7 @@ internal class RoomsBotsRoom(
             try {
                 val room = controls.updateMembers(method, roomId, eventId, open.room.revision, edit.members)
                 unansweredMembers = null
-                if (room != null) opened.update { it?.takeIf { it.room.roomId == roomId }?.copy(room = room) ?: it }
+                if (room != null) opened.update { it?.takeIf { scope.isActive && it.room.roomId == roomId }?.copy(room = room) ?: it }
                 readSoon(roomId)
             } catch (e: CancellationException) {
                 throw e
@@ -281,7 +285,7 @@ internal class RoomsBotsRoom(
     }
 
     override suspend fun download(eventId: String, attachment: RoomAttachment): Result<RoomDownload> {
-        val roomId = opened.value?.room?.roomId ?: return Result.failure(IllegalStateException())
+        val roomId = opened.value?.takeIf { scope.isActive }?.room?.roomId ?: return Result.failure(IllegalStateException())
         return try {
             Result.success(controls.download(roomId, eventId, attachment.attachmentId))
         } catch (e: CancellationException) {
@@ -293,10 +297,10 @@ internal class RoomsBotsRoom(
     }
 
     private fun busy(roomId: String, on: Boolean) =
-        opened.update { it?.takeIf { it.room.roomId == roomId }?.copy(extras = it.extras.copy(saving = on)) ?: it }
+        opened.update { it?.takeIf { scope.isActive && it.room.roomId == roomId }?.copy(extras = it.extras.copy(saving = on)) ?: it }
 
     private fun say(roomId: String, message: Words) =
-        opened.update { it?.takeIf { it.room.roomId == roomId }?.copy(notice = message) ?: it }
+        opened.update { it?.takeIf { scope.isActive && it.room.roomId == roomId }?.copy(notice = message) ?: it }
 
     private fun newId(what: String): String = "$what-${Uuid.random()}"
 

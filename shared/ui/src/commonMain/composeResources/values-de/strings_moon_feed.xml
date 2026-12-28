@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Inbox and Today: what waits for the user, what came earlier, and the day as the Moon's path. -->
+<resources>
+    <string-array name="moon_feed_things_need_you">
+        <item>Eine Sache braucht dich</item>
+        <item>Zwei Dinge brauchen dich</item>
+        <item>Drei Dinge brauchen dich</item>
+        <item>Vier Dinge brauchen dich</item>
+        <item>Fünf Dinge brauchen dich</item>
+        <item>Sechs Dinge brauchen dich</item>
+        <item>Sieben Dinge brauchen dich</item>
+        <item>Acht Dinge brauchen dich</item>
+        <item>Neun Dinge brauchen dich</item>
+    </string-array>
+    <string name="moon_feed_many_need_you">%1$d Dinge brauchen dich</string>
+    <plurals name="moon_feed_new_reports">
+        <item quantity="one">%1$d neuer Bericht</item>
+        <item quantity="other">%1$d neue Berichte</item>
+    </plurals>
+    <string name="moon_feed_nothing_new">Nichts Neues</string>
+    <string name="moon_feed_type_answer">Antwort eingeben</string>
+    <string name="moon_feed_earlier">Früher</string>
+    <string name="moon_feed_failed_because">Fehlgeschlagen: %1$s</string>
+    <string name="moon_feed_failed_when">Fehlgeschlagen, %1$s</string>
+    <string name="moon_feed_select_several">Mehrere auswählen</string>
+    <string name="moon_feed_filters_are">Filter sind</string>
+    <string name="moon_feed_groups_hint">Ordne Jobs eigenen Gruppen zu, etwa Arbeit oder Privat. Solange es keine gibt, steht jeder Job für sich.</string>
+    <string name="moon_feed_follow_off_detail">Seine Berichte bleiben dem Posteingang fern</string>
+    <string name="moon_feed_follow_inbox_detail">Seine Berichte warten hier still</string>
+    <string name="moon_feed_follow_notify_detail">Seine Berichte kommen hierher und benachrichtigen dich</string>
+    <string name="moon_feed_month_day">%2$d. %1$s</string>
+    <string name="moon_feed_date_and_moon">%1$s. %2$s</string>
+    <string name="moon_feed_day_from_to">Der Tag von %1$s bis %2$s, jetzt %3$s</string>
+    <string-array name="moon_feed_things_left">
+        <item>Eine Sache steht noch an.</item>
+        <item>Zwei Dinge stehen noch an.</item>
+        <item>Drei Dinge stehen noch an.</item>
+        <item>Vier Dinge stehen noch an.</item>
+        <item>Fünf Dinge stehen noch an.</item>
+        <item>Sechs Dinge stehen noch an.</item>
+        <item>Sieben Dinge stehen noch an.</item>
+        <item>Acht Dinge stehen noch an.</item>
+        <item>Neun Dinge stehen noch an.</item>
+    </string-array>
+    <string name="moon_feed_many_left">%1$d Dinge stehen noch an.</string>
+    <string name="moon_feed_none_left">Für heute steht nichts mehr an.</string>
+    <string name="moon_feed_nothing_planned">Für den Rest des Tages ist nichts geplant.</string>
+    <string name="moon_feed_next_is">Als Nächstes um %2$s: %1$s.</string>
+    <string name="moon_feed_hermes_runs">Hermes führt um %2$s aus: %1$s.</string>
+    <string name="moon_feed_still_to_come">Kommt noch</string>
+    <string name="moon_feed_done_by_hermes">Von Hermes erledigt</string>
+    <string name="moon_feed_runs_alone">Läuft von selbst</string>
+    <string name="moon_feed_runs_alone_on">%1$s, läuft von selbst</string>
+    <string name="moon_feed_brief_paused">Der Job dafür ist pausiert, von selbst kommt kein neues.</string>
+    <string name="moon_feed_brief_waits">Das erste Briefing erscheint hier, sobald der Job dafür gelaufen ist. Sein Zeitplan: %1$s. Ihn jetzt auszuführen ist ein kostenpflichtiger Modellaufruf.</string>
+    <string name="moon_feed_brief_next">Das letzte handelt von einem vergangenen Tag. Der Zeitplan: %1$s. Es jetzt auszuführen ist ein kostenpflichtiger Modellaufruf.</string>
+    <string name="moon_feed_brief_setup">Hermes schreibt dir den Tag auf einen Blick: was eine Entscheidung braucht, was fällig ist, Vorschläge zum Zustimmen und was bevorsteht. Damit wird auch das Widget auf deinem Startbildschirm gefüllt.</string>
+    <string name="moon_feed_also_today">Außerdem heute</string>
+    <string name="moon_feed_yes">Ja, mach das</string>
+    <string name="moon_feed_percent">%1$d %</string>
+    <string name="moon_feed_goal_due">fällig %1$s</string>
+    <string name="moon_feed_goal_led_by">betreut von %1$s</string>
+    <string name="moon_feed_goal_milestones">Meilensteine</string>
+    <string name="moon_feed_goal_delete_detail">Es verschwindet vom Gateway, samt seinen Meilensteinen.</string>
+    <string name="moon_feed_goal_whose">Wessen Ziel es ist</string>
+    <string name="moon_feed_goal_stands">Wie es darum steht</string>
+    <string name="moon_feed_recap_away">%1$s weg</string>
+</resources>

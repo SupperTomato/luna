@@ -3,30 +3,28 @@ package dev.hermeskotlin.ui.admin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Brain
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Eraser
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.MemoryAdminApi
 import dev.hermeskotlin.core.admin.MemoryProvider
 import dev.hermeskotlin.core.admin.MemoryProviderConfig
 import dev.hermeskotlin.core.admin.MemoryStatus
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.success
+import dev.hermeskotlin.core.network.ApiResult
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.SlidersHorizontal
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,22 +83,41 @@ class MemoryViewModel(private val api: MemoryAdminApi, diagnostics: DiagnosticsL
         }
     }
 
-    fun eraseBuiltin(target: String) = act("reset", { url, p -> api.reset(url, p, target) }) {
-        notify(AdminNotice(res = Res.string.gwadmin_memory_reset_done))
-        refresh()
+    fun eraseBuiltin(target: String, reviewed: MemoryStatus) {
+        if (_state.value.status !== reviewed || !reviewed.canReset) return
+        act("reset", { url, p ->
+            when (val result = api.reset(url, p, target, reviewed)) {
+                ApiResult.SessionExpired -> ApiResult.SessionExpired
+                else -> ApiResult.Success(result)
+            }
+        }) { result ->
+            if (_state.value.status !== reviewed) return@act
+            val message = when {
+                result is ApiResult.Success -> Res.string.gwadmin_memory_reset_done
+                result is ApiResult.Failed && result.status == 409 -> Res.string.mem86_reset_changed
+                result is ApiResult.Failed && result.status in listOf(404, 405, 428) -> Res.string.mem86_update
+                else -> Res.string.mem85_unconfirmed
+            }
+            notify(AdminNotice(res = message, error = result !is ApiResult.Success))
+            refresh()
+        }
     }
 }
 
+/**
+ * Memory: what Hermes remembers with, said first, then every provider there is, each with a sheet that switches to it, sets
+ * it up or opens its settings, then what waits, how full it is and how it learns (memorybots/, agents4/).
+ */
 @Composable
 internal fun MemoryPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, onSessionExpired: () -> Unit, model: MemoryViewModel = koinViewModel()) {
     LaunchedEffect(gateway, profile) { model.bind(gateway, profile) }
     // Staged memory and skill writes waiting for a yes (memorybots/PendingWritesPage.kt); the sizes are read again after.
-    var waitingOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    if (waitingOpen) {
-        dev.hermeskotlin.ui.memorybots.PendingWritesPage(gateway, profile, onBack = { waitingOpen = false; model.refresh() }, onSessionExpired = onSessionExpired)
-        return
+    var waitingOpen by rememberSaveable { mutableStateOf(false) }
+    val closeWaiting = {
+        waitingOpen = false
+        model.refresh()
     }
-    AdminSessionExpiry(model, onSessionExpired)
+    if (!waitingOpen) AdminSessionExpiry(model, onSessionExpired)
     val state by model.state.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val notice by model.notice.collectAsStateWithLifecycle()
@@ -131,64 +148,97 @@ internal fun MemoryPage(gateway: GatewayUrl, profile: String?, onBack: () -> Uni
             ) { values -> model.saveConfig(config, values) },
         )
     }
-    AdminScaffold(stringResource(Res.string.gwadmin_memory_title), onBack, subtitle = profile, loading = state.loading, onRefresh = model::refresh) {
-        val status = state.status
-        val error = state.loadError
-        if (status == null) {
-            if (error != null) AdminLoadError(error, model::refresh) else AdminLoading()
-            return@AdminScaffold
-        }
-        AdminNoticeLine(notice)
-        Section(stringResource(Res.string.gwadmin_memory_providers)) {
-            AdminItemRow(
-                title = stringResource(Res.string.gwadmin_memory_builtin),
-                detail = stringResource(Res.string.gwadmin_memory_builtin_detail),
-                icon = Lucide.Brain,
-                extra = stringResource(Res.string.gwadmin_memory_active).takeIf { status.active.isBlank() },
-                extraColor = Theme[colors][success],
-            ) {
-                if (status.active.isNotBlank()) {
-                    val use = stringResource(Res.string.gwadmin_memory_use)
-                    val ask = AdminAsk(use, stringResource(Res.string.gwadmin_memory_use_detail, stringResource(Res.string.gwadmin_memory_builtin)), use) { model.use("") }
-                    IconButton(Lucide.Check, contentDescription = use, onClick = { confirm.ask(ask) }, enabled = busy == null)
+    var picked by remember(gateway, profile) { mutableStateOf<String?>(null) }
+    AdminEntryOver(
+        true.takeIf { waitingOpen }, onClose = closeWaiting,
+        entry = { dev.hermeskotlin.ui.memorybots.PendingWritesPage(gateway, profile, onBack = closeWaiting, onSessionExpired = onSessionExpired) },
+    ) {
+        AdminScaffold(stringResource(Res.string.gwadmin_memory_title), onBack, subtitle = profile, loading = state.loading, onRefresh = model::refresh) {
+            val status = state.status
+            val error = state.loadError
+            if (status == null) {
+                if (error != null) {
+                    AdminLoadError(error, model::refresh)
+                } else {
+                    AdminStatementLoading()
+                    AdminRowsLoading()
+                }
+                return@AdminScaffold
+            }
+            AdminNews(notice)
+            AdminStatement(
+                if (status.active.isBlank()) stringResource(Res.string.moon_admin_memory_own) else stringResource(Res.string.moon_admin_memory_with, status.active),
+                stringResource(Res.string.gwadmin_memory_builtin_detail),
+            )
+            LunaGroup(stringResource(Res.string.gwadmin_memory_providers), flat = true) {
+                val builtin = stringResource(Res.string.gwadmin_memory_builtin)
+                val use = stringResource(Res.string.gwadmin_memory_use)
+                val ask = AdminAsk(use, stringResource(Res.string.gwadmin_memory_use_detail, builtin), use) { model.use("") }
+                val alone = status.active.isBlank()
+                AdminRow(
+                    builtin, if (alone) stringResource(Res.string.gwadmin_memory_active) else use, seed = "builtin", state = if (alone) WorldMark(1f, PhaseTone.Lit) else null,
+                    enabled = busy == null, onClick = { confirm.ask(ask) }.takeIf { !alone },
+                )
+                for (provider in status.providers) {
+                    val active = provider.name == status.active
+                    AdminRow(
+                        provider.name, if (active) stringResource(Res.string.gwadmin_memory_active) else memoryState(provider), more = provider.description,
+                        seed = provider.name, state = if (active) WorldMark(1f, PhaseTone.Lit) else null, onClick = { picked = provider.name },
+                    )
                 }
             }
-            for (provider in status.providers) {
-                Divider()
-                ProviderRow(provider, active = provider.name == status.active, busy = busy, confirm = confirm, model = model)
-            }
+            // The waiting-for-you row, fill gauges, learning switches and a scoped reset (memorybots/MemoryLearningSections.kt).
+            dev.hermeskotlin.ui.memorybots.MemoryBotsMemorySections(gateway, profile, status, resetting = busy == "reset", onReset = { model.eraseBuiltin(it, status) }, onOpenWaiting = { waitingOpen = true })
+            // Search what the bots remember about one topic and forget the ticked entries (agents4/ForgetTopicPage.kt).
+            dev.hermeskotlin.ui.agents4.ForgetTopicEntry(gateway, profile)
         }
-        // The waiting-for-you row, fill gauges, learning switches and a scoped reset (memorybots/MemoryLearningSections.kt).
-        dev.hermeskotlin.ui.memorybots.MemoryBotsMemorySections(gateway, profile, status, resetting = busy == "reset", onReset = model::eraseBuiltin, onOpenWaiting = { waitingOpen = true })
-        // Search what the bots remember about one topic and forget the ticked entries (agents4/ForgetTopicPage.kt).
-        dev.hermeskotlin.ui.agents4.ForgetTopicEntry(gateway, profile)
     }
+    ProviderSheet(state.status?.providers?.firstOrNull { it.name == picked }, active = state.status?.active, free = busy == null, confirm, model, onDismiss = { picked = null })
     AdminFormDialog(forms.form) {
         forms.dismiss()
         model.closeConfig()
     }
-    AdminConfirmDialog(confirm)
+    AdminConfirmSheet(confirm)
 }
 
+/** What the gateway says of a provider that isn't in use: whether it could be, or what it lacks. */
 @Composable
-private fun ProviderRow(provider: MemoryProvider, active: Boolean, busy: String?, confirm: AdminConfirmState, model: MemoryViewModel) {
-    AdminItemRow(
-        title = provider.name,
-        detail = provider.description,
-        icon = Lucide.Brain,
-        extra = if (active) stringResource(Res.string.gwadmin_memory_active) else provider.status.replace('_', ' '),
-        extraColor = if (active) Theme[colors][success] else null,
-    ) {
-        IconButton(Lucide.Pencil, contentDescription = stringResource(Res.string.gwadmin_memory_settings, provider.name), onClick = { model.openConfig(provider.name) }, enabled = busy == null)
-        if (!provider.available && provider.status != "missing") {
-            val setUp = stringResource(Res.string.gwadmin_memory_setup)
-            val ask = AdminAsk(setUp, stringResource(Res.string.gwadmin_memory_setup_detail, provider.name), setUp) { model.setUp(provider.name) }
-            IconButton(Lucide.Download, contentDescription = stringResource(Res.string.gwadmin_memory_setup_named, provider.name), onClick = { confirm.ask(ask) }, enabled = busy == null)
-        }
-        if (!active && provider.status == "ready") {
-            val use = stringResource(Res.string.gwadmin_memory_use)
-            val ask = AdminAsk(use, stringResource(Res.string.gwadmin_memory_use_detail, provider.name), use) { model.use(provider.name) }
-            IconButton(Lucide.Check, contentDescription = stringResource(Res.string.gwadmin_memory_use_named, provider.name), onClick = { confirm.ask(ask) }, enabled = busy == null)
-        }
+private fun memoryState(provider: MemoryProvider): String = when (provider.status) {
+    "ready" -> stringResource(Res.string.moon_admin_memory_ready)
+    "needs_config" -> stringResource(Res.string.moon_admin_memory_needs_settings)
+    "unavailable" -> stringResource(Res.string.moon_admin_memory_needs_setup)
+    "missing" -> stringResource(Res.string.moon_admin_memory_missing)
+    else -> provider.status.replace('_', ' ')
+}
+
+/** One provider: switching to it once it is ready, setting it up before that, and its settings. */
+@Composable
+private fun ProviderSheet(provider: MemoryProvider?, active: String?, free: Boolean, confirm: AdminConfirmState, model: MemoryViewModel, onDismiss: () -> Unit) {
+    AdminSheet(
+        provider, onDismiss,
+        keys = { one ->
+            if (one.name != active && one.status == "ready") {
+                val use = stringResource(Res.string.gwadmin_memory_use)
+                val ask = AdminAsk(use, stringResource(Res.string.gwadmin_memory_use_detail, one.name), use) { model.use(one.name) }
+                AdminSheetKey(stringResource(Res.string.gwadmin_memory_use_named, one.name), enabled = free, onClick = {
+                    onDismiss()
+                    confirm.ask(ask)
+                })
+            } else if (!one.available && one.status != "missing") {
+                val setUp = stringResource(Res.string.gwadmin_memory_setup)
+                val ask = AdminAsk(setUp, stringResource(Res.string.gwadmin_memory_setup_detail, one.name), setUp) { model.setUp(one.name) }
+                AdminSheetKey(stringResource(Res.string.gwadmin_memory_setup_named, one.name), enabled = free, onClick = {
+                    onDismiss()
+                    confirm.ask(ask)
+                })
+            }
+        },
+    ) { one ->
+        LunaSheetTitle(one.name, if (one.name == active) stringResource(Res.string.gwadmin_memory_active) else memoryState(one), leading = { World(one.name, size = 44.dp) })
+        if (one.description.isNotBlank()) AdminSheetWords(one.description)
+        SheetAction(stringResource(Res.string.gwadmin_memory_settings, one.name), Glyphs.SlidersHorizontal, onClick = {
+            onDismiss()
+            model.openConfig(one.name)
+        })
     }
 }

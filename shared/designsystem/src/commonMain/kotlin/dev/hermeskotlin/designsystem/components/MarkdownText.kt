@@ -1,140 +1,140 @@
 package dev.hermeskotlin.designsystem.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.SquareCheck
-import com.composables.icons.lucide.SquareTerminal
-import com.composeunstyled.UnstyledButton
-import com.composeunstyled.UnstyledIcon
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import dev.hermeskotlin.designsystem.LocalDesignWords
-import com.mikepenz.markdown.compose.elements.listDepth
-import com.mikepenz.markdown.compose.elements.MarkdownListItems
-import com.mikepenz.markdown.compose.elements.MarkdownOrderedList
-import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.textMuted
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.runtime.Composable
-import dev.hermeskotlin.designsystem.textSecondary
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledButton
+import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.buildAnnotatedString
 import com.mikepenz.markdown.annotator.annotatorSettings
 import com.mikepenz.markdown.annotator.buildMarkdownAnnotatedString
 import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
-import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
+import com.mikepenz.markdown.compose.elements.MarkdownListItems
+import com.mikepenz.markdown.compose.elements.MarkdownOrderedList
 import com.mikepenz.markdown.compose.elements.MarkdownParagraph
 import com.mikepenz.markdown.compose.elements.MarkdownText as LibraryMarkdownText
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.LocalDesktopLayout
-import com.mikepenz.markdown.model.markdownExtendedSpans
-import org.intellij.markdown.ast.ASTNode
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
+import com.mikepenz.markdown.compose.elements.listDepth
 import com.mikepenz.markdown.model.DefaultMarkdownColors
+import com.mikepenz.markdown.model.DefaultMarkdownInlineContent
 import com.mikepenz.markdown.model.DefaultMarkdownTypography
+import com.mikepenz.markdown.model.ImageData
+import com.mikepenz.markdown.model.ImageTransformer
+import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownDimens
+import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.markdownPadding
+import dev.hermeskotlin.designsystem.LocalDesignWords
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.heading
+import dev.hermeskotlin.designsystem.icons.Check
+import dev.hermeskotlin.designsystem.icons.Circle
+import dev.hermeskotlin.designsystem.icons.CircleCheck
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.ImageOff
+import dev.hermeskotlin.designsystem.icons.duotone
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.section
 import dev.hermeskotlin.designsystem.stroke
 import dev.hermeskotlin.designsystem.surface
 import dev.hermeskotlin.designsystem.surface2
 import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textMuted
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.title
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.designsystem.well
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Density
-import com.mikepenz.markdown.model.markdownAnnotator
-import com.mikepenz.markdown.model.DefaultMarkdownInlineContent
-import dev.hermeskotlin.designsystem.background
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
+import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.getTextInNode
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import com.composables.icons.lucide.ImageOff
-import com.mikepenz.markdown.model.ImageData
-import com.mikepenz.markdown.model.ImageTransformer
 
 /** Code blocks wrap long lines instead of scrolling sideways (the "Wrap code lines" setting). */
 val LocalCodeWrap = compositionLocalOf { false }
@@ -196,7 +196,8 @@ fun MarkdownText(
     // An Arabic reply is laid out right to left as a whole (ordered, and start-aligned, from the right);
     // anything else falls back to Content, so each block follows its own first strong character.
     val direction = if (rtl) TextDirection.Rtl else TextDirection.Content
-    val replyStyle = Theme[typography][body].copy(color = Theme[colors][textColor], textDirection = direction)
+    // Set for reading: a step larger and airier than the app's own body text.
+    val replyStyle = Theme[typography][body].copy(fontSize = 16.5.sp, lineHeight = 26.sp, color = Theme[colors][textColor], textDirection = direction)
     val compact = compactStyle(replyStyle, textStyle)
     val bodyStyle = compact ?: replyStyle
     val codeStyle = Theme[typography][code].copy(color = Theme[colors][textColor], textDirection = TextDirection.Ltr)
@@ -222,16 +223,16 @@ fun MarkdownText(
         highlightBackground = highlightColor(),
     )
     val markdownTypography = DefaultMarkdownTypography(
-        h1 = Theme[typography][title].copy(color = Theme[colors][textColor]),
-        h2 = headingStyle.copy(fontSize = 19.sp, lineHeight = 26.sp),
-        h3 = headingStyle,
-        h4 = headingStyle,
+        h1 = Theme[typography][title].copy(color = Theme[colors][textColor], textDirection = direction),
+        h2 = headingStyle.copy(fontSize = 24.sp, lineHeight = 31.sp),
+        h3 = headingStyle.copy(fontSize = 21.sp, lineHeight = 28.sp),
+        h4 = replyStyle.copy(fontSize = 17.5.sp, fontWeight = FontWeight.SemiBold),
         h5 = replyStyle.copy(fontWeight = FontWeight.SemiBold),
         h6 = replyStyle.copy(fontWeight = FontWeight.SemiBold),
         text = replyStyle,
         code = codeStyle,
         inlineCode = codeStyle,
-        quote = replyStyle.copy(color = Theme[colors][textSecondary]),
+        quote = Theme[typography][section].copy(fontSize = 18.5.sp, lineHeight = 28.sp, color = Theme[colors][textSecondary], textDirection = direction),
         paragraph = replyStyle,
         ordered = replyStyle,
         bullet = replyStyle,
@@ -253,7 +254,6 @@ fun MarkdownText(
             unorderedList = { DotList(it.content, it.node, it.listDepth) },
             table = { FittedTable(it.content, it.node, it.typography.table) },
             alert = { ReplyAlert(it) },
-            // A quote sits on a soft panel of the accent's tint, with no coloured rail.
             blockQuote = { ReplyQuote(it.content, it.node, it.typography.quote) },
         )
     }
@@ -298,7 +298,7 @@ fun MarkdownText(
             typography = markdownTypography,
             modifier = modifier.fillMaxWidth(),
             padding = markdownPadding(block = 4.dp, list = 2.dp, listItemTop = 2.dp, listItemBottom = 2.dp),
-            dimens = markdownDimens(codeBackgroundCornerSize = Theme[radii][radiusMedium], blockQuoteThickness = 2.dp, tableCornerSize = Theme[radii][radiusMedium]),
+            dimens = markdownDimens(codeBackgroundCornerSize = Theme[radii][radiusMedium], blockQuoteThickness = 1.dp, tableCornerSize = Theme[radii][radiusMedium]),
             annotator = annotator,
             inlineContent = inlineContent,
             imageTransformer = PictureTransformer,
@@ -370,7 +370,7 @@ private fun ASTNode.soleDisplayFormula(content: String): MathFormula? {
 private fun DisplayFormula(formula: MathFormula, math: MathStyle) {
     val picture = MathPictures.get(formula.latex, math.sizeFor(true), math.argb, display = true)
     Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.horizontalScroll(rememberScrollState())) {
+        Box(Modifier.sidewaysScroll()) {
             if (picture != null) {
                 Image(picture, contentDescription = formula.latex)
             } else {
@@ -415,7 +415,7 @@ private object PictureTransformer : ImageTransformer {
                 contentDescription = null,
             )
             MarkdownPicture.Failed -> ImageData(
-                rememberVectorPainter(Lucide.ImageOff),
+                rememberVectorPainter(Glyphs.ImageOff),
                 contentDescription = LocalDesignWords.current.pictureFailed,
                 colorFilter = ColorFilter.tint(Theme[colors][textTertiary]),
             )
@@ -489,20 +489,28 @@ private fun HighlightedParagraph(content: String, node: ASTNode) {
 }
 
 /**
+ * How tall the first line of a list item is drawn. A paragraph leaves out the air its line height would add over its first
+ * line, so this is the letters' own height, and a marker centred on the whole line height would hang below them.
+ */
+@Composable
+private fun firstLineHeight(): Dp {
+    val style = LocalMarkdownTypography.current.list
+    val measurer = rememberTextMeasurer(cacheSize = 1)
+    val density = LocalDensity.current
+    return remember(style, density, measurer) { with(density) { measurer.measure("x", style, maxLines = 1).size.height.toDp() } }
+}
+
+/**
  * Read-only task marker sized to the list's line height and centered on its first line, with the same horizontal
  * gutter as [DotList] so ordered and unordered task lists align alike.
  */
 @Composable
 private fun TaskCheckbox(checked: Boolean) {
-    // Only an sp line height converts to dp; any other falls back to the body's.
-    val lineHeight = LocalMarkdownTypography.current.list.lineHeight.takeIf { it.isSp } ?: Theme[typography][body].lineHeight
-    val (size, top) = with(LocalDensity.current) {
-        val lineHeightDp = lineHeight.toDp()
-        val box = (lineHeightDp * TASK_BOX_SCALE).coerceIn(TASK_BOX_MIN, TASK_BOX_MAX).coerceAtMost(lineHeightDp)
-        box to ((lineHeightDp - box) / 2).coerceAtLeast(0.dp)
-    }
+    val line = firstLineHeight()
+    val size = (line * TASK_BOX_SCALE).coerceIn(TASK_BOX_MIN, TASK_BOX_MAX).coerceAtMost(line)
+    val top = (line - size) / 2
     UnstyledIcon(
-        if (checked) Lucide.SquareCheck else Lucide.Square,
+        if (checked) Glyphs.CircleCheck.duotone() else Glyphs.Circle,
         contentDescription = null,
         tint = Theme[colors][if (checked) accentText else textMuted],
         modifier = Modifier
@@ -520,9 +528,7 @@ private fun TaskCheckbox(checked: Boolean) {
 private fun DotList(content: String, node: ASTNode, depth: Int) {
     val dot = Theme[colors][if (depth == 0) accentText else textMuted]
     // Centers the dot on the first line of the item's text; task checkboxes apply their own gutter and centering.
-    // Only an sp line height converts to dp; any other falls back to the body's.
-    val lineHeight = LocalMarkdownTypography.current.list.lineHeight.takeIf { it.isSp } ?: Theme[typography][body].lineHeight
-    val top = with(LocalDensity.current) { ((lineHeight.toDp() - BULLET_DOT) / 2).coerceAtLeast(0.dp) }
+    val top = ((firstLineHeight() - BULLET_DOT) / 2).coerceAtLeast(0.dp)
     ListInItsDirection(content, node) {
         MarkdownListItems(content, node, depth) { _, _, _ ->
             Box(Modifier.padding(start = LIST_MARKER_START, end = LIST_MARKER_END, top = top).size(BULLET_DOT).background(dot, CircleShape))
@@ -572,19 +578,16 @@ internal fun CodeBlock(code: String, language: String?, style: TextStyle) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clip(shape)
-            .background(Theme[colors][well])
-            .border(1.dp, Theme[colors][stroke], shape),
+            .padding(vertical = 6.dp)
+            .glass(shape),
     ) {
-        // A header strip: what the code is, and a Copy pill. Out of a selection, so copying a reply across the
+        // A quiet line over it: what the code is, and Copy. Out of a selection, so copying a reply across the
         // block takes its code without "kotlin" and "Copy".
         DisableSelection { Row(
-            Modifier.fillMaxWidth().background(Theme[colors][surface2]).padding(start = 12.dp, end = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(Lucide.SquareTerminal, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(13.dp))
             Text(
                 language?.takeIf { it.isNotBlank() } ?: "code",
                 style = Theme[typography][caption],
@@ -597,8 +600,8 @@ internal fun CodeBlock(code: String, language: String?, style: TextStyle) {
         } }
         val scroll = rememberScrollState()
         Box {
-            val sideways = if (wrap) Modifier else Modifier.horizontalScroll(scroll)
-            Box(Modifier.fillMaxWidth().then(sideways).padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)) {
+            val sideways = if (wrap) Modifier else Modifier.fadeWhereMore(scroll, sideways = true).horizontalScroll(scroll)
+            Box(Modifier.fillMaxWidth().then(sideways).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 15.dp)) {
                 // Code is always laid out left to right, even under an Arabic paragraph around it.
                 BasicText(text, style = style.copy(textDirection = TextDirection.Ltr), softWrap = wrap)
             }
@@ -665,7 +668,7 @@ internal fun rememberCopy(text: String): Pair<Boolean, () -> Unit> {
     }
 }
 
-/** A code block's "Copy" pill; it says "Copied" for a moment. The whole header height takes the tap. */
+/** A code block's "Copy"; it says "Copied" for a moment. The whole header height takes the tap. */
 @Composable
 private fun CopyPill(text: String) {
     val (copied, copy) = rememberCopy(text)
@@ -674,14 +677,13 @@ private fun CopyPill(text: String) {
         onClick = copy,
         modifier = Modifier.height(40.dp).handCursor().clip(RoundedCornerShape(Theme[radii][radiusSmall])),
         indication = rememberHoverIndication(tint),
-        contentPadding = PaddingValues(horizontal = 4.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
     ) {
         Row(
-            Modifier.background(Theme[colors][surface3], CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(if (copied) Lucide.Check else Lucide.Copy, contentDescription = null, tint = tint, modifier = Modifier.size(11.dp))
+            UnstyledIcon(if (copied) Glyphs.Check else Glyphs.Copy, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
             val words = LocalDesignWords.current
             Text(if (copied) words.copied else words.copy, style = Theme[typography][caption], color = tint)
         }
@@ -711,36 +713,26 @@ fun CopyButton(
             modifier = modifier.widthIn(min = width).then(touch),
             variant = ButtonVariant.Ghost,
             size = size,
-            leadingIcon = if (copied) Lucide.Check else Lucide.Copy,
+            leadingIcon = if (copied) Glyphs.Check else Glyphs.Copy,
             accessibleLabel = if (copied) words.copied else label ?: visibleLabel,
         )
         return
     }
     IconButton(
-        icon = if (copied) Lucide.Check else Lucide.Copy,
+        icon = if (copied) Glyphs.Check else Glyphs.Copy,
         contentDescription = if (copied) words.copied else label ?: words.copy,
         onClick = copy,
         // Smaller than MinTouchTarget so it sits close to the text; it stands alone, so Compose still stretches its taps to 48dp.
         modifier = modifier.size(32.dp),
         tint = Theme[colors][textTertiary],
-        iconSize = 16.dp,
+        iconSize = 18.dp,
     )
 }
 
-/**
- * A block quote on raised glass, its text in the secondary colour; the renderer draws its 2dp rail (markdownDimens'
- * blockQuoteThickness) in that colour too.
- */
+/** A block quote: Newsreader in the secondary colour beside a hairline, which the renderer draws (markdownDimens' blockQuoteThickness). */
 @Composable
 private fun ReplyQuote(content: String, node: org.intellij.markdown.ast.ASTNode, style: androidx.compose.ui.text.TextStyle) {
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .background(Theme[colors][surface2], shape)
-            .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-    ) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         com.mikepenz.markdown.compose.elements.MarkdownBlockQuote(content, node, style)
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
 
 /**
@@ -63,7 +64,12 @@ actual fun Tooltip(text: String, modifier: Modifier, content: @Composable () -> 
         when {
             text.isEmpty() -> Unit
             // By the element, not the pointer: a label that lands on the pointer takes the hover and flickers.
-            shown || focused -> Popup(popupPositionProvider = remember(below) { UnderAnchor(below) }) { TooltipLabel(text) }
+            shown || focused -> Popup(
+                popupPositionProvider = remember(below) { UnderAnchor(below) },
+                // UnderAnchor chooses the roomier side. Re-clamping a very tall label to the window
+                // could put it back over the button, taking the hover that keeps it open.
+                properties = PopupProperties(clippingEnabled = false),
+            ) { TooltipLabel(text) }
         }
     }
 }

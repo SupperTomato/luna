@@ -46,7 +46,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class ToolTimelineTest {
     private val tools = listOf(
-        ToolActivity("read", "read_file", startedAt = 50.0, detail = "Read the backup log", output = "All archives found"),
+        ToolActivity("read", "read_file", startedAt = 50.0, detail = "backup.log", output = "All archives found"),
         ToolActivity(
             "check", "terminal", startedAt = 50.2, summary = "Check backup snapshots",
             input = "backupctl snapshots --latest", output = "Snapshot listing timed out", failed = true, durationSeconds = 2.0,
@@ -74,9 +74,9 @@ class ToolTimelineTest {
         }
 
         onNodeWithText("Check backup snapshots").assertDoesNotExist()
-        onNodeWithText("Explored Read the backup log, ran 1 command, 1 tool call failed").performClick()
+        onNodeWithText("Explored backup.log, ran 1 command, 1 tool call failed").performClick()
         onNodeWithText("+0.2s").assertExists()
-        onNodeWithText("Read the backup log").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Completion unconfirmed"))
+        onNodeWithText("Read backup.log").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Completion unconfirmed"))
         onNodeWithText("Check backup snapshots").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Failed"))
         onNodeWithText("2.0s").assertExists()
         onNodeWithText("View tool details").assertDoesNotExist()
@@ -85,7 +85,7 @@ class ToolTimelineTest {
         onNodeWithText("Error").assertExists()
         onNodeWithText("backupctl snapshots --latest").assertExists()
         onNodeWithText("Snapshot listing timed out").assertExists()
-        onNode(expandsCall("Read the backup log")).performClick()
+        onNode(expandsCall("Read backup.log")).performClick()
         onNodeWithText("All archives found").assertExists()
         onNodeWithText("Snapshot listing timed out").assertExists()
         onNodeWithText("View full output").assertDoesNotExist()
@@ -105,7 +105,7 @@ class ToolTimelineTest {
         }
         onNodeWithText("Reasoning").assertDoesNotExist()
         onNodeWithText("Check soil").assertDoesNotExist()
-        onNodeWithText("Routine “Garden” ran · No alert · 2 tools").performClick()
+        onNodeWithText("Routine “Garden” ran, no alert, 2 tools").performClick()
         onNodeWithText("Check soil").assertExists()
         onNodeWithText("Reasoning").performClick()
         onNodeWithText("Review logs").assertExists()
@@ -121,11 +121,11 @@ class ToolTimelineTest {
         }
 
         onNodeWithText("Check backup snapshots").assertDoesNotExist()
-        onNodeWithText("No alert · 12 tool calls").performClick()
+        onNodeWithText("No alert, 12 tool calls").performClick()
         onAllNodes(opensToolDetails).assertCountEquals(11)
-        onNodeWithText("Read the backup log").assertDoesNotExist()
+        onNodeWithText("Read backup.log").assertDoesNotExist()
         onNodeWithText("+0.2s").assertExists()
-        onNodeWithText("Retry 10").assertExists()
+        onNodeWithText("Ran Retry 10").assertExists()
         onNode(opensDetails("Check backup snapshots"))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Failed")).performClick()
         onNodeWithText("Snapshot listing timed out").assertExists()
@@ -142,18 +142,19 @@ class ToolTimelineTest {
 
         onNodeWithText("Ran 12 commands").performClick()
         onAllNodes(opensToolDetails).assertCountEquals(10)
-        onNodeWithText("Call 1").assertDoesNotExist()
-        onNodeWithText("Call 2").assertDoesNotExist()
+        onNodeWithText("Ran Call 1").assertDoesNotExist()
+        onNodeWithText("Ran Call 2").assertDoesNotExist()
+        onNodeWithText("2 earlier steps").assertExists()
         onNodeWithText("+0.0s").assertDoesNotExist()
         onNodeWithText("+2.0s").assertExists()
-        onNode(opensDetails("Call 12")).assertExists()
-        onNode(opensDetails("Call 3")).performClick()
+        onNode(opensDetails("Ran Call 12")).assertExists()
+        onNode(opensDetails("Ran Call 3")).performClick()
 
         onNodeWithText("Tool details").assertExists()
         onNodeWithText("Result 3").assertExists()
-        onNode(expandsCall("Call 1")).performClick()
+        onNode(expandsCall("Ran Call 1")).performClick()
         onNodeWithText("Result 1").assertExists()
-        onNode(expandsCall("Call 12")).assertExists()
+        onNode(expandsCall("Ran Call 12")).assertExists()
     }
 
     @Test
@@ -162,7 +163,7 @@ class ToolTimelineTest {
             ToolActivity("old-$index", "terminal", detail = "Finished call $index", completed = true)
         }
         val running = (1..3).map { index ->
-            ToolActivity("new-$index", "terminal", detail = "Running call $index", running = true)
+            ToolActivity("new-$index", "terminal", detail = "check $index", running = true)
         }
         val calls = mutableStateOf(completed)
         setContent { HermesTheme(ColorScheme.Dark) { LiveSteps(calls.value, "live-cap") } }
@@ -173,24 +174,24 @@ class ToolTimelineTest {
         onNodeWithText("3 earlier steps").assertExists()
         for (index in 1..3) onNodeWithText("Ran Finished call $index").assertDoesNotExist()
         onNodeWithText("Ran Finished call 4").assertExists()
-        for (index in 1..3) onNodeWithText("Running call $index").assertExists()
-        onNodeWithText("Running call 3").performClick()
-        onNodeWithText("Running call 3").performClick()
+        for (index in 1..3) onNodeWithText("Running check $index").assertExists()
+        onNodeWithText("Running check 3").performClick()
+        onNodeWithText("Running check 3").performClick()
         onNodeWithText("Tool details").assertExists()
         onNodeWithText("No output was recorded.").assertDoesNotExist()
         assertTrue(onAllNodesWithText("Still running…").fetchSemanticsNodes().isNotEmpty())
-        onNode(expandsCall("Finished call 1")).assertExists()
+        onNode(expandsCall("Ran Finished call 1")).assertExists()
     }
 
     @Test
     fun liveStepCanCollapseWithChevronOrOpenDetailsFromTheRow() = runComposeUiTest {
         val tool = tools.last().copy(detail = "Check backup snapshots", summary = "Snapshot check timed out.", completed = true)
-        val running = ToolActivity("live", "terminal", running = true, detail = "Check the backup server", startedAt = 51.0)
+        val running = ToolActivity("live", "terminal", running = true, detail = "backupctl status", startedAt = 51.0)
         fun action(label: String) = SemanticsMatcher("tool row action $label") {
             it.config.getOrNull(SemanticsActions.OnClick)?.label == label
         }
         setContent { HermesTheme(ColorScheme.Dark) { LiveSteps(listOf(tool, running), "live-reply") } }
-        onNodeWithText("Check the backup server").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Still running…"))
+        onNodeWithText("Running backupctl status").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Still running…"))
         onNodeWithText("+0.8s").assertExists()
         onNodeWithText("2.0s").assertExists()
         onNodeWithText("Snapshot check timed out.").assertDoesNotExist()
@@ -239,7 +240,7 @@ class ToolTimelineTest {
             }
         }
 
-        onNodeWithText("Explored Read the backup log, ran 1 command, 1 tool call failed").performClick()
+        onNodeWithText("Explored backup.log, ran 1 command, 1 tool call failed").performClick()
         onNode(opensDetails("Check backup snapshots")).performClick()
         val reply = onNodeWithText("The backup can be retried.").assertIsDisplayed().getUnclippedBoundsInRoot()
         val details = onNodeWithText("Tool details").assertIsDisplayed().getUnclippedBoundsInRoot()
@@ -247,7 +248,7 @@ class ToolTimelineTest {
         onAllNodesWithText("2.0s").assertCountEquals(2)
         assertTrue(details.left > reply.right, "Tool details should be to the right of the reply")
         onNodeWithText("backupctl snapshots --latest").assertIsDisplayed()
-        onNode(expandsCall("Read the backup log")).performClick()
+        onNode(expandsCall("Read backup.log")).performClick()
         onNodeWithText("All archives found").assertIsDisplayed()
         onNodeWithText("Snapshot listing timed out").assertIsDisplayed()
         val divider = onNodeWithContentDescription("Details panel width")

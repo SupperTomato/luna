@@ -2,6 +2,9 @@ package dev.hermeskotlin.core.agents4
 
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.journey.JourneyApi
+import dev.hermeskotlin.core.journey.forget
+import dev.hermeskotlin.core.journey.isJourneyDigest
+import dev.hermeskotlin.core.journey.isMemoryId
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.apiCall
 import dev.hermeskotlin.core.network.map
@@ -9,7 +12,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 
 /** One memory entry a bot keeps: a chunk of its MEMORY.md (`memory`) or USER.md (`profile`). */
@@ -24,7 +26,12 @@ data class RememberedEntry(
     val source: String,
     val title: String,
     val body: String,
-)
+    val revision: String? = null,
+    val writeProfile: String? = null,
+) {
+    val guarded: Boolean get() = revision.isJourneyDigest() && id.isMemoryId() && id.startsWith("memory:$source:") &&
+        body.isNotBlank() && (writeProfile == null || writeProfile.isNotBlank() && (profile == null || writeProfile == profile))
+}
 
 /** One bot to search, and what it is called. */
 data class ForgetTopicBot(val profile: String?, val label: String)
@@ -42,14 +49,17 @@ internal data class GraphNodeWire(val id: String = "", val kind: String = "", va
 internal data class GraphCardWire(val source: String = "", val title: String = "", val body: String = "", val fingerprint: String = "")
 
 @Serializable
-internal data class GraphWire(val nodes: List<GraphNodeWire> = emptyList(), val memory: List<GraphCardWire> = emptyList())
+internal data class GraphWire(
+    val nodes: List<GraphNodeWire> = emptyList(),
+    val memory: List<GraphCardWire> = emptyList(),
+    val memoryRevisions: Map<String, String> = emptyMap(),
+    val writeProfile: String? = null,
+)
 
 /**
  * Forget a topic across the bots' memories, over the routes Journey already uses: each bot's learning graph
  * (`GET /api/learning/graph?profile=`) lists its memory entries with their text, a search keeps those about the topic,
- * and only the entries the user ticks and then confirms are deleted (`DELETE /api/learning/node`), one by one. A
- * memory id carries its entry's fingerprint, so an earlier delete shifting the positions doesn't hit the wrong entry:
- * the gateway refuses a stale one instead. After redde's ForgetTopicView (FSL-1.1-MIT: behaviour only, no code).
+ * and only entries the user ticks and confirms are deleted, together per file under its reviewed revision.
  */
 class ForgetTopic(private val client: HttpClient, private val journey: JourneyApi) {
 
@@ -71,47 +81,57 @@ class ForgetTopic(private val client: HttpClient, private val journey: JourneyAp
         return ForgetTopicResult(matches.sortedByDescending { it.first }.map { it.second }, unreadable)
     }
 
+    /** The confirmation UI must never submit an incomplete selection, including on old hosts. */
+    suspend fun forgetReviewed(url: GatewayUrl, entries: List<RememberedEntry>): ForgetTopicReport {
+        if (entries.any { !it.guarded }) return ForgetTopicReport(0, entries.map { it to "" })
+        return forget(url, entries)
+    }
+
     /** Deletes exactly [entries], each from its own bot's memory; the ones the gateway refuses are reported. */
     suspend fun forget(url: GatewayUrl, entries: List<RememberedEntry>): ForgetTopicReport {
         var removed = 0
         val refused = mutableListOf<Pair<RememberedEntry, String>>()
-        for (entry in entries) {
-            val result = try {
-                journey.delete(url, entry.id, entry.profile)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ApiResult.Unavailable(e.message ?: "error")
+        // USER.md ids include the MEMORY.md count. Apply its selection before changing that count.
+        val batches = entries.groupBy { it.profile to it.source }.values.sortedBy { it.first().source != "profile" }
+        for (batch in batches) {
+            val first = batch.first()
+            if (batch.any { it.revision != first.revision || it.writeProfile != first.writeProfile }) {
+                refused += batch.map { it to "" }
+                continue
             }
-            when (result) {
-                is ApiResult.Success -> if (result.value.ok) removed++ else refused += entry to result.value.message.orEmpty()
-                is ApiResult.Failed -> refused += entry to result.message
-                is ApiResult.Unavailable -> refused += entry to result.message
-                else -> refused += entry to ""
-            }
+            val result = journey.forget(url, first.profile ?: first.writeProfile, batch.map { it.id }, first.revision)
+            if (result is ApiResult.Success && result.value.ok) removed += batch.size
+            else refused += batch.map { it to "" }
         }
         return ForgetTopicReport(removed, refused)
     }
 
     /** One bot's memory entries with their text, from its learning graph. */
     suspend fun entries(url: GatewayUrl, bot: ForgetTopicBot): ApiResult<List<RememberedEntry>> = apiCall {
-        client.get(url.resolve("api/learning/graph")) { bot.profile?.let { parameter("profile", it) } }
+        client.get(url.resolve("api/learning/graph")) {
+            bot.profile?.let { parameter("profile", it) }
+            parameter("conditional", true)
+        }
     }.map { response -> forgetTopicEntries(response.body<GraphWire>(), bot) }
 
     companion object {
         internal fun forgetTopicEntries(wire: GraphWire, bot: ForgetTopicBot): List<RememberedEntry> {
-            val byPrint = wire.memory.associateBy { it.fingerprint }
+            val byPrint = wire.memory.groupBy { it.source to it.fingerprint }
             return wire.nodes.filter { it.kind == "memory" }.mapIndexedNotNull { index, node ->
                 // The id's last part is the entry's fingerprint; an older gateway's id has none, so its position counts.
                 val print = node.id.split(':').getOrNull(3).orEmpty()
-                val card = byPrint[print]?.takeIf { print.isNotEmpty() } ?: wire.memory.getOrNull(index)
+                val source = node.memorySource ?: node.id.split(':').getOrNull(1) ?: "memory"
+                val checked = byPrint[source to print]?.singleOrNull()?.takeIf { print.isNotEmpty() && it.body.isNotBlank() }
+                val card = checked ?: wire.memory.getOrNull(index)
                 RememberedEntry(
                     id = node.id,
                     profile = bot.profile,
                     botLabel = bot.label,
-                    source = node.memorySource ?: card?.source ?: "memory",
+                    source = source,
                     title = card?.title?.ifBlank { null } ?: node.label,
                     body = card?.body?.ifBlank { null } ?: node.label,
+                    revision = checked?.let { wire.memoryRevisions[if (source == "profile") "user" else "memory"] },
+                    writeProfile = wire.writeProfile,
                 )
             }
         }

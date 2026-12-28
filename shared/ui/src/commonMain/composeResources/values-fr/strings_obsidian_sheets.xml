@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="obsidian_sheets_attach_media">Photos et fichiers</string>
+    <string name="obsidian_sheets_attach_tools">Outils pour ce message</string>
+    <string name="obsidian_sheets_reply_react">Réagir</string>
+    <string name="obsidian_sheets_reply_respond">Répondre ou réessayer</string>
+    <string name="obsidian_sheets_reply_read">Lire et comparer</string>
+    <string name="obsidian_sheets_reply_keep">Conserver et partager</string>
+    <string name="obsidian_sheets_reply_export">Exporter et modifier</string>
+    <string name="obsidian_sheets_route_rules">Choisissez un modèle pour</string>
+    <string name="obsidian_sheets_transfer_gateway">Sur votre passerelle</string>
+</resources>

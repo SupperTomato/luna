@@ -108,7 +108,13 @@ data class OAuthProvider(
     @SerialName("cli_command") val cliCommand: String? = null,
     val disconnectable: Boolean = false,
 ) {
-    val signedIn: Boolean get() = status?.get("logged_in")?.displayText() == "true"
+    // The CLI binary alone counts as logged_in; an explicit auth_verified=false rules out a login.
+    // A free-tier identity isn't a user's account either (Desktop's providerSignedIn).
+    val freeTier: Boolean get() = status?.get("free_tier")?.displayText() == "true"
+    val statusUnavailable: Boolean get() = !status?.get("error")?.displayText().isNullOrBlank()
+    val signedIn: Boolean get() = !statusUnavailable && !freeTier && status?.get("logged_in")?.displayText() == "true" &&
+        status?.get("auth_verified")?.displayText() != "false"
+    val inherited: Boolean get() = signedIn && status?.get("inherited")?.displayText() == "true"
     val canSignInHere: Boolean get() = flow == "device_code" || flow == "pkce"
 }
 

@@ -1,19 +1,7 @@
 package dev.hermeskotlin.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,43 +10,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.BatteryCharging
-import com.composables.icons.lucide.Bluetooth
-import com.composables.icons.lucide.CalendarCheck
-import com.composables.icons.lucide.Camera
-import com.composables.icons.lucide.Hand
-import com.composables.icons.lucide.Layers
-import com.composables.icons.lucide.LayoutGrid
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquareShare
-import com.composables.icons.lucide.PictureInPicture2
-import com.composables.icons.lucide.ScanText
-import com.composables.icons.lucide.Share2
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.SlidersHorizontal
-import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.Volume2
-import com.composables.icons.lucide.Workflow
-import com.composables.icons.lucide.Zap
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.entry3.Entry3AgentSettings
 import dev.hermeskotlin.core.entry3.Entry3TriggerPrompts
+import dev.hermeskotlin.core.phone.PhoneTool
 import dev.hermeskotlin.core.phone.clockTime
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.EntryAutomation3CarAction
 import dev.hermeskotlin.core.settings.EntryAutomation3Settings
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.icons.Car
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Timer
+import dev.hermeskotlin.designsystem.icons.Zap
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.entry3.Entry3Device
 import dev.hermeskotlin.ui.entry3.Entry3Phone
 import dev.hermeskotlin.ui.entry3.rememberEntry3Phone
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
+import kotlin.math.abs
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -78,8 +49,8 @@ internal fun EntryAutomation3SettingsEntry(settings: AppSettings) {
     Divider()
     NavRow(
         title = stringResource(Res.string.ea3_title),
-        detail = if (on == 0) stringResource(Res.string.ea3_entry_detail) else stringResource(Res.string.ea3_entry_detail_on, on),
-        icon = Lucide.Zap,
+        detail = if (on == 0) stringResource(Res.string.moon_device_triggers_entry) else stringResource(Res.string.ea3_entry_detail_on, on),
+        icon = Glyphs.Zap,
         onClick = { EntryAutomation3Nav.open = true },
     )
 }
@@ -96,9 +67,10 @@ private fun (((AppSettings) -> AppSettings) -> Unit).ea3(change: (EntryAutomatio
     this { it.copy(entryAutomation3 = change(it.entryAutomation3)) }
 
 /**
- * Settings › Phone › Triggers and shortcuts: context triggers, the share sheet's actions, launcher shortcuts and widget
- * buttons, the assistant's gestures and screen privacy, a chat over other apps, Tasker events and the settings Hermes
- * may change. Stateless but for its dialogs, so previews can draw it ([phone] null draws no permission rows).
+ * Settings › Phone › Triggers and shortcuts: what sets Luna off by itself comes first, since only that can spend a turn
+ * unasked, then the ways in (the share sheet, the launcher, widgets, the assistant), a chat over other apps, Tasker and
+ * the settings Hermes may change. Stateless but for its dialogs, so previews can draw it ([phone] null says nothing of
+ * permissions).
  */
 @Composable
 internal fun EntryAutomation3SettingsView(
@@ -108,276 +80,121 @@ internal fun EntryAutomation3SettingsView(
     onBack: () -> Unit,
 ) {
     val own = settings.entryAutomation3
+    val running = listOfNotNull(
+        if (own.chargingTrigger) stringResource(Res.string.ea3_charging) else null,
+        if (own.carTrigger) stringResource(Res.string.ea3_car) else null,
+        if (own.meetingTrigger) stringResource(Res.string.ea3_meeting) else null,
+    )
+    DevicePage(
+        title = stringResource(Res.string.ea3_title),
+        onBack = onBack,
+        state = if (running.isEmpty()) {
+            stringResource(Res.string.moon_device_triggers_none)
+        } else {
+            stringResource(Res.string.moon_device_powers_on, running.joinToString(", "))
+        },
+    ) {
+        LunaGroup(stringResource(Res.string.ea3_section_triggers)) { Triggers(own, onUpdate, phone) }
+        LunaGroup(stringResource(Res.string.moon_device_ways_share)) { Sharing(own, onUpdate) }
+        LunaGroup(stringResource(Res.string.moon_device_widgets)) { Widgets(own, onUpdate) }
+        LunaGroup(stringResource(Res.string.ea3_section_assistant)) { AssistantRows(own, onUpdate, phone) }
+        LunaGroup(stringResource(Res.string.ea3_section_over_apps)) { OverApps(own, onUpdate, phone) }
+        LunaGroup(stringResource(Res.string.moon_device_tasker)) { TaskerRows(own, onUpdate) }
+        LunaGroup(stringResource(Res.string.ea3_section_agent)) { AgentRows(settings, onUpdate) }
+    }
+}
+
+/** The three triggers, each with what it still needs and does under it, then what holds for every one of them. */
+@Composable
+private fun Triggers(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Entry3Phone?) {
+    DeviceNote(stringResource(Res.string.moon_device_triggers_short), stringResource(Res.string.ea3_triggers_note))
+    ChargingTrigger(own, onUpdate)
+    Divider()
+    CarTrigger(own, onUpdate, phone)
+    Divider()
+    MeetingTrigger(own, onUpdate, phone)
+    Divider()
+    MinutesChoice(
+        title = stringResource(Res.string.ea3_cooldown),
+        detail = stringResource(Res.string.ea3_cooldown_detail),
+        options = COOLDOWNS,
+        minutes = own.triggerCooldownMinutes,
+    ) { m -> onUpdate.ea3 { it.copy(triggerCooldownMinutes = m) } }
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_read_aloud),
+        short = stringResource(Res.string.moon_device_triggers_aloud_short),
+        full = stringResource(Res.string.ea3_read_aloud_detail),
+        checked = own.triggerReadAloud,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(triggerReadAloud = on) } },
+    )
+}
+
+/** The phone put on its charger at night. Its line says the hours once it's on; hours that end where they start are the whole day. */
+@Composable
+private fun ChargingTrigger(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     var picking by remember { mutableStateOf<Boolean?>(null) }
     QuietTimeDialog(start = picking, from = own.chargingFrom, until = own.chargingUntil, onDismiss = { picking = null }) { start, minute ->
         onUpdate.ea3 { if (start) it.copy(chargingFrom = minute) else it.copy(chargingUntil = minute) }
         picking = null
     }
-    Box(
-        Modifier.fillMaxSize().background(Theme[colors][background]).halo().windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-            SubpageHeader(stringResource(Res.string.ea3_title), onBack = onBack)
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
-            ) {
-                Section(stringResource(Res.string.ea3_section_triggers)) {
-                    Note(stringResource(Res.string.ea3_triggers_note))
-                    Entry3ChargingRows(own, onUpdate) { picking = it }
-                    Entry3CarRows(own, onUpdate, phone)
-                    Entry3MeetingRows(own, onUpdate, phone)
-                    Divider()
-                    Field(stringResource(Res.string.ea3_cooldown), detail = stringResource(Res.string.ea3_cooldown_detail)) {
-                        SegmentedControl(
-                            options = COOLDOWNS,
-                            selected = COOLDOWNS.minByOrNull { kotlin.math.abs(it - own.triggerCooldownMinutes) } ?: 30,
-                            onSelect = { m -> onUpdate.ea3 { it.copy(triggerCooldownMinutes = m) } },
-                            optionLabel = { "$it min" },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    Divider()
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_read_aloud),
-                        detail = stringResource(Res.string.ea3_read_aloud_detail),
-                        checked = own.triggerReadAloud,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(triggerReadAloud = on) } },
-                        icon = Lucide.Volume2,
-                    )
-                }
-
-                Section(stringResource(Res.string.ea3_section_share)) {
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_share_actions),
-                        detail = stringResource(Res.string.ea3_share_actions_detail),
-                        checked = own.shareQuickActions,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(shareQuickActions = on) } },
-                        icon = Lucide.Share2,
-                    )
-                    Divider()
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_capture_shortcuts),
-                        detail = stringResource(Res.string.ea3_capture_shortcuts_detail),
-                        checked = own.captureShortcuts,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(captureShortcuts = on) } },
-                        icon = Lucide.Sparkles,
-                    )
-                    Divider()
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_chat_shortcuts),
-                        detail = stringResource(Res.string.ea3_chat_shortcuts_detail),
-                        checked = own.chatShortcuts,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(chatShortcuts = on) } },
-                        icon = Lucide.MessageSquareShare,
-                    )
-                    Divider()
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_widget_camera),
-                        detail = stringResource(Res.string.ea3_widget_camera_detail),
-                        checked = own.widgetCameraPhotos,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(widgetCameraPhotos = on) } },
-                        icon = Lucide.Camera,
-                    )
-                    Divider()
-                    Field(stringResource(Res.string.ea3_bot_widget), detail = stringResource(Res.string.ea3_bot_widget_detail)) {
-                        SegmentedControl(
-                            options = WIDGET_MINUTES,
-                            selected = WIDGET_MINUTES.minByOrNull { kotlin.math.abs(it - own.botWidgetMinutes) } ?: 30,
-                            onSelect = { m -> onUpdate.ea3 { it.copy(botWidgetMinutes = m) } },
-                            optionLabel = { "$it min" },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-
-                Section(stringResource(Res.string.ea3_section_assistant)) {
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_gestures),
-                        detail = stringResource(Res.string.ea3_gestures_detail),
-                        checked = own.assistantGestures,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(assistantGestures = on) } },
-                        icon = Lucide.Hand,
-                    )
-                    if (own.assistantGestures) {
-                        Divider()
-                        SwitchRow(
-                            title = stringResource(Res.string.ea3_side_key_screen),
-                            detail = stringResource(Res.string.ea3_side_key_screen_detail),
-                            checked = own.sideKeyScreen,
-                            onCheckedChange = { on -> onUpdate.ea3 { it.copy(sideKeyScreen = on) } },
-                        )
-                    }
-                    Divider()
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_panel_chips),
-                        detail = stringResource(Res.string.ea3_panel_chips_detail),
-                        checked = own.panelChips,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(panelChips = on) } },
-                        icon = Lucide.Sparkles,
-                    )
-                    Divider()
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_screen_privacy),
-                        detail = stringResource(Res.string.ea3_screen_privacy_detail),
-                        checked = own.screenPrivacy,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(screenPrivacy = on) } },
-                        icon = Lucide.ShieldCheck,
-                    )
-                    Divider()
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_reader),
-                        detail = stringResource(Res.string.ea3_reader_detail),
-                        checked = own.screenReadFallback,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(screenReadFallback = on) } },
-                        icon = Lucide.ScanText,
-                    )
-                    if (own.screenReadFallback && phone != null && !phone.readerOn) {
-                        Divider()
-                        ActionRow(stringResource(Res.string.ea3_reader_open), Lucide.SlidersHorizontal, phone::openAccessibilitySettings)
-                    }
-                }
-
-                Section(stringResource(Res.string.ea3_section_over_apps)) {
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_pip),
-                        detail = stringResource(Res.string.ea3_pip_detail),
-                        checked = own.pipChat,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(pipChat = on, pipOnLeave = on && it.pipOnLeave) } },
-                        icon = Lucide.PictureInPicture2,
-                    )
-                    if (own.pipChat) {
-                        Divider()
-                        SwitchRow(
-                            title = stringResource(Res.string.ea3_pip_leave),
-                            detail = stringResource(Res.string.ea3_pip_leave_detail),
-                            checked = own.pipOnLeave,
-                            onCheckedChange = { on -> onUpdate.ea3 { it.copy(pipOnLeave = on) } },
-                        )
-                    }
-                    Divider()
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_floating),
-                        detail = stringResource(Res.string.ea3_floating_detail),
-                        checked = own.floatingChat,
-                        onCheckedChange = { on ->
-                            onUpdate.ea3 { it.copy(floatingChat = on) }
-                            // Asked for only when it's turned on.
-                            if (on && phone != null && !phone.overlayAllowed) phone.openOverlaySettings()
-                        },
-                        icon = Lucide.Layers,
-                    )
-                    if (own.floatingChat && phone != null && !phone.overlayAllowed) {
-                        Divider()
-                        ActionRow(stringResource(Res.string.ea3_overlay_allow), Lucide.SlidersHorizontal, phone::openOverlaySettings)
-                    }
-                }
-
-                Section(stringResource(Res.string.ea3_section_tasker)) {
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_tasker_events),
-                        detail = stringResource(Res.string.ea3_tasker_events_detail),
-                        checked = own.taskerEvents,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(taskerEvents = on, taskerEventText = on && it.taskerEventText) } },
-                        icon = Lucide.Workflow,
-                    )
-                    if (own.taskerEvents) {
-                        Divider()
-                        SwitchRow(
-                            title = stringResource(Res.string.ea3_tasker_text),
-                            detail = stringResource(Res.string.ea3_tasker_text_detail),
-                            checked = own.taskerEventText,
-                            onCheckedChange = { on -> onUpdate.ea3 { it.copy(taskerEventText = on) } },
-                        )
-                    }
-                }
-
-                Section(stringResource(Res.string.ea3_section_agent)) {
-                    SwitchRow(
-                        title = stringResource(Res.string.ea3_agent_settings),
-                        detail = stringResource(Res.string.ea3_agent_settings_detail),
-                        checked = own.agentSettings,
-                        onCheckedChange = { on -> onUpdate.ea3 { it.copy(agentSettings = on) } },
-                        icon = Lucide.LayoutGrid,
-                    )
-                    if (own.agentSettings) {
-                        Note(stringResource(Res.string.ea3_agent_settings_pick))
-                        Entry3AgentSettings.ALL.forEach { shared ->
-                            Divider()
-                            SwitchRow(
-                                title = shared.title,
-                                detail = shared.section,
-                                checked = shared.key in own.agentSettingsKeys,
-                                onCheckedChange = { on ->
-                                    onUpdate.ea3 { it.copy(agentSettingsKeys = if (on) (it.agentSettingsKeys + shared.key).distinct() else it.agentSettingsKeys - shared.key) }
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Note(text: String) {
-    Text(text, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
-}
-
-@Composable
-private fun Entry3ChargingRows(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, onPick: (Boolean) -> Unit) {
-    Divider()
-    SwitchRow(
+    DeviceSwitch(
         title = stringResource(Res.string.ea3_charging),
-        detail = stringResource(Res.string.ea3_charging_detail),
+        short = when {
+            !own.chargingTrigger -> stringResource(Res.string.moon_device_charging_short)
+            own.chargingFrom == own.chargingUntil -> stringResource(Res.string.moon_device_charging_always)
+            else -> stringResource(Res.string.moon_device_charging_window, clockTime(own.chargingFrom), clockTime(own.chargingUntil))
+        },
+        full = stringResource(Res.string.ea3_charging_detail),
         checked = own.chargingTrigger,
         onCheckedChange = { on -> onUpdate.ea3 { it.copy(chargingTrigger = on) } },
-        icon = Lucide.BatteryCharging,
     )
     if (!own.chargingTrigger) return
     Divider()
-    TimeRow(stringResource(Res.string.ea3_charging_from), own.chargingFrom) { onPick(true) }
+    TimeRow(stringResource(Res.string.ea3_charging_from), own.chargingFrom) { picking = true }
     Divider()
-    TimeRow(stringResource(Res.string.ea3_charging_until), own.chargingUntil) { onPick(false) }
+    TimeRow(stringResource(Res.string.ea3_charging_until), own.chargingUntil) { picking = false }
     Divider()
-    PromptField(stringResource(Res.string.ea3_prompt), own.chargingPrompt, Entry3TriggerPrompts.CHARGING) { p -> onUpdate.ea3 { it.copy(chargingPrompt = p) } }
+    PromptField(own.chargingPrompt, Entry3TriggerPrompts.CHARGING) { p -> onUpdate.ea3 { it.copy(chargingPrompt = p) } }
 }
 
+/** The car's audio connecting: a voice chat or a prompt, and which devices are the car. */
 @Composable
-private fun Entry3CarRows(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Entry3Phone?) {
-    Divider()
-    SwitchRow(
+private fun CarTrigger(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Entry3Phone?) {
+    DeviceSwitch(
         title = stringResource(Res.string.ea3_car),
-        detail = stringResource(Res.string.ea3_car_detail),
+        short = stringResource(Res.string.moon_device_car_short),
+        full = stringResource(Res.string.ea3_car_detail),
         checked = own.carTrigger,
         onCheckedChange = { on ->
             onUpdate.ea3 { it.copy(carTrigger = on) }
             // Nearby devices is asked for only when the trigger is turned on.
             if (on && phone != null && !phone.bluetoothAllowed) phone.askBluetooth()
         },
-        icon = Lucide.Bluetooth,
     )
     if (!own.carTrigger) return
     if (phone != null && !phone.bluetoothAllowed) {
-        Divider()
-        ActionRow(stringResource(Res.string.ea3_car_allow), Lucide.Bluetooth, phone::askBluetooth)
+        DeviceNeed(stringResource(Res.string.moon_device_needs_android), stringResource(Res.string.ea3_car_allow), phone::askBluetooth)
     }
     Divider()
-    val voice = stringResource(Res.string.ea3_car_voice)
-    val prompt = stringResource(Res.string.ea3_car_prompt_action)
-    Field(stringResource(Res.string.ea3_car_action)) {
-        SegmentedControl(
-            options = EntryAutomation3CarAction.entries,
-            selected = own.carAction,
-            onSelect = { a -> onUpdate.ea3 { it.copy(carAction = a) } },
-            optionLabel = { if (it == EntryAutomation3CarAction.VoiceChat) voice else prompt },
-            modifier = Modifier.fillMaxWidth(),
-        )
+    val actions = EntryAutomation3CarAction.entries.associateWith {
+        stringResource(if (it == EntryAutomation3CarAction.VoiceChat) Res.string.ea3_car_voice else Res.string.ea3_car_prompt_action)
     }
+    DeviceChoice(
+        title = stringResource(Res.string.ea3_car_action),
+        detail = null,
+        options = EntryAutomation3CarAction.entries,
+        picked = own.carAction,
+        name = { actions.getValue(it) },
+        icon = Glyphs.Car,
+        onPick = { a -> onUpdate.ea3 { it.copy(carAction = a) } },
+    )
     if (own.carAction == EntryAutomation3CarAction.VoiceChat) {
-        Note(stringResource(if (phone?.overlayAllowed == true) Res.string.ea3_car_voice_direct else Res.string.ea3_car_voice_tap))
+        if (phone?.overlayAllowed == true) {
+            DeviceNote(stringResource(Res.string.ea3_car_voice_direct))
+        } else {
+            DeviceNote(stringResource(Res.string.moon_device_car_tap), stringResource(Res.string.ea3_car_voice_tap))
+        }
         Divider()
         SwitchRow(
             title = stringResource(Res.string.ea3_car_end),
@@ -387,54 +204,276 @@ private fun Entry3CarRows(own: EntryAutomation3Settings, onUpdate: ((AppSettings
         )
     } else {
         Divider()
-        PromptField(stringResource(Res.string.ea3_prompt), own.carPrompt, Entry3TriggerPrompts.CAR) { p -> onUpdate.ea3 { it.copy(carPrompt = p) } }
+        PromptField(own.carPrompt, Entry3TriggerPrompts.CAR) { p -> onUpdate.ea3 { it.copy(carPrompt = p) } }
     }
     Divider()
-    Note(stringResource(if (own.carDevices.isEmpty()) Res.string.ea3_car_any else Res.string.ea3_car_picked))
-    val devices = remember(phone) { phone?.pairedDevices().orEmpty() }
-    devices.forEach { device ->
-        SwitchRow(
-            title = device.name,
-            detail = if (device.car) stringResource(Res.string.ea3_car_kit) else null,
-            checked = own.carDevices.any { it.equals(device.address, ignoreCase = true) },
-            onCheckedChange = { on ->
-                onUpdate.ea3 {
-                    val picked = on
-                    val addresses = if (picked) (it.carDevices + device.address).distinct() else it.carDevices.filterNot { a -> a.equals(device.address, ignoreCase = true) }
-                    val names = if (picked) (it.carDeviceNames + device.name).distinct() else it.carDeviceNames - device.name
-                    it.copy(carDevices = addresses, carDeviceNames = names)
-                }
-            },
-        )
-    }
+    CarDevices(own, onUpdate, phone)
 }
 
+/**
+ * Which Bluetooth devices count as the car. One picked earlier that is no longer paired stays in the list, since it still
+ * keeps every other device from counting.
+ */
 @Composable
-private fun Entry3MeetingRows(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Entry3Phone?) {
-    Divider()
-    SwitchRow(
+private fun CarDevices(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Entry3Phone?) {
+    val title = stringResource(Res.string.moon_device_car_devices)
+    val any = stringResource(Res.string.moon_device_car_any)
+    val kit = stringResource(Res.string.ea3_car_kit)
+    val paired = remember(phone) { phone?.pairedDevices().orEmpty() }
+    val devices = remember(paired, own.carDevices, own.carDeviceNames) {
+        // The names are kept beside the addresses, one each unless two devices share a name.
+        val names = if (own.carDeviceNames.size == own.carDevices.size) own.carDevices.zip(own.carDeviceNames).toMap() else emptyMap()
+        val gone = own.carDevices.filter { address -> paired.none { it.address.equals(address, ignoreCase = true) } }
+        paired + gone.map { Entry3Device(it, names[it] ?: it, car = false) }
+    }
+    if (devices.isEmpty()) {
+        DeviceField(title, any) {}
+        return
+    }
+    DeviceMany(
+        title = title,
+        none = any,
+        options = devices.map { DeviceOption(it.address, it.name, if (it.car) kit else null) },
+        picked = devices.map { it.address }.filter { address -> own.carDevices.any { it.equals(address, ignoreCase = true) } },
+        onPick = { address, on ->
+            val name = devices.first { it.address == address }.name
+            onUpdate.ea3 {
+                if (on) {
+                    it.copy(carDevices = (it.carDevices + address).distinct(), carDeviceNames = (it.carDeviceNames + name).distinct())
+                } else {
+                    it.copy(carDevices = it.carDevices.filterNot { a -> a.equals(address, ignoreCase = true) }, carDeviceNames = it.carDeviceNames - name)
+                }
+            }
+        },
+        note = stringResource(Res.string.moon_device_car_note),
+    )
+}
+
+/** An event in the phone's calendar coming to its end. */
+@Composable
+private fun MeetingTrigger(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Entry3Phone?) {
+    DeviceSwitch(
         title = stringResource(Res.string.ea3_meeting),
-        detail = stringResource(Res.string.ea3_meeting_detail),
+        short = stringResource(Res.string.moon_device_meeting_short),
+        full = stringResource(Res.string.ea3_meeting_detail),
         checked = own.meetingTrigger,
         onCheckedChange = { on ->
             onUpdate.ea3 { it.copy(meetingTrigger = on) }
             if (on && phone != null && !phone.calendarAllowed) phone.askCalendar()
         },
-        icon = Lucide.CalendarCheck,
     )
     if (!own.meetingTrigger) return
     if (phone != null && !phone.calendarAllowed) {
-        Divider()
-        ActionRow(stringResource(Res.string.ea3_meeting_allow), Lucide.CalendarCheck, phone::askCalendar)
+        DeviceNeed(stringResource(Res.string.moon_device_needs_android), stringResource(Res.string.ea3_meeting_allow), phone::askCalendar)
     }
     Divider()
-    PromptField(stringResource(Res.string.ea3_prompt), own.meetingPrompt, Entry3TriggerPrompts.MEETING) { p -> onUpdate.ea3 { it.copy(meetingPrompt = p) } }
+    PromptField(own.meetingPrompt, Entry3TriggerPrompts.MEETING) { p -> onUpdate.ea3 { it.copy(meetingPrompt = p) } }
 }
 
-/** A trigger's prompt, saved a moment after typing stops; blank sends [placeholder]. */
+/** What Android offers of Luna outside it: in the share sheet and on a long press of its icon. */
+@Composable
+private fun Sharing(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_share_actions),
+        short = stringResource(Res.string.moon_device_share_short),
+        full = stringResource(Res.string.ea3_share_actions_detail),
+        checked = own.shareQuickActions,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(shareQuickActions = on) } },
+    )
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_capture_shortcuts),
+        short = stringResource(Res.string.moon_device_capture_short),
+        full = stringResource(Res.string.ea3_capture_shortcuts_detail),
+        checked = own.captureShortcuts,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(captureShortcuts = on) } },
+    )
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_chat_shortcuts),
+        short = stringResource(Res.string.moon_device_chats_short),
+        full = stringResource(Res.string.ea3_chat_shortcuts_detail),
+        checked = own.chatShortcuts,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(chatShortcuts = on) } },
+        cost = stringResource(Res.string.moon_device_chats_cost),
+    )
+}
+
+@Composable
+private fun Widgets(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_widget_camera),
+        short = stringResource(Res.string.moon_device_widget_camera_short),
+        full = stringResource(Res.string.ea3_widget_camera_detail),
+        checked = own.widgetCameraPhotos,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(widgetCameraPhotos = on) } },
+    )
+    Divider()
+    MinutesChoice(
+        title = stringResource(Res.string.ea3_bot_widget),
+        detail = stringResource(Res.string.moon_device_widget_bots_short),
+        full = stringResource(Res.string.ea3_bot_widget_detail),
+        options = WIDGET_MINUTES,
+        minutes = own.botWidgetMinutes,
+    ) { m -> onUpdate.ea3 { it.copy(botWidgetMinutes = m) } }
+}
+
+/** Luna as the phone's assistant: how it opens, and what it may read of the screen. */
+@Composable
+private fun AssistantRows(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Entry3Phone?) {
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_gestures),
+        short = stringResource(Res.string.moon_device_side_key_short),
+        full = stringResource(Res.string.ea3_gestures_detail),
+        checked = own.assistantGestures,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(assistantGestures = on) } },
+    )
+    if (own.assistantGestures) {
+        Divider()
+        DeviceSwitch(
+            title = stringResource(Res.string.ea3_side_key_screen),
+            short = stringResource(Res.string.moon_device_side_screen_short),
+            full = stringResource(Res.string.ea3_side_key_screen_detail),
+            checked = own.sideKeyScreen,
+            onCheckedChange = { on -> onUpdate.ea3 { it.copy(sideKeyScreen = on) } },
+        )
+    }
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_panel_chips),
+        short = stringResource(Res.string.moon_device_panel_short),
+        full = stringResource(Res.string.ea3_panel_chips_detail),
+        checked = own.panelChips,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(panelChips = on) } },
+    )
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_screen_privacy),
+        short = stringResource(Res.string.moon_device_screen_privacy_short),
+        full = stringResource(Res.string.ea3_screen_privacy_detail),
+        checked = own.screenPrivacy,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(screenPrivacy = on) } },
+    )
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_reader),
+        short = stringResource(Res.string.moon_device_reader_short),
+        full = stringResource(Res.string.ea3_reader_detail),
+        checked = own.screenReadFallback,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(screenReadFallback = on) } },
+    )
+    if (own.screenReadFallback && phone != null && !phone.readerOn) {
+        DeviceNeed(stringResource(Res.string.moon_device_reader_off), stringResource(Res.string.hf5_stop_open), phone::openAccessibilitySettings)
+    }
+}
+
+/** A chat that stays in view while another app is open. */
+@Composable
+private fun OverApps(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Entry3Phone?) {
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_pip),
+        short = stringResource(Res.string.moon_device_pip_short),
+        full = stringResource(Res.string.ea3_pip_detail),
+        checked = own.pipChat,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(pipChat = on, pipOnLeave = on && it.pipOnLeave) } },
+    )
+    if (own.pipChat) {
+        Divider()
+        DeviceSwitch(
+            title = stringResource(Res.string.ea3_pip_leave),
+            short = stringResource(Res.string.moon_device_pip_leave_short),
+            full = stringResource(Res.string.ea3_pip_leave_detail),
+            checked = own.pipOnLeave,
+            onCheckedChange = { on -> onUpdate.ea3 { it.copy(pipOnLeave = on) } },
+        )
+    }
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_floating),
+        short = stringResource(Res.string.moon_device_floating_short),
+        full = stringResource(Res.string.ea3_floating_detail),
+        checked = own.floatingChat,
+        onCheckedChange = { on ->
+            onUpdate.ea3 { it.copy(floatingChat = on) }
+            // Asked for only when it's turned on.
+            if (on && phone != null && !phone.overlayAllowed) phone.openOverlaySettings()
+        },
+        cost = stringResource(Res.string.moon_device_floating_limit),
+    )
+    if (own.floatingChat && phone != null && !phone.overlayAllowed) {
+        DeviceNeed(stringResource(Res.string.moon_device_needs_android), stringResource(Res.string.ea3_overlay_allow), phone::openOverlaySettings)
+    }
+}
+
+@Composable
+private fun TaskerRows(own: EntryAutomation3Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_tasker_events),
+        short = stringResource(Res.string.moon_device_tasker_short),
+        full = stringResource(Res.string.ea3_tasker_events_detail),
+        checked = own.taskerEvents,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(taskerEvents = on, taskerEventText = on && it.taskerEventText) } },
+    )
+    if (!own.taskerEvents) return
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_tasker_text),
+        short = stringResource(Res.string.moon_device_tasker_text_short),
+        full = stringResource(Res.string.ea3_tasker_text_detail),
+        checked = own.taskerEventText,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(taskerEventText = on) } },
+    )
+}
+
+/** The settings Hermes may ask to change: none until one is picked from the list, and nothing without its phone tool. */
+@Composable
+private fun AgentRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    val own = settings.entryAutomation3
+    DeviceSwitch(
+        title = stringResource(Res.string.ea3_agent_settings),
+        short = stringResource(Res.string.moon_device_agent_short),
+        full = stringResource(Res.string.ea3_agent_settings_detail),
+        checked = own.agentSettings,
+        onCheckedChange = { on -> onUpdate.ea3 { it.copy(agentSettings = on) } },
+        cost = stringResource(Res.string.moon_device_agent_limit),
+    )
+    if (!own.agentSettings) return
+    if (!settings.phoneTools || toolLeave(PhoneTool.LunaSettings, settings) == ToolLeave.Off) {
+        DeviceNeed(stringResource(Res.string.moon_device_agent_tool_off, stringResource(PhoneTool.LunaSettings.titleRes)))
+    }
+    Divider()
+    DeviceMany(
+        title = stringResource(Res.string.moon_device_agent_pick),
+        none = stringResource(Res.string.moon_device_agent_none),
+        options = AGENT_OPTIONS,
+        picked = own.agentSettingsKeys,
+        onPick = { key, on ->
+            onUpdate.ea3 { it.copy(agentSettingsKeys = if (on) (it.agentSettingsKeys + key).distinct() else it.agentSettingsKeys - key) }
+        },
+        note = stringResource(Res.string.moon_device_agent_note),
+    )
+}
+
+/** A choice of so many minutes. A stored value that isn't one of [options] shows as the nearest. */
+@Composable
+private fun MinutesChoice(title: String, detail: String, options: List<Int>, minutes: Int, full: String? = null, onPick: (Int) -> Unit) {
+    val names = options.associateWith { stringResource(Res.string.lc3_settings_minutes, it) }
+    DeviceChoice(
+        title = title,
+        detail = detail,
+        options = options,
+        picked = options.minBy { abs(it - minutes) },
+        name = { names.getValue(it) },
+        icon = Glyphs.Timer,
+        full = full,
+        onPick = onPick,
+    )
+}
+
+/** A trigger's prompt, saved a moment after typing stops; blank sends the [usual] one, which the field shows. */
 @OptIn(FlowPreview::class)
 @Composable
-private fun PromptField(title: String, value: String, placeholder: String, onSave: (String) -> Unit) {
+private fun PromptField(value: String, usual: String, onSave: (String) -> Unit) {
     val state = rememberTextFieldState(value)
     val saved by rememberUpdatedState(value)
     val save by rememberUpdatedState(onSave)
@@ -443,14 +482,13 @@ private fun PromptField(title: String, value: String, placeholder: String, onSav
             if (typed != saved) save(typed)
         }
     }
-    Field(title, detail = stringResource(Res.string.ea3_prompt_detail)) {
-        TextField(state, Modifier.fillMaxWidth(), placeholder = placeholder)
+    DeviceField(stringResource(Res.string.ea3_prompt), stringResource(Res.string.ea3_prompt_detail)) {
+        TextField(state, Modifier.fillMaxWidth(), placeholder = usual, singleLine = false, maxLines = 6)
     }
 }
 
-/** A night window, as Settings shows it: \"21:00–02:00\". */
-internal fun entry3Window(own: EntryAutomation3Settings): String = clockTime(own.chargingFrom) + "–" + clockTime(own.chargingUntil)
-
+/** Everything Hermes can ever ask to change, in the order Settings has it, each with the page it is on. */
+private val AGENT_OPTIONS = Entry3AgentSettings.ALL.map { DeviceOption(it.key, it.title, it.section) }
 private val COOLDOWNS = listOf(15, 30, 60, 120)
 private val WIDGET_MINUTES = listOf(30, 60, 120)
 private const val PROMPT_SETTLE_MS = 400L

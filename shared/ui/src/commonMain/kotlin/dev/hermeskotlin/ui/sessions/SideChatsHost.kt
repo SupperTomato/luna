@@ -123,7 +123,7 @@ internal fun SideChatsDialogs(
             loadHistory = { offset -> host.model.history(host.gateway, requireNotNull(bot).name, offset) },
         )
     }
-    SessionActionsSheet(
+    ChatActionsSheet(
         session = host.actionTarget,
         onDismiss = { host.actionTarget = null },
         onTogglePinned = host.model::togglePinned,

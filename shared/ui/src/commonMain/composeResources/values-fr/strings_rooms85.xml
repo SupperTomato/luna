@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms85_browse">Voir tous les profils</string>
+    <string name="rooms85_hosted">Salons hébergés</string>
+    <string name="rooms85_launch">Profil de démarrage du Gateway</string>
+    <string name="rooms85_unsupported">Ce Gateway ne liste les salons que d’un profil à la fois.</string>
+    <string name="rooms85_restricted">Accès refusé à la liste de tous les profils. Seul le profil sélectionné est affiché.</string>
+    <string name="rooms85_partial">Impossible de lire les salons de : %1$s</string>
+    <string name="rooms85_empty">Aucun salon hébergé trouvé.</string>
+    <string name="rooms85_failed">Impossible de charger les salons hébergés.</string>
+    <string name="rooms85_disconnected">La connexion a changé. Reconnecte-toi et réessaie.</string>
+    <string name="rooms85_read_only">Le service de salons est désactivé pour ce profil. Lecture seule.</string>
+</resources>

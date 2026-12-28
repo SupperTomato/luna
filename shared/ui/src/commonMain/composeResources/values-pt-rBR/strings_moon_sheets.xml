@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What comes up from the foot of a chat: the model, its goal and loops, usage, snapshots and handing it on. -->
+<resources>
+    <string name="moon_sheets_effort">Quanto ele raciocina</string>
+    <string name="moon_sheets_effort_next">Raciocínio: %1$s, próxima: %2$s</string>
+    <string name="moon_sheets_fast_detail">Responde antes, custa mais</string>
+    <plurals name="moon_sheets_model_search">
+        <item quantity="one">Buscar em %1$d modelo</item>
+        <item quantity="other">Buscar em %1$d modelos</item>
+    </plurals>
+    <string name="moon_sheets_model_prices">Preços por milhão de tokens: primeiro o que entra, depois o que sai.</string>
+    <string name="moon_sheets_models_own">Adicionados por você</string>
+    <string name="moon_sheets_presets">Predefinições</string>
+    <string name="moon_sheets_preset_fast">%1$s, modo rápido</string>
+    <string name="moon_sheets_compare_requested">Solicitado: %1$s</string>
+    <string name="moon_sheets_compare_you">Você, mensagem %1$d</string>
+    <string name="moon_sheets_compare_reply">Resposta, mensagem %1$d</string>
+    <plurals name="moon_sheets_checkpoints">
+        <item quantity="one">%1$d instantâneo, feito antes de o agente alterar arquivos. Abra-o para ver o que mudou desde então.</item>
+        <item quantity="other">%1$d instantâneos, feitos antes de o agente alterar arquivos. Abra um para ver o que mudou desde então.</item>
+    </plurals>
+    <string name="moon_sheets_checkpoints_none">Nenhum ponto de restauração ainda</string>
+    <string name="moon_sheets_checkpoints_none_body">O Hermes faz um logo antes de o agente alterar pela primeira vez um arquivo na pasta desta conversa, para você poder voltar. Ele nunca salva a pasta pessoal, então comece a conversa em um projeto para tê-los.</string>
+    <string name="moon_sheets_checkpoints_off">Os pontos de restauração estão desativados</string>
+    <string name="moon_sheets_checkpoints_off_body">Ative-os neste Gateway com checkpoints.enabled no config.yaml do perfil. Versões antigas do Hermes só leem HERMES_TUI_CHECKPOINTS=1 no ambiente do painel.</string>
+    <!-- What a chat used, one after another with commas: "184k tokens in, 6.1k out, 512k from cache, in 14 model calls" -->
+    <string name="moon_sheets_usage_in">%1$s tokens de entrada</string>
+    <string name="moon_sheets_usage_out">%1$s de saída</string>
+    <string name="moon_sheets_usage_reasoning">%1$s de raciocínio</string>
+    <string name="moon_sheets_usage_from_cache">%1$s do cache</string>
+    <string name="moon_sheets_usage_to_cache">%1$s para o cache</string>
+    <plurals name="moon_sheets_usage_calls">
+        <item quantity="one">em %1$s chamada ao modelo</item>
+        <item quantity="other">em %1$s chamadas ao modelo</item>
+    </plurals>
+    <plurals name="moon_sheets_transfer_files">
+        <item quantity="one">%1$d arquivo</item>
+        <item quantity="other">%1$d arquivos</item>
+    </plurals>
+    <string name="moon_sheets_route_each">O Luna escolhe o modelo para cada mensagem.</string>
+    <string name="moon_sheets_route_none">Escolha primeiro pelo menos um modelo.</string>
+</resources>

@@ -7,6 +7,8 @@ import dev.hermeskotlin.core.chat.InputAnswers
 import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.chat.SendOutcome
 import dev.hermeskotlin.core.chat.VoiceLiveTurn
+import dev.hermeskotlin.core.voice.HandoffKey
+import dev.hermeskotlin.core.voice.HandoffRoute
 import dev.hermeskotlin.core.voice.LiveAnswer
 import dev.hermeskotlin.core.voice.LiveCall
 import dev.hermeskotlin.core.voice.LiveCommands
@@ -100,6 +102,9 @@ internal class LiveConversation(
      * throwing ends the call ([Res.string.voice_error_system_activation]).
      */
     private val onReady: suspend () -> Unit = {},
+    /** The exact chat and sign-in when the original call started, never inferred at transfer time. */
+    val handoffRoute: HandoffRoute? = null,
+    private val transfer: LiveHandoff.Attempt? = null,
     /** A call whose connection drops goes on as a new session for the same call ([LiveRedial]); null ends it as before. */
     private val redial: LiveRedial? = null,
     /** What round 3 adds: the cap, follow-ups, still-there, standby, link sounds (LiveCalls3.kt). */
@@ -120,6 +125,22 @@ internal class LiveConversation(
     @Volatile var answer: LiveAnswer? = null
         private set
     private var closed = false
+    private var peerReady = false
+    var releasing = false
+    var settled = false
+    var mediaClosed = false
+        private set
+
+    fun handoffKey(chat: ChatSession): HandoffKey? {
+        val route = handoffRoute ?: return null
+        val live = answer ?: return null
+        if (chat !== session || chat.gateway != route.gateway || chat.profile != route.profile ||
+            chat.state.value.storedSessionId != route.sessionId || closed || releasing || !peerReady ||
+            reconnecting || standingBy || pausedForCall || !call.linked() || live.engine != "gpt-live" || live.releaseId.isNullOrBlank()
+        ) return null
+        return live.callKey
+    }
+
     private val transcript = ArrayList<LiveFragment>()
     private var eventSeq = 0
     private var delegation: Job? = null
@@ -264,6 +285,7 @@ internal class LiveConversation(
         if (closed) return
         closed = true
         call.close()
+        mediaClosed = true
     }
 
     /** The chat so far, for the voice to open with, with the session's earlier calls where they happened. */
@@ -332,6 +354,8 @@ internal class LiveConversation(
             try {
                 onReady()
                 activated = true
+                peerReady = true
+                state.update { it.copy(canOfferHandoff = handoffKey(session) != null) }
                 true
             } catch (e: CancellationException) {
                 throw e
@@ -339,6 +363,11 @@ internal class LiveConversation(
                 finish(LiveCallEndReason.Ended, runCatching { getString(Res.string.live_calls_system_activation) }.getOrNull() ?: SYSTEM_ACTIVATION)
                 false
             }
+        }
+        // A transferred peer must actually come up. An applied SDP alone isn't a connected call.
+        val transferTimeout = if (transfer == null) null else launch {
+            delay(25_000L)
+            if (!transfer.connected) finish(LiveCallEndReason.Ended, getString(Res.string.handoff86_failed))
         }
         val poll = launch {
             // Since when WebRTC has reported the link down: past the redial's grace, the call is taken as dropped.
@@ -415,6 +444,7 @@ internal class LiveConversation(
                         },
                         level = if (it.muted || speaking || reconnecting) 0f else mic,
                         waitingOnYou = waitingOnYou,
+                        canOfferHandoff = handoffKey(session) != null,
                         calls3 = it.calls3.copy(
                             voiceCaption = captions.view(),
                             standby = standingBy,
@@ -479,6 +509,11 @@ internal class LiveConversation(
                 if (parsed == null && "transcript" in raw) keep { it.raw(raw) }
                 when (val event = parsed) {
                     is LiveEvent.Transcript -> {
+                        // A frameless call can deliver words before (or instead of) session.started.
+                        if (event.fragment.text.isNotBlank()) {
+                            if (transfer != null && !activateSystemCall()) break
+                            peerReady = true
+                        }
                         if (event.fragment.speaker == LiveFragment.Speaker.Assistant) {
                             if (!activateSystemCall()) break
                             onConnectionResult()
@@ -564,6 +599,7 @@ internal class LiveConversation(
                         }
                     }
                     is LiveEvent.Delegation -> {
+                        if (transfer != null && !transfer.connected) continue
                         // Frameless: the request is the utterance it pairs with ([handOver]), not the last user turn.
                         val ask = if (frameless) null else delegationPrompt(contextWindow())
                         val asked = asking
@@ -622,6 +658,7 @@ internal class LiveConversation(
                     }
                     LiveEvent.Started -> {
                         if (!activateSystemCall()) break
+                        peerReady = true
                         onConnectionResult()
                         // The session is ready: the silence counts from here, not while dialling; so do the cap and the summary.
                         silence?.start()
@@ -682,6 +719,7 @@ internal class LiveConversation(
             tasks?.close()
             started.cancel()
             asker.cancel()
+            transferTimeout?.cancel()
             poll.cancel()
             reader.cancel()
             taking?.cancel()
@@ -1094,7 +1132,7 @@ internal class LiveConversation(
         // A drop says so on the panel, and with a sound for someone not looking (FU-2); waking from standby is quiet.
         val notice = if (wake == null) liveReconnectingText() else null
         if (wake == null && calls3.linkSounds) sounds(LiveCallSound.LinkDown)
-        state.update { it.copy(phase = VoicePhase.Connecting, level = 0f, error = notice ?: it.error) }
+        state.update { it.copy(phase = VoicePhase.Connecting, canOfferHandoff = false, level = 0f, error = notice ?: it.error) }
         // What the old session was handed, and was given to ask, went with it.
         delegationId?.let { staleDelegations += it }
         asking?.let { announced -= it.id }
@@ -1135,6 +1173,7 @@ internal class LiveConversation(
                     continue
                 }
                 call = next
+                peerReady = false
                 rejoining = true
                 sessions++
                 r.onReplaced(old)
@@ -1158,8 +1197,10 @@ internal class LiveConversation(
     }
 
     /** The history a new session for this call opens with: the chat so far, then the call itself, the newest kept. */
-    private fun recapHistory(): List<LiveHistoryMessage> = liveHistory(
-        withEarlierCalls(
+    fun recapHistory(): List<LiveHistoryMessage> = liveHistory(
+        (transfer?.recap?.map { row ->
+            (if (row.role == "assistant") LiveFragment.Speaker.Assistant else LiveFragment.Speaker.User) to row.content.single().text
+        } ?: withEarlierCalls(
             session.state.value.messages.mapNotNull { message ->
                 when (message) {
                     is ChatMessage.User -> ChatTurn(message.timestamp, LiveFragment.Speaker.User, message.text)
@@ -1168,7 +1209,7 @@ internal class LiveConversation(
                 }
             },
             earlier,
-        ) + liveRecapTurns(transcript),
+        )) + liveRecapTurns(transcript),
     )
 
     /** The new session is up: it hears it's back, with what was said meanwhile, which the transcript keeps too. */

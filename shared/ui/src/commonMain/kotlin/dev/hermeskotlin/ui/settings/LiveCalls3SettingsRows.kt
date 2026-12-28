@@ -1,100 +1,148 @@
 package dev.hermeskotlin.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import dev.hermeskotlin.core.phone.CallTiming
 import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.core.settings.LIVE_CALLS3_CAP_CHOICES
-import dev.hermeskotlin.core.settings.LIVE_CALLS3_STANDBY_CHOICES
-import dev.hermeskotlin.core.settings.LIVE_CALLS3_STILL_THERE_CHOICES
 import dev.hermeskotlin.core.settings.LiveCalls3Settings
 import dev.hermeskotlin.core.settings.RunningSend
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.icons.CornerDownRight
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** The prices Settings offers for a minute of the live voice; null is the engine's own estimate. */
-internal val LIVE_CALLS3_PRICE_CHOICES: List<Double?> = listOf(null, 0.0, 0.05, 0.10, 0.30)
-
 /**
- * Settings › Voice, live calls round 3: the call cap and its price, follow-ups, parallel tasks, standby, the still-there
- * check, captions in the notification, music in the gaps, the preflight, keeping calls in the chat, markers, phone calls,
- * pictures on the call screen, the screen at the ear and the link's sounds. Android-only ones are left out on the desktop.
+ * Settings › Voice › Voice chat, what happens in a live call and what stays of it, after the rows that end it
+ * ([LiveCallSettings]): what one adds while Hermes works, what the call screen shows and sounds like, and what goes into
+ * the chat and the voice's memory. What only a phone can do is left out on the desktop. Starts with a divider.
  */
 @Composable
 internal fun LiveCalls3SettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val s = settings.liveCalls3
     fun set(change: (LiveCalls3Settings) -> LiveCalls3Settings) = onUpdate { it.copy(liveCalls3 = change(it.liveCalls3)) }
 
-    val off = stringResource(Res.string.lc3_settings_off)
-    val minutes = stringResource(Res.string.lc3_settings_minutes, "%1\$d")
-    val seconds = stringResource(Res.string.lc3_settings_seconds, "%1\$d")
-    Choices(
-        stringResource(Res.string.lc3_settings_cap), stringResource(Res.string.lc3_settings_cap_detail),
-        LIVE_CALLS3_CAP_CHOICES, s.capMinutes.takeIf { it in LIVE_CALLS3_CAP_CHOICES } ?: LIVE_CALLS3_CAP_CHOICES.first { it >= s.capMinutes.coerceAtLeast(0) || it == LIVE_CALLS3_CAP_CHOICES.last() },
-        { if (it == 0) off else minutes.replace("%1\$d", it.toString()) },
-    ) { value -> set { it.copy(capMinutes = value) } }
-    val estimate = stringResource(Res.string.lc3_settings_price_engine)
-    Choices(
-        stringResource(Res.string.lc3_settings_price), stringResource(Res.string.lc3_settings_price_detail),
-        LIVE_CALLS3_PRICE_CHOICES, s.usdPerMinute.takeIf { it in LIVE_CALLS3_PRICE_CHOICES },
-        { price -> price?.let { dev.hermeskotlin.ui.chat.usd(it) } ?: estimate },
-    ) { value -> set { it.copy(usdPerMinute = value) } }
+    Divider()
+    DevicePart(stringResource(Res.string.moon_device_call_works))
     val steer = stringResource(Res.string.lc3_settings_followups_steer)
     val replace = stringResource(Res.string.lc3_settings_followups_replace)
-    Choices(
-        stringResource(Res.string.lc3_settings_followups), stringResource(Res.string.lc3_settings_followups_detail),
-        listOf(RunningSend.Steer, RunningSend.StopAndSend), if (s.followUps == RunningSend.StopAndSend) RunningSend.StopAndSend else RunningSend.Steer,
-        { if (it == RunningSend.StopAndSend) replace else steer },
+    DeviceChoice(
+        title = stringResource(Res.string.lc3_settings_followups),
+        detail = stringResource(Res.string.moon_device_followups_short),
+        options = listOf(RunningSend.Steer, RunningSend.StopAndSend),
+        picked = if (s.followUps == RunningSend.StopAndSend) RunningSend.StopAndSend else RunningSend.Steer,
+        name = { if (it == RunningSend.StopAndSend) replace else steer },
+        icon = Glyphs.CornerDownRight,
+        full = stringResource(Res.string.lc3_settings_followups_detail),
     ) { value -> set { it.copy(followUps = value) } }
-    Switch(stringResource(Res.string.lc3_settings_tasks), stringResource(Res.string.lc3_settings_tasks_detail), s.parallelTasks) { on -> set { it.copy(parallelTasks = on) } }
-    Choices(
-        stringResource(Res.string.lc3_settings_standby), stringResource(Res.string.lc3_settings_standby_detail),
-        LIVE_CALLS3_STANDBY_CHOICES, s.standbySeconds.takeIf { it in LIVE_CALLS3_STANDBY_CHOICES } ?: 0,
-        { if (it == 0) off else seconds.replace("%1\$d", it.toString()) },
-    ) { value -> set { it.copy(standbySeconds = value) } }
-    Choices(
-        stringResource(Res.string.lc3_settings_still_there), stringResource(Res.string.lc3_settings_still_there_detail),
-        LIVE_CALLS3_STILL_THERE_CHOICES, s.stillThereSeconds.takeIf { it in LIVE_CALLS3_STILL_THERE_CHOICES } ?: 0,
-        { if (it == 0) off else seconds.replace("%1\$d", it.toString()) },
-    ) { value -> set { it.copy(stillThereSeconds = value) } }
-    Switch(stringResource(Res.string.lc3_settings_preflight), stringResource(Res.string.lc3_settings_preflight_detail), s.preflight) { on -> set { it.copy(preflight = on) } }
-    Switch(stringResource(Res.string.lc3_settings_visuals), stringResource(Res.string.lc3_settings_visuals_detail), s.showVisuals) { on -> set { it.copy(showVisuals = on) } }
-    Switch(stringResource(Res.string.lc3_settings_keep_in_chat), stringResource(Res.string.lc3_settings_keep_in_chat_detail), s.keepInChat) { on -> set { it.copy(keepInChat = on) } }
-    Switch(stringResource(Res.string.lc3_settings_markers), stringResource(Res.string.lc3_settings_markers_detail), s.callMarkers) { on -> set { it.copy(callMarkers = on) } }
-    Switch(stringResource(Res.string.lc3_settings_link_sounds), stringResource(Res.string.lc3_settings_link_sounds_detail), s.linkSounds) { on -> set { it.copy(linkSounds = on) } }
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.lc3_settings_tasks),
+        short = stringResource(Res.string.moon_device_tasks_short),
+        full = stringResource(Res.string.lc3_settings_tasks_detail),
+        checked = s.parallelTasks,
+        onCheckedChange = { on -> set { it.copy(parallelTasks = on) } },
+    )
     if (!isDesktop) {
-        Switch(stringResource(Res.string.lc3_settings_captions_notification), stringResource(Res.string.lc3_settings_captions_notification_detail), s.captionsInNotification) { on -> set { it.copy(captionsInNotification = on) } }
-        Switch(stringResource(Res.string.lc3_settings_gap_music), stringResource(Res.string.lc3_settings_gap_music_detail), s.gapMusic) { on -> set { it.copy(gapMusic = on) } }
-        Switch(stringResource(Res.string.lc3_settings_phone_calls), stringResource(Res.string.lc3_settings_phone_calls_detail), s.pauseForPhoneCalls) { on -> set { it.copy(pauseForPhoneCalls = on) } }
-        Switch(stringResource(Res.string.lc3_settings_proximity), stringResource(Res.string.lc3_settings_proximity_detail), s.proximity) { on -> set { it.copy(proximity = on) } }
+        Divider()
+        DeviceSwitch(
+            title = stringResource(Res.string.lc3_settings_gap_music),
+            short = stringResource(Res.string.moon_device_gap_music_short),
+            full = stringResource(Res.string.lc3_settings_gap_music_detail),
+            checked = s.gapMusic,
+            onCheckedChange = { on -> set { it.copy(gapMusic = on) } },
+        )
     }
+
+    Divider()
+    DevicePart(stringResource(Res.string.moon_device_on_call))
+    DeviceSwitch(
+        title = stringResource(Res.string.lc3_settings_preflight),
+        short = stringResource(Res.string.moon_device_preflight_short),
+        full = stringResource(Res.string.lc3_settings_preflight_detail),
+        checked = s.preflight,
+        onCheckedChange = { on -> set { it.copy(preflight = on) } },
+    )
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.lc3_settings_visuals),
+        short = stringResource(Res.string.moon_device_visuals_short),
+        full = stringResource(Res.string.lc3_settings_visuals_detail),
+        checked = s.showVisuals,
+        onCheckedChange = { on -> set { it.copy(showVisuals = on) } },
+    )
+    if (!isDesktop) {
+        Divider()
+        DeviceSwitch(
+            title = stringResource(Res.string.lc3_settings_captions_notification),
+            short = stringResource(Res.string.moon_device_captions_short),
+            full = stringResource(Res.string.lc3_settings_captions_notification_detail),
+            checked = s.captionsInNotification,
+            onCheckedChange = { on -> set { it.copy(captionsInNotification = on) } },
+        )
+    }
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.lc3_settings_link_sounds),
+        short = stringResource(Res.string.moon_device_link_sounds_short),
+        full = stringResource(Res.string.lc3_settings_link_sounds_detail),
+        checked = s.linkSounds,
+        onCheckedChange = { on -> set { it.copy(linkSounds = on) } },
+    )
+    if (!isDesktop) {
+        Divider()
+        DeviceSwitch(
+            title = stringResource(Res.string.lc3_settings_phone_calls),
+            short = stringResource(Res.string.moon_device_phone_calls_short),
+            full = stringResource(Res.string.lc3_settings_phone_calls_detail),
+            checked = s.pauseForPhoneCalls,
+            onCheckedChange = { on -> set { it.copy(pauseForPhoneCalls = on) } },
+        )
+        Divider()
+        DeviceSwitch(
+            title = stringResource(Res.string.lc3_settings_proximity),
+            short = stringResource(Res.string.moon_device_proximity_short),
+            full = stringResource(Res.string.lc3_settings_proximity_detail),
+            checked = s.proximity,
+            onCheckedChange = { on -> set { it.copy(proximity = on) } },
+        )
+    }
+
+    Divider()
+    DevicePart(stringResource(Res.string.moon_device_call_chat))
+    DeviceSwitch(
+        title = stringResource(Res.string.live_calls_settings_memory),
+        short = stringResource(Res.string.moon_device_memory_short),
+        full = stringResource(Res.string.live_calls_settings_memory_detail),
+        checked = settings.liveCallMemory,
+        onCheckedChange = { on -> onUpdate { it.copy(liveCallMemory = on) } },
+        cost = stringResource(Res.string.moon_device_memory_cost),
+    )
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.lc3_settings_keep_in_chat),
+        short = stringResource(Res.string.moon_device_keep_chat_short),
+        full = stringResource(Res.string.lc3_settings_keep_in_chat_detail),
+        checked = s.keepInChat,
+        onCheckedChange = { on -> set { it.copy(keepInChat = on) } },
+        cost = stringResource(Res.string.moon_device_keep_chat_cost),
+    )
+    Divider()
+    SwitchRow(
+        title = stringResource(Res.string.lc3_settings_markers),
+        detail = stringResource(Res.string.lc3_settings_markers_detail),
+        checked = s.callMarkers,
+        onCheckedChange = { on -> set { it.copy(callMarkers = on) } },
+    )
+    LastAgentCall()
 }
 
+/** The last call the agent placed: how long from the answer to its first words (stage names and milliseconds). */
 @Composable
-private fun Switch(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    if (!settingShown(title, detail)) return
-    SwitchRow(title = title, detail = detail, checked = checked, onCheckedChange = onChange)
+private fun LastAgentCall() {
+    val lastCall by CallTiming.last.collectAsState()
+    val timing = lastCall ?: return
     Divider()
-}
-
-@Composable
-private fun <T> Choices(title: String, detail: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    if (!settingShown(title, detail)) return
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Theme[typography][body], color = Theme[colors][textColor])
-            Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        }
-        SegmentedControl(options = options, selected = selected, onSelect = onSelect, optionLabel = label)
-    }
-    Divider()
+    DeviceField(stringResource(Res.string.live_calls_settings_last_call), timing) {}
 }

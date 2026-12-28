@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="obsidian_activity_inbox_options">收件箱选项</string>
+    <string name="obsidian_activity_planning">计划</string>
+    <string name="obsidian_activity_no_reply">未回复</string>
+</resources>

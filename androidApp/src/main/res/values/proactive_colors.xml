@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Overdue rows on the brief widget. -->
-    <color name="proactive_widget_warning">#B45309</color>
+    <!-- What waits for the user on a widget (an approval, a question, something overdue): the copper of an eclipsed Moon. -->
+    <color name="proactive_widget_warning">#9A3912</color>
 </resources>

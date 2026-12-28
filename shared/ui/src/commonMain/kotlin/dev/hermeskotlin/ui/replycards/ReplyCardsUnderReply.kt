@@ -2,18 +2,20 @@ package dev.hermeskotlin.ui.replycards
 
 import androidx.compose.runtime.Composable
 import dev.hermeskotlin.core.chat.ChatMessage
+import dev.hermeskotlin.ui.LocalAppSettings
 
 /**
- * What reply-cards adds under a reply, called once from AssistantReply: the files its turn changed, its video links as
- * cards, and (on the newest reply) the answers it offers as reply choices, its task flow and the chat's pull request.
+ * What reply-cards adds under a reply, called once from AssistantReply: its video links as cards, then on the newest reply
+ * the answers it offers, right under the question they answer. What the work left behind follows as quiet rows, the files
+ * the turn changed and its task flow, and last the chat's pull request.
  */
 @Composable
 internal fun ReplyCardsUnderReply(message: ChatMessage.Assistant, text: String, last: Boolean) {
-    FilesChangedCard(message)
     VideoCards(message, text)
     ReplyChoicesRow(message, last)
-    // The newest task as a flow chart, when it ran two or more tools.
-    if (dev.hermeskotlin.ui.LocalAppSettings.current.replyCards.taskFlow) TaskFlowButton(message, last)
+    FilesChangedCard(message)
+    // The newest task step by step, when it ran two or more tools.
+    if (LocalAppSettings.current.replyCards.taskFlow) TaskFlowButton(message, last)
     // The chat's pull request, under its newest reply only.
     PullRequestCard(last && !message.streaming)
 }

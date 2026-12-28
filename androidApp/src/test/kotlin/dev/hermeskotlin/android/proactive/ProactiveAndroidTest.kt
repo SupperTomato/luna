@@ -4,9 +4,11 @@ import android.app.Application
 import android.app.Notification
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.widget.WidgetLine
 import dev.hermeskotlin.core.notify3.Notify3Kind
 import dev.hermeskotlin.core.proactive.ProactiveBriefJob
 import dev.hermeskotlin.core.proactive.ProactivePanel
@@ -64,9 +66,35 @@ class ProactiveAndroidTest {
         )
         val view = ProactiveWidgets.brief(context, snapshot).apply(context, FrameLayout(context))
         assertEquals("Two things need you", view.findViewById<TextView>(R.id.proactive_brief_headline).text.toString())
-        assertEquals("Pay the invoice  ·  Overdue", view.findViewById<TextView>(R.id.proactive_brief_row1).text.toString())
-        assertEquals(View.VISIBLE, view.findViewById<View>(R.id.proactive_brief_row2).visibility)
+        // What is overdue says so in the copper of what needs the user, under what it is.
+        val invoice = view.findViewById<View>(R.id.proactive_brief_row1)
+        assertEquals("Pay the invoice", invoice.findViewById<TextView>(R.id.widget_row_title).text.toString())
+        assertEquals("Overdue", invoice.findViewById<TextView>(R.id.widget_row_needs).text.toString())
+        assertEquals(View.GONE, invoice.findViewById<View>(R.id.widget_row_words).visibility)
+        // A time stands apart, and isn't said twice.
+        val dentist = view.findViewById<View>(R.id.proactive_brief_row2)
+        assertEquals(View.VISIBLE, dentist.visibility)
+        assertEquals("Dentist", dentist.findViewById<TextView>(R.id.widget_row_title).text.toString())
+        assertEquals("16:00", dentist.findViewById<TextView>(R.id.widget_row_time).text.toString())
+        assertEquals(View.GONE, dentist.findViewById<View>(R.id.widget_row_words).visibility)
         assertEquals(View.GONE, view.findViewById<View>(R.id.proactive_brief_row3).visibility)
+    }
+
+    @Test
+    fun aRowOfTheBriefHasItsTimeApart() {
+        assertEquals(WidgetLine("Dentist", time = "09:30", detail = "Bring the X-ray"), ProactiveWidgets.line(ProactiveWidgetRow("09:30 Dentist", "Bring the X-ray")))
+        assertEquals(WidgetLine("Dentist", time = "16:00"), ProactiveWidgets.line(ProactiveWidgetRow("Dentist", "16:00")))
+        assertEquals(WidgetLine("Rent", detail = "Tomorrow"), ProactiveWidgets.line(ProactiveWidgetRow("Rent", "Tomorrow")))
+    }
+
+    @Test
+    fun aProgressPanelShowsHowFarItIsAsALine() {
+        val panel = ProactivePanel("book", "Reading list", "progress", subtitle = "Chapter 12", progress = 0.64)
+        val view = ProactiveWidgets.panel(context, ProactiveWidgetSnapshot(panel = panel)).apply(context, FrameLayout(context))
+        // The share once in the figure and once as the line; the subtitle is at the foot alone.
+        assertEquals("64%", view.findViewById<TextView>(R.id.proactive_panel_value).text.toString())
+        assertEquals(64, view.findViewById<ProgressBar>(R.id.proactive_panel_share).progress)
+        assertEquals("Chapter 12", view.findViewById<TextView>(R.id.proactive_panel_footer).text.toString())
     }
 
     @Test

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_activity_no_plugin">Lido das próprias conversas. Com o plugin kyllene-proactive no gateway, cada turno ganha um resumo ao terminar.</string>
+    <string name="proactive_activity_no_plugin">Lido das próprias conversas. Com o plugin proactive no gateway, cada turno ganha um resumo ao terminar.</string>
     <string name="proactive_activity_none">Nada feito ainda neste período.</string>
     <string name="proactive_activity_today">Hoje</string>
     <string name="proactive_activity_week">Últimos 7 dias</string>
@@ -92,7 +92,7 @@
     <string name="proactive_goals_lead">Liderada por %1$s</string>
     <string name="proactive_goals_milestones">Marcos, um por linha</string>
     <string name="proactive_goals_mine">Minhas metas</string>
-    <string name="proactive_goals_no_plugin">Metas precisam do plugin kyllene-proactive no gateway</string>
+    <string name="proactive_goals_no_plugin">Metas precisam do plugin proactive no gateway</string>
     <string name="proactive_goals_no_plugin_detail">Ele guarda as metas no gateway e dá ao agente ferramentas para acompanhá-las e atualizá-las entre conversas. Sem ele, nada é guardado aqui.</string>
     <string name="proactive_goals_none">Você ainda não tem metas.</string>
     <string name="proactive_goals_none_agent">O agente ainda não acompanha nenhuma meta.</string>

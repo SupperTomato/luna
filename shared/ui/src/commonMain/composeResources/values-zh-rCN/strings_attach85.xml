@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach85_missing">Hermes 找不到要继续的对话。请检查对话列表。</string>
+    <string name="attach85_denied">你没有权限继续此对话。</string>
+    <string name="attach85_profile">此对话属于其他配置。请切换配置后继续。</string>
+</resources>

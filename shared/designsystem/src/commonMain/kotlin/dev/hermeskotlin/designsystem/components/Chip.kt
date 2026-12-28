@@ -1,13 +1,9 @@
 package dev.hermeskotlin.designsystem.components
 
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.text as textColor
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -15,42 +11,36 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentStroke
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.surface
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.typography
 
 /**
- * A filter toggle: a 34dp glass pill with a hairline; selected, it takes the accent's tint, edge and text colour.
+ * A filter toggle: a soft 36dp key; selected, it is lit, with dark words on it, so the pick shows on a screen without
+ * colour too.
  * [count] follows the label in the accent's text colour, or in [countColor] when one is given (e.g. warning for what
  * needs the user) while unselected.
  */
@@ -66,19 +56,15 @@ fun Chip(
     /** A long press, such as for the chip's options; [onLongClickLabel] says what it does. Null: none. */
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
-    /** Selected in the text's own ink on grey rather than gold, for a chip whose state isn't news (a changed sort). */
+    /** Selected, it is only a step stronger rather than lit, for a chip whose state isn't news (a changed sort). */
     neutral: Boolean = false,
 ) {
-    val shape = CircleShape
-    val gold = selected && !neutral
-    val content = when {
-        gold -> Theme[colors][accentText]
-        selected -> Theme[colors][textColor]
-        else -> Theme[colors][textSecondary]
-    }
+    val shape = ControlKeyShape(Theme[radii][radiusMedium])
+    val look = chipLook(selected, neutral, controlColors())
     val interaction = remember { MutableInteractionSource() }
+    val press = remember { ControlPress() }
     val desktop = LocalDesktopLayout.current
-    // A 34dp pill drawn inside a full-height touch target; on the desktop a 28dp one, rows of them packed closer.
+    // Drawn 36dp tall inside a full-height touch target; on the desktop 28dp, rows of them packed closer.
     Box(
         modifier
             .heightIn(min = if (desktop) 32.dp else MinTouchTarget)
@@ -118,11 +104,12 @@ fun Chip(
     ) {
         Row(
             Modifier
-                .heightIn(min = if (desktop) 28.dp else 34.dp)
+                .heightIn(min = if (desktop) 28.dp else 36.dp)
+                .settlesWith(press)
                 .clip(shape)
-                .border(1.dp, if (gold) Theme[colors][accentStroke] else if (selected) Theme[colors][strokeStrong] else Theme[colors][stroke], shape)
-                .background(Theme[colors][if (gold) accentSoft else if (selected) surface3 else surface], shape)
-                .indication(interaction, rememberHoverIndication(content, shape))
+                .keyFace(look.fill, look.fill, shape, look.edge)
+                .indication(interaction, rememberControlIndication(press, look.ink, ring = if (look.lit) look.ink else Theme[colors][accent], shape))
+                .pressedFace(press, look.ink)
                 .padding(horizontal = if (desktop) 11.dp else 14.dp, vertical = if (desktop) 3.dp else 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -130,17 +117,29 @@ fun Chip(
             Text(
                 text,
                 style = Theme[typography][label].copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-                color = content,
+                color = look.ink,
                 singleLine = true,
             )
             if (count != null) {
                 Text(
                     count.toString(),
-                    style = Theme[typography][label].copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                    color = if (selected) content else countColor,
+                    // Figures of one width: a count that ticks over doesn't nudge the chips after it.
+                    style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+                    color = if (selected) look.ink else countColor,
                     singleLine = true,
                 )
             }
         }
     }
+}
+
+/** What a [Chip] is drawn in: its [fill], the [ink] of its words, its [edge] in a look that has them, and whether it is [lit]. */
+@Immutable
+internal class ChipLook(val fill: Color, val ink: Color, val edge: Color, val lit: Boolean = false)
+
+/** The look of a chip, [selected] or not, in the colours [c]; [neutral] picks it out by a step instead of the light. */
+internal fun chipLook(selected: Boolean, neutral: Boolean, c: ControlColors): ChipLook = when {
+    selected && !neutral -> ChipLook(c.accent, c.onAccent, Color.Transparent, lit = true)
+    selected -> ChipLook(c.surface3, c.text, c.outline)
+    else -> ChipLook(c.surface2, c.text2, c.outline)
 }

@@ -10,12 +10,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.use
+import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.use
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.cron.CronJob
 import dev.hermeskotlin.core.inbox.InboxLayout
@@ -40,9 +40,10 @@ import dev.hermeskotlin.ui.preview.PageSamples
 import dev.hermeskotlin.ui.preview.PreviewInboxActions
 import dev.hermeskotlin.ui.proactive.BriefStateView
 import dev.hermeskotlin.ui.proactive.BriefTabState
-import dev.hermeskotlin.ui.proactive.TodayComingUp
-import dev.hermeskotlin.ui.proactive.TodayOverviewView
+import dev.hermeskotlin.ui.proactive.TodayDay
 import dev.hermeskotlin.ui.proactive.TodayHeader
+import dev.hermeskotlin.ui.proactive.TodayOverviewView
+import dev.hermeskotlin.ui.proactive.TodayThing
 import dev.hermeskotlin.ui.rooms.RoomActions
 import dev.hermeskotlin.ui.rooms.RoomView
 import dev.hermeskotlin.ui.sessions.CronAdvancedForm
@@ -54,12 +55,14 @@ import dev.hermeskotlin.ui.sessions.SidebarFrame
 import dev.hermeskotlin.ui.shell.LunaDockPlace
 import dev.hermeskotlin.ui.shell.LunaDockReserve
 import dev.hermeskotlin.ui.shell.LunaHomeDock
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.EncodedImageFormat
-import java.io.File
-import kotlin.test.Test
-import kotlin.test.assertTrue
 
 /**
  * Part I of Luna's second phase drawn to `shared/ui/build/magpie-snapshots/luna-i-*.png` at 360×880 (2x) in Night and
@@ -82,10 +85,10 @@ class LunaTodaySnapshotsTest {
         val errors = mutableListOf<Throwable>()
         val handler = CoroutineExceptionHandler { _, e -> errors += e }
         ImageComposeScene((widthDp * scale).toInt(), (heightDp * scale).toInt(), Density(scale, fontScale), coroutineContext = Dispatchers.Unconfined + handler) {
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
                 CompositionLocalProvider(
                     LocalLunaMotion provides false,
-                    LocalAccentPalette provides AccentPalette.Gold,
+                    LocalAccentPalette provides AccentPalette.Moonlight,
                     LocalDesktopLayout provides false,
                 ) {
                     SkyBackground(Modifier.fillMaxSize()) {
@@ -118,7 +121,7 @@ class LunaTodaySnapshotsTest {
             Box(Modifier.fillMaxSize().padding(bottom = LunaDockReserve)) {
                 Column(Modifier.fillMaxSize()) { content() }
             }
-            LunaHomeDock(place, unread, {}, {}, {}, footer.align(Alignment.BottomCenter))
+            LunaHomeDock(place, if (unread) 2 else 0, {}, {}, {}, {}, footer.align(Alignment.BottomCenter))
         }
     }
 
@@ -153,8 +156,6 @@ class LunaTodaySnapshotsTest {
         }
     }
 
-    private val now = System.currentTimeMillis() / 1000.0
-
     private val brief = ProactiveBrief(
         greeting = "Good morning",
         headline = "Three meetings, then rain after 4 pm",
@@ -173,38 +174,51 @@ class LunaTodaySnapshotsTest {
                 listOf(ProactiveBriefItem("Book the dentist", detail = "It has been eight months", action = "Find a slot next week")),
             ),
         ),
-        at = now - 3 * 3600,
+        at = LocalDate.now().atTime(7, 0).atZone(ZoneId.systemDefault()).toEpochSecond().toDouble(),
     )
 
     private val briefJob = CronJob("brief", name = ProactiveBriefJob.NAME, scheduleDisplay = "0 7 * * *")
 
+    /** Late morning, whenever the pictures are drawn: one meeting is over, the parcel and a job are still to come. */
+    private val day = brief.sections.first().items.let { (meeting, _, parcel) ->
+        TodayDay(
+            minute = 11 * 60 + 20,
+            brief = brief,
+            ahead = listOf(
+                TodayThing("parcel", 13 * 60, parcel.title, parcel.detail, parcel),
+                TodayThing("wrap", 18 * 60, "Evening wrap-up", schedule = "every day"),
+            ),
+            done = listOf(TodayThing("backup", 6 * 60 + 5, "Nightly backup", "All files copied in 41 seconds", report = "backup")),
+            gone = listOf(TodayThing("meeting", 10 * 60, meeting.title, meeting.detail, meeting)),
+        )
+    }
+
     @Composable
-    private fun Today(state: BriefTabState, comingUp: List<TodayComingUp>) {
+    private fun Today(state: BriefTabState, day: TodayDay) {
         DockedFeed(LunaDockPlace.Today) {
-            TodayHeader(onBack = {})
             TodayOverviewView(
-                moon = MoonPhase.ofAge(10.5),
-                comingUp = comingUp,
+                day,
                 onOpen = {},
                 brief = {
                     BriefStateView(
                         state, ProactiveBriefPlan(), problem = null, onPlan = {}, onCreate = {}, onRetry = {}, onRefresh = {},
-                        onDoIt = { _, _ -> }, onDiscuss = { _, _ -> }, onReadAll = {},
+                        onDoIt = { _, _ -> }, onDiscuss = { _, _ -> }, onReadAll = {}, day = day,
                     )
                 },
+                head = { TodayHeader(onBack = {}) },
             )
         }
     }
 
     @Test
     fun todayBusyAndOnFirstRun() {
-        val comingUp = listOf(TodayComingUp("wrap", "Evening wrap-up", now + 4 * 3600, "every day"))
+        val busy = BriefTabState.Ready(briefJob, brief)
         for ((mode, scheme) in modes) {
-            snapshot("luna-i-today-$mode", scheme, heightDp = 1500) { Today(BriefTabState.Ready(briefJob, brief), comingUp) }
-            snapshot("luna-i-today-top-$mode", scheme) { Today(BriefTabState.Ready(briefJob, brief), comingUp) }
-            snapshot("luna-i-today-first-run-$mode", scheme) { Today(BriefTabState.NoJob, emptyList()) }
+            snapshot("luna-i-today-$mode", scheme, heightDp = 1500) { Today(busy, day) }
+            snapshot("luna-i-today-top-$mode", scheme) { Today(busy, day) }
+            snapshot("luna-i-today-first-run-$mode", scheme) { Today(BriefTabState.NoJob, TodayDay(minute = day.minute)) }
         }
-        snapshot("luna-i-today-text130-night", MoonlightNight, fontScale = 1.3f) { Today(BriefTabState.Ready(briefJob, brief), comingUp) }
+        snapshot("luna-i-today-text130-night", MoonlightNight, fontScale = 1.3f) { Today(busy, day) }
     }
 
     private object Actions : ScheduledActions {

@@ -2,14 +2,9 @@
 
 package dev.hermeskotlin.ui.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,64 +16,42 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Hourglass
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.VoicePause
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.FadingColumn
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Hourglass
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.ui.home.ledgerTime
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.voice.Listening2
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Settings › Voice › Pause before sending: how long a pause ends a spoken turn, from 1.25 s to 8 s. */
 @Composable
 internal fun Listening2PauseRow(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
-    val title = stringResource(Res.string.settings_voice_pause)
-    val detail = stringResource(Res.string.settings_voice_pause_detail)
     val labels = VoicePause.entries.associateWith { stringResource(listening2PauseLabel(it)) }
-    if (!settingShown(title, detail, *labels.values.toTypedArray())) return
-    var open by remember { mutableStateOf(false) }
-    DropdownMenu(
-        expanded = open,
-        onExpandedChange = { open = it },
-        items = {
-            for (pause in VoicePause.entries) {
-                MenuChoice(labels.getValue(pause), Lucide.Hourglass, selected = pause == settings.voicePause, onClick = {
-                    onUpdate { it.copy(voicePause = pause) }
-                })
-            }
-        },
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { open = true }.padding(horizontal = 14.dp, vertical = 13.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconTile(Lucide.Hourglass)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(title, style = Theme[typography][body], color = Theme[colors][text])
-                Text(labels.getValue(settings.voicePause), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-                Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            }
-            UnstyledIcon(Lucide.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-        }
-    }
+    DeviceChoice(
+        title = stringResource(Res.string.settings_voice_pause),
+        detail = stringResource(Res.string.moon_device_pause_short),
+        options = VoicePause.entries,
+        picked = settings.voicePause,
+        name = { labels.getValue(it) },
+        icon = Glyphs.Hourglass,
+        full = stringResource(Res.string.settings_voice_pause_detail),
+    ) { pause -> onUpdate { it.copy(voicePause = pause) } }
 }
 
 /** How a pause is named in the menu, with its seconds. */
@@ -91,42 +64,50 @@ internal fun listening2PauseLabel(pause: VoicePause): StringResource = when (pau
 }
 
 /**
- * Settings › Voice, round 2 of how dictation listens: the composer's mic gestures, the clean-up rules and what was heard
- * before them, learned and known words, and following the profile's submit mode. Starts with a divider. Rows reading the
- * app's stores (learned words, dictations as heard) show only where the app has them, never in a test without Koin.
+ * Settings › Voice › Dictation, how what one says is written: the clean-up rules with what was heard before them, learned
+ * and known words, then the composer's mic gestures and following the profile's submit mode. Starts with a divider. Rows
+ * reading the app's stores (learned words, dictations as heard) show only where the app has them, never in a test without
+ * Koin.
  */
 @Composable
 internal fun Listening2Settings(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     if (!settings.dictation) return
     Divider()
-    SwitchRow(
-        title = stringResource(Res.string.listen2_gestures),
-        detail = stringResource(Res.string.listen2_gestures_detail),
-        checked = settings.listen2MicGestures,
-        onCheckedChange = { on -> onUpdate { it.copy(listen2MicGestures = on) } },
-    )
-    Divider()
-    SwitchRow(
+    DeviceSwitch(
         title = stringResource(Res.string.listen2_cleanup),
-        detail = stringResource(Res.string.listen2_cleanup_detail),
+        short = stringResource(Res.string.moon_device_cleanup_short),
+        full = stringResource(Res.string.listen2_cleanup_detail),
         checked = settings.listen2CleanUp,
         onCheckedChange = { on -> onUpdate { it.copy(listen2CleanUp = on) } },
+        cost = stringResource(Res.string.moon_device_cleanup_limit),
     )
+    HeardRow()
     Divider()
-    SwitchRow(
+    DeviceSwitch(
         title = stringResource(Res.string.listen2_learn),
-        detail = stringResource(Res.string.listen2_learn_detail),
+        short = stringResource(Res.string.moon_device_learn_short),
+        full = stringResource(Res.string.listen2_learn_detail),
         checked = settings.listen2LearnWords,
         onCheckedChange = { on -> onUpdate { it.copy(listen2LearnWords = on) } },
     )
-    LearnedWordsRow()
+    LearnedWords()
     Divider()
     KnownWordsRow(settings, onUpdate)
-    HeardRows()
     Divider()
-    SwitchRow(
+    DevicePart(stringResource(Res.string.moon_device_dictation_mic))
+    DeviceSwitch(
+        title = stringResource(Res.string.listen2_gestures),
+        short = stringResource(Res.string.moon_device_gestures_short),
+        full = stringResource(Res.string.listen2_gestures_detail),
+        checked = settings.listen2MicGestures,
+        onCheckedChange = { on -> onUpdate { it.copy(listen2MicGestures = on) } },
+        cost = stringResource(Res.string.moon_device_gestures_cost),
+    )
+    Divider()
+    DeviceSwitch(
         title = stringResource(Res.string.listen2_submit_mode),
-        detail = stringResource(Res.string.listen2_submit_mode_detail),
+        short = stringResource(Res.string.moon_device_submit_short),
+        full = stringResource(Res.string.listen2_submit_mode_detail),
         checked = settings.listen2FollowSubmitMode,
         onCheckedChange = { on -> onUpdate { it.copy(listen2FollowSubmitMode = on) } },
     )
@@ -134,30 +115,14 @@ internal fun Listening2Settings(settings: AppSettings, onUpdate: ((AppSettings) 
 
 /** How many words were learned, and Forget learned words; nothing before any are, or without the app's store. */
 @Composable
-private fun LearnedWordsRow() {
+private fun LearnedWords() {
     val vocabulary = remember { Listening2.vocabulary() } ?: return
     LaunchedEffect(vocabulary) { vocabulary.load() }
     val learned by vocabulary.learned.collectAsState()
     if (learned.isEmpty()) return
     val scope = rememberCoroutineScope()
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(Res.string.listen2_learned_count, learned.size),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textTertiary],
-            modifier = Modifier.weight(1f),
-        )
-        Button(
-            stringResource(Res.string.listen2_forget),
-            onClick = { scope.launch { vocabulary.forget() } },
-            variant = ButtonVariant.Secondary,
-            size = ButtonSize.Small,
-            leadingIcon = Lucide.Trash2,
-        )
+    DeviceState(Status.Ok, pluralStringResource(Res.plurals.moon_device_learned, learned.size, learned.size)) {
+        DeviceLineKey(stringResource(Res.string.listen2_forget), onClick = { scope.launch { vocabulary.forget() } })
     }
 }
 
@@ -171,59 +136,62 @@ private fun KnownWordsRow(settings: AppSettings, onUpdate: ((AppSettings) -> App
             if (typed != saved) onUpdate { it.copy(listen2KnownWords = typed) }
         }
     }
-    Field(stringResource(Res.string.listen2_known), detail = stringResource(Res.string.listen2_known_detail)) {
+    DeviceField(
+        stringResource(Res.string.listen2_known),
+        stringResource(Res.string.moon_device_known_short),
+        stringResource(Res.string.listen2_known_detail),
+    ) {
         TextField(words, Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.listen2_known_placeholder))
     }
 }
 
-/** The last dictations the rules or learned words changed, as heard, each to copy; Clear forgets them. */
+/**
+ * The last dictations the rules or learned words changed: how many, and in a sheet each as it was said and as it was
+ * written, to copy. Clear forgets them all.
+ */
 @Composable
-private fun HeardRows() {
+private fun HeardRow() {
     val log = remember { Listening2.heardLog() } ?: return
     LaunchedEffect(log) { log.load() }
     val entries by log.entries.collectAsState()
-    if (entries.isEmpty()) return
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
-    Divider()
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { open = !open }.padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.listen2_heard), style = Theme[typography][body], color = Theme[colors][text])
-            Text(stringResource(Res.string.listen2_heard_detail, entries.size), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+    // Kept while the sheet goes down, so clearing doesn't empty it first.
+    var shown by remember { mutableStateOf(entries) }
+    if (entries.isNotEmpty()) shown = entries
+    val name = stringResource(Res.string.listen2_heard)
+    val about = stringResource(Res.string.moon_device_heard_short)
+    if (entries.isNotEmpty()) {
+        Divider()
+        if (settingRowShown(name, about)) {
+            LunaValueRow(name, about, entries.size.toString(), onClick = { open = true }, modifier = Modifier.lunaSettingTarget(name))
         }
-        UnstyledIcon(Lucide.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
     }
-    if (!open) return
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (entry in entries) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    entry.heard,
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textSecondary],
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
-                    stringResource(Res.string.listen2_heard_copy),
-                    onClick = { scope.launch { clipboard.setClipEntry(plainTextClipEntry(entry.heard)) } },
-                    variant = ButtonVariant.Ghost,
-                    size = ButtonSize.Small,
-                    leadingIcon = Lucide.Copy,
-                )
+    BottomSheet(visible = open, onDismiss = { open = false }) {
+        SheetHeader(name, about)
+        FadingColumn(Modifier.weight(1f, fill = false)) {
+            items(shown) { entry ->
+                DeviceEntry(ledgerTime(entry.at / 1000.0), Modifier.padding(horizontal = SheetGutter - LunaRowInset)) {
+                    Text(entry.heard, style = Theme[typography][body], color = Theme[colors][text])
+                    DeviceEntryFoot(stringResource(Res.string.moon_device_heard_written, entry.written)) {
+                        IconButton(
+                            Glyphs.Copy,
+                            stringResource(Res.string.listen2_heard_copy),
+                            onClick = { scope.launch { clipboard.setClipEntry(plainTextClipEntry(entry.heard)) } },
+                        )
+                    }
+                }
             }
         }
-        Button(
+        SheetAction(
             stringResource(Res.string.listen2_heard_clear),
-            onClick = { scope.launch { log.clear() } },
-            variant = ButtonVariant.Secondary,
-            size = ButtonSize.Small,
-            leadingIcon = Lucide.Trash2,
+            Glyphs.Trash2,
+            onClick = {
+                open = false
+                scope.launch { log.clear() }
+            },
+            destructive = true,
         )
     }
 }

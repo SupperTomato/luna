@@ -1,22 +1,13 @@
 package dev.hermeskotlin.ui.skilltools
 
 import androidx.compose.runtime.Composable
-import com.composables.icons.lucide.Lock
-import com.composables.icons.lucide.LockOpen
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.resources.Res
+import dev.hermeskotlin.ui.resources.moon_skills_keep
+import dev.hermeskotlin.ui.resources.moon_skills_keep_detail
+import dev.hermeskotlin.ui.settings.SwitchRow
 import org.jetbrains.compose.resources.stringResource
 
-/** A skill row's lock: closed (accent) while the agent may not edit the skill, open otherwise; a tap flips it. */
+/** A skill's lock on its page. On, Hermes leaves the skill as it is; otherwise it may improve it while it works. */
 @Composable
-fun SkillLockButton(name: String, locked: Boolean, onToggle: () -> Unit) {
-    IconButton(
-        if (locked) Lucide.Lock else Lucide.LockOpen,
-        contentDescription = stringResource(if (locked) Res.string.st3_lock_unlock else Res.string.st3_lock_lock, name),
-        onClick = onToggle,
-        tint = if (locked) Theme[colors][accent] else Theme[colors][textTertiary],
-    )
-}
+internal fun SkillLockRow(locked: Boolean, onLocked: (Boolean) -> Unit) =
+    SwitchRow(stringResource(Res.string.moon_skills_keep), stringResource(Res.string.moon_skills_keep_detail), locked, onLocked)

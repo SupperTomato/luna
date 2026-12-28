@@ -1,21 +1,19 @@
 package dev.hermeskotlin.ui.admin
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.composables.icons.lucide.Archive
-import com.composables.icons.lucide.CircleStop
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Stethoscope
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.AdminActionStart
 import dev.hermeskotlin.core.admin.AdminActionStatus
 import dev.hermeskotlin.core.admin.CliExecApi
@@ -27,16 +25,23 @@ import dev.hermeskotlin.core.admin.UpdateCheck
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
-import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.warning
+import dev.hermeskotlin.designsystem.components.SegmentedControl
+import dev.hermeskotlin.designsystem.icons.Archive
+import dev.hermeskotlin.designsystem.icons.CircleStop
+import dev.hermeskotlin.designsystem.icons.Download
+import dev.hermeskotlin.designsystem.icons.FileCog
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Pause
+import dev.hermeskotlin.designsystem.icons.Play
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.Ruler
+import dev.hermeskotlin.designsystem.icons.ShieldCheck
+import dev.hermeskotlin.designsystem.icons.Stethoscope
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -267,6 +273,32 @@ class MaintenanceViewModel(
     }
 }
 
+/** What this page can have the gateway do, one row each; the update stands at the head of the page instead. */
+internal enum class MaintenanceTask { Update, Restart, Drain, Resume, Doctor, Audit, Backup, PromptSize, Dump, ConfigMigrate }
+
+/** The task the followed action called [name] is; null for one this app doesn't know, which has a place of its own. */
+internal fun maintenanceTaskOf(name: String): MaintenanceTask? = when (name) {
+    MaintenanceApi.ACTION_UPDATE -> MaintenanceTask.Update
+    MaintenanceApi.ACTION_RESTART -> MaintenanceTask.Restart
+    MaintenanceApi.ACTION_DOCTOR -> MaintenanceTask.Doctor
+    MaintenanceApi.ACTION_AUDIT -> MaintenanceTask.Audit
+    MaintenanceApi.ACTION_BACKUP -> MaintenanceTask.Backup
+    MaintenanceApi.ACTION_PROMPT_SIZE -> MaintenanceTask.PromptSize
+    MaintenanceApi.ACTION_DUMP -> MaintenanceTask.Dump
+    MaintenanceApi.ACTION_CONFIG_MIGRATE -> MaintenanceTask.ConfigMigrate
+    else -> null
+}
+
+/** What a run ended with, which stands under its own row already. */
+private val RunEnded = setOf(Res.string.gwadmin_action_done, Res.string.gwadmin_action_failed, Res.string.gwadmin_action_lost)
+
+/** What became of the restart that waited, which stands with it whatever was asked since. */
+private val RestartWaited = setOf(Res.string.rw5_gave_up, Res.string.rw5_failed, Res.string.rw5_cancelled)
+
+/**
+ * Status and updates: which Hermes runs and whether a newer one is out, what the gateway can be asked to do, one row each
+ * with how it went under it, then the computer it runs on, live while the page is in sight.
+ */
 @Composable
 internal fun MaintenancePage(
     gateway: GatewayUrl,
@@ -283,167 +315,210 @@ internal fun MaintenancePage(
     val busy by model.busy.collectAsStateWithLifecycle()
     val notice by model.notice.collectAsStateWithLifecycle()
     val confirm = rememberAdminConfirm()
+    // Which row was asked last: the gateway's words go under that one.
+    var asked by rememberSaveable { mutableStateOf<String?>(null) }
     AdminScaffold(stringResource(Res.string.gwadmin_maintenance), onBack, loading = state.loading, onRefresh = model::refresh) {
         val error = state.loadError
         if (state.health == null) {
-            if (error != null) AdminLoadError(error, model::refresh) else AdminLoading()
+            if (error != null) {
+                AdminLoadError(error, model::refresh)
+            } else {
+                AdminStatementLoading()
+                AdminRowsLoading()
+            }
             return@AdminScaffold
         }
-        AdminNoticeLine(notice)
-        StatusSection(state)
-        // The host every few seconds while this page is in sight, with a pause (GatewayEvents3HostStats.kt).
-        GevLiveHostStats(gateway, profile)
-        HostExtrasSection(gateway)
-        UpdateSection(state, busy, confirm, model)
+        val refused = state.remedyRun?.second?.takeIf { it.blocked }?.hint
+        val said = notice?.takeUnless { it.res in RunEnded && (state.action != null || state.remedyRun != null) || it.raw != null && it.raw == refused }
+        val saidOf = if (said?.res in RestartWaited) MaintenanceTask.Restart.name else asked
         val running = state.action?.running == true
-        Section(stringResource(Res.string.gwadmin_section_gateway)) {
+        // A doctor run that ended is read into what it found, under its row.
+        val examined = state.action?.takeIf { it.name == MaintenanceApi.ACTION_DOCTOR && it.status?.running == false }
+
+        val task: @Composable (MaintenanceTask, ImageVector, String, String, String, () -> Unit) -> Unit = { which, icon, title, line, key, onClick ->
+            AdminTask(
+                icon, title, line,
+                onClick = {
+                    asked = which.name
+                    onClick()
+                },
+                enabled = !running && busy == null,
+                loading = busy == key && asked == which.name,
+                action = state.action?.takeIf { maintenanceTaskOf(it.name) == which && it != examined },
+                notice = said?.takeIf { saidOf == which.name },
+                // These are run for what they print.
+                readsOut = which == MaintenanceTask.Audit || which == MaintenanceTask.PromptSize || which == MaintenanceTask.Dump,
+            )
+        }
+
+        if (saidOf == null) AdminNoticeLine(said)
+        HermesNow(state, busy, confirm, model, said?.takeIf { saidOf == MaintenanceTask.Update.name }, onAsk = { asked = MaintenanceTask.Update.name })
+
+        LunaGroup(stringResource(Res.string.gwadmin_section_gateway), flat = true) {
             // Restart waits for live chats; Restart now cuts them off (RestartWait5Section.kt).
             val waitState = model.restartWaitState?.collectAsStateWithLifecycle()?.value
             LaunchedEffect(waitState) { waitState?.let(model::takeRestartWaitOutcome) }
-            RestartWait5Status(waitState, gateway, confirm, onCancel = model::cancelRestartWait, onRestartNow = model::restartNow)
-            AdminButtons {
-                RestartWait5Buttons(waitState, gateway, running, busy, confirm, waits = model.restartWaitState != null, onRestart = model::restartWhenIdle, onRestartNow = model::restartNow)
+            RestartWait5Rows(
+                waitState, gateway, running, busy, confirm, waits = model.restartWaitState != null,
+                onRestart = model::restartWhenIdle, onRestartNow = model::restartNow, onCancel = model::cancelRestartWait,
+                onAsk = { asked = MaintenanceTask.Restart.name },
+                action = state.action?.takeIf { maintenanceTaskOf(it.name) == MaintenanceTask.Restart },
+                notice = said?.takeIf { saidOf == MaintenanceTask.Restart.name },
+            ) {
                 val drain = stringResource(Res.string.gwadmin_drain)
                 val drainAsk = AdminAsk(drain, stringResource(Res.string.gwadmin_drain_detail), drain) { model.drain(cancel = false) }
-                Button(drain, onClick = { confirm.ask(drainAsk) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.Pause, enabled = busy == null)
-                val undrain = stringResource(Res.string.gwadmin_drain_cancel)
-                val undrainAsk = AdminAsk(undrain, stringResource(Res.string.gwadmin_drain_cancel_detail), undrain) { model.drain(cancel = true) }
-                Button(undrain, onClick = { confirm.ask(undrainAsk) }, size = ButtonSize.Small, variant = ButtonVariant.Ghost, leadingIcon = Lucide.Play, enabled = busy == null)
-            }
-            Divider()
-            AdminButtons {
-                Button(stringResource(Res.string.gwadmin_doctor), onClick = model::doctor, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.Stethoscope, enabled = !running && busy == null, loading = busy == "doctor")
-                Button(stringResource(Res.string.gwadmin_audit), onClick = model::audit, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.ShieldCheck, enabled = !running && busy == null, loading = busy == "audit")
-                val backup = stringResource(Res.string.gwadmin_backup)
-                val backupAsk = AdminAsk(backup, stringResource(Res.string.gwadmin_backup_detail), backup, run = model::backup)
-                Button(backup, onClick = { confirm.ask(backupAsk) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.Archive, enabled = !running && busy == null, loading = busy == "backup")
-            }
-            Divider()
-            MoreOperationsButtons(running, busy, confirm, model)
-            state.backupArchive?.let {
-                Divider()
-                AdminValueRow(stringResource(Res.string.gwadmin_backup_where), it, mono = true)
+                task(MaintenanceTask.Drain, Glyphs.Pause, drain, stringResource(Res.string.moon_admin_task_drain), "drain") { confirm.ask(drainAsk) }
+                val resume = stringResource(Res.string.gwadmin_drain_cancel)
+                val resumeAsk = AdminAsk(resume, stringResource(Res.string.gwadmin_drain_cancel_detail), resume) { model.drain(cancel = true) }
+                task(MaintenanceTask.Resume, Glyphs.Play, resume, stringResource(Res.string.moon_admin_task_resume), "drain") { confirm.ask(resumeAsk) }
             }
         }
-        state.action?.let { action ->
-            if (action.name == MaintenanceApi.ACTION_DOCTOR && action.status?.running == false) {
-                DoctorResultsSection(action, state.remedyRun, busy, confirm, model.canRunHermes, onRunHermes = model::runHermes, onOpen = onOpen)
-            } else {
-                FollowedActionSection(action)
-            }
-        }
-    }
-    AdminConfirmDialog(confirm)
-}
 
-@Composable
-private fun StatusSection(state: MaintenanceUiState) {
-    Section(stringResource(Res.string.gwadmin_section_status)) {
-        val health = state.health ?: return@Section
-        AdminValueRow(
-            stringResource(Res.string.gwadmin_hermes_version),
-            listOfNotNull(health.displayVersion ?: health.version, health.commit?.take(7)).joinToString(" · ").ifBlank { "?" },
-            valueColor = if (health.ok) Theme[colors][success] else Theme[colors][danger],
-        )
-        val stats = state.stats ?: return@Section
-        Divider()
-        AdminValueRow(stringResource(Res.string.gwadmin_host), listOfNotNull(stats.system, stats.release, stats.arch).joinToString(" · ").ifBlank { "?" })
-        stats.cpuPercent?.let {
-            Divider()
-            AdminValueRow(stringResource(Res.string.gwadmin_cpu), "${it.toInt()}% · ${stats.cpuCount ?: "?"} · ${stats.loadAvg.joinToString(" ") { v -> ((v * 100).toLong() / 100.0).toString() }}")
-        }
-        stats.memory?.let {
-            Divider()
-            AdminValueRow(stringResource(Res.string.gwadmin_memory), "${bytesText(it.used)} / ${bytesText(it.total)}")
-        }
-        stats.disk?.let {
-            Divider()
-            AdminValueRow(stringResource(Res.string.gwadmin_disk), "${bytesText(it.used)} / ${bytesText(it.total)}", valueColor = if ((it.percent ?: 0.0) > 90) Theme[colors][warning] else null)
-        }
-        stats.uptimeSeconds?.let {
-            Divider()
-            AdminValueRow(stringResource(Res.string.gwadmin_uptime), stringResource(Res.string.gwadmin_uptime_value, (it / 86_400).toInt(), (it / 3_600 % 24).toInt()))
-        }
-    }
-}
-
-@Composable
-private fun UpdateSection(state: MaintenanceUiState, busy: String?, confirm: AdminConfirmState, model: MaintenanceViewModel) {
-    Section(stringResource(Res.string.gwadmin_section_update)) {
-        val check = state.update
-        when {
-            check == null -> AdminValueRow(stringResource(Res.string.gwadmin_update), stringResource(Res.string.gwadmin_update_checking))
-            check.updateAvailable -> AdminValueRow(
-                stringResource(Res.string.gwadmin_update_available),
-                listOfNotNull(check.message, check.behind?.takeIf { it > 0 }?.let { stringResource(Res.string.gwadmin_update_behind, it) }).joinToString(" · "),
-                valueColor = Theme[colors][warning],
-            )
-            else -> AdminValueRow(stringResource(Res.string.gwadmin_update), check.message ?: stringResource(Res.string.gwadmin_update_current))
-        }
-        if (check != null && check.commits.isNotEmpty()) {
-            Divider()
-            AdminOutput(check.commits.take(8).map { "${it.sha}  ${it.summary}" })
-        }
-        if (check != null && !check.canApply && !check.updateCommand.isNullOrBlank()) {
-            Divider()
-            AdminValueRow(stringResource(Res.string.gwadmin_update_command), check.updateCommand.orEmpty(), mono = true)
-        }
-        Divider()
-        AdminButtons {
-            Button(stringResource(Res.string.gwadmin_update_check), onClick = { model.checkUpdate(force = true) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw, enabled = busy == null, loading = busy == "check")
-            val running = state.action?.let { it.running && it.name == MaintenanceApi.ACTION_UPDATE } == true
-            if (check?.updateAvailable == true && check.canApply && !running) {
-                val update = stringResource(Res.string.gwadmin_update_now)
-                val ask = AdminAsk(update, stringResource(Res.string.gwadmin_update_now_detail), update, run = model::startUpdate)
-                Button(update, onClick = { confirm.ask(ask) }, size = ButtonSize.Small, leadingIcon = Lucide.Download, enabled = busy == null && state.action?.running != true, loading = busy == "update")
+        LunaGroup(stringResource(Res.string.obsidian_workspace_checks), flat = true) {
+            task(MaintenanceTask.Doctor, Glyphs.Stethoscope, stringResource(Res.string.gwadmin_doctor), stringResource(Res.string.moon_admin_task_doctor), "doctor", model::doctor)
+            if (examined != null) {
+                DoctorResults(
+                    examined, state.remedyRun, busy, confirm, model.canRunHermes, onOpen = onOpen,
+                    onRunHermes = { argv ->
+                        asked = MaintenanceTask.Doctor.name
+                        model.runHermes(argv)
+                    },
+                )
             }
-            if (running) {
-                val stop = stringResource(Res.string.gwadmin_update_cancel)
-                val ask = AdminAsk(stop, stringResource(Res.string.gwadmin_update_cancel_detail), stop, destructive = true, run = model::cancelUpdate)
-                Button(stop, onClick = { confirm.ask(ask) }, size = ButtonSize.Small, variant = ButtonVariant.Danger, leadingIcon = Lucide.CircleStop, enabled = busy == null)
-            }
-        }
-        if (check?.channelSelectable == true) {
-            Divider()
-            AdminButtons {
-                for (channel in MaintenanceApi.UPDATE_CHANNELS) {
-                    val label = stringResource(Res.string.gwadmin_update_channel, channel)
-                    val ask = AdminAsk(label, stringResource(Res.string.gwadmin_update_channel_detail, channel), label) { model.setChannel(channel) }
-                    Button(
-                        channel,
-                        onClick = { confirm.ask(ask) },
-                        size = ButtonSize.Small,
-                        variant = if (check.channel == channel) ButtonVariant.Primary else ButtonVariant.Ghost,
-                        enabled = busy == null && check.channel != channel,
-                    )
+            task(MaintenanceTask.Audit, Glyphs.ShieldCheck, stringResource(Res.string.gwadmin_audit), stringResource(Res.string.moon_admin_task_audit), "audit", model::audit)
+            val backup = stringResource(Res.string.gwadmin_backup)
+            val backupAsk = AdminAsk(backup, stringResource(Res.string.gwadmin_backup_detail), backup, run = model::backup)
+            task(MaintenanceTask.Backup, Glyphs.Archive, backup, stringResource(Res.string.moon_admin_task_backup), "backup") { confirm.ask(backupAsk) }
+            state.backupArchive?.let { path ->
+                Column(Modifier.padding(start = AdminIconWords - LunaHermesInset, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AdminHint(stringResource(Res.string.gwadmin_backup_where))
+                    AdminCodeLine(path)
                 }
             }
         }
+
+        LunaGroup(stringResource(Res.string.luna_hermes_config_more), flat = true) {
+            // Prompt size, the support dump and config migration: more `hermes` upkeep, each followed as the others are.
+            task(MaintenanceTask.PromptSize, Glyphs.Ruler, stringResource(Res.string.gwa3_ops_prompt_size), stringResource(Res.string.moon_admin_task_prompt_size), "prompt-size", model::promptSize)
+            task(MaintenanceTask.Dump, Glyphs.FileText, stringResource(Res.string.gwa3_ops_dump), stringResource(Res.string.moon_admin_task_dump), "dump", model::dump)
+            val migrate = stringResource(Res.string.gwa3_ops_config_migrate)
+            val migrateAsk = AdminAsk(migrate, stringResource(Res.string.gwa3_ops_config_migrate_detail), migrate, run = model::configMigrate)
+            task(MaintenanceTask.ConfigMigrate, Glyphs.FileCog, migrate, stringResource(Res.string.moon_admin_task_migrate), "config-migrate") { confirm.ask(migrateAsk) }
+        }
+        // One a newer gateway names differently still has somewhere to show.
+        state.action?.takeIf { maintenanceTaskOf(it.name) == null }?.let { action ->
+            LunaGroup(stringResource(Res.string.gwadmin_section_output, action.name), flat = true) { AdminActionOutcome(action, start = LunaHermesInset) }
+        }
+
+        // The host every few seconds while this page is in sight, with a pause (GatewayEvents3HostStats.kt).
+        GevLiveHostStats(gateway, profile, first = state.stats)
+        HostExtrasSection(gateway)
     }
+    AdminConfirmSheet(confirm)
 }
 
-/** A followed background action: running, done or failed, and the tail of its log. */
+/** Which Hermes runs, whether a newer one is out, and the key that brings it here, or how the host does where this gateway can't. */
 @Composable
-internal fun FollowedActionSection(action: FollowedAction) {
-    Section(stringResource(Res.string.gwadmin_section_output, action.name)) {
-        val status = action.status
-        AdminValueRow(
-            stringResource(Res.string.gwadmin_action_state),
+private fun HermesNow(state: MaintenanceUiState, busy: String?, confirm: AdminConfirmState, model: MaintenanceViewModel, notice: AdminNotice?, onAsk: () -> Unit) {
+    val health = state.health ?: return
+    val check = state.update
+    val action = state.action?.takeIf { it.name == MaintenanceApi.ACTION_UPDATE }
+    val updating = action?.running == true
+    val name = stringResource(Res.string.moon_admin_hermes, health.displayVersion ?: health.version ?: "?")
+    val version = listOfNotNull(name, health.commit?.take(7)?.let { "($it)" }).joinToString(" ")
+    val known = check != null && (check.updateAvailable || check.behind == 0 || check.message.isNullOrBlank())
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AdminStatement(
             when {
-                action.lostTrack -> stringResource(Res.string.gwadmin_action_lost)
-                status == null || status.running -> stringResource(Res.string.gwadmin_action_running)
-                status.exitCode == 0 -> stringResource(Res.string.gwadmin_action_done)
-                else -> stringResource(Res.string.gwadmin_action_failed, status.exitCode?.toString() ?: "?")
+                !health.ok -> stringResource(Res.string.moon_admin_unwell)
+                updating -> stringResource(Res.string.moon_admin_updating)
+                !known -> name
+                check?.updateAvailable == true -> stringResource(Res.string.moon_admin_newer)
+                else -> stringResource(Res.string.gwadmin_update_current)
             },
-            valueColor = when {
-                status?.succeeded == true -> Theme[colors][success]
-                status != null && !status.running -> Theme[colors][danger]
-                else -> null
-            },
+            listOfNotNull(
+                version.takeIf { known || updating || !health.ok },
+                if (check == null) stringResource(Res.string.gwadmin_update_checking) else null,
+                check?.takeIf { it.updateAvailable }?.behind?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.moon_admin_behind, it, it) },
+                check?.message,
+            ).filter { it.isNotBlank() }.joinToString(", "),
         )
-        status?.lines?.takeIf { it.isNotEmpty() }?.let {
-            Divider()
-            AdminOutput(it.takeLast(120))
+        val checkNow: @Composable (ButtonVariant) -> Unit = { variant ->
+            Button(
+                stringResource(Res.string.gwadmin_update_check),
+                onClick = {
+                    onAsk()
+                    model.checkUpdate(force = true)
+                },
+                variant = variant, leadingIcon = Glyphs.RefreshCw, enabled = busy == null, loading = busy == "check",
+            )
+        }
+        LunaHermesActions(Modifier.padding(horizontal = LunaHermesInset)) {
+            when {
+                updating -> {
+                    val stop = stringResource(Res.string.gwadmin_update_cancel)
+                    val ask = AdminAsk(stop, stringResource(Res.string.gwadmin_update_cancel_detail), stop, destructive = true, run = model::cancelUpdate)
+                    Button(
+                        stop,
+                        onClick = {
+                            onAsk()
+                            confirm.ask(ask)
+                        },
+                        variant = ButtonVariant.Secondary, leadingIcon = Glyphs.CircleStop, enabled = busy == null,
+                    )
+                }
+                check?.updateAvailable == true && check.canApply -> {
+                    val update = stringResource(Res.string.gwadmin_update_now)
+                    val ask = AdminAsk(update, stringResource(Res.string.gwadmin_update_now_detail), update, run = model::startUpdate)
+                    Button(
+                        update,
+                        onClick = {
+                            onAsk()
+                            confirm.ask(ask)
+                        },
+                        leadingIcon = Glyphs.Download, enabled = busy == null && state.action?.running != true, loading = busy == "update",
+                    )
+                    checkNow(ButtonVariant.Ghost)
+                }
+                else -> checkNow(ButtonVariant.Secondary)
+            }
+        }
+        if (action != null) AdminActionOutcome(action, start = LunaHermesInset)
+        if (notice != null) AdminSaid(notice, start = LunaHermesInset)
+        if (check != null && check.commits.isNotEmpty()) {
+            AdminFold(pluralStringResource(Res.plurals.moon_admin_changes, check.commits.size, check.commits.size)) {
+                AdminWell(check.commits.map { "${it.sha.take(7)}  ${it.summary}" })
+            }
+        }
+        val command = check?.updateCommand
+        if (check != null && !check.canApply && !command.isNullOrBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AdminHint(stringResource(Res.string.gwadmin_update_command))
+                AdminCodeLine(command)
+            }
+        }
+        if (check?.channelSelectable == true) {
+            // One of three, so it reads as a choice rather than as three things to do. Each still asks first.
+            val asks = MaintenanceApi.UPDATE_CHANNELS.associateWith { channel ->
+                val title = stringResource(Res.string.gwadmin_update_channel, channel)
+                AdminAsk(title, stringResource(Res.string.gwadmin_update_channel_detail, channel), title) { model.setChannel(channel) }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AdminHint(stringResource(Res.string.moon_admin_channel))
+                SegmentedControl<String?>(
+                    MaintenanceApi.UPDATE_CHANNELS,
+                    selected = check.channel,
+                    onSelect = { channel ->
+                        if (channel != null && channel != check.channel) {
+                            onAsk()
+                            confirm.ask(asks.getValue(channel))
+                        }
+                    },
+                    optionLabel = { it.orEmpty() },
+                    modifier = Modifier.padding(horizontal = LunaHermesInset),
+                    enabled = busy == null,
+                )
+            }
         }
     }
 }

@@ -29,8 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.KeyRound
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.reach.ReachProxySignIn
@@ -56,7 +56,7 @@ internal actual fun ReachProxySignInButton(gateway: String, onDone: () -> Unit) 
         onClick = { open = true },
         variant = ButtonVariant.Secondary,
         size = ButtonSize.Small,
-        leadingIcon = Lucide.KeyRound,
+        leadingIcon = Glyphs.KeyRound,
     )
     if (open) {
         ProxySignInDialog(gateway, signIn, onClose = { open = false }, onSignedIn = {

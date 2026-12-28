@@ -1,44 +1,60 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.dp
+import com.composeunstyled.Text
+import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.models.ModelOption
 import dev.hermeskotlin.core.models.ModelPreset
 import dev.hermeskotlin.core.models.ReasoningEffort
+import dev.hermeskotlin.core.models.displayModelName
+import dev.hermeskotlin.core.models.displayProviderName
 import dev.hermeskotlin.core.models.presetOf
 import dev.hermeskotlin.core.models.withPreset
 import dev.hermeskotlin.core.models.withoutPreset
 import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.designsystem.components.Chip
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.resources.Res
-import dev.hermeskotlin.ui.resources.port_preset_fast
+import dev.hermeskotlin.ui.resources.chat_model_fast
+import dev.hermeskotlin.ui.resources.moon_sheets_preset_fast
+import dev.hermeskotlin.ui.resources.moon_sheets_presets
 import dev.hermeskotlin.ui.resources.port_preset_remove
 import dev.hermeskotlin.ui.resources.port_preset_save
-import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import org.jetbrains.compose.resources.stringResource
 
+/** The model setups one keeps: those [saved], the chat's [own], which can be saved too, and what becomes of one that is tapped. */
+internal class ModelPresets(
+    val saved: List<ModelPreset>,
+    /** Null while the chat's model isn't one the gateway lists. */
+    val own: ModelPreset?,
+    val onApply: (ModelPreset) -> Unit,
+    val onRemove: (ModelPreset) -> Unit,
+    val onSave: (ModelPreset) -> Unit,
+)
+
 /**
- * Saved model setups as one-tap chips, and a chip that saves the chat's current one. A tap switches the model, then
- * (once the chat runs it) the thinking level and fast mode the preset holds; a long press removes it.
+ * The presets for a model sheet. Applying one switches the model, then (once the chat runs it) sets the thinking level and
+ * fast mode it holds, so this stays in the sheet itself, not in a row of its list that can scroll away meanwhile.
  */
 @Composable
-internal fun ModelPresetChips(
+internal fun rememberModelPresets(
     state: ChatState,
     picker: ModelPickerState,
     selection: ModelSelection,
@@ -46,13 +62,10 @@ internal fun ModelPresetChips(
     onSelectEffort: (ReasoningEffort) -> Unit,
     onFast: (Boolean) -> Unit,
     onSettings: ((AppSettings) -> AppSettings) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val presets = LocalAppSettings.current.modelPresets
+): ModelPresets {
     val option = selection.option
     val effort = state.effort(option)
     val fast = state.fastShown(option)
-    val current = remember(option, effort, fast) { presetOf(option, effort, fast) }
     // The preset being applied: its level and speed wait for the switch to its model, which they'd be lost in.
     var applying by remember { mutableStateOf<Pair<ModelOption, ModelPreset>?>(null) }
     LaunchedEffect(selection, applying) {
@@ -64,43 +77,69 @@ internal fun ModelPresetChips(
         }
         applying = null
     }
-    if (presets.isEmpty() && current == null) return
-    val effortNames = ReasoningEffort.entries.associateWith { effortLabel(it) }
-    val fastName = stringResource(Res.string.port_preset_fast)
-    val saveLabel = stringResource(Res.string.port_preset_save)
-    val removeLabel = stringResource(Res.string.port_preset_remove)
+    return ModelPresets(
+        saved = LocalAppSettings.current.modelPresets,
+        own = remember(option, effort, fast) { presetOf(option, effort, fast) },
+        onApply = { preset ->
+            val model = picker.catalog?.find(preset.provider, preset.model)
+                ?: ModelOption(preset.model, preset.provider, reasoning = preset.effort != null, fast = preset.fast != null)
+            applying = model to preset
+            if (!selection.isCurrent(model)) onSelectModel(model)
+        },
+        onRemove = { preset -> onSettings { it.copy(modelPresets = it.modelPresets.withoutPreset(preset)) } },
+        onSave = { preset -> onSettings { it.copy(modelPresets = it.modelPresets.withPreset(preset)) } },
+    )
+}
+
+/**
+ * The saved setups as a named part of the list: the model, how it runs under that, and the moon full for the one the chat
+ * runs. A tap sets the chat up that way, a long press removes the preset. Nothing while none is saved.
+ */
+@Composable
+internal fun ModelPresetRows(presets: ModelPresets) {
+    if (presets.saved.isEmpty()) return
     val haptics = LocalHapticFeedback.current
-    Column(modifier) {
-        LazyRow(
-            Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = LunaSheetCardEdge),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(presets, key = { it.key }) { preset ->
-                Chip(
-                    preset.label({ effortNames.getValue(it) }, fastName),
-                    selected = preset.key == current?.key,
-                    onClick = {
-                        val model = picker.catalog?.find(preset.provider, preset.model)
-                            ?: ModelOption(preset.model, preset.provider, reasoning = preset.effort != null, fast = preset.fast != null)
-                        applying = model to preset
-                        if (!selection.isCurrent(model)) onSelectModel(model)
-                    },
-                    onLongClick = {
+    val remove = stringResource(Res.string.port_preset_remove)
+    Column {
+        LunaSheetLabel(stringResource(Res.string.moon_sheets_presets))
+        Column(Modifier.padding(horizontal = LunaSheetCardEdge)) {
+            for (preset in presets.saved) key(preset.key) {
+                PickLine(
+                    selected = preset.key == presets.own?.key,
+                    onClick = { presets.onApply(preset) },
+                    onHold = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onSettings { it.copy(modelPresets = it.modelPresets.withoutPreset(preset)) }
+                        presets.onRemove(preset)
                     },
-                    onLongClickLabel = removeLabel,
-                )
-            }
-            if (current != null && presets.none { it.key == current.key }) {
-                item(key = "save") {
-                    Chip("+ $saveLabel", selected = false, onClick = {
-                        onSettings { it.copy(modelPresets = it.modelPresets.withPreset(current)) }
-                    })
+                    holdLabel = remove,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(displayModelName(preset.model), style = lunaRowWords, color = Theme[colors][textColor])
+                        Text(presetRuns(preset), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+                    }
                 }
             }
         }
+        ModelPresetSave(presets)
+    }
+}
+
+/** Keeps the chat's own setup as a preset; nothing where it is one already. */
+@Composable
+internal fun ModelPresetSave(presets: ModelPresets) {
+    val own = presets.own ?: return
+    if (presets.saved.any { it.key == own.key }) return
+    ModelListAction(stringResource(Res.string.port_preset_save), onClick = { presets.onSave(own) })
+}
+
+/** How [preset]'s model runs with it, or who has the model where the preset holds neither a level nor fast mode. */
+@Composable
+private fun presetRuns(preset: ModelPreset): String {
+    val level = ReasoningEffort.fromWire(preset.effort)?.let { effortLabel(it) }
+    return when {
+        preset.fast != true -> level ?: displayProviderName(preset.provider)
+        level != null -> stringResource(Res.string.moon_sheets_preset_fast, level)
+        else -> stringResource(Res.string.chat_model_fast)
     }
 }
 

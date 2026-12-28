@@ -346,6 +346,7 @@
     <string name="check_state_skipped">Skipped</string>
     <string name="check_state_not_checked">Not checked</string>
     <string name="check_what_to_do">What to do</string>
+    <string name="check_server_answers_without_version">Hermes answers at %1$s.</string>
     <string name="check_server_answers">Hermes %1$s answers at %2$s.</string>
     <string name="check_signed_in_as">Signed in as %1$s.</string>
     <string name="check_live_ready">The chat connection opened and the gateway said it’s ready.</string>

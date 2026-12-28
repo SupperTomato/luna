@@ -1,36 +1,29 @@
 package dev.hermeskotlin.ui.connect
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.QrCode
-import com.composables.icons.lucide.Radar
-import com.composables.icons.lucide.Server
-import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.ConnectLink
 import dev.hermeskotlin.core.gateway.LanGateway
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.code
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.designsystem.icons.QrCode
+import dev.hermeskotlin.designsystem.icons.Radar
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaMarkColumn
+import dev.hermeskotlin.ui.settings.LunaRowInset
+import dev.hermeskotlin.ui.settings.LunaStack
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -52,8 +45,9 @@ sealed interface LanSearchUi {
 }
 
 /**
- * Under the address: where it came from when a setup link filled it, then the other ways in on one card: Scan a code
- * from another device (where the app can) and Search this network, with the gateways the search found to pick from.
+ * The other ways to an address: scanning the code another device shows (where the app can read one) and searching this
+ * network, which only ever starts when it's asked to, with the servers it found right under it to pick from. [link] is
+ * named over them where the page doesn't already name it by the address.
  */
 @Composable
 internal fun ConnectSetupHelpers(
@@ -63,74 +57,80 @@ internal fun ConnectSetupHelpers(
     onSearch: () -> Unit,
     onPick: (LanGateway) -> Unit,
     scanner: (suspend () -> String?)? = ConnectQrScanners.scanner,
+    /** The code scanned last led nowhere: it held neither a setup link nor an address. */
+    misread: Boolean = false,
+    /** More rows at the end: the desktop's sign-in from the phone. */
+    more: @Composable () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        if (link != null) LinkCard(link)
+    LunaStack(spacing = 22.dp) {
+        if (link != null) ConnectLinkNote(link)
         LunaOnboardingGroup(stringResource(Res.string.luna_onb_ways)) {
             if (scanner != null) {
                 LunaOnboardingRow(
-                    Lucide.QrCode,
+                    Glyphs.QrCode,
                     LunaOnbTint.connect,
                     stringResource(Res.string.luna_onb_scan_title),
-                    stringResource(Res.string.luna_onb_scan_detail),
+                    stringResource(Res.string.moon_entry_scan_detail),
                     onClick = { scope.launch { scanner()?.let(onScanned) } },
                 )
-                LunaOnboardingDivider()
+                if (misread) EntryNews(stringResource(Res.string.moon_entry_scan_misread), modifier = UnderRow, tone = PhaseTone.NeedsYou, live = true)
             }
             val searching = lan == LanSearchUi.Searching
-            val spinner: @Composable () -> Unit = { Spinner(Modifier.size(18.dp)) }
-            LunaOnboardingRow(
-                Lucide.Radar,
-                LunaOnbTint.voice,
-                stringResource(Res.string.luna_onb_search_title),
-                stringResource(if (searching) Res.string.luna_onb_searching else Res.string.luna_onb_search_detail),
+            EntryRow(
+                title = stringResource(Res.string.luna_onb_search_title),
+                detail = AnnotatedString(stringResource(if (searching) Res.string.luna_onb_searching else Res.string.luna_onb_search_detail)),
                 onClick = onSearch.takeIf { !searching },
-                trailing = spinner.takeIf { searching },
-            )
-            if (lan is LanSearchUi.Found) {
-                LunaOnboardingDivider()
-                if (lan.gateways.isEmpty()) {
-                    Text(
-                        stringResource(Res.string.port2_connect_search_none),
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textSecondary],
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
-                    )
-                } else {
-                    lan.gateways.forEachIndexed { i, gateway ->
-                        if (i > 0) LunaOnboardingDivider()
-                        FoundGateway(gateway) { onPick(gateway) }
-                    }
-                }
+            ) {
+                if (searching) PhaseMark(0.5f, size = 18.dp, tone = PhaseTone.Working) else EntryMark(Glyphs.Radar)
             }
+            if (lan is LanSearchUi.Found) {
+                if (lan.gateways.isEmpty()) {
+                    EntryNews(
+                        stringResource(Res.string.moon_entry_search_none),
+                        stringResource(Res.string.moon_entry_search_none_detail),
+                        modifier = UnderRow,
+                        lit = 0f,
+                        tone = PhaseTone.Quiet,
+                        live = true,
+                    )
+                }
+                for (gateway in lan.gateways) FoundGateway(gateway) { onPick(gateway) }
+            }
+            more()
         }
     }
 }
 
-/** The setup link that filled the address: where it points, and what happens next. */
+/** News about the row over it, a little clear of that row and the next. */
+private val UnderRow = Modifier.padding(horizontal = LunaRowInset, vertical = 10.dp)
+
+/** Where a setup link that filled the address points, and what's still to check. */
 @Composable
-private fun LinkCard(link: ConnectLink) {
-    Surface(Modifier.fillMaxWidth()) {
-        LunaOnboardingRow(
-            Lucide.Link,
-            Theme[colors][accent],
-            stringResource(Res.string.port2_connect_from_link, link.name ?: link.url.substringAfter("://")),
-            stringResource(if (link.sessionToken != null) Res.string.port2_connect_from_link_token else Res.string.port2_connect_from_link_check),
-        )
-    }
+internal fun ConnectLinkNote(link: ConnectLink) {
+    LunaOnboardingRow(
+        Glyphs.Link,
+        LunaOnbTint.connect,
+        stringResource(Res.string.port2_connect_from_link, link.name ?: link.url.substringAfter("://")),
+        stringResource(if (link.sessionToken != null) Res.string.port2_connect_from_link_token else Res.string.port2_connect_from_link_check),
+    )
 }
 
+/**
+ * A server the search found, with the small world its address gives it. The address, which is what tells two of them
+ * apart, stands whole under its name, then how it lets one in.
+ */
 @Composable
 private fun FoundGateway(gateway: LanGateway, onClick: () -> Unit) {
-    LunaOnboardingRow(
-        Lucide.Server,
-        LunaOnbTint.network,
-        gateway.url.substringAfter("://"),
-        listOfNotNull(
-            gateway.version?.let { stringResource(Res.string.port2_connect_found_version, it) },
-            stringResource(if (gateway.authRequired) Res.string.port2_connect_found_sign_in else Res.string.port2_connect_found_open),
-        ).joinToString(" · "),
+    val address = Theme[typography][code].toSpanStyle()
+    val entry = stringResource(if (gateway.authRequired) Res.string.port2_connect_found_sign_in else Res.string.port2_connect_found_open)
+    EntryRow(
+        title = gateway.version?.let { stringResource(Res.string.port2_connect_found_version, it) } ?: "Hermes",
+        detail = buildAnnotatedString {
+            withStyle(address) { append(gateway.url.substringAfter("://")) }
+            append(", ")
+            append(entry)
+        },
         onClick = onClick,
-    )
+    ) { World(gateway.url, size = LunaMarkColumn) }
 }

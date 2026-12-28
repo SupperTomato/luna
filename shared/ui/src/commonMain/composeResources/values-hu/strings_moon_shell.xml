@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moon_shell_key_move">Mozgás</string>
+    <string name="moon_shell_key_open">Megnyitás</string>
+    <string name="moon_shell_icon_moonlight">Holdfény</string>
+    <string name="moon_shell_icon_blue">Kék hold</string>
+    <string name="moon_shell_icon_ink">Tinta</string>
+    <string name="moon_shell_icon_harvest">Szüreti hold</string>
+    <string name="moon_shell_icon_strawberry">Eperhold</string>
+    <string name="moon_shell_icon_earthshine">Hamuszürke fény</string>
+    <string name="moon_shell_icon_eclipse">Holdfogyatkozás</string>
+    <string name="moon_shell_icon_crescent">Holdsarló</string>
+    <string name="moon_shell_icon_horizon">Horizont</string>
+    <string name="moon_shell_menu_close">Menü bezárása</string>
+</resources>

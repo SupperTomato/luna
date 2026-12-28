@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The navigation bar is the window's own ground, with its buttons dark by day (values/window.xml). -->
+    <color name="window_navigation">@color/window_background</color>
+</resources>

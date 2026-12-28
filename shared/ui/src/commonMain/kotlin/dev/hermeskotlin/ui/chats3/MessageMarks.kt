@@ -1,8 +1,6 @@
 package dev.hermeskotlin.ui.chats3
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -26,16 +23,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Bookmark
-import com.composables.icons.lucide.BookmarkMinus
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pin
-import com.composables.icons.lucide.PinOff
-import com.composables.icons.lucide.X
+import androidx.compose.ui.zIndex
+import dev.hermeskotlin.designsystem.icons.Bookmark
+import dev.hermeskotlin.designsystem.icons.BookmarkMinus
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.ChevronUp
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Pin
+import dev.hermeskotlin.designsystem.icons.PinOff
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -48,6 +49,9 @@ import dev.hermeskotlin.core.chats3.pinnableText
 import dev.hermeskotlin.core.chats3.resolvePins
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.ui.chat.READING_WIDTH
+import dev.hermeskotlin.ui.chatnav4.overTranscript
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.RowMenuItem
 import kotlinx.coroutines.CoroutineScope
@@ -123,68 +127,98 @@ internal fun chats3MessageItems(message: ChatMessage): List<RowMenuItem> {
     val saveLabel = stringResource(if (isSaved) Res.string.chats3_unsave_message else Res.string.chats3_save_message)
     val pinLabel = stringResource(if (isPinned) Res.string.chats3_unpin_message else Res.string.chats3_pin_message)
     return listOf(
-        RowMenuItem(saveLabel, if (isSaved) Lucide.BookmarkMinus else Lucide.Bookmark) { marks.toggleSaved(message) },
-        RowMenuItem(pinLabel, if (isPinned) Lucide.PinOff else Lucide.Pin) { marks.togglePinned(message) },
+        RowMenuItem(saveLabel, if (isSaved) Glyphs.BookmarkMinus else Glyphs.Bookmark) { marks.toggleSaved(message) },
+        RowMenuItem(pinLabel, if (isPinned) Glyphs.PinOff else Glyphs.Pin) { marks.togglePinned(message) },
     )
 }
 
 private val NoPins = MutableStateFlow<Map<String, List<PinnedMessage>>>(emptyMap())
 
+/** The open chat's pins, oldest first; none for a new chat. */
+@Composable
+private fun openChatPins(): List<PinnedMessage> {
+    val marks = LocalChats3MessageMarks.current
+    val all by (marks?.pins?.pins ?: NoPins).collectAsState()
+    return marks?.let { all[it.pinKey] }.orEmpty()
+}
+
+/** How much of the transcript's top [Chats3PinnedStrip] takes while it is folded; what else stands up there goes under it. */
+@Composable
+internal fun chats3PinnedHeight(): Dp = if (openChatPins().isEmpty()) 0.dp else MinTouchTarget
+
 /**
- * The open chat's pinned messages, in a strip over the top of the transcript: folded to a count, opened to a line per
- * pin that jumps to it. A pin whose message isn't loaded (an older page) says so.
+ * The open chat's pinned messages, in a line over the top of the transcript: the first one's words while it is folded, and
+ * unfolded each of them, the last pinned first, to jump to. A pin whose message isn't loaded (an older page) says so.
  */
 @Composable
 fun Chats3PinnedStrip(messages: List<ChatMessage>, listState: LazyListState, modifier: Modifier = Modifier, onJump: () -> Unit) {
     val marks = LocalChats3MessageMarks.current
-    val all by (marks?.pins?.pins ?: NoPins).collectAsState()
-    val pins = marks?.let { all[it.pinKey] }.orEmpty()
+    val pins = openChatPins()
     if (marks == null || pins.isEmpty()) return
     val resolved = remember(pins, messages) { resolvePins(pins, messages) }
     var open by rememberSaveable(marks.pinKey) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val folded = stringResource(if (open) Res.string.sessions_expanded else Res.string.sessions_collapsed)
+    val light = rememberHoverIndication(Theme[colors][text])
     Column(
-        modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
-            .background(Theme[colors][surface], shape).border(1.dp, Theme[colors][stroke], shape).animateContentSize(),
+        modifier
+            // Unfolded it reaches over the lines that stand under it while it's folded.
+            .zIndex(1f)
+            .widthIn(max = READING_WIDTH)
+            .fillMaxWidth()
+            .overTranscript()
+            .then(if (lunaMotionAllowed()) Modifier.animateContentSize() else Modifier),
     ) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 36.dp).clickable { open = !open }.padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTouchTarget)
+                .handCursor()
+                .clickable(null, light, role = Role.Button) { open = !open }
+                .semantics { stateDescription = folded }
+                .padding(horizontal = PageGutter),
+            horizontalArrangement = Arrangement.spacedBy(PIN_GAP),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(Lucide.Pin, contentDescription = null, tint = Theme[colors][accent], modifier = Modifier.size(14.dp))
-            val first = resolved.first()
+            UnstyledIcon(Glyphs.Pin, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(PIN_MARK))
             Text(
-                if (open) stringResource(Res.string.chats3_pinned_count, pins.size) else first.first.opening,
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][text],
+                if (open) stringResource(Res.string.sessions_section_pinned) else resolved.first().first.opening,
+                style = Theme[typography][if (open) section else label],
+                color = Theme[colors][textSecondary],
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (!open && pins.size > 1) Text("+${pins.size - 1}", style = Theme[typography][caption], color = Theme[colors][textMuted])
-            UnstyledIcon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, contentDescription = stringResource(Res.string.chats3_pinned_toggle), tint = Theme[colors][textMuted], modifier = Modifier.size(14.dp))
+            val count = if (open) "${pins.size}" else "+${pins.size - 1}"
+            if (open || pins.size > 1) Text(count, style = Theme[typography][caption], color = Theme[colors][textTertiary])
+            UnstyledIcon(if (open) Glyphs.ChevronUp else Glyphs.ChevronDown, contentDescription = stringResource(Res.string.chats3_pinned_toggle), tint = Theme[colors][textTertiary], modifier = Modifier.size(PIN_MARK))
         }
-        if (open) {
+        if (open) Column(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScrollWithBar()) {
             resolved.asReversed().forEach { (pin, index) ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 40.dp)
-                        .clickable(enabled = index != null) {
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MinTouchTarget)
+                        .handCursor(index != null)
+                        .clickable(null, light, enabled = index != null, role = Role.Button) {
                             onJump()
                             open = false
                             scope.launch { listState.animateScrollToItem(index ?: return@launch) }
                         }
-                        .padding(start = 34.dp, end = 4.dp),
+                        // Under the words of the line above; the key's glyph under its chevron.
+                        .padding(start = PageGutter + PIN_MARK + PIN_GAP, end = PageGutter - 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(pin.opening, style = Theme[typography][bodySmall], color = Theme[colors][if (index != null) text else textMuted], maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (index == null) Text(stringResource(Res.string.chats3_pinned_not_loaded), style = Theme[typography][caption], color = Theme[colors][textMuted])
+                    Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(pin.opening, style = Theme[typography][bodySmall], color = Theme[colors][if (index != null) text else textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (index == null) Text(stringResource(Res.string.chats3_pinned_not_loaded), style = Theme[typography][caption], color = Theme[colors][textTertiary])
                     }
-                    IconButton(Lucide.X, contentDescription = stringResource(Res.string.chats3_unpin_message), onClick = { marks.unpin(pin) }, iconSize = 14.dp)
+                    IconButton(Glyphs.PinOff, contentDescription = stringResource(Res.string.chats3_unpin_message), onClick = { marks.unpin(pin) }, iconSize = PIN_MARK)
                 }
             }
         }
     }
 }
+
+private val PIN_MARK = 16.dp
+private val PIN_GAP = 10.dp

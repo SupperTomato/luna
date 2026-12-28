@@ -1,11 +1,9 @@
 package dev.hermeskotlin.ui.chatextras4
 
-import com.composables.icons.lucide.CircleCheck
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,22 +12,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.ArrowDownToLine
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RotateCw
-import com.composables.icons.lucide.X
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.chat.SessionRefusal
 import dev.hermeskotlin.core.chat.surfaceName
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.CircleCheck
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RotateCw
+import dev.hermeskotlin.designsystem.icons.X
 import dev.hermeskotlin.ui.chat.ChatActions
+import dev.hermeskotlin.ui.chat.DockLine
+import dev.hermeskotlin.ui.chat.dockGround
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,7 +46,7 @@ fun ChatExtras4PullOffer(state: ChatState, actions: ChatActions) {
     restart?.let { watch ->
         NoteRow(
             stringResource(if (watch.back) Res.string.cx4_cmd_back else Res.string.cx4_cmd_restarting),
-            if (watch.back) Lucide.CircleCheck else Lucide.RotateCw, onDismiss = extras::dismissRestart,
+            if (watch.back) Glyphs.CircleCheck else Glyphs.RotateCw, onDismiss = extras::dismissRestart,
             tint = if (watch.back) Theme[colors][success] else null,
         )
     }
@@ -73,7 +74,11 @@ fun ChatExtras4PullOffer(state: ChatState, actions: ChatActions) {
     }
 }
 
-/** The note itself, from [pull]: pure, so it can be drawn on its own. */
+/**
+ * How it stands with pulling the chat here, from [pull]: pure, so it can be drawn on its own. The moon says it before the
+ * words do: copper while it is the user's turn to decide, half lit while the chat is on its way, full once it is here, and
+ * dark where it can't come.
+ */
 @Composable
 internal fun PullOfferView(pull: PullState, onPull: () -> Unit, onDismiss: () -> Unit) {
     val other = stringResource(Res.string.cx4_pull_other_device)
@@ -90,32 +95,34 @@ internal fun PullOfferView(pull: PullState, onPull: () -> Unit, onDismiss: () ->
         PullState.Unsupported -> stringResource(Res.string.cx4_pull_unsupported) to null
         is PullState.Failed -> (pull.message ?: stringResource(Res.string.cx4_pull_failed)) to stringResource(Res.string.cx4_pull_action)
     }
-    Surface(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
-        Row(Modifier.padding(start = CX4_CARD_START, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Top) {
-            Box(Modifier.padding(top = 10.dp)) { Cx4CardIcon(Lucide.ArrowDownToLine, Theme[colors][accentText]) }
-            // The action goes under the words, so a long sentence keeps the note's width (chatextras4 snapshots).
-            androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(start = CX4_ICON_GAP, end = 6.dp, top = 10.dp, bottom = 8.dp)) {
-                Text(text, style = Theme[typography][bodySmall], color = Theme[colors][dev.hermeskotlin.designsystem.text])
-                if (action != null) {
-                    // A real button, as Continue is: tonal, under the words.
-                    Button(action, onClick = onPull, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.ArrowDownToLine, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
-            if (pull !is PullState.Pulling) IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = onDismiss)
-        }
+    val (lit, tone) = when {
+        action != null -> 1f to PhaseTone.NeedsYou
+        pull is PullState.Pulling -> 0.5f to PhaseTone.Working
+        pull is PullState.Pulled -> 1f to PhaseTone.Lit
+        else -> 0f to PhaseTone.Quiet
+    }
+    DockLine(
+        text,
+        lit = lit,
+        tone = tone,
+        action = action,
+        onAction = onPull,
+        onDismiss = onDismiss.takeUnless { pull is PullState.Pulling },
+    )
+}
+
+/** A note of one line with a mark of its own ([icon], in [tint] when it is good news) and a way to put it away. */
+@Composable
+internal fun NoteRow(text: String, icon: ImageVector, tint: Color? = null, onDismiss: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().dockGround().padding(start = PageGutter, end = PageGutter - (MinTouchTarget - NOTE_GLYPH) / 2),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TintedIcon(icon, tint ?: Theme[colors][accentText], size = TintedIconSize.Small)
+        Text(text, style = Theme[typography][bodySmall], color = Theme[colors][dev.hermeskotlin.designsystem.text], modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+        IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = onDismiss, tint = Theme[colors][textTertiary], iconSize = NOTE_GLYPH)
     }
 }
 
-/** A one-line note with an icon and a close button, as the pull offer looks. */
-@Composable
-internal fun NoteRow(text: String, icon: ImageVector, tint: androidx.compose.ui.graphics.Color? = null, onDismiss: () -> Unit) {
-    Surface(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
-        Row(Modifier.padding(start = CX4_CARD_START, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            UnstyledIcon(icon, contentDescription = null, tint = tint ?: Theme[colors][accentText], modifier = Modifier.size(16.dp))
-            Box(Modifier.weight(1f).padding(start = CX4_ICON_GAP, end = 6.dp)) {
-                Text(text, style = Theme[typography][bodySmall], color = Theme[colors][dev.hermeskotlin.designsystem.text])
-            }
-            IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = onDismiss)
-        }
-    }
-}
+private val NOTE_GLYPH = 18.dp

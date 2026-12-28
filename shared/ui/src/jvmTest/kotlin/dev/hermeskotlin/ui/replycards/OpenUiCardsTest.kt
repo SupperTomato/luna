@@ -38,7 +38,7 @@ class OpenUiCardsTest {
         val sent = mutableListOf<String>()
         val host = ReplyCardsHost({ sent.add(it) }, {}, questionOpen = false, running = false, sessionId = "fixture", messages = emptyList())
         setContent {
-            hermesTheme(AccentPalette.Gold)(MoonlightNight) {
+            hermesTheme(AccentPalette.Moonlight)(MoonlightNight) {
                 CompositionLocalProvider(LocalReplyFenceRenderers provides listOf(OpenUiFenceRenderer), LocalReplyCardsHost provides host) {
                     MarkdownText("```openui\nroot = Stack([Button(\"Compare routes\", \"Compare routes\")])\n```")
                 }

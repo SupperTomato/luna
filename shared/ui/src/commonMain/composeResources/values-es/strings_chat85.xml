@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat85_compare_title">Comparar mensajes</string>
+    <string name="chat85_compare_you">Tú · %1$d</string>
+    <string name="chat85_compare_reply">Respuesta · %1$d</string>
+    <string name="chat85_compare_pick">Elige otro mensaje cargado en este chat. No se enviará nada.</string>
+    <string name="chat85_compare_empty">No hay más mensajes de texto cargados.</string>
+    <string name="chat85_compare_same">El texto es idéntico.</string>
+    <string name="chat85_compare_gone">Este mensaje ya no está disponible.</string>
+    <string name="chat85_compare_large">El texto es demasiado largo para compararlo.</string>
+</resources>

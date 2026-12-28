@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route86_title">Seleção automática de modelo</string>
+    <string name="route86_setup">Verificar conta e configurar</string>
+    <string name="route86_intro">O Luna verifica sua conta no gateway e escolhe localmente com base nas suas regras. Não há chamada extra ao modelo. Os provedores escolhidos podem receber esta conversa e seus arquivos, e os preços podem variar.</string>
+    <string name="route86_scope">Escolha pelo menos um modelo. Vale para mensagens da caixa de texto quando não há resposta em andamento. A primeira regra correspondente é usada. Sem atribuição, o modelo atual é mantido. As trocas só afetam esta conversa. Escolher um modelo manualmente desativa a seleção automática.</string>
+    <string name="route86_on">Escolher o modelo automaticamente nesta conversa</string>
+    <string name="route86_current">Manter modelo atual</string>
+    <string name="route86_simple">Perguntas do dia a dia</string>
+    <string name="route86_code">Programação e depuração</string>
+    <string name="route86_complex">Pedidos complexos</string>
+    <string name="route86_long">Mensagens ou conversas longas</string>
+    <string name="route86_attachment">Anexos</string>
+    <string name="route86_preview">Auto · %1$s → %2$s</string>
+    <string name="route86_unavailable">Indisponível: %1$s</string>
+    <string name="route86_failed">Mensagem não enviada. Confira suas regras ou escolha um modelo manualmente. Seu rascunho foi mantido.</string>
+    <string name="route86_auth">Conecte-se a um gateway que possa verificar sua conta para usar a seleção automática.</string>
+    <string name="route86_confirm">Mensagem não enviada. Confirme a troca de modelo e envie o rascunho novamente.</string>
+    <string name="route86_keep">Auto · modelo atual</string>
+    <string name="route86_paused">Seleção automática em pausa</string>
+</resources>

@@ -20,7 +20,7 @@ class Polish5DecisionSnapshotTest {
         for (dark in listOf(true, false)) {
             val mode = if (dark) "night" else "dawn"
             assertTrue(magpieLunaSnapshot("p5-decision-card-$mode", 360, 520, dark = dark) {
-                Box(Modifier.padding(16.dp)) { Spoken4DecisionCard(Spoken4Decision(request), listening = true) }
+                Box(Modifier.padding(16.dp)) { Spoken4DecisionCard(Spoken4Decision(request), listening = true, compact = false) }
             }.length() > 0)
             assertTrue(screen(360, 800, "p5-decision-screen-$mode", dark).length() > 0)
             assertTrue(screen(340, 350, "p5-decision-screen-cover-$mode", dark).length() > 0)

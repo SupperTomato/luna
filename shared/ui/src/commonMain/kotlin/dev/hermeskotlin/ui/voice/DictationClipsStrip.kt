@@ -1,25 +1,16 @@
 package dev.hermeskotlin.ui.voice
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
@@ -29,6 +20,9 @@ import dev.hermeskotlin.core.voice.DictationClip
 import dev.hermeskotlin.core.voice.DictationClips
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RotateCcw
+import dev.hermeskotlin.designsystem.icons.Trash2
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -120,7 +114,10 @@ internal fun DictationClipsStrip(model: DictationClipsModel?, modifier: Modifier
     DictationClipsView(offered, retrying, noWords, onRetry = model::retry, onDelete = model::delete, modifier = modifier)
 }
 
-/** The rows, drawn from what's kept: a pure view, for the strip and its snapshot. */
+/**
+ * The kept dictations, a line each on the composer's columns: a copper moon, as each waits for you, what became of it, and
+ * the keys that send it again or let it go. Drawn from what's kept: a pure view, for the strip and its snapshot.
+ */
 @Composable
 internal fun DictationClipsView(
     clips: List<DictationClip>,
@@ -130,59 +127,38 @@ internal fun DictationClipsView(
     onDelete: (DictationClip) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxWidth()) {
         for (clip in clips.take(SHOWN)) {
             val busy = clip.id in retrying
-            // The words first, at full width, so why it failed is read whole; its buttons under them.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                UnstyledIcon(Lucide.Mic, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.padding(top = 2.dp).size(16.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(Res.string.listen2_clip_title),
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textSecondary],
-                    )
-                    val lastError = clip.lastError
-                    val why = when {
+            val lastError = clip.lastError
+            LunaComposerLine(
+                mark = { PhaseMark(if (busy) 0.5f else 1f, size = 14.dp, tone = if (busy) PhaseTone.Working else PhaseTone.NeedsYou) },
+                keys = {
+                    IconButton(Glyphs.RotateCcw, stringResource(Res.string.listen2_clip_retry), onClick = { onRetry(clip) }, enabled = !busy)
+                    IconButton(Glyphs.Trash2, stringResource(Res.string.listen2_clip_delete), onClick = { onDelete(clip) }, enabled = !busy)
+                },
+            ) {
+                Text(stringResource(Res.string.listen2_clip_title), style = lunaComposerWords, color = Theme[colors][text])
+                Text(
+                    when {
                         busy -> stringResource(Res.string.listen2_clip_retrying)
                         clip.id in noWords -> stringResource(Res.string.listen2_clip_no_words)
                         lastError != null -> stringResource(Res.string.listen2_clip_failed, briefError(lastError))
                         else -> stringResource(Res.string.listen2_clip_kept, clock(clip.millis))
-                    }
-                    Text(
-                        why,
-                        style = Theme[typography][caption],
-                        color = if (lastError != null && !busy) Theme[colors][danger] else Theme[colors][textTertiary],
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            stringResource(Res.string.listen2_clip_retry),
-                            onClick = { onRetry(clip) },
-                            variant = ButtonVariant.Secondary,
-                            size = ButtonSize.Small,
-                            leadingIcon = Lucide.RotateCcw,
-                            loading = busy,
-                            enabled = !busy,
-                        )
-                        Button(
-                            stringResource(Res.string.listen2_clip_delete),
-                            onClick = { onDelete(clip) },
-                            variant = ButtonVariant.Ghost,
-                            size = ButtonSize.Small,
-                            leadingIcon = Lucide.Trash2,
-                            enabled = !busy,
-                        )
-                    }
-                }
+                    },
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][textTertiary],
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         if (clips.size > SHOWN) {
             Text(
                 stringResource(Res.string.listen2_clip_more, clips.size - SHOWN),
-                style = Theme[typography][caption],
+                style = Theme[typography][bodySmall],
                 color = Theme[colors][textTertiary],
+                modifier = Modifier.padding(start = MinTouchTarget + COMPOSER_WORDS, end = COMPOSER_END, bottom = 8.dp),
             )
         }
     }

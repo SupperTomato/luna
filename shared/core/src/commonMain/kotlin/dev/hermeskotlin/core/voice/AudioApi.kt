@@ -70,20 +70,32 @@ data class VoiceLiveStatus(
 private data class LiveSessionRequest(val sdp: String, val history: List<LiveHistoryMessage>, val engine: String = "gpt-live")
 
 @Serializable
-private data class LiveTransport(val sdp: String = "")
+internal data class LiveTransport(val sdp: String = "")
 
 @Serializable
-private data class LiveSessionResponse(
+internal class LiveSessionResponse(
     val transport: LiveTransport? = null,
     val protocol: String? = null,
     val engine: String? = null,
     @SerialName("release_id") val releaseId: String? = null,
     val greeting: String? = null,
     @SerialName("auth_fallback") val authFallback: JsonElement? = null,
-)
+    @SerialName("call_key") val callKey: String? = null,
+) {
+    fun answer() = LiveAnswer(
+        transport?.sdp.orEmpty(),
+        LiveWireProtocol.parse(protocol),
+        engine = engine?.takeIf { it.isNotBlank() } ?: "gpt-live",
+        releaseId = releaseId?.takeIf { it.isNotBlank() },
+        greeting = greeting?.trim().orEmpty(),
+        authFallback = parseLiveAuthFallback(authFallback),
+        // A key alone (older gateways) cannot prove the provider can close this call.
+        callKey = if (releaseId.isNullOrBlank()) null else HandoffKey.parse(callKey),
+    )
+}
 
 @Serializable
-private data class LiveReleaseRequest(val engine: String, @SerialName("release_id") val releaseId: String)
+internal data class LiveReleaseRequest(val engine: String, @SerialName("release_id") val releaseId: String)
 
 /**
  * GPT-Live's answer to this device's offer: the SDP, and the dialect the call's events speak. [releaseId]: the session
@@ -98,6 +110,7 @@ data class LiveAnswer(
     val releaseId: String? = null,
     val greeting: String = "",
     val authFallback: LiveAuthFallback? = null,
+    val callKey: HandoffKey? = null,
 )
 
 /**
@@ -109,6 +122,8 @@ class AudioApi(
     /** The speech engines picked in Settings › Voice (a Wyoming server, a phone model); null: the gateway's only. */
     private val engines: SpeechEngines? = null,
 ) {
+
+    val handoff = CallHandoffApi(client)
 
     /**
      * Transcribes a recording; an empty transcript means nothing was said. The engine picked in Settings writes it
@@ -206,15 +221,7 @@ class AudioApi(
                 if (!response.status.isSuccess()) rejected = liveKeyRejection(runCatching { response.bodyAsText() }.getOrNull())
             }
         }.map { response ->
-            val body = response.body<LiveSessionResponse>()
-            LiveAnswer(
-                body.transport?.sdp.orEmpty(),
-                LiveWireProtocol.parse(body.protocol),
-                engine = body.engine?.takeIf { it.isNotBlank() } ?: "gpt-live",
-                releaseId = body.releaseId?.takeIf { it.isNotBlank() },
-                greeting = body.greeting?.trim().orEmpty(),
-                authFallback = parseLiveAuthFallback(body.authFallback),
-            )
+            response.body<LiveSessionResponse>().answer()
         }.withKeyRejection(rejected)
     }
 

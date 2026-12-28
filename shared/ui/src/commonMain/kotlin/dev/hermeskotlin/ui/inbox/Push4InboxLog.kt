@@ -1,76 +1,53 @@
 package dev.hermeskotlin.ui.inbox
 
-import com.composeunstyled.UnstyledIcon
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.text.font.FontWeight
-import dev.hermeskotlin.designsystem.components.DecisionButtons
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Bell
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.MessageSquareReply
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Phone
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.push4.Push4LogEntry
 import dev.hermeskotlin.core.push4.Push4OutsideApproval
 import dev.hermeskotlin.core.push4.push4Proposals
 import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.glass
-import dev.hermeskotlin.ui.components.TimeWords
+import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Bell
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.dayHeading
 import dev.hermeskotlin.ui.components.messageTime
+import dev.hermeskotlin.ui.components.relativeTime
 import dev.hermeskotlin.ui.components.uses24HourClock
+import dev.hermeskotlin.ui.home.ledgerTime
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
+import kotlin.time.Clock
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
-/** The push log's icon for an entry of [kind]. */
-private fun push4KindIcon(kind: String) = when (kind) {
-    "approval", "clarify", "input", "sudo", "secret" -> Lucide.ShieldAlert
-    "cron_run", "delivery" -> Lucide.CalendarClock
-    "phone_call" -> Lucide.Phone
-    "bot_message", "reply" -> Lucide.MessageSquareReply
-    else -> Lucide.Bell
-}
+/** What an entry of the push log is called: its own title, else the bot it came from. */
+@Composable
+private fun push4EntryTitle(entry: Push4LogEntry): String =
+    entry.title.ifBlank { entry.bot?.let(::push4BotLabel) ?: stringResource(Res.string.port4_push4_log_untitled) }
 
 /**
- * The Inbox's push log ([158]): every push this phone accepted, newest first, and one read in full with Open chat and,
- * for a `[proposal:N]` marker, Approve and Deny. Kept on the phone only; Clear empties it.
+ * The Inbox's push log ([158]): every push this phone accepted, a line of the ledger each, newest first under its day,
+ * and one read in full with Open chat and, for a `[proposal:N]` marker, Approve and Deny. Kept on the phone only; Clear
+ * empties it.
  */
 @Composable
 internal fun Push4PushLogView(
@@ -80,46 +57,59 @@ internal fun Push4PushLogView(
     onClear: () -> Unit,
     onOpenChat: (Push4LogEntry) -> Unit,
     onProposal: (Push4LogEntry, Int, Boolean) -> Unit,
+    /** Whether the page is in sight: only then is the system's back this log's. */
+    visible: Boolean = true,
 ) {
     var open by remember { mutableStateOf<Push4LogEntry?>(null) }
     val shown = open?.let { o -> entries.firstOrNull { it.id == o.id } ?: o }
+    // Back goes from an entry to the log first, as the page's own arrow does.
+    PlatformBackHandler(enabled = visible && shown != null) { open = null }
     if (shown != null) {
         Push4PushLogEntryView(shown, proposals, onBack = { open = null }, onOpenChat = onOpenChat, onProposal = onProposal)
         return
     }
-    SubpageHeader(
+    LunaPageHead(
         stringResource(Res.string.port4_push4_log_title),
         onBack = onBack,
         subtitle = stringResource(Res.string.port4_push4_log_subtitle, entries.size),
+        large = false,
     ) {
-        if (entries.isNotEmpty()) IconButton(Lucide.Trash2, contentDescription = stringResource(Res.string.port4_push4_log_clear), onClick = onClear)
+        if (entries.isNotEmpty()) {
+            IconButton(Glyphs.Trash2, contentDescription = stringResource(Res.string.port4_push4_log_clear), onClick = onClear, tint = Theme[colors][textSecondary])
+        }
     }
     if (entries.isEmpty()) {
-        LunaFeedEmpty(stringResource(Res.string.port4_push4_log_empty), stringResource(Res.string.port4_push4_log_empty_detail), icon = Lucide.Bell)
+        LunaFeedEmpty(stringResource(Res.string.port4_push4_log_empty), stringResource(Res.string.port4_push4_log_empty_detail), icon = Glyphs.Bell)
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = LunaFeedEdge, end = LunaFeedEdge, top = 4.dp, bottom = 16.dp)) {
-        itemsIndexed(entries, key = { _, e -> e.id }) { index, entry ->
-            LunaFeedGroupRow(first = index == 0, last = index == entries.lastIndex) {
-                LunaFeedRow(
-                    headline = entry.title.ifBlank { entry.bot?.let(::push4BotLabel) ?: stringResource(Res.string.port4_push4_log_untitled) },
-                    detail = entry.text.lunaRowPreview(),
-                    icon = push4KindIcon(entry.kind),
-                    tint = lunaFeedTint(entry.bot ?: entry.kind),
-                    modifier = Modifier.background(Theme[colors][surface]),
-                    time = listOfNotNull(entry.bot?.let(::push4BotLabel), messageTime(entry.at.toDouble(), uses24HourClock())).joinToString(" · "),
-                    unread = false,
-                    unreadLabel = "",
-                    onClick = { open = entry },
-                    onClickLabel = stringResource(Res.string.port4_push4_log_read),
-                    detailLines = 2,
-                )
+    val days = remember(entries) { lunaFeedDays(entries) { it.at } }
+    ScrollbarBox(Modifier.fillMaxSize()) { list ->
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = lunaFeedPadding()) {
+            for ((day, ofDay) in days) {
+                item(key = "day-$day") { LunaFeedLabel(dayHeading(ofDay.first().at)) }
+                items(ofDay, key = { it.id }, contentType = { "push" }) { entry ->
+                    // Without a title of its own the bot heads the row already.
+                    val owner = entry.bot?.takeIf { entry.title.isNotBlank() }
+                    LedgerRow(
+                        // Under its day, so the clock alone.
+                        time = ledgerTime(entry.at.toDouble(), nowMillis = entry.at * 1000),
+                        title = push4EntryTitle(entry),
+                        modifier = Modifier.lunaFeedKey(onClick = { open = entry }, label = stringResource(Res.string.port4_push4_log_read)),
+                        detail = remember(entry.text) { entry.text.lunaRowPreview() },
+                        gutter = LunaFeedInset,
+                        after = if (owner != null) ({ LunaFeedBy(owner) }) else null,
+                    )
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Whose a line of the ledger is, after its words, where more than one bot's are listed. */
+@Composable
+internal fun LunaFeedBy(bot: String) = Text(push4BotLabel(bot), style = Theme[typography][caption], color = Theme[colors][textMuted], singleLine = true)
+
+/** One push, read in full, and at its end what it asks for and the way to its chat. */
 @Composable
 private fun Push4PushLogEntryView(
     entry: Push4LogEntry,
@@ -128,32 +118,36 @@ private fun Push4PushLogEntryView(
     onOpenChat: (Push4LogEntry) -> Unit,
     onProposal: (Push4LogEntry, Int, Boolean) -> Unit,
 ) {
-    SubpageHeader(
-        entry.title.ifBlank { entry.bot?.let(::push4BotLabel) ?: stringResource(Res.string.port4_push4_log_untitled) },
+    LunaPageHead(
+        push4EntryTitle(entry),
         onBack = onBack,
-        subtitle = listOfNotNull(entry.bot?.let(::push4BotLabel), messageTime(entry.at.toDouble(), uses24HourClock())).joinToString(" · "),
+        subtitle = listOfNotNull(entry.bot?.let(::push4BotLabel), messageTime(entry.at.toDouble(), uses24HourClock())).joinToString(", "),
+        large = false,
     )
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxSize().verticalScrollWithBar().padding(lunaFeedPadding()).padding(horizontal = LunaFeedInset),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.fillMaxWidth().glass(RoundedCornerShape(Theme[radii][radiusLarge])).padding(16.dp)) {
+        CopyableOnDesktop {
             Text(entry.text.ifBlank { stringResource(Res.string.port4_push4_log_no_text) }, style = Theme[typography][body], color = Theme[colors][text])
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (entry.session != null) {
-                Button(stringResource(Res.string.port4_push4_log_open_chat), onClick = { onOpenChat(entry) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.MessageSquareReply)
+        if (entry.session != null) {
+            // What it asks for comes before the way into its chat.
+            val asked = if (proposals) push4Proposals(entry.text) else emptyList()
+            asked.forEachIndexed { i, number ->
+                LunaVerdictKeys(
+                    allow = stringResource(Res.string.port4_push4_proposal_approve, number),
+                    deny = stringResource(Res.string.port4_push4_proposal_deny, number),
+                    onAllow = { onProposal(entry, number, true) },
+                    onDeny = { onProposal(entry, number, false) },
+                    lit = i == 0,
+                )
             }
-            if (proposals && entry.session != null) {
-                push4Proposals(entry.text).forEach { number ->
-                    Push4ApprovalButtons(
-                        allow = stringResource(Res.string.port4_push4_proposal_approve, number),
-                        deny = stringResource(Res.string.port4_push4_proposal_deny, number),
-                        onAllow = { onProposal(entry, number, true) },
-                        onDeny = { onProposal(entry, number, false) },
-                    )
-                }
-            }
+            Button(
+                stringResource(Res.string.port4_push4_log_open_chat),
+                onClick = { onOpenChat(entry) },
+                variant = if (asked.isEmpty()) ButtonVariant.Primary else ButtonVariant.Secondary,
+            )
         }
     }
 }
@@ -161,85 +155,65 @@ private fun Push4PushLogEntryView(
 /**
  * Approvals a script on the gateway's computer or a terminal session asks (A16, R3-32-8, luna-approvals), each with
  * Allow and Deny, above the Inbox's reports while they wait. The app is open and so unlocked: answering here is as
- * safe as answering an approval card in a chat.
+ * safe as answering an approval card in a chat. [inset]: kept off the page's sides itself (false in a list that does).
  */
 @Composable
-internal fun Push4OutsideApprovals(requests: List<Push4OutsideApproval>, onAnswer: (Push4OutsideApproval, Boolean) -> Unit) {
-    if (requests.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(horizontal = LunaFeedEdge, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        requests.forEach { request ->
-            Column(
-                Modifier.fillMaxWidth().glass(RoundedCornerShape(Theme[radii][radiusLarge])).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // Who asks and when heads the card in plain ink; the warning amber stays the banner's (Push4InboxProfileErrors).
-                val time = request.createdAt.takeIf { it.isFinite() && it > 0 }?.let { messageTime(it, uses24HourClock()) }
-                val kind = stringResource(if (request.fromTerminal) Res.string.port4_push4_outside_from_cli else Res.string.port4_push4_outside_from_script)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    request.profile?.let { bot -> Push4BotFace(bot, 30.dp) }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                request.profile?.let { push4BotLabel(it) } ?: kind,
-                                style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold),
-                                color = Theme[colors][text],
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (!time.isNullOrBlank()) Text(time, style = Theme[typography][label], color = Theme[colors][textSecondary])
-                        }
-                        // The kind under a named bot; without one it is the heading already.
-                        if (request.profile != null) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            UnstyledIcon(
-                                if (request.fromTerminal) Lucide.SquareTerminal else Lucide.ShieldAlert,
-                                contentDescription = null,
-                                tint = Theme[colors][textSecondary],
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                kind,
-                                style = Theme[typography][caption],
-                                color = Theme[colors][textSecondary],
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-                if (request.detail.isNotBlank()) {
-                    Text(request.detail, style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-                }
-                // The command in full, wrapped on a well: never cut short.
-                Text(
-                    request.title,
-                    style = Theme[typography][bodySmall].copy(fontFamily = Theme[typography][code].fontFamily),
-                    color = Theme[colors][text],
-                    modifier = Modifier.fillMaxWidth()
-                        .background(Theme[colors][well], RoundedCornerShape(Theme[radii][radiusMedium]))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                )
-                Push4ApprovalButtons(
-                    allow = stringResource(Res.string.port4_push4_outside_allow),
-                    deny = stringResource(Res.string.port4_push4_outside_deny),
-                    onAllow = { onAnswer(request, true) },
-                    onDeny = { onAnswer(request, false) },
-                )
-            }
+internal fun Push4OutsideApprovals(requests: List<Push4OutsideApproval>, inset: Boolean = true, onAnswer: (Push4OutsideApproval, Boolean) -> Unit) {
+    Column(if (inset) Modifier.padding(horizontal = LunaFeedEdge) else Modifier.fillMaxWidth()) {
+        LunaFolding(requests, { it.id }) { request, leaving ->
+            Push4OutsidePane(
+                request,
+                lead = request.id == requests.firstOrNull()?.id,
+                enabled = !leaving,
+                onAllow = { onAnswer(request, true) },
+                onDeny = { onAnswer(request, false) },
+                modifier = Modifier.padding(top = LunaAskAir),
+            )
         }
     }
 }
 
-/** An approval gives both choices the same prominence and a separate touch target: the design system's decision pair. */
+/** One of them, on its pane as a chat's request is ([LunaNeedsYouCard]): what it is for, who asks and since when, the command, the answers. */
 @Composable
-private fun Push4ApprovalButtons(allow: String, deny: String, onAllow: () -> Unit, onDeny: () -> Unit) {
-    DecisionButtons(
-        safe = deny,
-        onSafe = onDeny,
-        confirm = allow,
-        onConfirm = onAllow,
-        modifier = Modifier.padding(top = 4.dp),
-        safeIcon = Lucide.X,
-        confirmIcon = Lucide.Check,
-    )
+private fun Push4OutsidePane(request: Push4OutsideApproval, lead: Boolean, enabled: Boolean, onAllow: () -> Unit, onDeny: () -> Unit, modifier: Modifier = Modifier) {
+    val kind = stringResource(if (request.fromTerminal) Res.string.port4_push4_outside_from_cli else Res.string.port4_push4_outside_from_script)
+    LunaAskPane(
+        title = request.detail.ifBlank { kind }.replaceFirstChar { it.uppercase() },
+        where = listOfNotNull(kind.takeIf { request.detail.isNotBlank() }, request.profile?.let(::push4BotLabel)).joinToString(", "),
+        face = {
+            val bot = request.profile
+            if (bot != null) Push4BotFace(bot, LunaAskFace) else World(request.kind, size = LunaAskFace)
+        },
+        modifier = modifier,
+        time = if (request.createdAt.isFinite() && request.createdAt > 0) sinceWords(request.createdAt) else null,
+        lead = lead,
+    ) {
+        // The command in full, wrapped in its well: never cut short.
+        if (request.title.isNotBlank()) LunaCommandWell(request.title, lines = Int.MAX_VALUE)
+        LunaAskKeys {
+            LunaVerdictKeys(
+                allow = stringResource(Res.string.port4_push4_outside_allow),
+                deny = stringResource(Res.string.port4_push4_outside_deny),
+                onAllow = onAllow,
+                onDeny = onDeny,
+                lit = lead,
+                enabled = enabled,
+            )
+        }
+    }
 }
+
+/** How long ago [at] (epoch seconds) was, kept true while it shows: these requests live for minutes. */
+@Composable
+private fun sinceWords(at: Double): String {
+    var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(SINCE_STEP_MILLIS)
+            now = Clock.System.now().toEpochMilliseconds()
+        }
+    }
+    return relativeTime(at, now)
+}
+
+private const val SINCE_STEP_MILLIS = 20_000L

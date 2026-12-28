@@ -44,8 +44,8 @@ class LiveNotesSnapshotTest {
     }
 
     @Test
-    fun stoppedOutline() {
-        val file = draw("live-notes-outline", LiveNotesState(listenedMs = 3_725_000, begunAt = 0, doc = doc), LiveNotesTab.Outline, dark = true)
+    fun stoppedWithTheTranscriptOpen() {
+        val file = draw("live-notes-stopped", LiveNotesState(listenedMs = 3_725_000, begunAt = 0, doc = doc), LiveNotesTab.Transcript, dark = true)
         assertTrue(file.length() > 0)
     }
 

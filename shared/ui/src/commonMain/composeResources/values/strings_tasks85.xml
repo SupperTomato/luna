@@ -1,0 +1,22 @@
+<resources>
+    <string name="tasks85_open_task">Open task</string>
+    <string name="tasks85_recovery">Review and recovery</string>
+    <string name="tasks85_block_kind">Blocked: %1$s</string>
+    <string name="tasks85_blocks">Times blocked for this reason: %1$d</string>
+    <string name="tasks85_failures">Consecutive failures: %1$d</string>
+    <string name="tasks85_parents">Depends on</string>
+    <string name="tasks85_children">Dependent tasks</string>
+    <string name="tasks85_unblock">Unblock task</string>
+    <string name="tasks85_reclaim">Reclaim run %1$d</string>
+    <string name="tasks85_unblock_warning">Unblock %1$s on %2$s only after fixing the cause. This resets the failure count. The gateway may run the task again and incur costs.</string>
+    <string name="tasks85_reclaim_warning">Stop the worker for %1$s on %2$s and release its claim? Unsaved work may be lost. This resets the failure count. The gateway may run the task again and incur costs.</string>
+    <string name="tasks85_changed">The task changed. Nothing was sent. Review its current state first.</string>
+    <string name="tasks85_invalid">The gateway did not confirm the task and run. Refresh before taking any further action.</string>
+    <string name="tasks85_unblocked">Task unblocked.</string>
+    <string name="tasks85_reclaimed">The gateway released the worker’s claim.</string>
+    <string name="tasks85_replay">Replay run %1$d</string>
+    <string name="tasks85_replay_hint">Recorded events only. Nothing will run.</string>
+    <string name="tasks85_replace">Replace this persona?</string>
+    <string name="tasks85_replace_hint">This replaces the persona you typed. The bot is not created until you confirm in the editor.</string>
+    <string name="tasks85_no_templates">Couldn’t read the persona catalog.</string>
+</resources>

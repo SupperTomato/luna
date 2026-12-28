@@ -115,7 +115,7 @@ class PhoneControl5SettingsTest {
             magpieSnapshot("phonecontrol5-settings-$mode-cover", 340, 350, dark) {
                 CompositionLocalProvider(LocalPhoneControl5State provides on) {
                     LunaSettingsLook(target = null) {
-                        PolishGroup("Through Shizuku") { PhoneControl5SettingsRows(ALL_ON, {}, ShizukuState.Ready) }
+                        LunaGroup("Through Shizuku") { PhoneControl5SettingsRows(ALL_ON, {}, ShizukuState.Ready) }
                     }
                 }
             }
@@ -124,7 +124,7 @@ class PhoneControl5SettingsTest {
 
     private companion object {
         const val SEPARATE = "Work on a separate screen"
-        const val RULES = "Every safeguard above holds there too"
+        const val RULES = "Every safeguard on this page holds there too"
         val SHIZUKU_ON = AppSettings(phoneToolsOn = listOf("phone_control"), phoneControl4 = PhoneControl4Settings(shizuku = true))
         val ALL_ON = AppSettings(phoneToolsOn = listOf("phone_control"), phoneControl4 = PhoneControl4Settings(shizuku = true, separateScreen = true, screenshots = true))
         val SESSION = ControlSession(1, "chat", ControlWay.SeparateScreen, startedAt = -120_000, endsAt = 8 * 60_000L - 30_000, steps = 6)

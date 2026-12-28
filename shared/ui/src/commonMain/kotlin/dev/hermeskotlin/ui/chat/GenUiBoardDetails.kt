@@ -2,9 +2,8 @@ package dev.hermeskotlin.ui.chat
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,11 +15,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.plugins.GenUiBoardLink
@@ -29,11 +26,19 @@ import dev.hermeskotlin.core.plugins.links
 import dev.hermeskotlin.core.plugins.markdown
 import dev.hermeskotlin.core.plugins.versions
 import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.Skeleton
 import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.History
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.ui.replycards.CardFoldKey
+import dev.hermeskotlin.ui.replycards.CardMark
+import dev.hermeskotlin.ui.replycards.CardOpenRow
+import dev.hermeskotlin.ui.replycards.CardQuiet
+import dev.hermeskotlin.ui.replycards.CardRow
+import dev.hermeskotlin.ui.replycards.ReplyCardPadding
+import dev.hermeskotlin.ui.replycards.foldsGently
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
@@ -44,7 +49,6 @@ import org.jetbrains.compose.resources.stringResource
  * A board's details (upstream #697): its revisions, each a Copy of that revision's Markdown, and the boards it links
  * to, each opening in the same card. Read when opened, from the board's own gateway and profile.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GenUiBoardDetails(boardId: String, source: GenUiBoardSource, open: (String) -> Unit) {
     var retry by remember { mutableIntStateOf(0) }
@@ -82,11 +86,10 @@ internal fun GenUiBoardDetails(boardId: String, source: GenUiBoardSource, open: 
             }
         }
     }
-    GenUiBoardDetailsView(versions, links, copying, onCopy = ::copy, onOpen = open, onRetry = { retry++ })
+    GenUiBoardDetailsView(versions, links, copying, onCopy = { copy(it) }, onOpen = open, onRetry = { retry++ })
 }
 
 /** The details as drawn, from what was read ([versions] and [links] null while they load). */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GenUiBoardDetailsView(
     versions: ApiResult<List<GenUiRevision>>?,
@@ -96,44 +99,69 @@ internal fun GenUiBoardDetailsView(
     onOpen: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val history = (versions as? ApiResult.Success)?.value
-        Text(stringResource(Res.string.port4_genui4_markdown), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val history = (versions as? ApiResult.Success)?.value
+    val linked = (links as? ApiResult.Success)?.value.orEmpty()
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = ReplyCardPadding)) {
             when {
-                versions == null -> Spinner()
+                versions == null -> DetailsSkeleton()
                 history == null -> Unit
                 // A board never updated has no history: its current Markdown is the only one.
-                history.isEmpty() -> Button(
-                    stringResource(Res.string.port4_genui4_copy_markdown), { onCopy(null) },
-                    enabled = !copying, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.Copy,
-                )
-                else -> history.forEach { revision ->
-                    Button(
-                        if (revision.current) stringResource(Res.string.port4_genui4_copy_current, revision.version)
-                        else stringResource(Res.string.port4_genui4_copy_revision, revision.version),
-                        { onCopy(revision.version) },
-                        enabled = !copying, variant = ButtonVariant.Secondary, size = ButtonSize.Small,
-                        leadingIcon = Lucide.Copy,
-                    )
+                history.isEmpty() -> CopyRow(stringResource(Res.string.port4_genui4_copy_markdown), copying) { onCopy(null) }
+                else -> {
+                    DetailsLabel(stringResource(Res.string.port4_genui4_markdown))
+                    Revisions(history, copying, onCopy)
                 }
             }
-        }
-        val linked = (links as? ApiResult.Success)?.value.orEmpty()
-        if (linked.isNotEmpty()) {
-            Text(stringResource(Res.string.port4_genui4_linked), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                linked.forEach { link ->
-                    Button(
-                        link.note?.takeIf { it.isNotBlank() } ?: link.id, { onOpen(link.id) },
-                        variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.Link,
-                    )
-                }
+            if (linked.isNotEmpty()) {
+                DetailsLabel(stringResource(Res.string.port4_genui4_linked))
+                linked.forEach { link -> CardOpenRow(Glyphs.Link, link.note?.takeIf { it.isNotBlank() } ?: link.id) { onOpen(link.id) } }
             }
         }
         if ((versions != null && versions !is ApiResult.Success) || (links != null && links !is ApiResult.Success)) {
-            Text(stringResource(Res.string.port4_genui4_details_failed), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            Button(stringResource(Res.string.app_try_again), onRetry, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            WidgetProblem(stringResource(Res.string.port4_genui4_details_failed), onRetry)
         }
+    }
+}
+
+/** What the rows under it are. */
+@Composable
+private fun DetailsLabel(words: String) = CardQuiet(words, Modifier.padding(top = 8.dp, bottom = 2.dp), color = Theme[colors][textTertiary])
+
+/** Copies one version's Markdown; quiet while another is on its way to the clipboard. */
+@Composable
+private fun CopyRow(words: String, copying: Boolean, onClick: () -> Unit) =
+    CardRow(words, mark = { CardMark(Glyphs.Copy) }, enabled = !copying, onClick = onClick)
+
+/** How many earlier versions stand open under the current one. */
+private const val EARLIER_SHOWN = 3
+
+/** A board's versions, the current one first. A longer history folds away, so the boards linked under it stay in sight. */
+@Composable
+private fun Revisions(history: List<GenUiRevision>, copying: Boolean, onCopy: (Int?) -> Unit) {
+    val (current, earlier) = remember(history) { history.partition { it.current } }
+    val folds = earlier.size > EARLIER_SHOWN
+    var open by remember { mutableStateOf(false) }
+    current.forEach { revision ->
+        CopyRow(stringResource(Res.string.port4_genui4_copy_current, revision.version), copying) { onCopy(revision.version) }
+    }
+    Column(Modifier.fillMaxWidth().foldsGently()) {
+        if (folds) CardFoldKey(stringResource(Res.string.moon_cards_board_earlier), open, icon = Glyphs.History, end = "${earlier.size}") { open = !open }
+        if (!folds || open) earlier.forEach { revision ->
+            CopyRow(stringResource(Res.string.port4_genui4_copy_revision, revision.version), copying) { onCopy(revision.version) }
+        }
+    }
+}
+
+/** Two rows on their way. */
+@Composable
+private fun DetailsSkeleton() {
+    val loading = LocalDesignWords.current.loading
+    Column(
+        Modifier.fillMaxWidth().semantics { contentDescription = loading }.padding(vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Skeleton(Modifier.fillMaxWidth(0.5f).height(14.dp))
+        Skeleton(Modifier.fillMaxWidth(0.36f).height(14.dp))
     }
 }

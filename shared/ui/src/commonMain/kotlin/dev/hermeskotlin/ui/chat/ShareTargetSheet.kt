@@ -1,72 +1,23 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.components.TintedIcon
-import dev.hermeskotlin.designsystem.components.TintedIconSize
-import dev.hermeskotlin.designsystem.components.glass
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.tintAmber
-import dev.hermeskotlin.designsystem.tintSky
-import dev.hermeskotlin.designsystem.accentStroke
-import dev.hermeskotlin.designsystem.caption
-import com.composables.icons.lucide.Share2
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.MessageSquarePlus
-import com.composables.icons.lucide.Pin
-import com.composeunstyled.Text
-import com.composeunstyled.UnstyledButton
-import com.composeunstyled.UnstyledIcon
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.sessions.SessionSummary
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.body
-import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.code
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.BottomSheet
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.SectionLabel
-import dev.hermeskotlin.designsystem.components.SheetHeader
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.LedgerRow
+import dev.hermeskotlin.designsystem.components.PhaseMark
 import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.text as textColor
-import dev.hermeskotlin.designsystem.textMuted
-import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.shortAge
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -94,165 +45,58 @@ fun ShareTargetSheet(
     }
 
     LunaChatSheet(visible, onDismiss, onEscape = onDismiss) {
-        LunaSheetTitle(
-            stringResource(Res.string.chat_share_title),
-            leading = { TintedIcon(Lucide.Share2, Theme[colors][tintSky], size = TintedIconSize.Medium) },
-        )
-        quickActions()
-        NewChatAction(onClick = onNewChat)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = MAX_SHEET_HEIGHT)
-                .verticalScrollWithBar()
-                .padding(bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // Pinned, then recent, each a glass card of rows with a sentence-case label over it.
-            if (pinned.isNotEmpty()) {
-                LunaSheetGroup(stringResource(Res.string.sessions_section_pinned)) {
-                    pinned.forEachIndexed { index, chat ->
-                        if (index > 0) LunaSheetDivider()
-                        ShareChatRow(chat, unread = chat.id in unreadIds, onClick = { onPick(chat) })
-                    }
-                }
-            }
-            if (recent.isNotEmpty()) {
-                LunaSheetGroup(stringResource(Res.string.sessions_section_recent)) {
-                    recent.forEachIndexed { index, chat ->
-                        if (index > 0) LunaSheetDivider()
-                        ShareChatRow(chat, unread = chat.id in unreadIds, onClick = { onPick(chat) })
-                    }
-                }
-            }
-            if (loading && chats.isEmpty()) LunaSheetSkeleton(rows = 4)
-        }
-    }
-}
-
-/** Pinned above the scrollable list so starting a fresh chat stays one tap away. */
-@Composable
-private fun NewChatAction(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    val tint = Theme[colors][accentText]
-    // The sheet's one gold action: a glass card on the accent's tint, a gold icon and the words in gold.
-    Box(Modifier.fillMaxWidth().padding(start = LunaSheetCardEdge, end = LunaSheetCardEdge, top = 0.dp, bottom = 12.dp)) {
-        UnstyledButton(
-            onClick = onClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 60.dp)
-                .glass(shape, Theme[colors][accentSoft])
-                .border(1.dp, Theme[colors][accentStroke], shape)
-                .handCursor(),
-            indication = rememberHoverIndication(tint),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = LunaSheetRowEdge, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        TallSheet {
+            SheetHead(stringResource(Res.string.chat_share_title))
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .then(if (LocalDesktopLayout.current) Modifier.heightIn(max = 440.dp) else Modifier)
+                    .verticalScrollWithBar()
+                    .padding(bottom = 4.dp),
             ) {
-                TintedIcon(Lucide.MessageSquarePlus, Theme[colors][accent])
-                Text(
-                    stringResource(Res.string.chat_new_chat),
-                    style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
-                    color = tint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                UnstyledIcon(
-                    Lucide.ChevronRight,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(18.dp),
-                )
+                quickActions()
+                // Said over the chats, not under the title: the quick actions do send.
+                SheetNote(stringResource(Res.string.composer3_forward_subtitle), Modifier.padding(bottom = 4.dp))
+                ShareChats(Res.string.sessions_section_pinned, pinned, unreadIds, onPick)
+                ShareChats(Res.string.sessions_section_recent, recent, unreadIds, onPick)
+                if (loading && chats.isEmpty()) LunaSheetSkeleton(rows = 4)
             }
+            // Not part of what scrolls, so starting a fresh chat stays one tap away.
+            SheetKeys { Button(stringResource(Res.string.chat_new_chat), onClick = onNewChat, size = ButtonSize.Large) }
         }
     }
 }
 
-/** An existing chat target: pin or chat icon, title, optional preview line, and compact recency age. */
+/** The [chats] of one kind as lines of the ledger, as the list they are from shows them; nothing where there are none. */
 @Composable
-private fun ShareChatRow(chat: SessionSummary, unread: Boolean, onClick: () -> Unit) {
-    val age = shortAge(chat.activityAt)
-    val subtitle = if (!chat.title.isNullOrBlank()) {
-        (chat.preview?.takeIf { it.isNotBlank() } ?: chat.snippet)
-            ?.trim()
-            ?.lineSequence()
-            ?.firstOrNull()
-            ?.trim()
-            ?.takeIf { it.isNotBlank() && !it.equals(chat.displayTitle.trim(), ignoreCase = true) }
-    } else {
-        null
+private fun ShareChats(name: StringResource, chats: List<SessionSummary>, unreadIds: Set<String>, onPick: (SessionSummary) -> Unit) {
+    if (chats.isEmpty()) return
+    LunaSheetLabel(stringResource(name))
+    for (chat in chats) {
+        val unread = chat.id in unreadIds
+        LedgerRow(
+            time = shortAge(chat.activityAt),
+            title = chat.displayTitle,
+            modifier = Modifier.sheetLight { onPick(chat) },
+            detail = chat.beginning(),
+            fresh = unread,
+            gutter = LunaSheetRowEdge,
+            mark = if (unread) ({ PhaseMark(1f, size = 11.dp, contentDescription = stringResource(Res.string.sessions_status_new_reply)) }) else null,
+        )
     }
-    UnstyledButton(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).handCursor(),
-        indication = rememberHoverIndication(Theme[colors][textColor]),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = LunaSheetRowEdge, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // A pinned chat keeps its pin; the rest wear their title's first letter, as Home's rows do.
-            if (chat.pinned) {
-                TintedIcon(Lucide.Pin, Theme[colors][tintAmber])
-            } else {
-                TintedIcon(null, lunaTintFor(chat.displayTitle), letter = chat.displayTitle.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "·")
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    chat.displayTitle,
-                    style = Theme[typography][body].copy(
-                        fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium,
-                    ),
-                    color = Theme[colors][textColor],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textTertiary],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (unread || age.isNotEmpty()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (unread) {
-                        val unreadLabel = stringResource(Res.string.sessions_status_new_reply)
-                        Box(
-                            Modifier
-                                .size(8.dp)
-                                .background(Theme[colors][accent], CircleShape)
-                                .clearAndSetSemantics { contentDescription = unreadLabel },
-                        )
-                    }
-                    if (age.isNotEmpty()) {
-                        Text(
-                            age,
-                            style = Theme[typography][caption].copy(fontSize = 12.sp),
-                            color = Theme[colors][textTertiary],
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-    }
+}
+
+/** How a chat with a title of its own began, on one line; nothing where that would only say the title again. */
+private fun SessionSummary.beginning(): String? {
+    if (title.isNullOrBlank()) return null
+    return (preview?.takeIf { it.isNotBlank() } ?: snippet)
+        ?.trim()
+        ?.lineSequence()
+        ?.firstOrNull()
+        ?.trim()
+        ?.takeIf { it.isNotBlank() && !it.equals(displayTitle.trim(), ignoreCase = true) }
 }
 
 /** The chats on offer: the ones in use, not the whole history. */
 private const val MAX_CHATS = 12
-
-private val MAX_SHEET_HEIGHT = 380.dp

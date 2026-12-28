@@ -77,9 +77,9 @@ class LunaVoiceSnapshotsTest {
             (widthDp * scale).toInt(), (heightDp * scale).toInt(), Density(scale, fontScale),
             coroutineContext = Dispatchers.Unconfined + handler,
         ) {
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
                 // Still: one frame of each animation, the same every run.
-                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold) {
+                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Moonlight) {
                     SkyBackground(Modifier.fillMaxSize()) { content() }
                 }
             }

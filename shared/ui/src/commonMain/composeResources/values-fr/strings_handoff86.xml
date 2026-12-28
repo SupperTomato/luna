@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="handoff86_title">Transférer l’appel en direct</string>
+    <string name="handoff86_requirements">Seuls les appels GPT-Live gérés par la passerelle et facturés en crédits Nous sont transférables. Connectez-vous séparément dans l’application Luna sur chaque appareil avec le même compte Webapp. Ouvrez la même discussion avec la même passerelle et le même profil.</string>
+    <string name="handoff86_send">Proposez cet appel pendant deux minutes. Annulez avant de confirmer pour continuer à parler ici. Une annulation ultérieure ne relancera pas l’appel.</string>
+    <string name="handoff86_receive">Demandez l’appel proposé dans cette discussion. Comparez le code sur les deux appareils. Le micro reste éteint.</string>
+    <string name="handoff86_wait">Sur l’autre appareil, choisissez Options de discussion → Transférer l’appel en direct → Demander l’appel. Vérifiez ensuite l’état ici.</string>
+    <string name="handoff86_compare">Confirmez uniquement si les codes correspondent. Le son s’arrêtera ici. Une fois la fin de l’appel confirmée par le fournisseur, la passerelle partagera le texte récent de la discussion et de l’appel avec l’autre appareil et GPT-Live. Les paroles pendant la coupure seront perdues.</string>
+    <string name="handoff86_match">Comparez le code sur l’appareil d’origine. Confirmez là-bas puis vérifiez l’état ici. Le micro est toujours éteint.</string>
+    <string name="handoff86_ready">Le son est coupé ici. Vérifiez l’état et acceptez sur l’autre appareil. Pour reprendre l’appel ici, reconnectez-vous avec le micro et le texte récent. Une nouvelle session GPT-Live peut entraîner des frais.</string>
+    <string name="handoff86_consent">L’appareil d’origine est déconnecté. Reprendre avec ce micro et le texte récent de la discussion et de l’appel dans une nouvelle session GPT-Live ? Des frais sont possibles.</string>
+    <string name="handoff86_retry">Le son est coupé. Vérifiez l’état avant de renvoyer le texte récent.</string>
+    <string name="handoff86_connecting">Reconnexion en cours. Vérifiez l’état pour savoir si l’appel a commencé.</string>
+    <string name="handoff86_done">Appel connecté. Le transfert est terminé.</string>
+    <string name="handoff86_code">Code : %1$s</string>
+    <string name="handoff86_working">Vérification auprès de la passerelle…</string>
+    <string name="handoff86_offer">Proposer l’appel</string>
+    <string name="handoff86_claim">Demander l’appel</string>
+    <string name="handoff86_refresh">Vérifier l’état</string>
+    <string name="handoff86_confirm">Codes identiques · arrêter ici</string>
+    <string name="handoff86_accept">Se connecter avec le micro</string>
+    <string name="handoff86_resend">Renvoyer le texte récent</string>
+    <string name="handoff86_cancel">Annuler le transfert</string>
+    <string name="handoff86_reset">Retour au transfert</string>
+    <string name="handoff86_unavailable">Utilisez un appareil déverrouillé et un appel GPT-Live actif sur une passerelle compatible avec le transfert.</string>
+    <string name="handoff86_missing">Aucun transfert correspondant. Il a pu expirer ou être annulé ou accepté. Vérifiez les appareils et la compatibilité de la passerelle.</string>
+    <string name="handoff86_offline">Transfert non vérifié. Reconnectez-vous à la passerelle et vérifiez l’état.</string>
+    <string name="handoff86_changed">L’appel ou le compte a changé. Rouvrez cette discussion avant de réessayer.</string>
+    <string name="handoff86_not_released">L’appel est terminé ici, mais le fournisseur ne l’a pas confirmé. Vérifiez l’état. Aucun appel ne démarrera automatiquement.</string>
+    <string name="handoff86_failed">Impossible de reprendre l’appel. Vérifiez l’état avant de réessayer.</string>
+</resources>

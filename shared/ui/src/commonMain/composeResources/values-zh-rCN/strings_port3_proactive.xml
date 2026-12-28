@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_activity_no_plugin">直接从对话中读取。安装网关插件 kyllene-proactive 后，每轮结束时都会写一段摘要。</string>
+    <string name="proactive_activity_no_plugin">直接从对话中读取。安装网关插件 proactive 后，每轮结束时都会写一段摘要。</string>
     <string name="proactive_activity_none">这段时间还没有任何活动。</string>
     <string name="proactive_activity_today">今天</string>
     <string name="proactive_activity_week">最近 7 天</string>
@@ -92,7 +92,7 @@
     <string name="proactive_goals_lead">负责：%1$s</string>
     <string name="proactive_goals_milestones">里程碑，每行一个</string>
     <string name="proactive_goals_mine">我的目标</string>
-    <string name="proactive_goals_no_plugin">目标需要网关插件 kyllene-proactive</string>
+    <string name="proactive_goals_no_plugin">目标需要网关插件 proactive</string>
     <string name="proactive_goals_no_plugin_detail">它把目标保存在网关上，并为代理提供跨对话跟踪和更新目标的工具。没有它，这里不保存任何内容。</string>
     <string name="proactive_goals_none">你还没有目标。</string>
     <string name="proactive_goals_none_agent">代理还没有跟踪任何目标。</string>

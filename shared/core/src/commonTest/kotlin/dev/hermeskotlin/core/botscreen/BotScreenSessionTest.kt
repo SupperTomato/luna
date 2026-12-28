@@ -17,7 +17,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * A bot's screen and the app's hold on it, against a fake gateway (after Giton22/kyllene PR #319's tests, MIT): a
+ * A bot's screen and the app's hold on it, against a fake gateway (after Giton22 PR #319's tests, MIT): a
  * dropped link is no crash, a failed opening offers another try, an answer for a pane that's gone opens nothing, the
  * lease is recognised by the viewer hash, events are matched by the profile's key, and leaving hands the screen back.
  */

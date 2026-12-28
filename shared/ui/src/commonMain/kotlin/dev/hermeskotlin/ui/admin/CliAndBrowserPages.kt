@@ -1,24 +1,19 @@
 package dev.hermeskotlin.ui.admin
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Chrome
-import com.composables.icons.lucide.CornerDownLeft
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plug
-import com.composables.icons.lucide.Unplug
+import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.BrowserCdpApi
 import dev.hermeskotlin.core.admin.BrowserCdpState
@@ -26,11 +21,20 @@ import dev.hermeskotlin.core.admin.CliExecApi
 import dev.hermeskotlin.core.admin.CliExecResult
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.code
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.scrollbar
+import dev.hermeskotlin.designsystem.icons.Eraser
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Plug
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,6 +75,10 @@ class CliViewModel(private val api: CliExecApi, diagnostics: DiagnosticsLog?) : 
     }
 }
 
+/**
+ * Hermes's own command line: the last few commands and what they printed are the page, the newest at its end over the
+ * line the next is typed on. Each asks before it runs.
+ */
 @Composable
 internal fun CliPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, onSessionExpired: () -> Unit, model: CliViewModel = koinViewModel()) {
     LaunchedEffect(gateway, profile) { model.bind(gateway, profile) }
@@ -91,35 +99,57 @@ internal fun CliPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, 
             confirm.ask(AdminAsk(runTitle, askTemplate.replace("\u0000", line), runWord) { model.run(typed) })
         }
     }
-    AdminScaffold(stringResource(Res.string.gwa3_cli), onBack, subtitle = profile) {
-        AdminHint(stringResource(Res.string.gwa3_cli_intro))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextField(
-                state = input,
-                modifier = Modifier.weight(1f),
-                placeholder = "hermes status",
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
-                onKeyboardAction = { submit() },
+    AdminTextPage(
+        stringResource(Res.string.gwa3_cli), onBack, subtitle = profile,
+        actions = {
+            if (state.runs.isNotEmpty()) IconButton(Glyphs.Eraser, contentDescription = stringResource(Res.string.gwa3_clear), onClick = { model.clear() })
+        },
+        foot = {
+            // A refused command says so where it stands; anything else that went wrong has no place in the text.
+            notice?.takeIf { it.raw == null || it.raw != state.runs.lastOrNull()?.result?.hint }?.let {
+                AdminOutcome(noticeText(it), running = false, failed = it.error, modifier = Modifier.padding(horizontal = PageGutter, vertical = 4.dp))
+            }
+            AdminCommandLine(
+                input, hint = stringResource(Res.string.moon_admin_type_command), lead = "hermes", runLabel = runWord, onRun = submit,
+                enabled = busy == null, running = busy == "run",
             )
-            if (busy == "run") Spinner() else IconButton(Lucide.CornerDownLeft, contentDescription = runWord, onClick = submit, enabled = busy == null)
-        }
-        AdminNoticeLine(notice)
-        state.runs.asReversed().forEach { run ->
-            Section(run.line) {
-                AdminValueRow(
-                    stringResource(Res.string.gwa3_cli_exit),
-                    if (run.result.blocked) stringResource(Res.string.gwa3_cli_blocked) else run.result.code.toString(),
-                    valueColor = if (!run.result.blocked && run.result.code == 0) Theme[colors][success] else Theme[colors][danger],
-                )
-                Divider()
-                AdminOutput((run.result.hint ?: run.result.output).lines().takeLast(400))
+        },
+    ) { end ->
+        if (state.runs.isEmpty()) {
+            AdminTextNote(stringResource(Res.string.gwa3_cli_intro))
+        } else {
+            val scroll = rememberScrollFromEnd()
+            Column(
+                Modifier.fillMaxSize().scrollbar(scroll).verticalScroll(scroll).padding(start = PageGutter, end = PageGutter, top = 18.dp, bottom = end + 24.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                for (run in state.runs) CliText(run)
             }
         }
-        if (state.runs.isNotEmpty()) {
-            AdminButtons { Button(stringResource(Res.string.gwa3_clear), onClick = model::clear, size = ButtonSize.Small, variant = ButtonVariant.Ghost) }
+    }
+    AdminConfirmSheet(confirm)
+}
+
+/** One command, what it printed, and how it ended where that wasn't well. */
+@Composable
+private fun CliText(run: CliRun) {
+    val result = run.result
+    val type = Theme[typography][code]
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        CopyableOnDesktop {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(run.line, style = type, color = Theme[colors][text])
+                val printed = (result.hint ?: result.output).lines().takeLast(400).joinToString("\n").trimEnd()
+                if (printed.isNotEmpty()) Text(printed, style = type, color = Theme[colors][textSecondary])
+            }
+        }
+        if (result.blocked || result.code != 0) {
+            AdminOutcome(
+                if (result.blocked) stringResource(Res.string.gwa3_cli_blocked) else "${stringResource(Res.string.gwa3_cli_exit)} ${result.code}",
+                running = false, failed = true, modifier = Modifier.padding(top = 2.dp),
+            )
         }
     }
-    AdminConfirmDialog(confirm)
 }
 
 data class BrowserUiState(val cdp: BrowserCdpState? = null, val loading: Boolean = false, val loadError: AdminNotice? = null)
@@ -157,6 +187,7 @@ class BrowserCdpViewModel(private val api: BrowserCdpApi, diagnostics: Diagnosti
     }
 }
 
+/** Which browser the agent works in, in a sentence, and the key that gives it another. */
 @Composable
 internal fun BrowserCdpPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, onSessionExpired: () -> Unit, model: BrowserCdpViewModel = koinViewModel()) {
     LaunchedEffect(gateway, profile) { model.bind(gateway, profile) }
@@ -170,42 +201,34 @@ internal fun BrowserCdpPage(gateway: GatewayUrl, profile: String?, onBack: () ->
         val cdp = state.cdp
         val error = state.loadError
         if (cdp == null) {
-            if (error != null) AdminLoadError(error, model::refresh) else AdminLoading()
+            if (error != null) AdminLoadError(error, model::refresh) else AdminStatementLoading()
             return@AdminScaffold
         }
-        AdminNoticeLine(notice)
-        AdminHint(stringResource(Res.string.gwa3_browser_intro))
-        Section(stringResource(Res.string.gwa3_browser)) {
-            AdminValueRow(
-                stringResource(Res.string.gwa3_browser_state),
-                if (cdp.connected) stringResource(Res.string.gwa3_browser_attached, cdp.url ?: "?") else stringResource(Res.string.gwa3_browser_own),
-                valueColor = if (cdp.connected) Theme[colors][success] else null,
-            )
-            if (cdp.messages.isNotEmpty()) {
-                Divider()
-                AdminOutput(cdp.messages)
-            }
-            AdminButtons {
-                val connect = stringResource(Res.string.gwa3_browser_connect)
-                val form = AdminForm(
-                    title = connect,
-                    message = stringResource(Res.string.gwa3_browser_connect_detail),
-                    fields = listOf(AdminField("url", stringResource(Res.string.gwa3_browser_endpoint), placeholder = "http://127.0.0.1:9222", initial = cdp.url.orEmpty())),
-                    confirm = connect,
-                ) { v -> model.connect(v["url"].orEmpty()) }
-                Button(connect, onClick = { forms.open(form) }, size = ButtonSize.Small, leadingIcon = Lucide.Plug, enabled = busy == null, loading = busy == "connect")
-                if (cdp.connected) {
-                    val disconnect = stringResource(Res.string.gwa3_browser_disconnect)
-                    val ask = AdminAsk(disconnect, stringResource(Res.string.gwa3_browser_disconnect_detail), disconnect, destructive = true, run = model::disconnect)
-                    Button(disconnect, onClick = { confirm.ask(ask) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.Unplug, enabled = busy == null, loading = busy == "disconnect")
-                }
-            }
-        }
+        AdminNews(notice)
+        AdminStatement(
+            stringResource(if (cdp.connected) Res.string.moon_admin_browser_attached else Res.string.moon_admin_browser_own),
+            stringResource(Res.string.gwa3_browser_intro).takeIf { !cdp.connected },
+        )
+        cdp.url?.takeIf { cdp.connected && it.isNotBlank() }?.let { AdminCodeLine(it) }
+        val connect = stringResource(Res.string.gwa3_browser_connect)
+        val form = AdminForm(
+            title = connect,
+            message = stringResource(Res.string.gwa3_browser_connect_detail),
+            fields = listOf(AdminField("url", stringResource(Res.string.gwa3_browser_endpoint), placeholder = "http://127.0.0.1:9222", initial = cdp.url.orEmpty())),
+            confirm = connect,
+        ) { v -> model.connect(v["url"].orEmpty()) }
+        AdminPageKey(
+            connect, onClick = { forms.open(form) }, enabled = busy == null, loading = busy == "connect", icon = Glyphs.Plug,
+            variant = if (cdp.connected) ButtonVariant.Secondary else ButtonVariant.Primary,
+        )
+        AdminPrinted(cdp.messages, openAtFirst = !cdp.connected)
         AdminHint(stringResource(Res.string.gwa3_browser_how))
+        if (cdp.connected) {
+            val disconnect = stringResource(Res.string.gwa3_browser_disconnect)
+            val ask = AdminAsk(disconnect, stringResource(Res.string.gwa3_browser_disconnect_detail), disconnect, destructive = true, run = model::disconnect)
+            AdminDangerWords(disconnect, onClick = { confirm.ask(ask) }, enabled = busy == null)
+        }
     }
-    AdminConfirmDialog(confirm)
+    AdminConfirmSheet(confirm)
     AdminFormDialog(forms.form, forms::dismiss)
 }
-
-/** The icon the hub shows for the browser page. */
-internal val BrowserCdpIcon get() = Lucide.Chrome

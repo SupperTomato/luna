@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scratch86_title">Bloco de notas privado</string>
+    <string name="scratch86_locked">Conecte-se para verificar a conta e o perfil antes de abrir as notas privadas.</string>
+    <string name="scratch86_verify">Verificar no gateway</string>
+    <string name="scratch86_ask_upload">Enviar esta nota ao gateway e substituir a cópia exibida? O usuário do servidor poderá ler a nota.</string>
+    <string name="scratch86_ask_use">Substituir o rascunho neste dispositivo pela cópia do gateway que você acabou de ver?</string>
+    <string name="scratch86_ask_delete">Excluir a cópia do gateway? A nota neste dispositivo será mantida.</string>
+    <string name="scratch86_ask_clear">Excluir a nota deste dispositivo? A cópia no gateway não será removida.</string>
+    <string name="scratch86_ask_discard">Descartar as alterações não salvas e reabrir a última nota salva neste dispositivo?</string>
+    <string name="scratch86_load_error">Não foi possível ler a nota neste dispositivo. Nada foi substituído.</string>
+    <string name="scratch86_retry">Tentar novamente</string>
+    <string name="scratch86_loading">Abrindo nota…</string>
+    <string name="scratch86_upload">Enviar minha nota</string>
+    <string name="scratch86_use">Usar cópia do gateway</string>
+    <string name="scratch86_clear">Excluir neste dispositivo</string>
+    <string name="scratch86_delete">Excluir cópia do gateway</string>
+    <string name="scratch86_discard">Descartar alterações</string>
+    <string name="scratch86_local">Neste dispositivo</string>
+    <string name="scratch86_private">Só para esta conversa. Fica salva neste dispositivo, fora das solicitações ao modelo, das exportações da conversa e dos backups.</string>
+    <string name="scratch86_limit">Alteração não aplicada. Use até 16 KiB de texto UTF-8.</string>
+    <string name="scratch86_local_error">Não foi possível salvar. O armazenamento está indisponível ou outra janela alterou a nota. Tente de novo ou descarte as alterações.</string>
+    <string name="scratch86_saving">Salvando neste dispositivo…</string>
+    <string name="scratch86_match">Igual à última cópia verificada no gateway.</string>
+    <string name="scratch86_last_sync">Sincronizada anteriormente. Verifique as alterações manualmente.</string>
+    <string name="scratch86_saved">Salva neste dispositivo.</string>
+    <string name="scratch86_manual">Sincronização manual</string>
+    <string name="scratch86_server">A verificação lê a cópia do gateway sem enviar o rascunho. Se você o enviar, o usuário do servidor poderá lê-lo. Nada é sincronizado automaticamente.</string>
+    <string name="scratch86_access">Não foi possível verificar o acesso. Confira o login e o endereço seguro do gateway.</string>
+    <string name="scratch86_unsupported">Este gateway não aceita notas ou a conversa não está mais disponível. A nota local não mudou.</string>
+    <string name="scratch86_offline">Gateway indisponível. Seu rascunho continua aqui. Tente novamente para verificar a cópia do gateway.</string>
+    <string name="scratch86_invalid">Resposta inesperada do gateway. A nota local não mudou.</string>
+    <string name="scratch86_check">Verificar gateway</string>
+    <string name="scratch86_conflict">Outro dispositivo alterou a nota. Seu rascunho foi mantido. Confira a cópia mais recente antes de escolher.</string>
+    <string name="scratch86_none">Nenhuma nota no gateway.</string>
+    <string name="scratch86_copy">Cópia do gateway</string>
+</resources>

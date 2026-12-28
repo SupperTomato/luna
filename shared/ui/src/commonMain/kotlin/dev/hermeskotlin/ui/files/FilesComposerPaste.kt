@@ -1,14 +1,12 @@
 package dev.hermeskotlin.ui.files
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,15 +16,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
@@ -35,6 +33,7 @@ import dev.hermeskotlin.ui.LocalAppSettings
 import androidx.compose.runtime.collectAsState
 import dev.hermeskotlin.ui.chat.ChatActions
 import dev.hermeskotlin.ui.chat.ChatViewModel
+import dev.hermeskotlin.ui.chat.lineHeightDp
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -148,23 +147,29 @@ private fun FilesUrlOfferLine(
         value = filesUrlOfferTitle(offer.url, previewsOn, load)
     }
     val host = offer.url.substringAfter("://").substringBefore('/')
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(
-        Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp)
-            .background(Theme[colors][surface], shape).border(1.dp, Theme[colors][stroke], shape)
-            .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            UnstyledIcon(Lucide.Link, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title ?: host, style = Theme[typography][bodySmall], color = Theme[colors][textColor], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(Res.string.files3_url_detail), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 2)
-            }
-            IconButton(Lucide.X, contentDescription = stringResource(Res.string.files3_url_keep), onClick = onKeep, iconSize = 14.dp)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
-            Button(stringResource(Res.string.files3_url_keep), onClick = onKeep, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+    FilesPasteNote(Glyphs.Link, Theme[colors][tintSky]) {
+        Text(title ?: host, style = Theme[typography][label], color = Theme[colors][textColor], maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(Res.string.files3_url_detail), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(stringResource(Res.string.files3_url_attach), onClick = onAttach, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
+            Button(stringResource(Res.string.files3_url_keep), onClick = onKeep, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+        }
+    }
+}
+
+/**
+ * A note over the composer's field about what was just pasted: its [mark] in the margin, where a comment waiting there has
+ * its number, then what became of it and what else can. [onDismiss] puts the note away, where nothing in it does.
+ */
+@Composable
+internal fun FilesPasteNote(mark: ImageVector, tint: Color, onDismiss: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    // Level with the middle of the key at the end, whatever the text size.
+    val top = ((MinTouchTarget - Theme[typography][bodySmall].lineHeightDp()) / 2).coerceAtLeast(2.dp)
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = if (onDismiss == null) 12.dp else 0.dp, bottom = 8.dp)) {
+        TintedIcon(mark, tint, Modifier.padding(top = top - 2.dp, end = 6.dp), size = TintedIconSize.Small)
+        Column(Modifier.weight(1f).padding(top = top), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
+        if (onDismiss != null) {
+            IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = onDismiss, tint = Theme[colors][textTertiary], iconSize = 18.dp)
         }
     }
 }

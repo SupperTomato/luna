@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first minutes: the welcome, finding Hermes, signing in, pairing a computer and the first question. -->
+<resources>
+    <string name="moon_entry_step">Étape %1$d sur %2$d : %3$s</string>
+    <string name="moon_entry_welcome_line">Votre propre Hermes,\ntout près, jour et nuit.</string>
+    <string name="moon_entry_welcome_connect">Se connecter à Hermes</string>
+    <string name="moon_entry_welcome_scan">Scanner un code d’association</string>
+    <string name="moon_entry_welcome_how">Vous découvrez Hermes ? Voyez comment ça marche</string>
+    <string name="moon_entry_how_title">Comment ça marche</string>
+    <string name="moon_entry_how_home_title">Hermes vit sur votre ordinateur</string>
+    <string name="moon_entry_how_home">Chez vous ou dans le cloud. C’est là que restent vos discussions, ses outils et sa mémoire.</string>
+    <string name="moon_entry_how_start_title">Lancez son tableau de bord</string>
+    <string name="moon_entry_how_start">Une fois Hermes installé, exécutez ceci sur cet ordinateur :</string>
+    <string name="moon_entry_how_connect_title">Connectez-y Luna</string>
+    <string name="moon_entry_how_connect">Sur le même Wi‑Fi, Luna peut le trouver pour vous. De partout ailleurs, saisissez son adresse.</string>
+    <string name="moon_entry_find_title">Où est votre Hermes ?</string>
+    <string name="moon_entry_find_detail">Saisissez l’adresse de l’ordinateur où il tourne, ou laissez Luna le chercher.</string>
+    <string name="moon_entry_link_title">Est-ce votre Hermes ?</string>
+    <string name="moon_entry_restore_detail">Vos passerelles et réglages, depuis un fichier</string>
+    <string name="moon_entry_scan_detail">Luna en affiche un sur votre autre appareil, dans les Réglages, sous « Configurer un autre appareil ».</string>
+    <string name="moon_entry_scan_misread">Ce code ne mène à aucun Hermes</string>
+    <string name="moon_entry_search_none">Aucun Hermes n’a répondu sur ce réseau</string>
+    <string name="moon_entry_search_none_detail">Il ne répond aux autres appareils que si son tableau de bord a été lancé avec --host 0.0.0.0.</string>
+    <string name="moon_entry_from_phone_detail">Votre téléphone scanne un code ici et connecte cet ordinateur.</string>
+    <string name="moon_entry_agent_on">Son agent est en marche.</string>
+    <string name="moon_entry_agent_off">Son agent est arrêté.</string>
+    <string name="moon_entry_takes_both">Vous pouvez vous connecter avec un mot de passe ou dans le navigateur.</string>
+    <string name="moon_entry_takes_password">Vous vous connectez avec un identifiant et un mot de passe.</string>
+    <string name="moon_entry_takes_browser">Vous vous connectez dans le navigateur.</string>
+    <string name="moon_entry_takes_token">Vous vous connectez avec son jeton de session.</string>
+    <string name="moon_entry_profiles">Profils : %1$s.</string>
+    <string name="moon_entry_problem_silent">Rien ne répond à cette adresse</string>
+    <string name="moon_entry_problem_other">Quelque chose y répond, mais ce n’est pas Hermes</string>
+    <string name="moon_entry_problem_access">Cloudflare Access se tient devant cette adresse</string>
+    <string name="moon_entry_problem_access_refused">Cloudflare Access a refusé votre jeton</string>
+    <string name="moon_entry_problem_pangolin">Pangolin a refusé votre jeton</string>
+    <string name="moon_entry_problem_certificate">Le serveur veut d’abord voir un certificat</string>
+    <string name="moon_entry_problem_network">Android tient Luna à l’écart de votre réseau local</string>
+    <string name="moon_entry_problem_untrusted">Cet appareil ne connaît pas le certificat du serveur</string>
+    <string name="moon_entry_problem_changed">Le serveur présente un autre certificat qu’avant</string>
+    <string name="moon_entry_fix_access">Créez un jeton de service dans Cloudflare Zero Trust, sous Access, Service credentials, et ajoutez une règle Service Auth pour lui à l’application Access. Saisissez-le ensuite ici.</string>
+    <string name="moon_entry_fix_certificate">Choisissez celui qu’il vous a donné, puis vérifiez à nouveau.</string>
+    <string name="moon_entry_signin_title">Qui se connecte ?</string>
+    <string name="moon_entry_signin_password">Utilisez l’identifiant et le mot de passe de votre tableau de bord Hermes.</string>
+    <string name="moon_entry_signin_browser">Votre navigateur ouvre la page de connexion de votre tableau de bord.</string>
+    <string name="moon_entry_signin_token">Collez le jeton de session de votre tableau de bord Hermes.</string>
+    <string name="moon_entry_signin_token_given">Votre lien de configuration a apporté le jeton de session : vous n’avez rien à saisir.</string>
+    <string name="moon_entry_other_ways">Autres façons</string>
+    <string name="moon_entry_use_password">Utiliser un identifiant et un mot de passe</string>
+    <string name="moon_entry_try_title">Par quoi commençons-nous ?</string>
+    <string name="moon_entry_try_detail">Hermes est prêt sur %1$s. Posez-lui une question, ou parlez tout simplement.</string>
+    <string name="moon_entry_ask_help">Que peux-tu faire pour moi ?</string>
+    <string name="moon_entry_ask_know">Que sais-tu de moi ?</string>
+    <string name="moon_entry_ask_computer">Comment va ton ordinateur aujourd’hui ?</string>
+</resources>

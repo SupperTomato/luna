@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Scheduled widget (widgets4_widget.xml) as the launcher's list of widgets shows it, with invented jobs. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetPane">
+
+    <include layout="@layout/widget_sky" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="8dp">
+
+        <LinearLayout style="@style/WidgetPreviewLead">
+
+            <TextView
+                style="@style/WidgetQuiet"
+                android:text="@string/moon_widgets_sample_morning" />
+
+            <TextView
+                style="@style/WidgetSays"
+                android:layout_marginTop="2dp"
+                android:text="@string/moon_widgets_sample_job" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetPreviewRow">
+
+            <TextView
+                style="@style/WidgetPreviewTime"
+                android:text="@string/moon_widgets_sample_evening" />
+
+            <TextView
+                style="@style/WidgetRowTitle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/moon_widgets_sample_job_next" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

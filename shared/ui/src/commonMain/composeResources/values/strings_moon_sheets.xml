@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What comes up from the foot of a chat: the model, its goal and loops, usage, snapshots and handing it on. -->
+<resources>
+    <string name="moon_sheets_effort">How hard it thinks</string>
+    <string name="moon_sheets_effort_next">Thinking: %1$s, next: %2$s</string>
+    <string name="moon_sheets_fast_detail">Answers sooner, costs more</string>
+    <plurals name="moon_sheets_model_search">
+        <item quantity="one">Search %1$d model</item>
+        <item quantity="other">Search %1$d models</item>
+    </plurals>
+    <string name="moon_sheets_model_prices">Prices are per million tokens: what goes in, then what comes out.</string>
+    <string name="moon_sheets_models_own">Your own</string>
+    <string name="moon_sheets_presets">Presets</string>
+    <string name="moon_sheets_preset_fast">%1$s, fast mode</string>
+    <string name="moon_sheets_compare_requested">Requested: %1$s</string>
+    <string name="moon_sheets_compare_you">You, message %1$d</string>
+    <string name="moon_sheets_compare_reply">Reply, message %1$d</string>
+    <plurals name="moon_sheets_checkpoints">
+        <item quantity="one">%1$d snapshot, taken before the agent changed files. Open it to see what has changed since.</item>
+        <item quantity="other">%1$d snapshots, taken before the agent changed files. Open one to see what has changed since.</item>
+    </plurals>
+    <string name="moon_sheets_checkpoints_none">No checkpoints yet</string>
+    <string name="moon_sheets_checkpoints_none_body">Hermes takes one just before the agent first changes a file in this chat’s folder, so you can go back. It never snapshots the home folder, so start the chat in a project to get them.</string>
+    <string name="moon_sheets_checkpoints_off">Checkpoints are off</string>
+    <string name="moon_sheets_checkpoints_off_body">Turn them on for this gateway with checkpoints.enabled in the profile’s config.yaml. Older Hermes versions read only HERMES_TUI_CHECKPOINTS=1 in the dashboard’s environment.</string>
+    <!-- What a chat used, one after another with commas: "184k tokens in, 6.1k out, 512k from cache, in 14 model calls" -->
+    <string name="moon_sheets_usage_in">%1$s tokens in</string>
+    <string name="moon_sheets_usage_out">%1$s out</string>
+    <string name="moon_sheets_usage_reasoning">%1$s for reasoning</string>
+    <string name="moon_sheets_usage_from_cache">%1$s from cache</string>
+    <string name="moon_sheets_usage_to_cache">%1$s to cache</string>
+    <plurals name="moon_sheets_usage_calls">
+        <item quantity="one">in %1$s model call</item>
+        <item quantity="other">in %1$s model calls</item>
+    </plurals>
+    <plurals name="moon_sheets_transfer_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="moon_sheets_route_each">Luna picks the model for each message.</string>
+    <string name="moon_sheets_route_none">Choose at least one model first.</string>
+</resources>

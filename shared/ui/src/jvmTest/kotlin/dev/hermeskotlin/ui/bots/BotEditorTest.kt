@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -75,6 +76,8 @@ class BotEditorTest {
         }
         onNodeWithContentDescription("Title").assertIsEnabled()
         onNodeWithContentDescription("Description").assertIsNotEnabled()
+        // The persona is folded away until it is wanted.
+        onNodeWithText("Persona (SOUL.md)").performScrollTo().performClick()
         onNodeWithContentDescription("Persona (SOUL.md)").assertIsNotEnabled()
         details.complete(BotDetails(soul = "Persona text", description = "Description text"))
         onNodeWithText("Description text").assertIsEnabled().performTextInput(" edited")
@@ -143,7 +146,9 @@ class BotEditorTest {
         onAllNodes(hasSetTextAction())[0].performTextClearance()
         waitForIdle()
         assertEquals(0, onAllNodesWithText("Note Taker").fetchSemanticsNodes().size, "Stale meta.title should clear from preview")
-        onNodeWithText("Scribe").assertIsDisplayed()
+        // Its own name at the head of the page, and in the emptied field as what stands there without a title.
+        assertEquals(2, onAllNodesWithText("Scribe").fetchSemanticsNodes().size)
+        onAllNodesWithText("Scribe")[0].assertIsDisplayed()
     }
 
     @Test
@@ -163,11 +168,12 @@ class BotEditorTest {
                 }
             }
         }
-        val shapeBounds = onNodeWithContentDescription("Circle").fetchSemanticsNode().boundsInRoot
+        onNodeWithText("Look").performScrollTo().performClick()
+        val shapeBounds = onNodeWithContentDescription("Circle").performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(shapeBounds.width >= 48f, "Mobile shape tile width was ${shapeBounds.width} (< 48)")
         assertTrue(shapeBounds.height >= 48f, "Mobile shape tile height was ${shapeBounds.height} (< 48)")
 
-        val swatchBounds = onNodeWithContentDescription(cssHex(BOT_SWATCHES.first())).fetchSemanticsNode().boundsInRoot
+        val swatchBounds = onNodeWithContentDescription(cssHex(BOT_SWATCHES.first())).performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(swatchBounds.width >= 48f, "Mobile swatch tile width was ${swatchBounds.width} (< 48)")
         assertTrue(swatchBounds.height >= 48f, "Mobile swatch tile height was ${swatchBounds.height} (< 48)")
     }
@@ -189,11 +195,12 @@ class BotEditorTest {
                 }
             }
         }
-        val shapeBounds = onNodeWithContentDescription("Circle").fetchSemanticsNode().boundsInRoot
+        onNodeWithText("Look").performScrollTo().performClick()
+        val shapeBounds = onNodeWithContentDescription("Circle").performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(shapeBounds.width >= 36f, "Desktop shape tile width was ${shapeBounds.width} (< 36)")
         assertTrue(shapeBounds.height >= 36f, "Desktop shape tile height was ${shapeBounds.height} (< 36)")
 
-        val swatchBounds = onNodeWithContentDescription(cssHex(BOT_SWATCHES.first())).fetchSemanticsNode().boundsInRoot
+        val swatchBounds = onNodeWithContentDescription(cssHex(BOT_SWATCHES.first())).performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(swatchBounds.width >= 36f, "Desktop swatch tile width was ${swatchBounds.width} (< 36)")
         assertTrue(swatchBounds.height >= 36f, "Desktop swatch tile height was ${swatchBounds.height} (< 36)")
     }

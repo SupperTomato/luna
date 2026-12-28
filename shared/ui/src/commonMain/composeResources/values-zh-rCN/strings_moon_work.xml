@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Hermes does while it answers: the steps of a reply, the plan, subagents and background work. -->
+<resources>
+    <!-- One step while it runs. -->
+    <string name="moon_work_running">正在运行 %1$s</string>
+    <string name="moon_work_reading">正在阅读 %1$s</string>
+    <string name="moon_work_editing">正在编辑 %1$s</string>
+    <string name="moon_work_searching">正在搜索 %1$s</string>
+    <string name="moon_work_opening">正在打开 %1$s</string>
+    <string name="moon_work_using_browser">正在使用浏览器</string>
+    <string name="moon_work_looking">正在查看图片</string>
+    <string name="moon_work_making_picture">正在生成图片</string>
+    <string name="moon_work_planning">正在更新计划</string>
+    <string name="moon_work_remembering">正在更新记忆</string>
+
+    <!-- One step once it's done, when nothing says what it was done to. -->
+    <string name="moon_work_ran">运行了命令</string>
+    <string name="moon_work_read_file">阅读了文件</string>
+    <string name="moon_work_edited">编辑了文件</string>
+    <string name="moon_work_searched">进行了搜索</string>
+    <string name="moon_work_read_page">阅读了网页</string>
+    <string name="moon_work_opened_page">打开了网页</string>
+    <string name="moon_work_used_browser">使用了浏览器</string>
+    <string name="moon_work_looked">查看了图片</string>
+    <string name="moon_work_made_picture">生成了图片</string>
+    <string name="moon_work_planned">更新了计划</string>
+    <string name="moon_work_remembered">更新了记忆</string>
+
+    <!-- A run that raised no alert. -->
+    <plurals name="moon_work_silent_run">
+        <item quantity="other">无提醒，调用了 %1$d 次工具</item>
+    </plurals>
+    <plurals name="moon_work_routine_ran">
+        <item quantity="other">已运行例程“%1$s”，无提醒，%2$d 个工具</item>
+    </plurals>
+
+    <!-- The plan once its turn is over. -->
+    <string name="moon_work_last_plan">上次计划，已完成 %1$d/%2$d</string>
+
+    <!-- What the machinery wrote into the chat, and the messages between bots. -->
+    <string name="moon_work_system_messages">系统消息，%1$d 条</string>
+    <string name="moon_work_still_waiting">仍在等待 %1$s，请勿重复发送。</string>
+    <string name="moon_work_unreachable">无法联系 %1$s：%2$s</string>
+    <string name="moon_work_to_bot">发给 %1$s</string>
+    <string name="moon_work_reply_to_bot">回复 %1$s</string>
+    <string name="moon_work_sending_to_bot">正在发送给 %1$s</string>
+    <string name="moon_work_not_sent_to_bot">未发送给 %1$s</string>
+
+    <!-- Work that goes on in the background. -->
+    <string name="moon_work_running_for">已运行 %1$s</string>
+    <string name="moon_work_nothing_running">没有在运行的进程。</string>
+    <string name="moon_work_nothing_running_body">智能体在后台启动的开发服务器、构建和监视程序会显示在这里。</string>
+    <string name="moon_work_delegation_limits">最多同时 %1$d 个，最深 %2$d 层，运行中 %3$d 个</string>
+
+    <!-- What goes with the Nous account, where the plan or the amount isn't known. -->
+    <string name="moon_work_lost_plan">你的套餐</string>
+    <string name="moon_work_lost_credits">剩余额度</string>
+
+    <!-- Whose memory an entry is from: a bot's name, and which of its two lists. -->
+    <string name="moon_work_kept_in_mind">%1$s，记在心里</string>
+    <string name="moon_work_about_you">%1$s，关于你</string>
+
+    <!-- What was done to a skill. -->
+    <string name="moon_work_skill_created">已创建</string>
+    <string name="moon_work_skill_changed">已修改</string>
+    <string name="moon_work_skill_file">写入了文件</string>
+    <string name="moon_work_skill_archived">已归档</string>
+    <string name="moon_work_skill_deleted">已删除</string>
+    <string name="moon_work_skill_restored">已回滚</string>
+</resources>

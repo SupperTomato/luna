@@ -1,0 +1,8 @@
+<resources>
+    <string name="mobile85_outbox_edit_all">Alle bearbeiten</string>
+    <string name="mobile85_outbox_hint">Wähle eine Nachricht aus, um sie wieder ins Eingabefeld zu holen. Die anderen bleiben in der Warteschlange.</string>
+    <string name="mobile85_outbox_changed">Einige Nachrichten sind nicht mehr in der Warteschlange.</string>
+    <string name="mobile85_mark_shown_read">Angezeigte Berichte als gelesen markieren</string>
+    <string name="mobile85_read_sync_failed">Der Lesestatus konnte nicht für alle Berichte synchronisiert werden. Versuche es erneut.</string>
+    <string name="mobile85_read_local_only">Offline. Der Lesestatus wurde nur auf diesem Gerät gespeichert.</string>
+</resources>

@@ -93,13 +93,13 @@ class MagpieQuotasSnapshotTest {
 
     @Test
     fun phoneLight() {
-        val file = magpieLunaSnapshot("quotas-phone-light", heightDp = 3000, page = MagpieTab.Quotas) { View() }
+        val file = magpieLunaSnapshot("quotas-phone-light", heightDp = 4000, page = MagpieTab.Quotas) { View() }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun phoneDark() {
-        val file = magpieLunaSnapshot("quotas-phone-dark", heightDp = 3000, dark = true, page = MagpieTab.Quotas) { View() }
+        val file = magpieLunaSnapshot("quotas-phone-dark", heightDp = 4000, dark = true, page = MagpieTab.Quotas) { View() }
         assertTrue(file.length() > 1000)
     }
 

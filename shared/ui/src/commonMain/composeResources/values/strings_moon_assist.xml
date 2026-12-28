@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The assistant's panel, the question about a selection, Live notes and Tasker's events. -->
+<resources>
+    <string name="moon_assist_ask">What do you need?</string>
+    <string name="moon_assist_reading">Reading aloud</string>
+    <string name="moon_assist_selection_title">What should Hermes do with this?</string>
+    <string name="moon_assist_notes_listening">Listening, %1$s</string>
+    <string name="moon_assist_notes_stopped">Stopped after %1$s</string>
+    <string name="moon_assist_notes_summary">Summary</string>
+    <string name="moon_assist_notes_gap">Paused for %1$s</string>
+    <!-- Each goes on from "The profile fires when:" (ea3_tasker_pick). -->
+    <string name="moon_assist_event_finished">A reply finishes</string>
+    <string name="moon_assist_event_failed">A reply fails</string>
+    <string name="moon_assist_event_needs_you">A chat waits for an approval or an answer</string>
+    <string name="moon_assist_event_job_report">A scheduled job reports</string>
+    <string name="moon_assist_event_job_failed">A scheduled job fails</string>
+    <string name="moon_assist_event_any">Any of these happens</string>
+</resources>

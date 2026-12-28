@@ -25,23 +25,17 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.composables.icons.lucide.ArrowDown
-import com.composables.icons.lucide.ArrowDownUp
-import com.composables.icons.lucide.ArrowUp
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.GripVertical
-import com.composables.icons.lucide.Hand
-import com.composables.icons.lucide.ListOrdered
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -53,6 +47,15 @@ import dev.hermeskotlin.core.bots.frozenBotsOrder
 import dev.hermeskotlin.core.bots.movedBot
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.ArrowDown
+import dev.hermeskotlin.designsystem.icons.ArrowDownUp
+import dev.hermeskotlin.designsystem.icons.ArrowUp
+import dev.hermeskotlin.designsystem.icons.Clock
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.GripVertical
+import dev.hermeskotlin.designsystem.icons.Hand
+import dev.hermeskotlin.designsystem.icons.ListOrdered
+import dev.hermeskotlin.ui.home.LunaGutter
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -103,17 +106,17 @@ internal fun BotsOrder5Menu(control: BotsOrder5Control, shown: List<Bot>, hidden
         expanded = open,
         onExpandedChange = { open = it },
         items = {
-            MenuChoice(stringResource(Res.string.projects5_bots_by_activity), Lucide.Clock, selected = !manual, onClick = {
+            MenuChoice(stringResource(Res.string.projects5_bots_by_activity), Glyphs.Clock, selected = !manual, onClick = {
                 control.set(control.order.copy(manual = false))
             })
-            MenuChoice(stringResource(Res.string.projects5_bots_manual), Lucide.Hand, selected = manual, onClick = {
+            MenuChoice(stringResource(Res.string.projects5_bots_manual), Glyphs.Hand, selected = manual, onClick = {
                 // Freezes the order the list shows now.
                 control.set(BotsOrder5(manual = true, order = frozenBotsOrder((shown + hidden).map { it.name }, control.order.order)))
             })
-            MenuAction(stringResource(Res.string.projects5_bots_reorder), Lucide.ListOrdered, onClick = onReorder)
+            MenuAction(stringResource(Res.string.projects5_bots_reorder), Glyphs.ListOrdered, onClick = onReorder)
         },
     ) {
-        IconButton(Lucide.ArrowDownUp, contentDescription = stringResource(Res.string.projects5_bots_sort), onClick = { open = true }, tint = Theme[colors][textTertiary])
+        IconButton(Glyphs.ArrowDownUp, contentDescription = stringResource(Res.string.projects5_bots_sort), onClick = { open = true }, tint = Theme[colors][textTertiary], iconSize = 20.dp)
     }
 }
 
@@ -123,42 +126,43 @@ internal fun BotsOrder5Menu(control: BotsOrder5Control, shown: List<Bot>, hidden
  * order; Cancel leaves the list as it was.
  */
 @Composable
-internal fun BotsOrder5Reorder(shown: List<Bot>, hidden: List<Bot>, onDone: (List<String>) -> Unit, onCancel: () -> Unit) {
+internal fun BotsOrder5Reorder(
+    shown: List<Bot>,
+    hidden: List<Bot>,
+    faces: BotFaces = BotFaces(),
+    onDone: (List<String>) -> Unit,
+    onCancel: () -> Unit,
+) {
     val (pinned, rest) = remember { shown.partition { it.meta.pinned } }
     val groups = remember {
         listOf(pinned, rest, hidden).map { group -> mutableStateListOf<String>().apply { addAll(group.map { it.name }) } }
     }
     val byName = remember(shown, hidden) { (shown + hidden).associateBy { it.name } }
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp).semantics(mergeDescendants = true) { heading() },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(Res.string.projects5_bots_reorder_hint),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-                modifier = Modifier.weight(1f),
-            )
+        // On its own line: beside two buttons it would wrap into a column of single words on a narrow phone.
+        Text(
+            stringResource(Res.string.projects5_bots_reorder_hint),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textSecondary],
+            modifier = Modifier.padding(horizontal = LunaGutter, vertical = 6.dp).semantics { heading() },
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp, end = LunaGutter), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
             Button(stringResource(Res.string.projects5_cancel), onClick = onCancel, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
             Button(stringResource(Res.string.projects5_done), onClick = { onDone(groups.flatMap { it.toList() }) }, size = ButtonSize.Small)
         }
         val titles = listOf(Res.string.projects5_bots_group_pinned, Res.string.projects5_bots_group_bots, Res.string.projects5_bots_group_hidden)
         groups.forEachIndexed { i, group ->
             if (group.isEmpty()) return@forEachIndexed
-            Text(
-                stringResource(titles[i]),
-                style = Theme[typography][label],
-                color = Theme[colors][textTertiary],
-                modifier = Modifier.padding(start = 12.dp, top = 14.dp, bottom = 2.dp).semantics { heading() },
-            )
-            ReorderGroup(group) { name -> byName[name]?.label ?: name }
+            PeopleHeader(stringResource(titles[i]), top = 12.dp)
+            Column(Modifier.fillMaxWidth()) {
+                ReorderGroup(group, faces) { name -> byName[name] ?: Bot(name = name) }
+            }
         }
     }
 }
 
 @Composable
-private fun ReorderGroup(order: SnapshotStateList<String>, labelOf: (String) -> String) {
+private fun ReorderGroup(order: SnapshotStateList<String>, faces: BotFaces, botOf: (String) -> Bot) {
     var dragging by remember { mutableStateOf<String?>(null) }
     var offset by remember { mutableStateOf(0f) }
     var rowHeight by remember { mutableStateOf(1f) }
@@ -166,29 +170,42 @@ private fun ReorderGroup(order: SnapshotStateList<String>, labelOf: (String) -> 
         // Keyed, so a row that swaps places keeps its drag going rather than starting over.
         key(name) {
             val lifted = dragging == name
-            val shownName = labelOf(name)
+            val bot = botOf(name)
+            val shownName = bot.label
             val at = order.indexOf(name)
+            val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+            // Opaque, so the row it's carried over doesn't read through it.
+            val held = Theme[colors][surface3].compositeOver(rowGround())
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = MinTouchTarget)
+                    .heightIn(min = 60.dp)
                     .onSizeChanged { rowHeight = it.height.toFloat().coerceAtLeast(1f) }
                     .zIndex(if (lifted) 1f else 0f)
                     .graphicsLayer { translationY = if (lifted) offset else 0f }
-                    .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
-                    .then(if (lifted) Modifier.background(Theme[colors][surface2]) else Modifier)
-                    .padding(start = 12.dp),
+                    .clip(shape)
+                    .then(if (lifted) Modifier.background(held) else Modifier)
+                    .padding(start = LunaGutter),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(shownName, style = Theme[typography][body], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                BotFace(bot, faces.picture(bot), size = 38.dp)
+                Text(
+                    shownName,
+                    style = Theme[typography][body].copy(fontWeight = FontWeight.Medium),
+                    color = Theme[colors][text],
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 14.dp),
+                )
                 // A bot alone in its group has nowhere to go: no arrows or grip that do nothing.
                 if (order.size < 2) return@Row
-                IconButton(Lucide.ArrowUp, stringResource(Res.string.projects5_bots_move_up, shownName), onClick = {
+                val quiet = Theme[colors][textTertiary]
+                IconButton(Glyphs.ArrowUp, stringResource(Res.string.projects5_bots_move_up, shownName), onClick = {
                     order.replaceWith(movedBot(order, name, up = true))
-                }, enabled = at > 0, iconSize = 16.dp)
-                IconButton(Lucide.ArrowDown, stringResource(Res.string.projects5_bots_move_down, shownName), onClick = {
+                }, enabled = at > 0, tint = quiet, iconSize = 18.dp)
+                IconButton(Glyphs.ArrowDown, stringResource(Res.string.projects5_bots_move_down, shownName), onClick = {
                     order.replaceWith(movedBot(order, name, up = false))
-                }, enabled = at < order.lastIndex, iconSize = 16.dp)
+                }, enabled = at < order.lastIndex, tint = quiet, iconSize = 18.dp)
                 val dragLabel = stringResource(Res.string.projects5_bots_drag, shownName)
                 Box(
                     Modifier
@@ -216,7 +233,7 @@ private fun ReorderGroup(order: SnapshotStateList<String>, labelOf: (String) -> 
                         .semantics { contentDescription = dragLabel },
                     contentAlignment = Alignment.Center,
                 ) {
-                    UnstyledIcon(Lucide.GripVertical, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
+                    UnstyledIcon(Glyphs.GripVertical, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(20.dp))
                 }
             }
         }

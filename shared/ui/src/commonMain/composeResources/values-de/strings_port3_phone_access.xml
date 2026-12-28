@@ -77,7 +77,7 @@
     <string name="p3access_outcome_done">erledigt</string>
     <string name="p3access_outcome_refused">abgelehnt</string>
     <string name="p3access_outcome_failed">fehlgeschlagen</string>
-    <string name="p3access_health_sync_intro">Einmal am Tag sendet das Telefon die Summen jedes abgeschlossenen Tages für die gewählten Kategorien ans Gateway, als .kyllene-phone/health/&lt;Tag&gt;.json, damit geplante Aufgaben und Chats sie nutzen können, während das Telefon weg ist. Nur Tagessummen, nie Einzelwerte.</string>
+    <string name="p3access_health_sync_intro">Einmal am Tag sendet das Telefon die Summen jedes abgeschlossenen Tages für die gewählten Kategorien ans Gateway, damit geplante Aufgaben und Chats sie nutzen können, während das Telefon weg ist. Nur Tagessummen, nie Einzelwerte.</string>
     <string name="p3access_health_sync_switch">Tägliche Übersichten senden</string>
     <string name="p3access_health_sync_last">Gesendet bis %1$s</string>
     <string name="p3access_health_sync_detail">Aus, bis du es einschaltest. Health Connect bei geschlossenem Luna zu lesen braucht dessen Erlaubnis „auch geschlossen“.</string>

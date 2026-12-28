@@ -33,6 +33,8 @@ data class Composer4Settings(
     val deskGlance: Boolean = false,
     /** Plugging the phone in while Luna is in front opens the desk screen. Off by default. */
     val deskOnCharge: Boolean = false,
+    /** Device-only rules for this composer's verified chats. Keys are opaque (ModelRouting86.kt). */
+    val routes86: Map<String, dev.hermeskotlin.core.models.RouteRules86> = emptyMap(),
 )
 
 /** The prompt the glance sends, word for word (Settings shows it). Read-only: it asks for nothing to be changed. */

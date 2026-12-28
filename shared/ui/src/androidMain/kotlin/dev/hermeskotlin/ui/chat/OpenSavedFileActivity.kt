@@ -9,19 +9,21 @@ import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.media.FileText
 import dev.hermeskotlin.core.media.GatewayFile
 import dev.hermeskotlin.core.media.GatewayFileKind
-import dev.hermeskotlin.designsystem.HermesTheme
+import dev.hermeskotlin.ui.LunaTheme
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.portmedia_saved_on_this_phone
 import dev.hermeskotlin.ui.resources.portmedia_saved_too_large
 import dev.hermeskotlin.ui.resources.portmedia_saved_unreadable
-import dev.hermeskotlin.ui.resources.chat_open_in_app
+import java.io.ByteArrayOutputStream
+import java.io.FileNotFoundException
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -29,11 +31,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import java.io.ByteArrayOutputStream
-import java.io.FileNotFoundException
-import java.io.InputStream
-import java.nio.ByteBuffer
-import java.nio.CharBuffer
 
 private const val TEXT_PREVIEW_BYTES = 512 * 1024
 private const val BINARY_PREVIEW_BYTES = 32 * 1024 * 1024
@@ -59,7 +56,8 @@ class OpenSavedFileActivity : ComponentActivity() {
             return finish()
         }
         setContent {
-            HermesTheme(if (isSystemInDarkTheme()) ColorScheme.Dark else ColorScheme.Light) {
+            // As the app itself is set: its colours, its language and its text size.
+            LunaTheme {
                 val context = LocalContext.current
                 when (file.kind) {
                     GatewayFileKind.Image -> ImageViewer(

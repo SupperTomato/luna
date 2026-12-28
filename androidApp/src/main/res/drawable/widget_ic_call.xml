@@ -1,15 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launcher shortcut's icon for the widget (HomeWidget): its glyph on a brand-blue circle, 40dp. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="40dp"
-        android:height="40dp">
-        <shape android:shape="oval">
-            <solid android:color="@color/launcher_background" />
-        </shape>
-    </item>
-    <item
-        android:width="40dp"
-        android:height="40dp"
-        android:drawable="@drawable/ic_shortcut_call_foreground" />
-</layer-list>
+<!--
+    Talk, the widgets' one lit key (HomeWidget, CoverWidget): the full Moon to press, as on the app's own ask line, lit from
+    its upper left in a little light of its own, with the voice's waveform (Phosphor waveform) on it.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="60dp"
+    android:height="60dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <path android:pathData="M30,0A30,30 0 1,1 30,60A30,30 0 1,1 30,0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="30"
+                android:centerY="30"
+                android:gradientRadius="30"
+                android:type="radial">
+                <item
+                    android:color="@color/widget_lit_glow"
+                    android:offset="0.74" />
+                <item
+                    android:color="@color/widget_lit_glow_end"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M30,6A24,24 0 1,1 30,54A24,24 0 1,1 30,6Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="22.3"
+                android:centerY="19.4"
+                android:gradientRadius="41.3"
+                android:type="radial">
+                <item
+                    android:color="@color/widget_lit_high"
+                    android:offset="0" />
+                <item
+                    android:color="@color/widget_lit"
+                    android:offset="0.55" />
+                <item
+                    android:color="@color/widget_lit_low"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group
+        android:scaleX="0.0875"
+        android:scaleY="0.0875"
+        android:translateX="18.8"
+        android:translateY="18.8">
+        <path
+            android:fillColor="@color/widget_on_lit"
+            android:pathData="M56,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM88,24a8,8,0,0,0-8,8V224a8,8,0,0,0,16,0V32A8,8,0,0,0,88,24Zm40,32a8,8,0,0,0-8,8V192a8,8,0,0,0,16,0V64A8,8,0,0,0,128,56Zm40,32a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,168,88Zm40-16a8,8,0,0,0-8,8v96a8,8,0,0,0,16,0V80A8,8,0,0,0,208,72Z" />
+    </group>
+</vector>

@@ -1,4 +1,4 @@
-// The page Luna loads to show a bot's screen (adapted from Giton22/kyllene PR #319, MIT).
+// The page Luna loads to show a bot's screen (adapted from Giton22 PR #319, MIT).
 //
 // The app holds the session: it asks the gateway for a ticket and hands the page the address of the display
 // stream. The page draws the screen and sends what the user does; the gateway decides what reaches the bot. The

@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Luna 版式下的 Magpie 页面：开头的一句话、各个部分，以及各标签页关于变化、状态和余量的说法。 -->
+<resources>
+    <string name="moon_magpiea_covers">%1$s，更新于%2$s</string>
+    <plurals name="moon_magpiea_more_notes">
+        <item quantity="other">还有 %1$d 条</item>
+    </plurals>
+    <string name="moon_magpiea_part_now">现在</string>
+    <string name="moon_magpiea_part_models">模型与账号</string>
+    <string name="moon_magpiea_part_setup">设置</string>
+    <string name="moon_magpiea_state_offline">Magpie 没有响应你的网关</string>
+    <plurals name="moon_magpiea_state_errors">
+        <item quantity="other">Magpie 正在路由，但有 %1$d 个账号报告错误</item>
+    </plurals>
+    <plurals name="moon_magpiea_state_busy">
+        <item quantity="other">%1$d 个请求进行中，所有账号均有响应</item>
+    </plurals>
+    <string name="moon_magpiea_state_quiet">没有进行中的请求，所有账号均有响应</string>
+    <string name="moon_magpiea_state_accounts">所有账号均有响应</string>
+    <string name="moon_magpiea_state_up">Magpie 有响应</string>
+    <!-- 多个标签页共用。 -->
+    <string name="moon_magpiea_more">多 %1$s</string>
+    <string name="moon_magpiea_less">少 %1$s</string>
+    <string name="moon_magpiea_same">基本持平</string>
+    <string name="moon_magpiea_left">剩余 %1$s</string>
+    <string name="moon_magpiea_used_up">已用完</string>
+    <string name="moon_magpiea_no_limit">不限量</string>
+    <!-- 概览。 -->
+    <string name="moon_magpiea_no_traffic">无法读取 %1$s 的请求。下方的配额和健康状况仍可查看。</string>
+    <string name="moon_magpiea_requests_today">今天的请求</string>
+    <string name="moon_magpiea_tokens_today">今天的 Token</string>
+    <string name="moon_magpiea_cost_today">今天的费用</string>
+    <string name="moon_magpiea_days_chart">最近 14 天每天的%1$s</string>
+    <string name="moon_magpiea_days_moons">月亮越圆，当天越繁忙。</string>
+    <string name="moon_magpiea_days_none">最近 14 天没有记录</string>
+    <string name="moon_magpiea_days_sum">最近 14 天 %1$s。</string>
+    <string name="moon_magpiea_days_more">最近 14 天 %1$s，比之前 14 天多 %2$s。</string>
+    <string name="moon_magpiea_days_less">最近 14 天 %1$s，比之前 14 天少 %2$s。</string>
+    <string name="moon_magpiea_days_same">最近 14 天 %1$s，与之前 14 天基本持平。</string>
+    <string name="moon_magpiea_days_from">最近 14 天 %1$s，之前 14 天为 %2$s。</string>
+    <string name="moon_magpiea_days_first">最近 14 天 %1$s，之前 14 天没有。</string>
+    <string name="moon_magpiea_days_on">最近 14 天 %1$s，全部在 %2$s。</string>
+    <string name="moon_magpiea_days_on_two">最近 14 天 %1$s，在 %2$s 和 %3$s。</string>
+    <plurals name="moon_magpiea_windows_low">
+        <item quantity="other">%1$d 个窗口在用，%2$d 个达到 %3$s 及以上</item>
+    </plurals>
+    <plurals name="moon_magpiea_windows_fine">
+        <item quantity="other">%1$d 个窗口在用，没有超过 %2$s 的</item>
+    </plurals>
+    <string name="moon_magpiea_request_line">%1$s，输入 %2$s，输出 %3$s，%4$s</string>
+    <string name="moon_magpiea_request_failed">%1$s，以状态 %2$s 失败，用时 %3$s</string>
+    <string name="moon_magpiea_tokens_line">输出 %1$s，推理 %2$s</string>
+    <string name="moon_magpiea_errors_line">%1$s 个失败，%2$s 个重试</string>
+    <plurals name="moon_magpiea_model_line">
+        <item quantity="other">%1$s 个请求，%2$s，%3$s token</item>
+    </plurals>
+    <plurals name="moon_magpiea_models_share">
+        <item quantity="other">请求在 %1$d 个模型之间的分布</item>
+    </plurals>
+    <string name="moon_magpiea_health">Hermes 健康状况</string>
+    <string name="moon_magpiea_gateway_line">整个网关：%4$s 个请求，失败率 %1$s，重试 %2$s 个，循环 %3$s 次</string>
+    <!-- 实时。 -->
+    <string name="moon_magpiea_at_most">最多 %1$s</string>
+    <plurals name="moon_magpiea_times">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <string name="moon_magpiea_live_longest">耗时最长的在前</string>
+    <string name="moon_magpiea_live_try">第 %1$d 次尝试</string>
+    <string name="moon_magpiea_live_fallback">已回退</string>
+    <string name="moon_magpiea_live_slow">启动缓慢</string>
+    <string name="moon_magpiea_live_same_chat">与上方同一对话</string>
+    <plurals name="moon_magpiea_live_others">
+        <item quantity="other">它们有 %1$d 个请求进行中</item>
+    </plurals>
+    <string name="moon_magpiea_live_done">打开此页以来</string>
+    <string name="moon_magpiea_live_done_detail">曾在此处进行、现已结束的请求。</string>
+    <string name="moon_magpiea_live_ran">用时约 %1$s</string>
+    <string name="moon_magpiea_live_peak">Hermes 同时最多有 %1$d 个请求进行中，平均 %2$s 个。</string>
+    <string name="moon_magpiea_live_accounts">忙碌账号</string>
+    <string name="moon_magpiea_live_accounts_detail">所有应用的请求发往何处，以及有多少在那里等待。</string>
+    <string name="moon_magpiea_live_busy_of">%2$d 个中 %1$d 个忙碌</string>
+    <string name="moon_magpiea_live_since">自 %1$s 起。Magpie 按整小时统计。</string>
+    <string name="moon_magpiea_live_health_days">请求失败、需要重试、被取消或陷入循环的频率，逐日显示。</string>
+    <string name="moon_magpiea_live_health_hours">请求失败、需要重试、被取消或陷入循环的频率，逐小时显示。</string>
+    <string name="moon_magpiea_live_reads">此页面的读取频率</string>
+    <!-- 请求：列表。所选条件跟在计数对象之后。 -->
+    <string name="moon_magpiea_requests_days">最近 %1$d 天的请求</string>
+    <string name="moon_magpiea_requests_answered">已回答</string>
+    <string name="moon_magpiea_requests_failed">失败</string>
+    <string name="moon_magpiea_requests_retried">已重试</string>
+    <string name="moon_magpiea_requests_by">提供方 %1$s</string>
+    <string name="moon_magpiea_requests_with">包含“%1$s”</string>
+    <string name="moon_magpiea_requests_over">超过 %1$s</string>
+    <string name="moon_magpiea_requests_pass">本页 %2$s 个中有 %1$s 个：%3$s</string>
+    <string name="moon_magpiea_requests_period">时段</string>
+    <string name="moon_magpiea_requests_outcome">结果</string>
+    <string name="moon_magpiea_requests_export_all">最近 %1$d 天的全部请求，存为 CSV 文件</string>
+    <string name="moon_magpiea_requests_line">%1$s，输入 %2$s（%3$s 来自缓存），输出 %4$s，%5$s</string>
+    <string name="moon_magpiea_requests_cancelled">%1$s，%2$s 后取消</string>
+    <string name="moon_magpiea_requests_went">结果如何</string>
+    <string name="moon_magpiea_requests_cached">占提示 token 的 %1$s</string>
+    <string name="moon_magpiea_requests_took">用时多久</string>
+    <string name="moon_magpiea_requests_half">半数不超过</string>
+    <string name="moon_magpiea_requests_most">九成不超过</string>
+    <!-- 请求：其中一个。 -->
+    <string name="moon_magpiea_request_answered_in">用时 %1$s 完成回答</string>
+    <string name="moon_magpiea_request_failed_after">%2$s 后以状态 %1$s 失败</string>
+    <string name="moon_magpiea_request_cancelled_after">%1$s 后被应用取消</string>
+    <string name="moon_magpiea_request_asked">请求了什么</string>
+    <string name="moon_magpiea_request_client">应用与密钥</string>
+    <string name="moon_magpiea_request_cache">缓存</string>
+    <string name="moon_magpiea_request_cache_line">读取 %1$s，写入 %2$s</string>
+    <string name="moon_magpiea_request_where">去了哪里</string>
+    <string name="moon_magpiea_request_why">为什么去那里</string>
+    <string name="moon_magpiea_request_through">请求的是 %1$s，回答的是 %2$s。</string>
+    <string name="moon_magpiea_request_group">经由分组 %1$s。</string>
+    <plurals name="moon_magpiea_request_lined_up">
+        <item quantity="other">%1$d 个账号待命，按此顺序</item>
+    </plurals>
+    <string name="moon_magpiea_request_tried">已尝试，状态 %1$s</string>
+    <plurals name="moon_magpiea_request_tries">
+        <item quantity="other">尝试 %1$d 次</item>
+    </plurals>
+    <plurals name="moon_magpiea_request_masked">
+        <item quantity="other">发送前脱敏了 %1$s 个值，其中 %2$s 个不同</item>
+    </plurals>
+    <string name="moon_magpiea_request_long">用了多久</string>
+    <string name="moon_magpiea_request_cost">花了多少</string>
+    <string name="moon_magpiea_request_cost_for">输入 %1$s token，输出 %2$s</string>
+    <string name="moon_magpiea_request_no_price">Magpie 没有此模型的价格。</string>
+    <string name="moon_magpiea_request_logged">Magpie 的记录</string>
+    <!-- 配额。 -->
+    <string name="moon_magpiea_hours_24">24 小时</string>
+    <plurals name="moon_magpiea_n_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_left_at">%1$s 剩余，%2$s</string>
+    <plurals name="moon_magpiea_quotas_early">
+        <item quantity="other">按此速率，%1$d 个窗口会在重置前用完</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_none_early">按此速率，没有窗口会提前用完</string>
+    <string name="moon_magpiea_quotas_over">%1$d 个超出节奏</string>
+    <plurals name="moon_magpiea_quotas_low">
+        <item quantity="other">%2$d 个账户中有 %1$d 个达到 %3$s 及以上</item>
+    </plurals>
+    <plurals name="moon_magpiea_quotas_none_low">
+        <item quantity="other">%1$d 个账户，均低于 %2$s</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_hermes">Hermes 在用</string>
+    <string name="moon_magpiea_quotas_fold">各窗口的使用情况</string>
+    <string name="moon_magpiea_quotas_ahead">比均匀节奏快 %1$s</string>
+    <string name="moon_magpiea_quotas_under">比均匀节奏慢 %1$s</string>
+    <string name="moon_magpiea_quotas_even">节奏均匀</string>
+    <plurals name="moon_magpiea_quotas_sent">
+        <item quantity="other">本窗口内 Magpie 发来 %1$s 个请求、%2$s 个 token</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_history">配额历史</string>
+    <string name="moon_magpiea_quotas_chart_words">点线是重置。虚线按目前节奏推到下次重置，圆环处表示会提前用完。点按图表查看读数。</string>
+    <string name="moon_magpiea_quotas_card">第 %1$d 张</string>
+    <string name="moon_magpiea_quotas_card_until">%1$s 到期</string>
+    <string name="moon_magpiea_quotas_card_always">永不过期</string>
+    <!-- 流量。 -->
+    <string name="moon_magpiea_traffic_tokens_days">最近 %1$d 天的 Token</string>
+    <string name="moon_magpiea_traffic_cost_days">最近 %1$d 天的费用</string>
+    <string name="moon_magpiea_traffic_requests_on">%1$s 的请求</string>
+    <string name="moon_magpiea_traffic_tokens_on">%1$s 的 Token</string>
+    <string name="moon_magpiea_traffic_cost_on">%1$s 的费用</string>
+    <string name="moon_magpiea_traffic_more">比之前 %2$d 天多 %1$s。</string>
+    <string name="moon_magpiea_traffic_less">比之前 %2$d 天少 %1$s。</string>
+    <string name="moon_magpiea_traffic_same">与之前 %1$d 天基本持平。</string>
+    <string name="moon_magpiea_traffic_days_tap">%2$d 天中有 %1$d 天有流量。点按其中一天查看数据。</string>
+    <string name="moon_magpiea_traffic_day_back">再次点按这一天可查看整个时段。</string>
+    <string name="moon_magpiea_traffic_drawn">图表样式</string>
+    <string name="moon_magpiea_traffic_numbers">数据对比</string>
+    <string name="moon_magpiea_traffic_tick">线上的刻度是之前的占比。</string>
+    <string name="moon_magpiea_traffic_tokens">Token 与缓存</string>
+    <string name="moon_magpiea_traffic_when">流量何时到来</string>
+    <string name="moon_magpiea_traffic_when_hint">每个点是时段内某个星期几的一小时，按 Magpie 的时区。点越大越繁忙。</string>
+    <!-- 对话。 -->
+    <plurals name="moon_magpiea_chats_cost">
+        <item quantity="other">%1$s 个对话的费用</item>
+    </plurals>
+    <plurals name="moon_magpiea_chats_estimate">
+        <item quantity="other">Hermes 对 %1$s 个对话的估算</item>
+    </plurals>
+    <plurals name="moon_magpiea_chats_estimated_more">
+        <item quantity="other">另有 %1$s 个对话由 Hermes 估算，合计约 %2$s。</item>
+    </plurals>
+    <string name="moon_magpiea_chats_by_hour">每小时的请求</string>
+    <string name="moon_magpiea_chats_tap_hour">点按某个小时查看其中的对话。</string>
+    <plurals name="moon_magpiea_chats_untagged">
+        <item quantity="other">有 %1$d 个对话活跃过，但没有 Magpie 请求携带它们。</item>
+    </plurals>
+    <string name="moon_magpiea_chats_counted">由 Hermes 计数</string>
+    <plurals name="moon_magpiea_chats_models">
+        <item quantity="other">%1$s 及另外 %2$d 个</item>
+    </plurals>
+    <!-- 上下文。 -->
+    <string name="moon_magpiea_context_fullest_mine">占 %1$s 窗口，Hermes 最满的一个对话</string>
+    <string name="moon_magpiea_context_fullest_any">占 %1$s 窗口，最满的一个会话</string>
+    <string name="moon_magpiea_context_first_request">第一次请求</string>
+    <string name="moon_magpiea_context_curve">逐次请求的提示大小：从 %1$s 到 %2$s token，最多 %3$s</string>
+    <string name="moon_magpiea_context_holds_mine">Hermes 的提示包含什么</string>
+    <string name="moon_magpiea_context_holds">它的提示包含什么</string>
+    <string name="moon_magpiea_context_each">每次请求 +%1$s</string>
+    <string name="moon_magpiea_context_tick">线上的刻度位于 75%，代理从这里开始压缩。</string>
+    <string name="moon_magpiea_context_scores">Magpie 的评分，满分 100。点按代理可查看评分构成。</string>
+    <string name="moon_magpiea_context_out_of">%1$s，满分 100</string>
+    <string name="moon_magpiea_context_made_up">评分构成</string>
+    <string name="moon_magpiea_context_stands_out">突出特点</string>
+    <string name="moon_magpiea_context_prompts">它的提示</string>
+    <string name="moon_magpiea_context_one_in_ten">十分之一超过 %1$s</string>
+    <!-- 隐私。 -->
+    <string name="moon_magpiea_privacy_covers">最近 %1$d 天所有应用的请求</string>
+    <plurals name="moon_magpiea_privacy_taken_out">
+        <item quantity="other">个私密值，在 %1$s 个请求发出前取出</item>
+    </plurals>
+    <string name="moon_magpiea_privacy_taken_on">个私密值，取出于 %1$s</string>
+    <string name="moon_magpiea_privacy_of_them">其中 %1$s 个不同</string>
+    <string name="moon_magpiea_privacy_from_hermes">%1$s 个来自 Hermes（%2$s）</string>
+    <string name="moon_magpiea_privacy_none_from_hermes">没有来自 Hermes 的</string>
+    <string name="moon_magpiea_privacy_day_more">每天比之前多 %1$s</string>
+    <string name="moon_magpiea_privacy_day_less">每天比之前少 %1$s</string>
+    <string name="moon_magpiea_privacy_day_same">每天与之前差不多</string>
+    <string name="moon_magpiea_privacy_tap_day">点按某一天查看数据。</string>
+    <plurals name="moon_magpiea_privacy_never_back">
+        <item quantity="other">%1$s 个值从未换回</item>
+    </plurals>
+    <string name="moon_magpiea_privacy_all_back">所有值都已在回复中换回</string>
+    <plurals name="moon_magpiea_privacy_held">
+        <item quantity="other">%1$s 个请求被拦截，完全没有发送</item>
+    </plurals>
+    <string name="moon_magpiea_privacy_you_write">你写的内容</string>
+    <string name="moon_magpiea_privacy_vendor_reads">AI 厂商读到的内容</string>
+    <string name="moon_magpiea_privacy_sample">问问 %1$s 包裹什么时候到。</string>
+    <string name="moon_magpiea_privacy_sample_name">Mara Lind</string>
+    <string name="moon_magpiea_privacy_n_different">%1$s 个不同</string>
+    <string name="moon_magpiea_privacy_checked">已检查 %1$s 个请求，%2$s 含私密值</string>
+    <string name="moon_magpiea_privacy_when_hint">每个点是一小时（本地时间）：点越大，遮蔽的值越多。点按一个点查看数值。</string>
+    <string name="moon_magpiea_privacy_when_unknown">没有点的日子早于 Magpie 的记录。</string>
+    <string name="moon_magpiea_privacy_hour">%1$s %2$s：遮蔽 %3$s 个</string>
+    <string name="moon_magpiea_privacy_busiest">最多：%1$s %2$s，遮蔽 %3$s 个</string>
+</resources>

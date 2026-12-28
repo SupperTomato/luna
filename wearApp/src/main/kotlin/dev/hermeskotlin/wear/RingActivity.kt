@@ -37,6 +37,7 @@ class RingActivity : ComponentActivity() {
         setTurnScreenOn(true)
         setContent {
             val shown by ring.collectAsState()
+            val accent by app.store.accent.collectAsState()
             shown?.let {
                 RingScreen(
                     title = it.title,
@@ -47,6 +48,7 @@ class RingActivity : ComponentActivity() {
                     },
                     onAnswer = ::answer,
                     agent = it.agent,
+                    accent = accent,
                 )
             }
         }

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 网关管理：电脑的状况、每个页面的状态、每项任务做什么以及结果如何。 -->
+<resources>
+    <string name="moon_admin_show">显示%1$s</string>
+    <string name="moon_admin_hide">隐藏%1$s</string>
+    <plurals name="moon_admin_printed">
+        <item quantity="other">输出内容，%1$d 行</item>
+    </plurals>
+    <string name="moon_admin_well">一切正常。</string>
+    <plurals name="moon_admin_well_days">
+        <item quantity="other">一切正常。已运行 %1$d 天。</item>
+    </plurals>
+    <plurals name="moon_admin_well_hours">
+        <item quantity="other">一切正常。已运行 %1$d 小时。</item>
+    </plurals>
+    <plurals name="moon_admin_well_minutes">
+        <item quantity="other">一切正常。已运行 %1$d 分钟。</item>
+    </plurals>
+    <string name="moon_admin_memory_full">内存快满了。</string>
+    <string name="moon_admin_disk_full">磁盘快满了。</string>
+    <string name="moon_admin_both_full">内存和磁盘都快满了。</string>
+    <string name="moon_admin_unwell">Hermes 在运行，但报告了问题。</string>
+    <string name="moon_admin_unreachable">网关没有响应。</string>
+    <string name="moon_admin_hermes">Hermes %1$s</string>
+    <string name="moon_admin_of">%1$s / %2$s</string>
+    <string name="moon_admin_load">负载</string>
+    <plurals name="moon_admin_load_of">
+        <item quantity="other">%1$s，共 %2$d 核</item>
+    </plurals>
+    <plurals name="moon_admin_cores">
+        <item quantity="other">%1$d 核</item>
+    </plurals>
+    <string name="moon_admin_state_up_to_date">已是最新</string>
+    <string name="moon_admin_state_update_ready">有更新可安装</string>
+    <string name="moon_admin_state_none">暂无</string>
+    <string name="moon_admin_state_none_signed_in">未登录任何提供商</string>
+    <plurals name="moon_admin_state_signed_in">
+        <item quantity="other">已登录 %1$d 个提供商</item>
+    </plurals>
+    <string name="moon_admin_state_no_keys">未设置密钥</string>
+    <plurals name="moon_admin_state_keys">
+        <item quantity="other">已设置 %1$d 个密钥</item>
+    </plurals>
+    <plurals name="moon_admin_state_servers">
+        <item quantity="other">%1$d 个服务器已开启</item>
+    </plurals>
+    <plurals name="moon_admin_state_off">
+        <item quantity="other">%1$d 个已关闭</item>
+    </plurals>
+    <plurals name="moon_admin_state_pairing">
+        <item quantity="other">%1$d 人在等你批准</item>
+    </plurals>
+    <string name="moon_admin_state_platform_failed">%1$s 无法连接</string>
+    <plurals name="moon_admin_state_platforms">
+        <item quantity="other">已连接 %1$d 个平台</item>
+    </plurals>
+    <plurals name="moon_admin_state_platforms_on">
+        <item quantity="other">已开启 %1$d 个平台</item>
+    </plurals>
+    <string name="moon_admin_state_no_platform">未开启任何平台</string>
+    <plurals name="moon_admin_state_subscriptions">
+        <item quantity="other">%1$d 个订阅</item>
+    </plurals>
+    <plurals name="moon_admin_state_hooks_unapproved">
+        <item quantity="other">%1$d 个钩子未获批准</item>
+    </plurals>
+    <plurals name="moon_admin_state_hooks_broken">
+        <item quantity="other">%1$d 个钩子无法运行</item>
+    </plurals>
+    <plurals name="moon_admin_state_hooks">
+        <item quantity="other">%1$d 个钩子，均已批准</item>
+    </plurals>
+    <string name="moon_admin_state_memory">使用 %1$s</string>
+    <string name="moon_admin_state_memory_unready">%1$s 尚未就绪</string>
+    <string name="moon_admin_state_preset">正在使用 %1$s</string>
+    <plurals name="moon_admin_state_presets">
+        <item quantity="other">已保存 %1$d 个预设</item>
+    </plurals>
+    <plurals name="moon_admin_state_chats">
+        <item quantity="other">%1$d 个聊天</item>
+    </plurals>
+    <plurals name="moon_admin_state_archived">
+        <item quantity="other">%1$d 个已归档</item>
+    </plurals>
+    <string name="moon_admin_newer">Hermes 有新版本了。</string>
+    <string name="moon_admin_updating">Hermes 正在更新。</string>
+    <plurals name="moon_admin_behind">
+        <item quantity="other">落后 %1$d 个提交</item>
+    </plurals>
+    <plurals name="moon_admin_changes">
+        <item quantity="other">更新内容，%1$d 个提交</item>
+    </plurals>
+    <string name="moon_admin_channel">更新渠道</string>
+    <string name="moon_admin_task_restart">等到没有聊天在回复时</string>
+    <string name="moon_admin_task_restart_now">会中断正在回复的聊天</string>
+    <string name="moon_admin_task_drain">让正在运行的完成，不再接受新的</string>
+    <string name="moon_admin_task_resume">重新接受新请求</string>
+    <string name="moon_admin_task_doctor">检查安装并说明需要修复什么</string>
+    <string name="moon_admin_task_audit">查找已知的安全问题</string>
+    <string name="moon_admin_task_backup">配置文件的 zip，保存在网关上</string>
+    <string name="moon_admin_task_prompt_size">提示词各部分占用多少</string>
+    <string name="moon_admin_task_dump">版本和设置，不含机密</string>
+    <string name="moon_admin_task_migrate">把停用的设置改为当前名称</string>
+    <string name="moon_admin_wait">还有 %1$d 个在运行。Luna 将在 %2$d 分钟后放弃。</string>
+    <plurals name="moon_admin_doctor_findings">
+        <item quantity="other">有 %1$d 处需要看一下</item>
+    </plurals>
+    <plurals name="moon_admin_doctor_fine">
+        <item quantity="other">%1$d 项检查正常</item>
+    </plurals>
+    <string name="moon_admin_failed">失败</string>
+    <string name="moon_admin_warning">警告</string>
+    <string name="moon_admin_gpu_scale">每条线都使用固定刻度。铜色表示接近驱动程序让显卡降速的温度，并非安全评级。</string>
+    <string name="moon_admin_models_offered">提供的模型</string>
+    <plurals name="moon_admin_moa_asks">
+        <item quantity="other">询问 %1$d 个模型</item>
+    </plurals>
+    <plurals name="moon_admin_keys_unset">
+        <item quantity="other">%1$d 个密钥未设置</item>
+    </plurals>
+    <string name="moon_admin_log_shown">显示内容</string>
+    <string name="moon_admin_log_file">文件</string>
+    <string name="moon_admin_log_level">最低级别</string>
+    <string name="moon_admin_log_level_up">%1$s 及以上</string>
+    <string name="moon_admin_log_followed">实时跟随</string>
+    <string name="moon_admin_type_command">输入命令</string>
+    <string name="moon_admin_browser_own">智能体使用自己的浏览器。</string>
+    <string name="moon_admin_browser_attached">智能体在已打开的 Chrome 中工作。</string>
+    <string name="moon_admin_address">地址</string>
+    <string name="moon_admin_transport">传输方式</string>
+    <string name="moon_admin_webhooks_off">Webhook 已关闭。</string>
+    <string name="moon_admin_containers_running">%2$d 个中有 %1$d 个在运行。</string>
+    <string name="moon_admin_container_image">镜像</string>
+    <string name="moon_admin_container_ports">端口</string>
+    <string name="moon_admin_memory_own">Hermes 自己保存记忆。</string>
+    <string name="moon_admin_memory_with">Hermes 用 %1$s 记忆。</string>
+    <string name="moon_admin_memory_ready">就绪</string>
+    <string name="moon_admin_memory_needs_settings">需要填写设置</string>
+    <string name="moon_admin_memory_needs_setup">需要先安装配置</string>
+    <string name="moon_admin_memory_missing">已不在网关上</string>
+    <string name="moon_admin_plugin_inactive">未加载</string>
+    <plurals name="moon_admin_checkpoints">
+        <item quantity="other">为 %1$d 个聊天保留了 %2$s</item>
+    </plurals>
+    <plurals name="moon_admin_chats_kept">
+        <item quantity="other">个聊天，%1$d 个已归档，%2$s 条消息</item>
+    </plurals>
+    <string name="moon_admin_api_where">API 服务器，%1$s</string>
+</resources>

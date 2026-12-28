@@ -2,7 +2,7 @@ package dev.hermeskotlin.core.botscreen
 
 /**
  * The keys of the bot's screen that have no character, named the way VNC names them (an X11 key symbol). A printable
- * character is its own key symbol, so a phone keyboard's letters need no table. From Giton22/kyllene PR #319 (MIT);
+ * character is its own key symbol, so a phone keyboard's letters need no table. From Giton22 PR #319 (MIT);
  * the modifiers and Ctrl+Alt+Del keys follow PR #321's phone controls.
  */
 enum class BotScreenKey(val keysym: Int) {

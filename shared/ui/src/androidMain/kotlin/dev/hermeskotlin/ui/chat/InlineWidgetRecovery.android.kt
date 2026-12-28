@@ -7,9 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -19,12 +17,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.ui.replycards.CardKeys
+import dev.hermeskotlin.ui.replycards.CardProse
+import dev.hermeskotlin.ui.replycards.CardQuiet
+import dev.hermeskotlin.ui.replycards.ReplyCardPadding
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -36,42 +35,28 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun WidgetWebViewRecovery(openUpdate: () -> Boolean, onRetry: () -> Unit) {
     var updateFailed by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(Res.string.portmedia_widget_needs_webview),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][text],
-        )
-        if (updateFailed) {
-            Text(
-                stringResource(Res.string.portmedia_widget_update_unavailable),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textSecondary],
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = ReplyCardPadding, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        CardProse(stringResource(Res.string.portmedia_widget_needs_webview))
+        if (updateFailed) CardQuiet(stringResource(Res.string.portmedia_widget_update_unavailable))
+        CardKeys(Modifier.padding(top = 10.dp)) {
+            val key = Modifier.heightIn(min = 48.dp)
+            Button(
+                stringResource(Res.string.portmedia_widget_update_action),
+                onClick = { updateFailed = !openUpdate() },
+                modifier = key,
             )
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val stack = maxWidth < 240.dp * LocalDensity.current.fontScale
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val button = Modifier.heightIn(min = 48.dp)
-                Button(
-                    stringResource(Res.string.portmedia_widget_update_action),
-                    onClick = { updateFailed = !openUpdate() },
-                    modifier = if (stack) button.fillMaxWidth() else button.weight(1.4f),
-                )
-                Button(
-                    stringResource(Res.string.chat_retry),
-                    onClick = {
-                        updateFailed = false
-                        onRetry()
-                    },
-                    modifier = if (stack) button.fillMaxWidth() else button.weight(1f),
-                    variant = ButtonVariant.Outline,
-                )
-            }
+            Button(
+                stringResource(Res.string.chat_retry),
+                onClick = {
+                    updateFailed = false
+                    onRetry()
+                },
+                modifier = key,
+                variant = ButtonVariant.Secondary,
+            )
         }
     }
 }

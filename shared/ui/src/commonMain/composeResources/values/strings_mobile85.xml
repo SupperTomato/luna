@@ -1,0 +1,8 @@
+<resources>
+    <string name="mobile85_outbox_edit_all">Edit all</string>
+    <string name="mobile85_outbox_hint">Choose a message to move back to the composer. The others stay queued.</string>
+    <string name="mobile85_outbox_changed">Some messages are no longer in the queue.</string>
+    <string name="mobile85_mark_shown_read">Mark shown reports as read</string>
+    <string name="mobile85_read_sync_failed">Some read statuses could not be synced. Try again.</string>
+    <string name="mobile85_read_local_only">Offline. Read status saved only on this device.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A soft key (the keyboard, the alarm, the camera): a pane of a few percent of moonlight, of ink by day, and no outline. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/widget_press">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/widget_chip" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</ripple>

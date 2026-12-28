@@ -9,8 +9,8 @@ import com.composeunstyled.theme.ThemeComposableV2
 import com.composeunstyled.theme.ThemeToken
 
 /**
- * What the user changed of the theme's look (Settings › Appearance): the [font] the text is drawn in (null keeps Geist;
- * code keeps Geist Mono), and colours laid over the built-in palette, [light] over the light scheme and [dark] over every
+ * What the user changed of the theme's look (Settings › Appearance): the [font] the text is drawn in (null keeps Newsreader
+ * and Hanken Grotesk; code keeps Plex Mono), and colours laid over the built-in palette, [light] over the light scheme and [dark] over every
  * dark one (graphite, the dark styles, pure black). A token's name (`ThemeToken.name`) → colour. [key] names the look,
  * so a theme is built once per look; the default look is the theme as it ships.
  */
@@ -32,8 +32,9 @@ private val colorTokensByName: Map<String, ThemeToken<Color>> = listOf(
     background, surface, surface2, surface3, well, thumb, surfaceElevated, input, sidebar, userBubble, userBubbleStroke,
     onUserBubble, text, textSecondary, textTertiary, textMuted, accent, onAccent, accentText, accentSoft, inverse,
     onInverse, stroke, strokeStrong, danger, success, warning, dangerSoft, successSoft, warningSoft,
-    accentHigh, accentLow, accentStroke, accentGlow, navGlass, scrim, moonShade, highlight, cardShadow, lift,
-    skyTop, skyMid, skyBottom, skyGlow, skyWash, skyWash2, switchTrackOff, switchThumbOff, switchThumbOn,
+    accentHigh, accentLow, accentStroke, accentGlow, navGlass, scrim, moonDark, highlight, sheen, cardShadow, lift,
+    horizonHigh, horizonMid, horizonLow, limb, eclipse, earthshine,
+    skyTop, skyMid, skyBottom, skyGlow, switchTrackOff, switchThumbOff, switchThumbOn,
     tintPeriwinkle, tintLilac, tintMint, tintRose, tintAmber, tintSky, tintSilver,
 ).associateBy { it.name }
 
@@ -41,12 +42,15 @@ private val colorTokensByName: Map<String, ThemeToken<Color>> = listOf(
  * [base] with [overrides] (by token name) laid over it; names that aren't colour tokens are skipped. Luna's tokens that
  * follow an overridden one are worked out again unless the look names them too: a look with its own background has
  * no sky (its ground is flat), its own accent gets its own highlight, shadow, hairline and glow, its own sheet colour
- * is the floating glass, and the switch follows its surfaces and accent. So high contrast and the palette editor keep
+ * is the horizon's ground and the floating glass, its own words light the horizon's edge, and the switch follows its
+ * surfaces and accent. So high contrast and the palette editor keep
  * every part of the app in their colours.
  */
 internal fun lookColors(base: Map<ThemeToken<Color>, Color>, overrides: Map<String, Color>): Map<ThemeToken<Color>, Color> {
     if (overrides.isEmpty()) return base
     val out = base.toMutableMap()
+    // A horizon never lets the page through, whatever sheet colour the user picked.
+    fun Color.opaque(): Color = compositeOver(out.getValue(background).copy(alpha = 1f))
     overrides.forEach { (name, color) -> colorTokensByName[name]?.let { out[it] = color } }
     fun follow(from: ThemeToken<Color>, vararg derived: Pair<ThemeToken<Color>, (Color) -> Color>) {
         if (from.name !in overrides) return
@@ -56,14 +60,16 @@ internal fun lookColors(base: Map<ThemeToken<Color>, Color>, overrides: Map<Stri
     follow(
         background,
         skyTop to { it }, skyMid to { it }, skyBottom to { it },
-        skyGlow to { Color.Transparent }, skyWash to { Color.Transparent }, skyWash2 to { Color.Transparent },
+        skyGlow to { Color.Transparent },
     )
     follow(
         accent,
-        accentHigh to { lerp(it, Color.White, 0.55f) }, accentLow to { lerp(it, Color.Black, 0.22f) },
+        accentHigh to { lerp(it, Color.White, 0.3f) }, accentLow to { lerp(it, Color.Black, 0.22f) },
         accentStroke to { it.copy(alpha = 0.34f) }, accentGlow to { it.copy(alpha = 0.35f) },
     )
-    follow(surfaceElevated, navGlass to { it })
+    follow(surfaceElevated, navGlass to { it }, horizonHigh to { it.opaque() }, horizonMid to { it.opaque() }, horizonLow to { it.opaque() })
+    follow(text, limb to { it })
+    follow(warning, eclipse to { it })
     follow(surface3, switchTrackOff to { it.compositeOver(out.getValue(background)) })
     follow(textTertiary, switchThumbOff to { it })
     follow(onAccent, switchThumbOn to { it })

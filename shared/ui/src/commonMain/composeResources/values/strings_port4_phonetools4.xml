@@ -38,7 +38,7 @@
     <string name="ptl4_at_arm_needs_code">Set a theft code first.</string>
     <string name="ptl4_at_section_tools">Tools</string>
     <string name="ptl4_at_tools_master_off">Phone tools are off: turn them on in Settings › Phone tools for these to reach the agent.</string>
-    <string name="ptl4_at_ask_note">While a tool’s Ask first is on (Settings › Phone tools), each use asks on the phone before it acts. Someone holding a locked phone can’t allow anything: for a lost or stolen phone, turn Ask first off for the tools you want to act at once.</string>
+    <string name="ptl4_at_ask_note">There is no way yet to let these tools act without asking. On a lost phone their questions stay unanswered.</string>
     <string name="ptl4_at_section_allow">What Android must allow</string>
     <string name="ptl4_at_allow_camera">Allow the camera</string>
     <string name="ptl4_at_allow_mic">Allow the microphone</string>

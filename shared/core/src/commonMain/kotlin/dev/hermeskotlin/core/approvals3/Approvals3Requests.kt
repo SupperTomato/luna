@@ -12,6 +12,7 @@ data class Approvals3Waiting(
     val title: String,
     val request: InputRequest,
     val profile: String? = null,
+    val gateway: String? = null,
 )
 
 /**
@@ -29,13 +30,13 @@ open class Approvals3Requests(private val host: ChatHost?, private val watcher: 
             val open = session.state.value
             for (request in open.inputRequests) {
                 if (request.answerableAway && seen.add(request.id)) {
-                    out += Approvals3Waiting(open.storedSessionId, open.title.orEmpty(), request, session.profile)
+                    out += Approvals3Waiting(open.storedSessionId, open.title.orEmpty(), request, session.profile, session.gateway.value)
                 }
             }
         }
         watcher?.chats?.value?.values?.forEach { chat ->
             for (request in chat.requests) {
-                if (request.answerableAway && seen.add(request.id)) out += Approvals3Waiting(chat.storedId, chat.title, request, chat.profile)
+                if (request.answerableAway && seen.add(request.id)) out += Approvals3Waiting(chat.storedId, chat.title, request, chat.profile, chat.gateway?.value)
             }
         }
         return out

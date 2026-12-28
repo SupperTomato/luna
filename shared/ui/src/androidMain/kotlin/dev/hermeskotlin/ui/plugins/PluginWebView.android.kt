@@ -9,16 +9,13 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -35,28 +32,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.auth.WebCookieJar
 import dev.hermeskotlin.core.auth.WebSession
 import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Puzzle
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.X
 import dev.hermeskotlin.ui.PlatformBackHandler
-import dev.hermeskotlin.ui.chat.BarButton
+import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.components.LunaPageHead
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.app_try_again
 import dev.hermeskotlin.ui.resources.plugins_close_page
@@ -231,51 +226,28 @@ actual fun PluginWebView(url: String, gateway: String, title: String, onClose: (
             .background(Theme[colors][background])
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            BarButton(Lucide.X, stringResource(Res.string.plugins_close_page), onClick = onClose)
-            Text(
-                title,
-                style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
-                color = Theme[colors][text],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (loading) Spinner(Modifier.size(16.dp))
+        // Back is the page's own here (above); what leaves it stands at the line's other end, away from the title.
+        LunaPageHead(title, onBack = null, large = false, maxLines = 1) {
+            if (loading) Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
+            IconButton(Glyphs.X, contentDescription = stringResource(Res.string.plugins_close_page), onClick = onClose)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
-            if (webappHasNoPage && !failed) {
-                Column(
-                    Modifier.fillMaxSize().background(Theme[colors][background]).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        stringResource(Res.string.plugins_webapp_no_page, title),
-                        style = Theme[typography][body],
-                        color = Theme[colors][textTertiary],
-                        textAlign = TextAlign.Center,
-                    )
+            // Over the view, on the app's own ground: whatever it shows instead of the page stays hidden.
+            val over = Modifier.fillMaxSize().background(Theme[colors][background])
+            when {
+                failed -> Box(over) {
+                    EmptyState(Glyphs.CloudOff, stringResource(Res.string.plugins_page_failed), "", error = true) {
+                        Button(stringResource(Res.string.app_try_again), onClick = {
+                            failed = false
+                            loading = true
+                            val target = webView.url?.takeUnless { it == "about:blank" } ?: url
+                            scope.launch { renewAndReload(webView, target) }
+                        }, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.RefreshCw)
+                    }
                 }
-            }
-            if (failed) {
-                Column(
-                    Modifier.fillMaxSize().background(Theme[colors][background]).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                ) {
-                    Text(stringResource(Res.string.plugins_page_failed), style = Theme[typography][body], color = Theme[colors][textTertiary])
-                    Button(stringResource(Res.string.app_try_again), onClick = {
-                        failed = false
-                        loading = true
-                        val target = webView.url?.takeUnless { it == "about:blank" } ?: url
-                        scope.launch { renewAndReload(webView, target) }
-                    }, variant = ButtonVariant.Secondary)
+                webappHasNoPage -> Box(over) {
+                    EmptyState(Glyphs.Puzzle, stringResource(Res.string.plugins_page_failed), stringResource(Res.string.plugins_webapp_no_page, title))
                 }
             }
         }

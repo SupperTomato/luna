@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La page Magpie dans la mise en page de Luna : la phrase qui l’ouvre, ses parties, et ce que ses onglets disent des changements, des états et de ce qui reste. -->
+<resources>
+    <string name="moon_magpiea_covers">%1$s, mis à jour %2$s</string>
+    <plurals name="moon_magpiea_more_notes">
+        <item quantity="one">et %1$d autre</item>
+        <item quantity="other">et %1$d autres</item>
+    </plurals>
+    <string name="moon_magpiea_part_now">Maintenant</string>
+    <string name="moon_magpiea_part_models">Modèles et comptes</string>
+    <string name="moon_magpiea_part_setup">Configuration</string>
+    <string name="moon_magpiea_state_offline">Magpie ne répond pas à votre passerelle</string>
+    <plurals name="moon_magpiea_state_errors">
+        <item quantity="one">Magpie route, mais %1$d compte signale une erreur</item>
+        <item quantity="other">Magpie route, mais %1$d comptes signalent une erreur</item>
+    </plurals>
+    <plurals name="moon_magpiea_state_busy">
+        <item quantity="one">%1$d requête en cours, et tous les comptes répondent</item>
+        <item quantity="other">%1$d requêtes en cours, et tous les comptes répondent</item>
+    </plurals>
+    <string name="moon_magpiea_state_quiet">Rien en cours, et tous les comptes répondent</string>
+    <string name="moon_magpiea_state_accounts">Tous les comptes répondent</string>
+    <string name="moon_magpiea_state_up">Magpie répond</string>
+    <!-- Dans plusieurs onglets. -->
+    <string name="moon_magpiea_more">%1$s de plus</string>
+    <string name="moon_magpiea_less">%1$s de moins</string>
+    <string name="moon_magpiea_same">à peu près autant</string>
+    <string name="moon_magpiea_left">il reste %1$s</string>
+    <string name="moon_magpiea_used_up">épuisé</string>
+    <string name="moon_magpiea_no_limit">sans limite</string>
+    <!-- Aperçu. -->
+    <string name="moon_magpiea_no_traffic">Les requêtes de %1$s n’ont pas pu être lues. Les quotas et la santé, plus bas, si.</string>
+    <string name="moon_magpiea_requests_today">Requêtes aujourd’hui</string>
+    <string name="moon_magpiea_tokens_today">Jetons aujourd’hui</string>
+    <string name="moon_magpiea_cost_today">Coût aujourd’hui</string>
+    <string name="moon_magpiea_days_chart">%1$s pour chacun des 14 derniers jours</string>
+    <string name="moon_magpiea_days_moons">Les lunes les plus pleines sont les jours les plus chargés.</string>
+    <string name="moon_magpiea_days_none">Rien ces 14 derniers jours</string>
+    <string name="moon_magpiea_days_sum">%1$s ces 14 derniers jours.</string>
+    <string name="moon_magpiea_days_more">%1$s ces 14 derniers jours, %2$s de plus que les 14 précédents.</string>
+    <string name="moon_magpiea_days_less">%1$s ces 14 derniers jours, %2$s de moins que les 14 précédents.</string>
+    <string name="moon_magpiea_days_same">%1$s ces 14 derniers jours, à peu près autant que les 14 précédents.</string>
+    <string name="moon_magpiea_days_from">%1$s ces 14 derniers jours, contre %2$s les 14 précédents.</string>
+    <string name="moon_magpiea_days_first">%1$s ces 14 derniers jours, rien les 14 précédents.</string>
+    <string name="moon_magpiea_days_on">%1$s ces 14 derniers jours, tout le %2$s.</string>
+    <string name="moon_magpiea_days_on_two">%1$s ces 14 derniers jours, le %2$s et le %3$s.</string>
+    <plurals name="moon_magpiea_windows_low">
+        <item quantity="one">%1$d fenêtre utilisée, %2$d à %3$s ou plus</item>
+        <item quantity="other">%1$d fenêtres utilisées, %2$d à %3$s ou plus</item>
+    </plurals>
+    <plurals name="moon_magpiea_windows_fine">
+        <item quantity="one">%1$d fenêtre utilisée, sans dépasser %2$s</item>
+        <item quantity="other">%1$d fenêtres utilisées, aucune au-dessus de %2$s</item>
+    </plurals>
+    <string name="moon_magpiea_request_line">%1$s, %2$s en entrée, %3$s en sortie, %4$s</string>
+    <string name="moon_magpiea_request_failed">%1$s, échec avec le statut %2$s après %3$s</string>
+    <string name="moon_magpiea_tokens_line">%1$s en sortie, %2$s de raisonnement</string>
+    <string name="moon_magpiea_errors_line">%1$s en échec, %2$s réessayées</string>
+    <plurals name="moon_magpiea_model_line">
+        <item quantity="one">%1$s requête, %2$s, %3$s jetons</item>
+        <item quantity="other">%1$s requêtes, %2$s, %3$s jetons</item>
+    </plurals>
+    <plurals name="moon_magpiea_models_share">
+        <item quantity="one">%1$d modèle a répondu à toutes les requêtes</item>
+        <item quantity="other">Comment les requêtes se répartissent entre %1$d modèles</item>
+    </plurals>
+    <string name="moon_magpiea_health">Santé de Hermes</string>
+    <string name="moon_magpiea_gateway_line">Toute la passerelle : %1$s en échec, %2$s réessayées et %3$s boucles sur %4$s requêtes</string>
+    <!-- En direct. -->
+    <string name="moon_magpiea_at_most">au plus %1$s</string>
+    <plurals name="moon_magpiea_times">
+        <item quantity="one">%1$d fois</item>
+        <item quantity="other">%1$d fois</item>
+    </plurals>
+    <string name="moon_magpiea_live_longest">Les plus longues d’abord</string>
+    <string name="moon_magpiea_live_try">essai %1$d</string>
+    <string name="moon_magpiea_live_fallback">en repli</string>
+    <string name="moon_magpiea_live_slow">lente à démarrer</string>
+    <string name="moon_magpiea_live_same_chat">même chat que ci-dessus</string>
+    <plurals name="moon_magpiea_live_others">
+        <item quantity="one">%1$d requête de leur part en cours</item>
+        <item quantity="other">%1$d requêtes de leur part en cours</item>
+    </plurals>
+    <string name="moon_magpiea_live_done">Depuis l’ouverture de cette page</string>
+    <string name="moon_magpiea_live_done_detail">Requêtes qui étaient en cours ici et sont terminées.</string>
+    <string name="moon_magpiea_live_ran">a duré environ %1$s</string>
+    <string name="moon_magpiea_live_peak">Hermes en a eu au plus %1$d en cours à la fois, %2$s en moyenne.</string>
+    <string name="moon_magpiea_live_accounts">Comptes occupés</string>
+    <string name="moon_magpiea_live_accounts_detail">Où vont les requêtes de toutes les apps, et combien y attendent.</string>
+    <string name="moon_magpiea_live_busy_of">%1$d sur %2$d occupées</string>
+    <string name="moon_magpiea_live_since">Depuis %1$s. Magpie compte des heures entières.</string>
+    <string name="moon_magpiea_live_health_days">À quelle fréquence les requêtes ont échoué, demandé un autre essai, été annulées ou bouclé, jour par jour.</string>
+    <string name="moon_magpiea_live_health_hours">À quelle fréquence les requêtes ont échoué, demandé un autre essai, été annulées ou bouclé, heure par heure.</string>
+    <string name="moon_magpiea_live_reads">À quel rythme cette page lit</string>
+    <!-- Requêtes : la liste. Ce qui est choisi suit en minuscules ce qui est compté. -->
+    <string name="moon_magpiea_requests_days">Requêtes des %1$d derniers jours</string>
+    <string name="moon_magpiea_requests_answered">abouties</string>
+    <string name="moon_magpiea_requests_failed">en échec</string>
+    <string name="moon_magpiea_requests_retried">réessayées</string>
+    <string name="moon_magpiea_requests_by">chez %1$s</string>
+    <string name="moon_magpiea_requests_with">avec « %1$s »</string>
+    <string name="moon_magpiea_requests_over">plus de %1$s</string>
+    <string name="moon_magpiea_requests_pass">%1$s des %2$s de cette page : %3$s</string>
+    <string name="moon_magpiea_requests_period">Période</string>
+    <string name="moon_magpiea_requests_outcome">Résultat</string>
+    <string name="moon_magpiea_requests_export_all">Tout, sur les %1$d derniers jours, en fichier CSV</string>
+    <string name="moon_magpiea_requests_line">%1$s, %2$s en entrée (%3$s en cache), %4$s en sortie, %5$s</string>
+    <string name="moon_magpiea_requests_cancelled">%1$s, annulée après %2$s</string>
+    <string name="moon_magpiea_requests_went">Comment elles ont fini</string>
+    <string name="moon_magpiea_requests_cached">%1$s des jetons du prompt</string>
+    <string name="moon_magpiea_requests_took">Combien de temps elles ont pris</string>
+    <string name="moon_magpiea_requests_half">la moitié en</string>
+    <string name="moon_magpiea_requests_most">9 sur 10 en</string>
+    <!-- Requêtes : l’une d’elles. -->
+    <string name="moon_magpiea_request_answered_in">Réponse en %1$s</string>
+    <string name="moon_magpiea_request_failed_after">Échec avec le statut %1$s après %2$s</string>
+    <string name="moon_magpiea_request_cancelled_after">Annulée par l’app après %1$s</string>
+    <string name="moon_magpiea_request_asked">Ce qui était demandé</string>
+    <string name="moon_magpiea_request_client">App et clé</string>
+    <string name="moon_magpiea_request_cache">Cache</string>
+    <string name="moon_magpiea_request_cache_line">%1$s lus, %2$s écrits</string>
+    <string name="moon_magpiea_request_where">Où elle est allée</string>
+    <string name="moon_magpiea_request_why">Pourquoi là</string>
+    <string name="moon_magpiea_request_through">%1$s était demandé, %2$s a répondu.</string>
+    <string name="moon_magpiea_request_group">Par le groupe %1$s.</string>
+    <plurals name="moon_magpiea_request_lined_up">
+        <item quantity="one">%1$d compte était prêt</item>
+        <item quantity="other">%1$d comptes étaient prêts, dans cet ordre</item>
+    </plurals>
+    <string name="moon_magpiea_request_tried">essayé, statut %1$s</string>
+    <plurals name="moon_magpiea_request_tries">
+        <item quantity="one">%1$d essai</item>
+        <item quantity="other">%1$d essais</item>
+    </plurals>
+    <plurals name="moon_magpiea_request_masked">
+        <item quantity="one">%1$s valeur a été masquée avant l’envoi</item>
+        <item quantity="other">%1$s valeurs ont été masquées avant l’envoi, dont %2$s différentes</item>
+    </plurals>
+    <string name="moon_magpiea_request_long">Combien de temps elle a pris</string>
+    <string name="moon_magpiea_request_cost">Ce qu’elle a coûté</string>
+    <string name="moon_magpiea_request_cost_for">Pour %1$s jetons en entrée et %2$s en sortie</string>
+    <string name="moon_magpiea_request_no_price">Magpie n’a pas de prix pour ce modèle.</string>
+    <string name="moon_magpiea_request_logged">Telle que Magpie l’a consignée</string>
+    <!-- Quotas. -->
+    <string name="moon_magpiea_hours_24">24 heures</string>
+    <plurals name="moon_magpiea_n_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_left_at">Restant chez %1$s, %2$s</string>
+    <plurals name="moon_magpiea_quotas_early">
+        <item quantity="one">%1$d fenêtre s’épuise avant sa réinitialisation à ce rythme</item>
+        <item quantity="other">%1$d fenêtres s’épuisent avant leur réinitialisation à ce rythme</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_none_early">Aucune fenêtre ne s’épuise avant l’heure à ce rythme</string>
+    <string name="moon_magpiea_quotas_over">%1$d au-dessus du rythme</string>
+    <plurals name="moon_magpiea_quotas_low">
+        <item quantity="one">%1$d sur %2$d compte à %3$s ou plus</item>
+        <item quantity="other">%1$d sur %2$d comptes à %3$s ou plus</item>
+    </plurals>
+    <plurals name="moon_magpiea_quotas_none_low">
+        <item quantity="one">%1$d compte, sous %2$s</item>
+        <item quantity="other">%1$d comptes, tous sous %2$s</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_hermes">utilisé par Hermes</string>
+    <string name="moon_magpiea_quotas_fold">Comment ses fenêtres sont utilisées</string>
+    <string name="moon_magpiea_quotas_ahead">%1$s au-dessus d’un rythme régulier</string>
+    <string name="moon_magpiea_quotas_under">%1$s en dessous d’un rythme régulier</string>
+    <string name="moon_magpiea_quotas_even">À un rythme régulier</string>
+    <plurals name="moon_magpiea_quotas_sent">
+        <item quantity="one">Magpie a envoyé ici %1$s requête et %2$s jetons dans cette fenêtre</item>
+        <item quantity="other">Magpie a envoyé ici %1$s requêtes et %2$s jetons dans cette fenêtre</item>
+    </plurals>
+    <string name="moon_magpiea_quotas_history">Historique des quotas</string>
+    <string name="moon_magpiea_quotas_chart_words">Les pointillés sont des réinitialisations. Les tirets prolongent le rythme actuel jusqu’à la prochaine, avec un anneau là où tout est épuisé avant. Touchez le graphique pour les valeurs.</string>
+    <string name="moon_magpiea_quotas_card">Carte %1$d</string>
+    <string name="moon_magpiea_quotas_card_until">Expire %1$s</string>
+    <string name="moon_magpiea_quotas_card_always">N’expire jamais</string>
+    <!-- Trafic. -->
+    <string name="moon_magpiea_traffic_tokens_days">Jetons des %1$d derniers jours</string>
+    <string name="moon_magpiea_traffic_cost_days">Coût des %1$d derniers jours</string>
+    <string name="moon_magpiea_traffic_requests_on">Requêtes le %1$s</string>
+    <string name="moon_magpiea_traffic_tokens_on">Jetons le %1$s</string>
+    <string name="moon_magpiea_traffic_cost_on">Coût le %1$s</string>
+    <string name="moon_magpiea_traffic_more">%1$s de plus que les %2$d jours précédents.</string>
+    <string name="moon_magpiea_traffic_less">%1$s de moins que les %2$d jours précédents.</string>
+    <string name="moon_magpiea_traffic_same">À peu près autant que les %1$d jours précédents.</string>
+    <string name="moon_magpiea_traffic_days_tap">%1$d jours sur %2$d avec du trafic. Touchez-en un pour ses chiffres.</string>
+    <string name="moon_magpiea_traffic_day_back">Touchez encore le jour pour toute la période.</string>
+    <string name="moon_magpiea_traffic_drawn">Comment c’est dessiné</string>
+    <string name="moon_magpiea_traffic_numbers">En chiffres</string>
+    <string name="moon_magpiea_traffic_tick">Le trait sur une ligne est la part d’avant.</string>
+    <string name="moon_magpiea_traffic_tokens">Jetons et cache</string>
+    <string name="moon_magpiea_traffic_when">Quand le trafic arrive</string>
+    <string name="moon_magpiea_traffic_when_hint">Chaque point est une heure d’un jour de la semaine sur la période, dans le fuseau horaire de Magpie. Plus il est grand, plus c’est chargé.</string>
+    <!-- Discussions. -->
+    <plurals name="moon_magpiea_chats_cost">
+        <item quantity="one">Coût de %1$s discussion</item>
+        <item quantity="other">Coût de %1$s discussions</item>
+    </plurals>
+    <plurals name="moon_magpiea_chats_estimate">
+        <item quantity="one">Estimation de Hermes pour %1$s discussion</item>
+        <item quantity="other">Estimation de Hermes pour %1$s discussions</item>
+    </plurals>
+    <plurals name="moon_magpiea_chats_estimated_more">
+        <item quantity="one">%1$s autre discussion est une estimation de Hermes, environ %2$s.</item>
+        <item quantity="other">%1$s autres discussions sont des estimations de Hermes, environ %2$s en tout.</item>
+    </plurals>
+    <string name="moon_magpiea_chats_by_hour">Requêtes par heure</string>
+    <string name="moon_magpiea_chats_tap_hour">Touchez une heure pour ses discussions.</string>
+    <plurals name="moon_magpiea_chats_untagged">
+        <item quantity="one">%1$d discussion était active, mais aucune requête Magpie ne la porte.</item>
+        <item quantity="other">%1$d discussions étaient actives, mais aucune requête Magpie ne les porte.</item>
+    </plurals>
+    <string name="moon_magpiea_chats_counted">comptée par Hermes</string>
+    <plurals name="moon_magpiea_chats_models">
+        <item quantity="one">%1$s et %2$d autre</item>
+        <item quantity="other">%1$s et %2$d autres</item>
+    </plurals>
+    <!-- Contexte. -->
+    <string name="moon_magpiea_context_fullest_mine">d’une fenêtre de %1$s, dans la plus pleine des discussions de Hermes</string>
+    <string name="moon_magpiea_context_fullest_any">d’une fenêtre de %1$s, dans la session la plus pleine</string>
+    <string name="moon_magpiea_context_first_request">première requête</string>
+    <string name="moon_magpiea_context_curve">Taille du prompt, requête par requête : de %1$s à %2$s jetons, %3$s au plus</string>
+    <string name="moon_magpiea_context_holds_mine">Ce que contiennent les prompts de Hermes</string>
+    <string name="moon_magpiea_context_holds">Ce que contiennent ses prompts</string>
+    <string name="moon_magpiea_context_each">+%1$s par requête</string>
+    <string name="moon_magpiea_context_tick">Le trait sur une ligne est à 75%, là où les agents commencent à condenser.</string>
+    <string name="moon_magpiea_context_scores">La note de Magpie, sur 100. Touchez un agent pour voir d’où elle vient.</string>
+    <string name="moon_magpiea_context_out_of">%1$s, sur 100</string>
+    <string name="moon_magpiea_context_made_up">D’où vient la note</string>
+    <string name="moon_magpiea_context_stands_out">Ce qui ressort</string>
+    <string name="moon_magpiea_context_prompts">Ses prompts</string>
+    <string name="moon_magpiea_context_one_in_ten">un sur dix dépasse %1$s</string>
+    <!-- Confidentialité. -->
+    <string name="moon_magpiea_privacy_covers">Les requêtes de toutes les apps ces %1$d derniers jours</string>
+    <plurals name="moon_magpiea_privacy_taken_out">
+        <item quantity="one">valeurs privées retirées de %1$s requête avant son départ</item>
+        <item quantity="other">valeurs privées retirées de %1$s requêtes avant leur départ</item>
+    </plurals>
+    <string name="moon_magpiea_privacy_taken_on">valeurs privées retirées le %1$s</string>
+    <string name="moon_magpiea_privacy_of_them">dont %1$s différentes</string>
+    <string name="moon_magpiea_privacy_from_hermes">%1$s de Hermes (%2$s)</string>
+    <string name="moon_magpiea_privacy_none_from_hermes">aucune de Hermes</string>
+    <string name="moon_magpiea_privacy_day_more">%1$s de plus par jour qu’avant</string>
+    <string name="moon_magpiea_privacy_day_less">%1$s de moins par jour qu’avant</string>
+    <string name="moon_magpiea_privacy_day_same">à peu près autant par jour qu’avant</string>
+    <string name="moon_magpiea_privacy_tap_day">Touchez un jour pour ses chiffres.</string>
+    <plurals name="moon_magpiea_privacy_never_back">
+        <item quantity="one">%1$s valeur n’a jamais été remise</item>
+        <item quantity="other">%1$s valeurs n’ont jamais été remises</item>
+    </plurals>
+    <string name="moon_magpiea_privacy_all_back">Toutes les valeurs ont été remises dans la réponse</string>
+    <plurals name="moon_magpiea_privacy_held">
+        <item quantity="one">%1$s requête a été retenue et jamais envoyée</item>
+        <item quantity="other">%1$s requêtes ont été retenues et jamais envoyées</item>
+    </plurals>
+    <string name="moon_magpiea_privacy_you_write">Ce que vous écrivez</string>
+    <string name="moon_magpiea_privacy_vendor_reads">Ce que lit le fournisseur d’IA</string>
+    <string name="moon_magpiea_privacy_sample">Demande à %1$s quand arrive le colis.</string>
+    <string name="moon_magpiea_privacy_sample_name">Mara Lind</string>
+    <string name="moon_magpiea_privacy_n_different">%1$s différentes</string>
+    <string name="moon_magpiea_privacy_checked">%1$s requêtes vérifiées, %2$s avec des valeurs</string>
+    <string name="moon_magpiea_privacy_when_hint">Chaque point est une heure, en heure locale : plus il est grand, plus il y a eu de valeurs masquées. Touchez-en un pour son nombre.</string>
+    <string name="moon_magpiea_privacy_when_unknown">Les jours sans points datent d’avant les relevés de Magpie.</string>
+    <string name="moon_magpiea_privacy_hour">%1$s à %2$s : %3$s masquées</string>
+    <string name="moon_magpiea_privacy_busiest">Pic : %1$s à %2$s, %3$s masquées</string>
+</resources>

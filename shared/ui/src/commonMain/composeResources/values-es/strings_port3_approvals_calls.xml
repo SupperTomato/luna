@@ -29,7 +29,7 @@
     <string name="approvals3_rules_none">No hay reglas de permitir siempre.</string>
     <string name="approvals3_rules_failed">No se pudieron leer las reglas del gateway.</string>
     <string name="approvals3_rules_unavailable">Inicia sesión en un gateway para ver sus reglas.</string>
-    <string name="approvals3_rules_no_plugin">Las notas y fechas de caducidad necesitan el plugin kyllene-approval-rules en el gateway.</string>
+    <string name="approvals3_rules_no_plugin">Las notas y fechas de caducidad necesitan el plugin approval-rules en el gateway.</string>
     <string name="approvals3_rules_add">Añadir una regla</string>
     <string name="approvals3_rules_add_message">Hermes ejecutará sin preguntar lo que coincida: un comando exacto, un patrón como “git status *” o el nombre de un patrón.</string>
     <string name="approvals3_rules_add_hint">Comando, patrón o nombre</string>
@@ -43,10 +43,10 @@
     <string name="approvals3_rule_kind_command">Este comando exacto</string>
     <string name="approvals3_rule_expires">Caduca: %1$s</string>
     <string name="approvals3_confirm">Confirmar Permitir</string>
-    <string name="approvals3_confirm_setting_detail">Huella, rostro o bloqueo de pantalla antes de Permitir, en la app y desde una notificación. Denegar nunca lo pide. Cada Permitir también cubre desactivar las aprobaciones.</string>
+    <string name="approvals3_confirm_setting_detail">Huella, rostro o bloqueo de pantalla antes de Permitir, en la app y desde una notificación. Denegar nunca lo pide. «Cada vez» también cubre desactivar las aprobaciones.</string>
     <string name="approvals3_confirm_off">No</string>
-    <string name="approvals3_confirm_first">Primero de cada chat</string>
-    <string name="approvals3_confirm_every">Cada Permitir</string>
+    <string name="approvals3_confirm_first">Una vez por chat</string>
+    <string name="approvals3_confirm_every">Cada vez</string>
     <string name="approvals3_confirm_title">Confirma que eres tú</string>
     <string name="approvals3_confirm_detail">Hermes ejecutará este comando en tu ordenador</string>
     <string name="approvals3_confirm_off_title">¿Desactivar las aprobaciones?</string>

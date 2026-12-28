@@ -1,14 +1,11 @@
 package dev.hermeskotlin.desktop.web
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,31 +17,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.AgentScreen
 import dev.hermeskotlin.core.auth.WebCookieJar
 import dev.hermeskotlin.core.auth.WebSession
 import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.text as textColor
-import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Unplug
 import dev.hermeskotlin.desktop.resources.*
 import dev.hermeskotlin.ui.DesktopWeb
+import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.components.LunaPageHead
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -152,6 +144,10 @@ internal class JcefWeb(private val cookies: WebCookieJar, private val gateways: 
         onFailure: () -> Unit,
     ) = JcefAgentCard({ app() }, cardDrafts, draftKey, revision, screen, takesTaps, validateOnly, modifier, onRendered, onAnswer, onFailure)
 
+    /**
+     * A page of Luna's like any other, with the plugin's own under its head: the head says where the page comes from, and
+     * until it's there that it's on its way. Its one key is in words, since the window's own Close can stand right beside it.
+     */
     @Composable
     override fun PluginPage(url: String, gateway: String, title: String, onClose: () -> Unit) {
         val close by rememberUpdatedState(onClose)
@@ -165,23 +161,12 @@ internal class JcefWeb(private val cookies: WebCookieJar, private val gateways: 
             }
         }
         var loading by remember { mutableStateOf(true) }
+        val from = remember(gateway) { parseUrl(gateway)?.host ?: gateway }
         val cef = app
         Column(Modifier.fillMaxSize().background(Theme[colors][background])) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                IconButton(Lucide.X, contentDescription = stringResource(Res.string.web_close_page), onClick = onClose)
-                Text(
-                    title,
-                    style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
-                    color = Theme[colors][textColor],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (loading) Spinner(Modifier.size(16.dp))
+            LunaPageHead(title, onBack = null, subtitle = if (loading) stringResource(Res.string.moon_desktop_web_opening) else from, large = false) {
+                if (loading) PhaseMark(0.5f, Modifier.padding(end = 10.dp), tone = PhaseTone.Working)
+                Button(stringResource(Res.string.web_close_page), onClick = onClose, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (cef != null) GatewayPage(cef, url, gateway, onLoading = { loading = it })
@@ -341,17 +326,19 @@ internal class JcefWeb(private val cookies: WebCookieJar, private val gateways: 
         Box(Modifier.fillMaxSize()) {
             BrowserSurface(page, Modifier.fillMaxSize())
             if (failed) {
-                Column(
-                    Modifier.fillMaxSize().background(Theme[colors][background]).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                ) {
-                    Text(stringResource(Res.string.web_page_failed), style = Theme[typography][body], color = Theme[colors][textTertiary])
-                    Button(stringResource(Res.string.web_try_again), onClick = {
-                        fail(false)
-                        val target = page.browser.url?.takeUnless { it == "about:blank" } ?: url
-                        scope.launch { renewAndReload(target) }
-                    }, variant = ButtonVariant.Secondary)
+                Box(Modifier.fillMaxSize().background(Theme[colors][background])) {
+                    EmptyState(
+                        Glyphs.Unplug,
+                        title = stringResource(Res.string.moon_desktop_web_failed_title),
+                        body = stringResource(Res.string.moon_desktop_web_failed_body),
+                        error = true,
+                    ) {
+                        Button(stringResource(Res.string.web_try_again), onClick = {
+                            fail(false)
+                            val target = page.browser.url?.takeUnless { it == "about:blank" } ?: url
+                            scope.launch { renewAndReload(target) }
+                        })
+                    }
                 }
             }
         }
@@ -363,7 +350,7 @@ private const val WIDGET_URL = "https://luna-widget.invalid/"
 
 /**
  * A plugin's page is a route inside the whole dashboard. This keeps only the page: no sidebar (the dashboard's
- * navigation, settings and sign-out), no phone-width header with its menu, and no page title, which the app's own bar
+ * navigation, settings and sign-out), no phone-width header with its menu, and no page title, which the app's own head
  * already shows; a title row that also holds the page's tools stays, without the title. The hooks are the dashboard's
  * own ids and roles, the same since its first plugin pages; a dashboard without them shows as it did.
  */

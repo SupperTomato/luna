@@ -1,33 +1,40 @@
 package dev.hermeskotlin.ui.chats3
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,28 +42,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Timer
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatState
-import dev.hermeskotlin.core.chat.DraftStore
 import dev.hermeskotlin.core.chats3.ChatNotificationVeil
 import dev.hermeskotlin.core.chats3.ChatTab
 import dev.hermeskotlin.core.chats3.OpenChatTabs
@@ -69,20 +77,34 @@ import dev.hermeskotlin.core.chats3.lastActivityAt
 import dev.hermeskotlin.core.chats3.titleWithoutTags
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.designsystem.background as groundColor
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.FadingColumn
+import dev.hermeskotlin.designsystem.components.sidewaysScroll
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.X
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.LocalWindowControls
 import dev.hermeskotlin.ui.chat.ChatTarget
-import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.chatnav4.LocalChatNav4Host
+import dev.hermeskotlin.ui.chatnav4.overTranscript
+import dev.hermeskotlin.ui.clearOfWindowControls
+import dev.hermeskotlin.ui.components.PageGutter
+import dev.hermeskotlin.ui.home.worldMark
+import dev.hermeskotlin.ui.home.worldSeed
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.RowStatus
+import dev.hermeskotlin.ui.sessions.chatListTitle5
+import dev.hermeskotlin.ui.sessions.rowStatusWords
+import dev.hermeskotlin.ui.windowControlsHeight
+import kotlin.math.roundToInt
+import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 import org.koin.mp.KoinPlatform
 
 private inline fun <reified T : Any> koinOrNull(): T? = runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<T>() }.getOrNull()
@@ -95,7 +117,7 @@ class Chats3Navigation(
 )
 
 /**
- * Around the open chat: the tabs of chats opened lately (Settings › Chats), a rail of chat avatars beside it where
+ * Around the open chat: the tabs of chats opened lately (Settings › Chats), the chats as worlds down its side where
  * there's room, the temporary-chat switch on a new chat and the note on a temporary one, and the notes this port shows
  * (a fresh chat after a pause, a temporary chat that stayed).
  */
@@ -198,7 +220,7 @@ fun Chats3ChatFrame(
         if (target.storedSessionId == null && openSessionId == null && temps != null && !chatState.hasConversation && target.bot == null) {
             TemporaryToggle(on = armed == target.nonce, onChange = { temps.arm(target.nonce, it) })
         } else if (temporary) {
-            Note(Lucide.Timer, stringResource(Res.string.chats3_temporary_banner))
+            Note(stringResource(Res.string.chats3_temporary_banner))
         }
         // Incognito: a temporary chat the agent's memory is also kept out of (memorybots/IncognitoChatRow.kt).
         dev.hermeskotlin.ui.memorybots.IncognitoChatRow(
@@ -206,28 +228,48 @@ fun Chats3ChatFrame(
             newChat = target.storedSessionId == null && !chatState.hasConversation && target.bot == null,
             temporaryArmed = armed == target.nonce, openSessionId = openSessionId,
         )
-        if (keptNote) Note(Lucide.Timer, stringResource(Res.string.chats3_temporary_kept), onClose = { keptNote = false })
+        if (keptNote) Note(stringResource(Res.string.chats3_temporary_kept), onClose = { keptNote = false })
         pausedFrom?.let { from ->
-            Note(Lucide.Clock, stringResource(Res.string.chats3_fresh_after_pause), action = stringResource(Res.string.chats3_fresh_back)) {
+            Note(stringResource(Res.string.chats3_fresh_after_pause), action = stringResource(Res.string.chats3_fresh_back)) {
                 pausedFrom = null
                 navigation.openTab(from)
             }
         }
     }
+    val here = tabs.filter { it.gateway == gateway }
+    val strip = settings.chatTabs && here.isNotEmpty()
+    val chatNav = LocalChatNav4Host.current
+    // A chat that was compressed goes on under another id; the list knows the one it began with, which picks its world.
+    val worlds = remember(strip, here, openSessionId) {
+        if (strip) chatNav?.listed()?.first.orEmpty().associate { it.id to it.worldSeed } else emptyMap()
+    }
     Column(Modifier.fillMaxSize()) {
-        if (settings.chatTabs && tabs.isNotEmpty()) {
-            ChatTabsStrip(tabs.filter { it.gateway == gateway }, openSessionId, onOpen = navigation.openTab, onClose = { tab ->
-                scope.launch { tabsStore?.close(tab) }
-            }, onMove = { tab, index -> scope.launch { tabsStore?.move(tab, index) } }, onNew = navigation.newChat)
+        if (strip) {
+            ChatTabsStrip(
+                here, worlds, openSessionId,
+                onOpen = navigation.openTab,
+                onClose = { tab -> scope.launch { tabsStore?.close(tab) } },
+                onMove = { tab, index ->
+                    // The store has other gateways' tabs between these.
+                    val to = tabs.indexOf(here[index.coerceIn(here.indices)])
+                    scope.launch { tabsStore?.move(tab, to) }
+                },
+                onNew = navigation.newChat,
+            )
         }
         CompositionLocalProvider(LocalChatFrameTop provides frameTop) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // What stands over and beside the chat keeps clear of the system's bars for it.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().then(if (strip) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier)) {
                 val rail = settings.sessionRail && maxWidth >= RAIL_FROM
                 Row(Modifier.fillMaxSize()) {
-                    if (rail) SessionRail(railChats, railStatuses, openSessionId, onOpen = { chat ->
-                        navigation.openTab(ChatTab(gateway, chatsProfile, chat.id, chat.displayTitle))
-                    }, onNew = navigation.newChat)
-                    Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+                    if (rail) {
+                        SessionRail(
+                            railChats, railStatuses, openSessionId, atWindowTop = !strip,
+                            onOpen = { chat -> navigation.openTab(ChatTab(gateway, chatsProfile, chat.id, chat.displayTitle)) },
+                            onNew = navigation.newChat,
+                        )
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight().then(if (rail) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier)) { content() }
                 }
             }
         }
@@ -247,149 +289,222 @@ private val RAIL_FROM = 640.dp
  */
 val LocalChatFrameTop = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
+/** Whether the chat about to begin is gone once it's left: a quiet line with its switch, and what that means while it's on. */
 @Composable
 private fun TemporaryToggle(on: Boolean, onChange: (Boolean) -> Unit) {
-    var info by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!on) }.padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier
+            .fillMaxWidth()
+            .handCursor()
+            .toggleable(on, null, rememberHoverIndication(Theme[colors][text]), role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = MinTouchTarget)
+            .padding(horizontal = PageGutter, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UnstyledIcon(Lucide.Timer, contentDescription = null, tint = Theme[colors][if (on) accent else textMuted], modifier = Modifier.size(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.chats3_temporary_toggle), style = Theme[typography][bodySmall], color = Theme[colors][text])
-            if (on) Text(stringResource(Res.string.chats3_temporary_explained), style = Theme[typography][caption], color = Theme[colors][textSecondary])
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(Res.string.chats3_temporary_toggle), style = Theme[typography][label], color = Theme[colors][if (on) text else textSecondary])
+            if (on) Text(stringResource(Res.string.chats3_temporary_explained), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
         }
         Switch(on)
     }
 }
 
+/** A line under the chat's bar that tells something about the chat, on the chat's own ground: with a way back, or a key to put it away. */
 @Composable
-private fun Note(icon: androidx.compose.ui.graphics.vector.ImageVector, words: String, action: String? = null, onClose: (() -> Unit)? = null, onAction: () -> Unit = {}) {
+private fun Note(words: String, action: String? = null, onClose: (() -> Unit)? = null, onAction: () -> Unit = {}) {
+    val keyed = action != null || onClose != null
     Row(
-        Modifier.fillMaxWidth().background(Theme[colors][surface2]).padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // A key's own room is part of the margin, so what is seen of it ends where the words of the page do.
+        Modifier.fillMaxWidth().overTranscript().padding(start = PageGutter, end = if (keyed) PageGutter - NOTE_KEY_SIDE else PageGutter, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(14.dp))
-        Text(words, style = Theme[typography][caption], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
+        Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
         if (action != null) Button(action, onClick = onAction, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-        if (onClose != null) IconButton(Lucide.X, contentDescription = stringResource(Res.string.chats3_close), onClick = onClose, iconSize = 14.dp)
+        if (onClose != null) IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chats3_close), onClick = onClose, iconSize = 16.dp)
     }
 }
 
-/** The tabs: each chat's name, × to take it off the strip (it stays on the gateway), a long press and drag to move it. */
+/** The room a small key has beside its words, and a glyph in its target. */
+private val NOTE_KEY_SIDE = 16.dp
+
+/** The chats opened lately, each its world and its name on one line over the chat, and a new one after them. */
 @Composable
 private fun ChatTabsStrip(
     tabs: List<ChatTab>,
+    /** What picks each chat's world, by its id; one that isn't listed has its own id's. */
+    worlds: Map<String, String>,
     openSessionId: String?,
     onOpen: (ChatTab) -> Unit,
     onClose: (ChatTab) -> Unit,
     onMove: (ChatTab, Int) -> Unit,
     onNew: () -> Unit,
 ) {
-    val untitled = stringResource(Res.string.chats3_saved_untitled)
     Row(
-        Modifier.fillMaxWidth().height(if (isDesktop) 34.dp else 40.dp).background(Theme[colors][surface]).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier
+            .fillMaxWidth()
+            .background(Theme[colors][groundColor])
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .clearOfWindowControls()
+            .sidewaysScroll()
+            .padding(horizontal = PageGutter - TAB_SIDE),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         tabs.forEachIndexed { index, tab ->
-            val selected = tab.sessionId == openSessionId
-            var drag by remember(tab) { mutableFloatStateOf(0f) }
-            Row(
-                Modifier.widthIn(max = 200.dp)
-                    .background(if (selected) Theme[colors][surface2] else Color.Transparent, RoundedCornerShape(8.dp))
-                    .border(1.dp, if (selected) Theme[colors][stroke] else Color.Transparent, RoundedCornerShape(8.dp))
-                    .pointerInput(tab, index) {
-                        detectDragGesturesAfterLongPress(
-                            onDragEnd = {
-                                val steps = (drag / TAB_STEP_PX).toInt()
-                                if (steps != 0) onMove(tab, index + steps)
-                                drag = 0f
-                            },
-                            onDragCancel = { drag = 0f },
-                        ) { change, amount ->
-                            change.consume()
-                            drag += amount.x
-                        }
-                    }
-                    .clickable { onOpen(tab) }
-                    .padding(start = 10.dp, end = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    tab.title?.takeIf { it.isNotBlank() }?.let(::titleWithoutTags) ?: untitled,
-                    style = Theme[typography][caption],
-                    color = Theme[colors][if (selected) text else textSecondary],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+            key(tab.profile, tab.sessionId) {
+                ChatTabWords(
+                    tab, index, world = worlds[tab.sessionId] ?: tab.sessionId, open = tab.sessionId == openSessionId,
+                    onOpen = { onOpen(tab) }, onClose = { onClose(tab) }, onMove = { onMove(tab, it) },
                 )
-                IconButton(Lucide.X, contentDescription = stringResource(Res.string.chats3_close_tab), onClick = { onClose(tab) }, iconSize = 12.dp, modifier = Modifier.size(28.dp))
             }
         }
-        IconButton(Lucide.Plus, contentDescription = stringResource(Res.string.chats3_new_tab), onClick = onNew, iconSize = 14.dp, modifier = Modifier.size(30.dp))
+        IconButton(Glyphs.Plus, contentDescription = stringResource(Res.string.chats3_new_tab), onClick = onNew, iconSize = 18.dp)
     }
 }
-
-private const val TAB_STEP_PX = 120f
 
 /**
- * A narrow rail of chat avatars beside the open chat, for one-tap switching: pinned chats first, then the newest,
- * each a square with its first letter and a dot when it's working, waiting or has a new reply.
+ * One tab. The open chat's stands on a soft pane, with the key that takes it off the line (the chat stays on the gateway);
+ * another shows its key under the pointer or with the keyboard on it, and a screen reader has it on every one. Held and then
+ * drawn along, a tab follows the finger to its new place.
  */
 @Composable
-private fun SessionRail(chats: List<SessionSummary>, statuses: Map<String, RowStatus>, openSessionId: String?, onOpen: (SessionSummary) -> Unit, onNew: () -> Unit) {
-    val shown = remember(chats) { (chats.filter { it.pinned } + chats.filterNot { it.pinned }).filterNot { it.archived }.take(RAIL_CHATS) }
-    Column(
-        Modifier.width(RAIL_WIDTH).fillMaxHeight().background(Theme[colors][surface]).padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        IconButton(Lucide.Plus, contentDescription = stringResource(Res.string.chats3_new_tab), onClick = onNew, iconSize = 16.dp, modifier = Modifier.size(40.dp))
-        if (shown.isEmpty()) {
-            Text(stringResource(Res.string.chats3_rail_empty), style = Theme[typography][caption].copy(fontSize = 10.sp), color = Theme[colors][textMuted], textAlign = TextAlign.Center, modifier = Modifier.padding(4.dp))
-        }
-        LazyColumn(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            items(shown, key = { it.id }) { chat ->
-                val status = statuses[chat.id]
-                val selected = chat.id == openSessionId
-                Column(
-                    Modifier.width(RAIL_WIDTH).clickable { onOpen(chat) }.padding(vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box {
-                        Box(
-                            Modifier.size(30.dp).background(Theme[colors][if (selected) accent else surface2], RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(railInitial(chat.displayTitle), style = Theme[typography][label], color = Theme[colors][if (selected) onAccent else text])
-                        }
-                        val dot = when {
-                            status?.waiting != null -> Theme[colors][warning]
-                            status?.running == true -> Theme[colors][accent]
-                            status?.newReply == true -> Theme[colors][success]
-                            else -> null
-                        }
-                        if (dot != null) Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(dot, CircleShape))
-                    }
-                    Text(
-                        titleWithoutTags(chat.displayTitle),
-                        style = Theme[typography][caption].copy(fontSize = 9.sp, lineHeight = 11.sp),
-                        color = Theme[colors][textSecondary],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 3.dp),
-                    )
+private fun ChatTabWords(tab: ChatTab, index: Int, world: String, open: Boolean, onOpen: () -> Unit, onClose: () -> Unit, onMove: (index: Int) -> Unit) {
+    val desktop = LocalDesktopLayout.current
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val move by rememberUpdatedState(onMove)
+    val press = remember { MutableInteractionSource() }
+    val pointed by press.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    var drag by remember { mutableFloatStateOf(0f) }
+    val shape = RoundedCornerShape(Theme[radii][radiusSmall])
+    val ink = Theme[colors][text]
+    val closing = stringResource(Res.string.chats3_close_tab)
+    val keyed = open || desktop && (pointed || focused)
+    Box(
+        Modifier
+            .zIndex(if (drag != 0f) 1f else 0f)
+            .graphicsLayer { translationX = drag }
+            .onFocusChanged { focused = it.hasFocus }
+            .handCursor()
+            .pointerInput(tab, index, forward) {
+                detectDragGesturesAfterLongPress(
+                    onDragEnd = {
+                        val steps = (drag * forward / size.width).roundToInt()
+                        if (steps != 0) move(index + steps)
+                        drag = 0f
+                    },
+                    onDragCancel = { drag = 0f },
+                ) { change, amount ->
+                    change.consume()
+                    drag += amount.x
                 }
             }
+            .selectable(open, press, null, role = Role.Tab, onClick = onOpen)
+            .semantics { if (!keyed) customActions = listOf(CustomAccessibilityAction(closing) { onClose(); true }) },
+    ) {
+        // Drawn lower than the target is tall.
+        Box(
+            Modifier.matchParentSize().padding(vertical = if (desktop) 2.dp else 6.dp).clip(shape)
+                .background(if (open) Theme[colors][surface2] else Color.Transparent)
+                .indication(press, rememberHoverIndication(ink, shape)),
+        )
+        Row(
+            Modifier.widthIn(max = 260.dp).heightIn(min = MinTouchTarget).padding(start = TAB_SIDE, end = if (open || desktop) 0.dp else TAB_SIDE),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            World(world, size = 18.dp)
+            Text(
+                tab.title?.takeIf { it.isNotBlank() }?.let(::titleWithoutTags) ?: stringResource(Res.string.chats3_saved_untitled),
+                style = Theme[typography][label],
+                color = if (open) ink else Theme[colors][textSecondary],
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp).weight(1f, fill = false),
+            )
+            // Its room is kept where the pointer brings it, so the names stand still.
+            if (open || desktop) Box(Modifier.width(MinTouchTarget)) { if (keyed) IconButton(Glyphs.X, contentDescription = closing, onClick = onClose, iconSize = 14.dp) }
         }
     }
 }
 
-/** A chat's letter on the rail: the first letter or digit of its title. */
-internal fun railInitial(title: String): String = title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "•"
+/** How far a tab's pane reaches past its world: the world of the first stands on the page's margin. */
+private val TAB_SIDE = 10.dp
+
+/**
+ * The chats as worlds down the side of the open one, for one tap switching: pinned chats first, then the newest, each with
+ * its name under it, as Home has the pinned ones.
+ */
+@Composable
+private fun SessionRail(
+    chats: List<SessionSummary>,
+    statuses: Map<String, RowStatus>,
+    openSessionId: String?,
+    /** Nothing stands over it, so a window's buttons may. */
+    atWindowTop: Boolean,
+    onOpen: (SessionSummary) -> Unit,
+    onNew: () -> Unit,
+) {
+    val shown = remember(chats) { (chats.filter { it.pinned } + chats.filterNot { it.pinned }).filterNot { it.archived }.take(RAIL_CHATS) }
+    Column(
+        Modifier
+            .background(Theme[colors][groundColor])
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start))
+            // A Mac's buttons stand over the window's first corner.
+            .padding(top = if (atWindowTop && LocalWindowControls.current.start > 0) windowControlsHeight() else 0.dp)
+            .width(RAIL_WIDTH)
+            .fillMaxHeight(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconButton(Glyphs.Plus, contentDescription = stringResource(Res.string.chats3_new_tab), onClick = onNew)
+        if (shown.isEmpty()) {
+            Text(stringResource(Res.string.chats3_rail_empty), style = Theme[typography][caption], color = Theme[colors][textTertiary], textAlign = TextAlign.Center, modifier = Modifier.padding(4.dp))
+        }
+        FadingColumn(
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            items(shown, key = { it.id }) { chat -> RailChat(chat, statuses[chat.id], open = chat.id == openSessionId) { onOpen(chat) } }
+        }
+    }
+}
+
+/** A chat on the rail: its world, a lit dot on it for a reply not yet read, a small moon where it is busy or waits. */
+@Composable
+private fun RailChat(chat: SessionSummary, status: RowStatus?, open: Boolean, onOpen: () -> Unit) {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val fresh = status?.newReply == true
+    val state = rowStatusWords(status, draft = false).map { stringResource(it) }.joinToString(", ")
+    Column(
+        Modifier
+            .width(RAIL_CHAT)
+            .clip(shape)
+            .background(if (open) Theme[colors][surface2] else Color.Transparent)
+            .handCursor()
+            .selectable(open, null, rememberHoverIndication(Theme[colors][text], shape), role = Role.Tab, onClick = onOpen)
+            .semantics { if (state.isNotEmpty()) stateDescription = state }
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box {
+            World(chat.worldSeed, size = 40.dp, mark = worldMark(status))
+            if (fresh) PhaseMark(1f, Modifier.align(Alignment.TopEnd), size = 10.dp)
+        }
+        Text(
+            titleWithoutTags(chatListTitle5(chat)),
+            style = Theme[typography][caption],
+            color = Theme[colors][if (open || fresh) text else textSecondary],
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
 
 private const val RAIL_CHATS = 40
-private val RAIL_WIDTH = 56.dp
+private val RAIL_WIDTH = 92.dp
+private val RAIL_CHAT = 80.dp

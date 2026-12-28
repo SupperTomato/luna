@@ -1,16 +1,13 @@
 package dev.hermeskotlin.ui.transport
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -28,7 +25,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatLinks
 import dev.hermeskotlin.core.gateway.GatewayUrl
@@ -38,9 +34,13 @@ import dev.hermeskotlin.core.terminal.TerminalProblem
 import dev.hermeskotlin.core.terminal.TerminalSessionState
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.SquareTerminal
+import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
 import dev.hermeskotlin.ui.terminal.TerminalKeyRow
 import dev.hermeskotlin.ui.terminal.TerminalSelection
 import dev.hermeskotlin.ui.terminal.TerminalSelectionBar
@@ -86,20 +86,20 @@ internal fun SshTerminalPage(gatewayAddress: String) {
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.fillMaxSize()) {
-            SubpageHeader(stringResource(Res.string.t4_terminal_title), onBack = TransportPages::close, subtitle = ssh?.let { "${it.user}@${it.host}" })
+            LunaPageHead(
+                stringResource(Res.string.t4_terminal_title), onBack = TransportPages::close,
+                subtitle = ssh?.let { "${it.user}@${it.host}" }, large = false,
+            )
             val active = workspace.active
             if (ssh?.hostKey == null || active == null) {
-                Text(
-                    stringResource(Res.string.t4_terminal_not_set_up),
-                    style = Theme[typography][body],
-                    color = Theme[colors][textSecondary],
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                )
+                EmptyState(Glyphs.SquareTerminal, stringResource(Res.string.moon_lists_terminal_none), stringResource(Res.string.t4_terminal_not_set_up)) {
+                    Button(stringResource(Res.string.t4_gateway_title), onClick = { TransportPages.show(TransportPage.Gateway(gatewayAddress)) }, variant = ButtonVariant.Secondary)
+                }
                 return@Column
             }
             val st by active.session.state.collectAsStateWithLifecycle()
             SshTerminalStatus(st) { workspace.reopen(active) }
-            TerminalView(active.session, view, focus, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 4.dp).clip(RoundedCornerShape(8.dp)))
+            TerminalView(active.session, view, focus, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 4.dp).clip(RoundedCornerShape(Theme[radii][radiusSmall])))
             view.selection?.let {
                 TerminalSelectionBar(
                     onCopy = {
@@ -151,13 +151,9 @@ private fun SshTerminalStatus(st: TerminalSessionState, onReopen: () -> Unit) {
         }
     }
     val ended = st.phase == TerminalSessionState.Phase.Ended
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (!ended) Spinner(Modifier.size(14.dp))
-        Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
-        if (ended) Button(stringResource(Res.string.t4_terminal_reopen), onClick = onReopen, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
-    }
+    Beside(
+        start = { StatusDot(if (ended) Status.Error else Status.Working, words) },
+        end = { if (ended) Button(stringResource(Res.string.t4_terminal_reopen), onClick = onReopen, variant = ButtonVariant.Secondary, size = ButtonSize.Small) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 6.dp),
+    )
 }

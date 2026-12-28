@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem85_check_failed">No se pudo comprobar el texto actual. No se guardó nada.</string>
+    <string name="mem85_delete_changed">El texto cambió. No se eliminó nada. Vuelve a abrir la entrada para revisarla.</string>
+    <string name="mem85_merge">Combinar cambios</string>
+    <string name="mem85_partial">Esta versión está incompleta y no se puede restaurar.</string>
+    <string name="mem85_chars">%1$s caracteres</string>
+    <string name="mem85_history_failed">No se pudo acceder al historial de versiones de este dispositivo.</string>
+    <string name="mem85_unconfirmed">La puerta de enlace no confirmó el cambio. Revisa la versión actual antes de volver a intentarlo.</string>
+</resources>

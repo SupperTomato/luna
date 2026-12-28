@@ -13,6 +13,11 @@ import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.tiles.renderer.TileRenderer
 import dev.hermeskotlin.wearlink.WatchQuickPrompt
+import java.io.File
+import java.util.concurrent.TimeUnit
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -22,14 +27,9 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
-import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /**
- * B1-8's quick prompts on the watch: the tap's check, how many chips the tile takes, and the tile drawn with three long
+ * B1-8's quick prompts on the watch: the tap's check, how many of them the tile takes, and the tile drawn with three long
  * prompts on a small round screen (192dp, the smallest Wear OS round size), written to
  * `wearApp/build/magpie-snapshots/luna-wear-tile-prompts*.png` with the bezel masked.
  */
@@ -54,11 +54,23 @@ class WatchQuickPromptsTest {
     }
 
     @Test
-    fun theTileTakesThreeChipsOrTwoUnderItsCounts() {
+    fun theTileTakesThreePromptsOrTwoUnderItsLine() {
         assertEquals(0, lunaTilePromptCount(counts = false, prompts = 0))
         assertEquals(3, lunaTilePromptCount(counts = false, prompts = 4))
         assertEquals(2, lunaTilePromptCount(counts = true, prompts = 4))
         assertEquals(1, lunaTilePromptCount(counts = true, prompts = 1))
+        // On keys of two lines one fewer, and the first in any case.
+        assertEquals(2, lunaTilePromptCount(counts = false, prompts = 4, tall = true))
+        assertEquals(1, lunaTilePromptCount(counts = true, prompts = 4, tall = true))
+        assertEquals(0, lunaTilePromptCount(counts = true, prompts = 0, tall = true))
+    }
+
+    @Test
+    fun onlyPromptsTooLongForOneLineTakeTallKeys() {
+        val context = RuntimeEnvironment.getApplication()
+        val short = listOf(WatchQuickPrompt("a", "Morning brief", "Brief me."), WatchQuickPrompt("b", "Weather", "Weather?"), WatchQuickPrompt("c", "Plan my day", "Plan."))
+        assertEquals(false, lunaTilePromptsTall(context, short, row = 0))
+        assertEquals(true, lunaTilePromptsTall(context, prompts.take(3), row = 0))
     }
 
     @Test
@@ -76,16 +88,21 @@ class WatchQuickPromptsTest {
     fun theTileWithThreeLongPromptsOnASmallRoundScreen() {
         draw("tile-prompts", LunaTileCounts(), prompts)
         draw("tile-prompts-counts", LunaTileCounts(chatsToday = 3, approvals = 1), prompts)
+        draw("tile-prompts-short", LunaTileCounts(), listOf("Morning brief", "Weather", "Plan my day").map { WatchQuickPrompt(it, it, it) })
+    }
+
+    @Test
+    fun theTileWithoutPromptsStaysOnTheSmallRoundScreenToo() {
+        draw("tile-small", LunaTileCounts(chatsToday = 3, approvals = 1), emptyList())
     }
 
     private fun draw(name: String?, counts: LunaTileCounts, prompts: List<WatchQuickPrompt>, withLauncher: Boolean = true): Bitmap {
         val app = RuntimeEnvironment.getApplication()
         Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app.packageName, ComponentActivity::class.java.name))
         val context = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        val model = LunaTileModel(counts, lastReply = null, fill = TILE_GOLD, onFill = TILE_ON_GOLD, prompts = prompts)
+        val model = LunaTileModel(counts, lastReply = null, moon = 6, prompts = prompts)
         val launcher: ((WatchQuickPrompt) -> ModifiersBuilders.Clickable)? = if (withLauncher) ({ lunaTilePromptLaunch(context, it, "t-1") }) else null
-        val element = lunaTileLayout(context, model, lunaTileLaunch(context, "ask", true), lunaTileLaunch(context, "open", false), AskTileService.WAVE, AskTileService.MOON,
-            promptLaunch = launcher)
+        val element = lunaTileLayout(context, model, lunaTileLaunch(context, "ask", true), lunaTileLaunch(context, "open", false), promptLaunch = launcher)
         val layout = LayoutElementBuilders.Layout.Builder().setRoot(element).build()
         val parent = FrameLayout(context)
         val size = (192 * context.resources.displayMetrics.density).toInt()

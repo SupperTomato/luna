@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -29,10 +30,25 @@ import kotlin.io.encoding.Base64
 
 data class PluginResultRef(val tool: String, val id: String)
 
-data class PluginResult(val owner: String, val revision: Long, val text: String, val media: List<ReplyMedia>, val final: Boolean)
+data class PluginResult(
+    val owner: String,
+    val revision: Long,
+    val text: String,
+    val media: List<ReplyMedia>,
+    val final: Boolean,
+    val form: PluginForm? = null,
+) {
+    // Only an observed snapshot, not a parsed value or a copy, can authorize opening its form.
+    @kotlin.concurrent.Volatile internal var liveForm: LiveForm? = null
 
-private val handle = Regex("[A-Za-z0-9_-]{1,64}")
-private val pluginName = Regex("[a-z0-9_-]{1,64}")
+    internal class LiveForm(
+        val ownedBy: (ChatSession, PluginResultRef) -> Boolean,
+        val revisionCurrent: () -> Boolean,
+    )
+}
+
+internal val handle = Regex("[A-Za-z0-9_-]{1,64}")
+internal val pluginName = Regex("[a-z0-9_-]{1,64}")
 private val filename = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,119}")
 
 internal fun pluginResultId(result: JsonElement?): String? {
@@ -40,17 +56,19 @@ internal fun pluginResultId(result: JsonElement?): String? {
         is JsonObject -> result
         is JsonPrimitive -> {
             val text = result.content
-            if (text.length > 8192 || "kyllene_result_v1" !in text) return null
+            if (text.length > 8192 || ("luna_result_v1" !in text && "kyllene_result_v1" !in text)) return null
             runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject
         }
         else -> null
     }
-    return obj.string("kyllene_result_v1")?.takeIf(handle::matches)
+    if (obj == null || ("luna_result_v1" in obj && "kyllene_result_v1" in obj)) return null
+    val key = if ("luna_result_v1" in obj) "luna_result_v1" else "kyllene_result_v1"
+    return obj.string(key)?.takeIf(handle::matches)
 }
 
 // Only inline bytes. A file name is a display/save name, never a path to fetch or a widget.
 internal fun JsonObject.snapshot(owner: String, id: String): PluginResult? {
-    if (string("id") != id) return null
+    if (string("id") != id || ("plugin_id" in this && string("plugin_id") != owner)) return null
     val revision = long("revision")?.takeIf { it > 0 } ?: return null
     val text = string("text").orEmpty().take(8192)
     var remaining = 4 * 1024 * 1024
@@ -66,13 +84,16 @@ internal fun JsonObject.snapshot(owner: String, id: String): PluginResult? {
     }.distinctBy { it.source }
     val final = this["final"] == JsonPrimitive(true)
     if (!final && text.isBlank() && media.isEmpty()) return null
-    return PluginResult(owner, revision, text, media, final)
+    val form = if (text.isBlank()) null else pluginForm(get("directive"), owner, id)?.takeIf { it.revision == revision }
+    return PluginResult(owner, revision, text, media, final, form)
 }
 
-private suspend fun JsonRpcClient.ownerOf(tool: String, profile: String?): String? {
+internal suspend fun JsonRpcClient.ownerOf(
+    tool: String?, profile: String?, advertised: String? = null, current: () -> Boolean,
+): String? {
     val info = request("runtime.describe") as? JsonObject
     val capabilities = info?.get("capabilities") as? JsonArray ?: return null
-    if (JsonPrimitive("plugin-rpc-v1") !in capabilities) return null
+    if (JsonPrimitive("plugin-rpc-v1") !in capabilities || !current()) return null
     // plugins.list gives counts. plugins.manage list gives exact, unambiguous registered tool names.
     val inventory = request("plugins.manage", buildJsonObject {
         put("action", "list")
@@ -80,12 +101,14 @@ private suspend fun JsonRpcClient.ownerOf(tool: String, profile: String?): Strin
     }) as? JsonObject
     val plugins = inventory?.get("plugins") as? JsonArray ?: return null
     val row = plugins.filterIsInstance<JsonObject>().singleOrNull {
-        it.string("status") == "enabled" && JsonPrimitive(tool) in (it["tools"] as? JsonArray).orEmpty()
+        if (tool == null) it.string("key") == advertised
+        else it.string("status") == "enabled" && JsonPrimitive(tool) in (it["tools"] as? JsonArray).orEmpty()
     } ?: return null
-    return row.string("name")?.takeIf { it == row.string("key") && pluginName.matches(it) }
+    if (row.string("status") != "enabled") return null
+    return row.string("name")?.takeIf { it == row.string("key") && pluginName.matches(it) && (advertised == null || it == advertised) }
 }
 
-private fun ChatSession.resultTarget(chat: ChatState, link: ConnectionState): Pair<JsonRpcClient, String>? {
+internal fun ChatSession.resultTarget(chat: ChatState, link: ConnectionState): Pair<JsonRpcClient, String>? {
     val client = (link as? ConnectionState.Connected)?.takeIf { it.gateway == gateway }?.client ?: return null
     if (!client.sessionAuthority || !isAttachedTo(client)) return null
     val attached = chat.attachment as? Attachment.Attached ?: return null
@@ -100,17 +123,19 @@ internal fun ChatSession.followPluginResult(
     connection: StateFlow<ConnectionState>,
     parsing: CoroutineDispatcher,
 ): Flow<PluginResult> = channelFlow {
-    val (name, id) = tool.pluginResult ?: return@channelFlow
+    val ref = tool.pluginResult ?: return@channelFlow
+    val (name, id) = ref
     if (!tool.completed || tool.failed || tool.earlier || tool.risk != null) return@channelFlow
     // A new attachment gets a new screen observer, never the previous client's retained result.
     val target = resultTarget(state.value, connection.value) ?: return@channelFlow
     val (client, session) = target
-    fun current() = resultTarget(state.value, connection.value) == target
+    val attachment = state.value.attachment
+    fun current() = state.value.attachment === attachment && resultTarget(state.value, connection.value) == target
     combine(state, connection, ::resultTarget).distinctUntilChanged().collectLatest { active ->
         if (active != target || !current()) return@collectLatest
         var latest: PluginResult? = null
         try {
-            val owner = client.ownerOf(name, profile) ?: return@collectLatest
+            val owner = client.ownerOf(name, profile, current = ::current) ?: return@collectLatest
             if (!current()) return@collectLatest
             val method = "plugin.$owner.chat_result.v1"
             val params = buildJsonObject {
@@ -119,43 +144,55 @@ internal fun ChatSession.followPluginResult(
                 profile?.let { put("profile", it) }
             }
             // Subscribe before the first read. Events are hints only, including when replayed.
+            // A newer hint retires the old controls even before the next read, or if that read fails.
+            val newestHint = MutableStateFlow(0L)
             channelFlow<Long> {
                 // Conflation keeps the last hint. Never let a replay replace a newer pending revision.
-                var newestHint = 0L
                 client.events.onSubscription { send(Long.MAX_VALUE) }.collect { event ->
                     if (event.sessionId != session || event.type != method) return@collect
                     val body = event.payload as? JsonObject
                     if (body.string("id") != id) return@collect
                     val revision = body.long("revision") ?: return@collect
-                    if (revision > newestHint) {
-                        newestHint = revision
+                    if (revision > newestHint.value) {
+                        newestHint.value = revision
                         send(revision)
                     }
                 }
             }.conflate().takeWhile { hint ->
                 if (!current()) return@takeWhile false
-                if (hint > (latest?.revision ?: 0)) {
+                // A final form never reads again, but a newer hint can still retire its controls.
+                val previous = latest
+                if (previous?.final == true) return@takeWhile hint <= previous.revision
+                if (hint > (previous?.revision ?: 0)) {
                     // One failed read must not silence later updates. Only a new hint initiates another read.
                     val result = try {
-                        val reply = client.request(method, params) as? JsonObject
-                        withContext(parsing) { reply?.snapshot(owner, id) }
+                        val reply = client.requestForStoredRow(method, params) as? JsonObject
+                        if (reply != null && "session_id" in reply && reply.string("session_id") != session) null
+                        else withContext(parsing) { reply?.snapshot(owner, id) }
                     } catch (_: RpcException) {
                         null
                     } catch (_: RpcTimeoutException) {
                         null
                     }
                     if (result != null && result.revision > (latest?.revision ?: 0) && current()) {
+                        latest?.liveForm = null
+                        if (result.form != null) result.liveForm = PluginResult.LiveForm(
+                            ownedBy = { chat, requested -> chat === this@followPluginResult && requested == ref && current() },
+                            revisionCurrent = { newestHint.value <= result.revision },
+                        )
                         latest = result
                         send(result)
                     }
                     if (latest?.final != true) delay(250)
                 }
-                latest?.final != true
+                latest?.let { !it.final || it.form != null } ?: true
             }.collect {}
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {
             // Keep the ordinary tool output and any last good snapshot. Reattach reads afresh.
+        } finally {
+            latest?.liveForm = null
         }
     }
 }

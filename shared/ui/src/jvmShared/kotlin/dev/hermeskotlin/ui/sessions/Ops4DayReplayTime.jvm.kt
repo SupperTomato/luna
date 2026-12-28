@@ -1,11 +1,19 @@
 package dev.hermeskotlin.ui.sessions
 
+import dev.hermeskotlin.ui.components.LocalMoment
 import java.time.Instant
 import java.time.ZoneId
 
-internal actual fun ops4HourLabel(epochSeconds: Double, minutes: Boolean): String {
-    val local = Instant.ofEpochMilli((epochSeconds * 1000).toLong()).atZone(ZoneId.systemDefault())
-    val h = local.hour.toString().padStart(2, '0')
-    val m = if (minutes) local.minute.toString().padStart(2, '0') else "00"
-    return "$h:$m"
+internal actual fun momentIn(zone: String, epochMillis: Long): LocalMoment? {
+    val there = runCatching { ZoneId.of(zone) }.getOrNull() ?: return null
+    val at = Instant.ofEpochMilli(epochMillis).atZone(there)
+    return LocalMoment(
+        epochDay = at.toLocalDate().toEpochDay(),
+        year = at.year,
+        month = at.monthValue,
+        day = at.dayOfMonth,
+        dayOfWeek = at.dayOfWeek.value,
+        hour = at.hour,
+        minute = at.minute,
+    )
 }

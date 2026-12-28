@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="branch85_duplicate">Dupliquer la conversation</string>
+    <string name="branch85_copying">Duplication en cours…</string>
+    <string name="branch85_copied">Conversation dupliquée</string>
+    <string name="branch85_detail">Les messages enregistrés ont été copiés. L’échange en cours peut être omis. Aucune demande n’a été envoyée.</string>
+    <string name="branch85_unsupported">Cette gateway ne permet pas de dupliquer une conversation depuis l’historique. Essayez /branch dans la conversation d’origine.</string>
+    <string name="branch85_uncertain">Impossible de vérifier la copie. Consultez votre liste de conversations avant de réessayer.</string>
+    <string name="branch85_failed">Impossible de dupliquer cette conversation</string>
+    <string name="branch85_busy">Attendez la fin de la réponse, puis réessayez.</string>
+    <string name="branch85_changed">La conversation a changé. Vérifiez-la avant de réessayer.</string>
+</resources>

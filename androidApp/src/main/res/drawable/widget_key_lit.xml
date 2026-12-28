@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one lit key (the keyboard's Enter, the alarm's Stop): moonlight on the whole of it, falling from above. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/widget_lit_low">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/widget_lit"
+                android:startColor="@color/widget_lit_high" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</ripple>

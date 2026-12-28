@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -43,14 +42,14 @@ class FolderPickerTest {
             }
         }
         onNodeWithText("Browse folders").performClick()
-        onNodeWithContentDescription("New folder").performClick()
+        onNodeWithText("New folder").performClick()
         waitForIdle()
         onAllNodes(hasSetTextAction())[1].performTextInput("site")
         onNodeWithText("Create").performClick()
         waitForIdle()
 
         // Up before the gateway answers: its answer is for /srv/a/, which the picker has left.
-        onNodeWithContentDescription("Up a folder").performClick()
+        onNodeWithText("Up a folder").performClick()
         waitForIdle()
         answer.complete(null)
         waitForIdle()
@@ -82,15 +81,15 @@ class FolderPickerTest {
             }
         }
         onNodeWithText("Browse folders").performClick()
-        onNodeWithContentDescription("New folder").performClick()
+        onNodeWithText("New folder").performClick()
         waitForIdle()
         onAllNodes(hasSetTextAction())[1].performTextInput("site")
         onNodeWithText("Create").performClick()
         waitForIdle()
 
         // Closed and reopened while the gateway is asked: the name is gone and the field isn't stuck waiting.
-        onNodeWithContentDescription("New folder").performClick()
-        onNodeWithContentDescription("New folder").performClick()
+        onNodeWithText("New folder").performClick()
+        onNodeWithText("New folder").performClick()
         waitForIdle()
         assertEquals(0, onAllNodesWithText("site").fetchSemanticsNodes().size)
         onNodeWithText("Create").assertIsNotEnabled()

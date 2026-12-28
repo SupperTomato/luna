@@ -2,10 +2,8 @@ package dev.hermeskotlin.ui.replycards
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.composables.icons.lucide.FolderTree
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Workflow
 import dev.hermeskotlin.core.replycards.EmailDraft
+import dev.hermeskotlin.core.replycards.MermaidDiagram
 import dev.hermeskotlin.core.replycards.MermaidParser
 import dev.hermeskotlin.core.replycards.ReactComponents
 import dev.hermeskotlin.core.replycards.ReplyArtifacts
@@ -13,6 +11,11 @@ import dev.hermeskotlin.core.replycards.ReplyDataCards
 import dev.hermeskotlin.designsystem.components.DefaultReplyFenceRenderers
 import dev.hermeskotlin.designsystem.components.ReplyFence
 import dev.hermeskotlin.designsystem.components.ReplyFenceRenderer
+import dev.hermeskotlin.designsystem.icons.ChartPie
+import dev.hermeskotlin.designsystem.icons.FolderTree
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Waypoints
+import dev.hermeskotlin.designsystem.icons.Workflow
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,7 +61,7 @@ internal val ReplyCardsFenceRenderers: List<ReplyFenceRenderer> = listOf(
     ReplyFenceRenderer { fence ->
         if (fence.streaming) return@ReplyFenceRenderer null
         val rows = ReplyArtifacts.fileTree(fence.language, fence.code) ?: return@ReplyFenceRenderer null
-        { FenceCardFrame(stringResource(Res.string.rcards_file_tree), Lucide.FolderTree, fence.code, fence.language, fence.style) { FileTreeView(rows) } }
+        { FenceCardFrame(stringResource(Res.string.rcards_file_tree), Glyphs.FolderTree, fence.code, fence.language, fence.style) { FileTreeView(rows) } }
     },
 )
 
@@ -80,13 +83,18 @@ internal fun rememberReplyCardsFenceRenderers(on: Boolean, uiFences: Boolean = f
     }
 
 @Composable
-private fun MermaidCard(diagram: dev.hermeskotlin.core.replycards.MermaidDiagram, fence: ReplyFence) {
+private fun MermaidCard(diagram: MermaidDiagram, fence: ReplyFence) {
     val title = when (diagram) {
-        is dev.hermeskotlin.core.replycards.MermaidDiagram.Flow -> stringResource(Res.string.rcards_diagram_flow)
-        is dev.hermeskotlin.core.replycards.MermaidDiagram.Sequence -> stringResource(Res.string.rcards_diagram_sequence)
-        is dev.hermeskotlin.core.replycards.MermaidDiagram.Pie -> diagram.title.ifEmpty { stringResource(Res.string.rcards_diagram_pie) }
+        is MermaidDiagram.Flow -> stringResource(Res.string.rcards_diagram_flow)
+        is MermaidDiagram.Sequence -> stringResource(Res.string.rcards_diagram_sequence)
+        is MermaidDiagram.Pie -> diagram.title.ifEmpty { stringResource(Res.string.rcards_diagram_pie) }
     }
-    FenceCardFrame(title, Lucide.Workflow, fence.code, fence.language ?: "mermaid", fence.style, fullScreen = { MermaidDrawing(diagram, fit = false) }) {
+    val icon = when (diagram) {
+        is MermaidDiagram.Flow -> Glyphs.Workflow
+        is MermaidDiagram.Sequence -> Glyphs.Waypoints
+        is MermaidDiagram.Pie -> Glyphs.ChartPie
+    }
+    FenceCardFrame(title, icon, fence.code, fence.language ?: "mermaid", fence.style, fullScreen = { MermaidDrawing(diagram, fit = false) }) {
         MermaidDrawing(diagram)
     }
 }

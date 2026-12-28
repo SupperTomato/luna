@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="approvals85_expired">审批已超时，请求已被拒绝。</string>
+    <string name="approvals85_review">查看规则</string>
+    <string name="approvals85_title">为下次保存规则？</string>
+    <string name="approvals85_scope">配置：%1$s · 网关：%2$s</string>
+    <string name="approvals85_launch">网关启动时的配置</string>
+    <string name="approvals85_impact">在此配置的所有对话中，Hermes 都将直接允许以后匹配以下模式的命令，不再询问，直到你移除规则。已超时的命令不会执行。</string>
+    <string name="approvals85_command">已过期的命令（已拒绝）</string>
+    <string name="approvals85_confirm">保存规则</string>
+    <string name="approvals85_auth">保存仅适用于以后命令的永久规则。</string>
+    <string name="approvals85_failed">身份未确认，未发送规则。</string>
+    <string name="approvals85_no_rule">网关没有为此请求提供可保存的规则。</string>
+    <string name="approvals85_saving">正在为以后的命令保存规则…</string>
+    <string name="approvals85_saved">已为以后的命令保存规则。</string>
+    <string name="approvals85_covered">此配置已允许这些模式。</string>
+    <string name="approvals85_already">此规则已保存过。</string>
+    <string name="approvals85_pending">该请求在网关上仍待审批，未保存规则。</string>
+    <string name="approvals85_unknown">网关已没有这条超时请求，未保存规则。</string>
+    <string name="approvals85_denied">网关不允许保存此规则。</string>
+    <string name="approvals85_gone">此配置已不存在，未保存规则。</string>
+    <string name="approvals85_not_saved">网关无法保存规则。请重新查看规则后再试。</string>
+    <string name="approvals85_unsupported">此网关不支持从超时审批保存规则，未保存规则。</string>
+    <string name="approvals85_rejected">网关拒绝了保存请求。请检查会话和配置。</string>
+    <string name="approvals85_unconfirmed">未能确认是否已保存。请检查此配置的“始终允许”规则。</string>
+</resources>

@@ -1,7 +1,9 @@
 package dev.hermeskotlin.designsystem
 
 import androidx.compose.ui.graphics.Color
-import dev.hermeskotlin.designsystem.components.moonOrbShownLit
+import dev.hermeskotlin.designsystem.components.MoonPhase
+import dev.hermeskotlin.designsystem.components.moonPicture
+import dev.hermeskotlin.designsystem.components.moonPictureIndex
 import dev.hermeskotlin.designsystem.components.scrollThumb
 import dev.hermeskotlin.designsystem.components.tintedIconColors
 import kotlin.math.abs
@@ -10,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Luna's polish: the OKLCH maths, the tinted icons' mixes, the thin crescent's least sliver and the phone's thumb. */
+/** Luna's polish: the OKLCH maths, the tinted icons' mixes, the month's pictures and the phone's thumb. */
 class LunaPolishTest {
 
     private fun close(a: Color, b: Color, tolerance: Float = 1.5f / 255f) =
@@ -62,13 +64,14 @@ class LunaPolishTest {
     }
 
     @Test
-    fun aThinCrescentKeepsAVisibleSliverAndANewMoonStaysDark() {
-        assertEquals(0.005f, moonOrbShownLit(0.005f, 44f, 2f))
-        assertTrue(moonOrbShownLit(0.015f, 44f, 2f) >= 0.03f)
-        // On a small moon the sliver is at least the given pixels wide.
-        assertTrue(moonOrbShownLit(0.02f, 28f, 2.4f) * 28f * 1.04f >= 2.39f)
-        assertEquals(0.4f, moonOrbShownLit(0.4f, 44f, 2f))
-        assertEquals(1f, moonOrbShownLit(1f, 44f, 2f))
+    fun theMonthRunsThroughAllSixteenPicturesInOrder() {
+        val month = MoonPhase.SYNODIC_DAYS
+        assertEquals((0..15).toList(), (0..15).map { moonPictureIndex(MoonPhase.ofAge(month * it / 16)) })
+        // Halfway is full, and the last hours before a new moon already show the new one.
+        assertEquals(8, moonPictureIndex(MoonPhase.ofAge(month / 2)))
+        assertEquals(0, moonPictureIndex(MoonPhase.ofAge(month - 0.1)))
+        assertEquals("moon_08", moonPicture(MoonPhase.Full, small = false, day = false))
+        assertEquals("moon_ds_08", moonPicture(MoonPhase.Full, small = true, day = true))
     }
 
     @Test

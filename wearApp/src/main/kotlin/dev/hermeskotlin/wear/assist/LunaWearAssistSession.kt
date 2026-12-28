@@ -104,7 +104,7 @@ class LunaWearAssistSession(context: Context) :
                 speech = app.speech,
                 listening = current,
                 showsLast = showLast,
-                onOrb = ::orb,
+                onKey = ::key,
                 onNotice = ::notice,
             )
         }
@@ -135,8 +135,8 @@ class LunaWearAssistSession(context: Context) :
         super.onDestroy()
     }
 
-    /** The orb: done talking, never mind while the phone is checked, or talk again once the last recording ended. */
-    private fun orb() {
+    /** The key: done talking, never mind while the phone is checked, or talk again once the last recording ended. */
+    private fun key() {
         when {
             listening.value.recording -> recorder.finish()
             listening.value.waiting -> stopRecording()

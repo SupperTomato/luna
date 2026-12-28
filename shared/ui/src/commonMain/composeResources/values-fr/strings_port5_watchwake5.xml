@@ -13,7 +13,7 @@
     <string name="watchwake5_hold_title">Garder les demandes pendant les coupures</string>
     <string name="watchwake5_hold_detail">Si le téléphone décroche un instant, la montre garde ce que vous avez dit jusqu’à une minute et l’envoie à son retour. Désactivé tant que ce n’est pas essayé sur votre montre.</string>
     <string name="watchwake5_prompts_title">Demandes rapides sur la montre</string>
-    <string name="watchwake5_prompts_detail">Jusqu’à %1$d demandes enregistrées sur la montre, les %2$d premières aussi sur sa tuile. Un appui en envoie une dans la conversation de la montre.</string>
+    <string name="watchwake5_prompts_detail">Jusqu’à %1$d demandes enregistrées sur la montre, les premières aussi sur sa tuile, %2$d au plus. Un appui en envoie une dans la conversation de la montre.</string>
     <string name="watchwake5_prompts_none">Aucune demande enregistrée : enregistrez-en d’abord dans la zone de saisie, puis choisissez-les ici.</string>
     <string name="watchwake5_prompts_count">%1$d choisies</string>
 </resources>

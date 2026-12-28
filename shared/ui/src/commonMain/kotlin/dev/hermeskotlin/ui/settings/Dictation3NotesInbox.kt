@@ -1,23 +1,20 @@
 package dev.hermeskotlin.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -32,22 +29,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog as WindowDialog
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Inbox
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
+import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.voice.AudioApi
 import dev.hermeskotlin.core.voice.SpeechPlayer
 import dev.hermeskotlin.core.voice.SpokenAudio
@@ -58,47 +48,64 @@ import dev.hermeskotlin.core.voice.VoicePrompt
 import dev.hermeskotlin.core.voice.VoiceRecorder
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.FadingColumn
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.icons.Eye
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Inbox
+import dev.hermeskotlin.designsystem.icons.Mic
+import dev.hermeskotlin.designsystem.icons.NotebookPen
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.Square
+import dev.hermeskotlin.designsystem.icons.Trash2
 import dev.hermeskotlin.ui.chat.Dictation3Nav
 import dev.hermeskotlin.ui.chat.dictation3Clock
-import dev.hermeskotlin.ui.components.messageTime
-import dev.hermeskotlin.ui.components.uses24HourClock
-import dev.hermeskotlin.ui.fullScreenDialogProperties
+import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.hasVoice
+import dev.hermeskotlin.ui.home.ledgerTime
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.voice.Listening2
 import dev.hermeskotlin.ui.voice.dictation3WavMillis
 import dev.hermeskotlin.ui.voice.rememberMicrophonePermission
+import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
-import kotlin.time.Clock
 
 /** The app's object of type [T] from Koin; null without one (a test, a preview). */
-private inline fun <reified T : Any> dictation3Koin(): T? = runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<T>() }.getOrNull()
+internal inline fun <reified T : Any> dictation3Koin(): T? = runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<T>() }.getOrNull()
 
 /**
  * Settings › Voice › Notes inbox: spoken and typed notes captured now, put together into one prompt later and run in a
- * new chat. Shown only where the app keeps notes (never in a test without Koin). [gatewayUrl] writes down a recorded
- * note's words when asked; nothing leaves the device otherwise.
+ * new chat. [gateway] writes down a recorded note's words when asked; nothing leaves the device otherwise.
  */
 @Composable
-internal fun Dictation3NotesRow(gateway: String?) {
-    val inbox = remember { dictation3Koin<VoiceNotesInbox>() } ?: return
+internal fun Dictation3NotesRow(inbox: VoiceNotesInbox, gateway: String?) {
     val gatewayUrl = remember(gateway) { gateway?.let(GatewayUrl::parseOrNull) }
     LaunchedEffect(inbox) { inbox.load() }
     val notes by inbox.notes.collectAsState()
-    val title = stringResource(Res.string.dict3_notes_title)
-    val detail = if (notes.isEmpty()) stringResource(Res.string.dict3_notes_detail) else pluralStringResource(Res.plurals.dict3_notes_count, notes.size, notes.size)
-    if (!settingShown(title, detail)) return
     var open by remember { mutableStateOf(false) }
-    Divider()
-    NavRow(title, detail, Lucide.Inbox, onClick = { open = true })
+    NavRow(
+        stringResource(Res.string.dict3_notes_title),
+        if (notes.isEmpty()) stringResource(Res.string.dict3_notes_detail) else pluralStringResource(Res.plurals.dict3_notes_count, notes.size, notes.size),
+        Glyphs.Inbox,
+        onClick = { open = true },
+    )
     if (open) Dictation3NotesPage(inbox, gatewayUrl, onDismiss = { open = false })
 }
 
+/**
+ * The notes as a ledger, newest first, with the saved prompts under them and the place to write or record one at the foot.
+ * A tap picks a note; what is picked becomes one prompt, on a page of its own over this one.
+ */
 @Composable
 private fun Dictation3NotesPage(inbox: VoiceNotesInbox, gatewayUrl: GatewayUrl?, onDismiss: () -> Unit) {
     val notes by inbox.notes.collectAsState()
@@ -106,8 +113,9 @@ private fun Dictation3NotesPage(inbox: VoiceNotesInbox, gatewayUrl: GatewayUrl?,
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var building by remember { mutableStateOf(false) }
-    var editingPrompt by remember { mutableStateOf<String?>(null) }
-    val prompt = rememberTextFieldState()
+    var preview by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    val draft = rememberTextFieldState()
     val typed = rememberTextFieldState()
     val player = remember { dictation3Koin<SpeechPlayer>() }
     var playing by remember { mutableStateOf<Pair<String, Job>?>(null) }
@@ -140,7 +148,7 @@ private fun Dictation3NotesPage(inbox: VoiceNotesInbox, gatewayUrl: GatewayUrl?,
             val result = bytes?.let { audio.transcribe(gateway, it, note.mimeType ?: "audio/wav", null) }
             val words = (result as? ApiResult.Success)?.value?.trim()
             if (words != null) {
-                val prefs = dictation3Koin<dev.hermeskotlin.core.settings.SettingsStore>()?.settings?.value
+                val prefs = dictation3Koin<SettingsStore>()?.settings?.value
                 inbox.setText(note.id, if (prefs != null) Listening2.finish(words, prefs) else words, transcribed = true)
             } else {
                 failed = failed + note.id
@@ -148,41 +156,116 @@ private fun Dictation3NotesPage(inbox: VoiceNotesInbox, gatewayUrl: GatewayUrl?,
             writing = writing - note.id
         }
     }
-    WindowDialog(onDismissRequest = onDismiss, properties = fullScreenDialogProperties()) {
-        Column(Modifier.fillMaxSize().background(Theme[colors][background]).windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                IconButton(Lucide.ArrowLeft, stringResource(Res.string.common_back), { if (building) building = false else onDismiss() })
-                Text(
-                    stringResource(if (building) Res.string.dict3_builder_title else Res.string.dict3_notes_title),
-                    Modifier.weight(1f),
-                    style = Theme[typography][title],
-                    color = Theme[colors][text],
-                )
-            }
+    // The picked notes go under what the prompt already has.
+    fun build() {
+        val added = VoiceNotesInbox.compose(notes.filter { it.id in selected })
+        val before = draft.text.toString().trimEnd()
+        if (added.isNotEmpty()) draft.setTextAndPlaceCursorAtEnd(if (before.isEmpty()) added else "$before\n\n$added")
+        selected = emptySet()
+        preview = false
+        building = true
+    }
+    val kept = prompts.any { it.id == editing && it.text == draft.text.toString().trim() }
+    DevicePageDialog(
+        title = stringResource(if (building) Res.string.dict3_builder_title else Res.string.dict3_notes_title),
+        onBack = { if (building) building = false else onDismiss() },
+        state = when {
+            building -> stringResource(if (kept) Res.string.moon_device_prompt_saved else Res.string.moon_device_prompt_short)
+            notes.isEmpty() -> null
+            else -> pluralStringResource(Res.plurals.moon_device_notes_state, notes.size, notes.size)
+        },
+        actions = {
             if (building) {
-                Dictation3PromptBuilder(
-                    prompt = prompt,
-                    onSave = {
-                        scope.launch { editingPrompt = inbox.savePrompt(prompt.text.toString(), editingPrompt)?.id }
-                    },
-                    onRun = {
-                        val text = prompt.text.toString().trim()
-                        if (text.isNotEmpty() && Dictation3Nav.runInNewChat(text)) onDismiss()
-                    },
+                IconButton(
+                    if (preview) Glyphs.Pencil else Glyphs.Eye,
+                    stringResource(if (preview) Res.string.dict3_builder_edit else Res.string.dict3_builder_preview),
+                    onClick = { preview = !preview },
                 )
-                return@Column
+            } else {
+                if (selected.isNotEmpty()) {
+                    IconButton(
+                        Glyphs.Trash2,
+                        stringResource(Res.string.dict3_notes_delete_selected),
+                        onClick = {
+                            val gone = selected
+                            selected = emptySet()
+                            scope.launch { inbox.delete(gone) }
+                        },
+                    )
+                }
+                IconButton(Glyphs.NotebookPen, stringResource(Res.string.dict3_builder_open), onClick = { build() })
             }
-            LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item {
-                    Dictation3NoteCapture(
+        },
+    ) {
+        if (building) {
+            PromptBuilder(
+                draft = draft,
+                preview = preview,
+                kept = kept,
+                onSave = { scope.launch { editing = inbox.savePrompt(draft.text.toString(), editing)?.id } },
+                onRun = {
+                    val text = draft.text.toString().trim()
+                    if (text.isNotEmpty() && Dictation3Nav.runInNewChat(text)) onDismiss()
+                },
+            )
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                if (notes.isEmpty() && prompts.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        EmptyState(Glyphs.Inbox, stringResource(Res.string.moon_device_notes_none), stringResource(Res.string.moon_device_notes_empty))
+                    }
+                } else {
+                    FadingColumn(
+                        Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(start = PageCardSide, end = PageCardSide, top = 6.dp, bottom = 16.dp),
+                    ) {
+                        if (notes.isEmpty()) item { DeviceNote(stringResource(Res.string.moon_device_notes_empty)) }
+                        items(notes, key = { it.id }) { note ->
+                            NoteEntry(
+                                note = note,
+                                picked = note.id in selected,
+                                playing = playing?.first == note.id,
+                                writing = note.id in writing,
+                                failed = note.id in failed,
+                                canWriteDown = gatewayUrl != null,
+                                onPick = { selected = if (note.id in selected) selected - note.id else selected + note.id },
+                                onPlay = { play(note) },
+                                onWriteDown = { writeDown(note) },
+                                onDelete = {
+                                    selected = selected - note.id
+                                    scope.launch { inbox.delete(listOf(note.id)) }
+                                },
+                            )
+                        }
+                        if (prompts.isNotEmpty()) {
+                            item { Box(Modifier.padding(top = 26.dp, bottom = 4.dp)) { LunaGroupLabel(stringResource(Res.string.dict3_prompts_saved)) } }
+                            items(prompts, key = { "p-" + it.id }) { saved ->
+                                SavedPromptEntry(
+                                    saved,
+                                    onOpen = {
+                                        draft.setTextAndPlaceCursorAtEnd(saved.text)
+                                        editing = saved.id
+                                        preview = false
+                                        building = true
+                                    },
+                                    onDelete = { scope.launch { inbox.deletePrompt(saved.id) } },
+                                )
+                            }
+                        }
+                    }
+                }
+                Column(
+                    Modifier.fillMaxWidth().padding(start = PageGutter, end = PageGutter, top = 10.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (selected.isNotEmpty()) {
+                        Button(
+                            pluralStringResource(Res.plurals.dict3_notes_add_to_prompt, selected.size, selected.size),
+                            onClick = { build() },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    NoteCapture(
                         typed = typed,
                         onAdd = {
                             val text = typed.text.toString()
@@ -192,225 +275,176 @@ private fun Dictation3NotesPage(inbox: VoiceNotesInbox, gatewayUrl: GatewayUrl?,
                         onRecorded = { bytes, mime -> scope.launch { inbox.addRecording(bytes, mime, dictation3WavMillis(bytes)) } },
                     )
                 }
-                if (notes.isEmpty()) {
-                    item {
-                        Text(
-                            stringResource(Res.string.dict3_notes_empty),
-                            Modifier.padding(vertical = 24.dp),
-                            style = Theme[typography][bodySmall],
-                            color = Theme[colors][textSecondary],
-                        )
-                    }
-                }
-                items(notes, key = { it.id }) { note ->
-                    Dictation3NoteCard(
-                        note = note,
-                        selected = note.id in selected,
-                        playing = playing?.first == note.id,
-                        writing = note.id in writing,
-                        failed = note.id in failed,
-                        canWriteDown = gatewayUrl != null,
-                        onSelect = { selected = if (note.id in selected) selected - note.id else selected + note.id },
-                        onPlay = { play(note) },
-                        onWriteDown = { writeDown(note) },
-                        onDelete = {
-                            selected = selected - note.id
-                            scope.launch { inbox.delete(listOf(note.id)) }
-                        },
-                    )
-                }
-                if (prompts.isNotEmpty()) {
-                    item {
-                        Text(
-                            stringResource(Res.string.dict3_prompts_saved),
-                            Modifier.padding(top = 16.dp),
-                            style = Theme[typography][caption],
-                            color = Theme[colors][textTertiary],
-                        )
-                    }
-                    items(prompts, key = { "p-" + it.id }) { saved ->
-                        Dictation3SavedPromptCard(
-                            saved,
-                            onOpen = {
-                                prompt.setTextAndPlaceCursorAtEnd(saved.text)
-                                editingPrompt = saved.id
-                                building = true
-                            },
-                            onDelete = { scope.launch { inbox.deletePrompt(saved.id) } },
-                        )
-                    }
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (selected.isNotEmpty()) {
-                    Button(stringResource(Res.string.dict3_notes_delete_selected), onClick = {
-                        val gone = selected
-                        selected = emptySet()
-                        scope.launch { inbox.delete(gone) }
-                    }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-                }
-                Button(
-                    if (selected.isEmpty()) stringResource(Res.string.dict3_builder_open)
-                    else pluralStringResource(Res.plurals.dict3_notes_add_to_prompt, selected.size, selected.size),
-                    onClick = {
-                        val picked = notes.filter { it.id in selected }
-                        val added = VoiceNotesInbox.compose(picked)
-                        val before = prompt.text.toString().trimEnd()
-                        if (added.isNotEmpty()) prompt.setTextAndPlaceCursorAtEnd(if (before.isEmpty()) added else "$before\n\n$added")
-                        selected = emptySet()
-                        building = true
-                    },
-                    size = ButtonSize.Small,
-                )
             }
         }
     }
 }
 
-/** Typing a note, or recording one: tap the mic to start, again to stop. */
+/** Where a note is typed, or recorded with the mic at its end: a tap starts, Stop keeps what was said. */
 @Composable
-private fun Dictation3NoteCapture(
-    typed: androidx.compose.foundation.text.input.TextFieldState,
-    onAdd: () -> Unit,
-    onRecorded: (ByteArray, String) -> Unit,
-) {
+private fun NoteCapture(typed: TextFieldState, onAdd: () -> Unit, onRecorded: (ByteArray, String) -> Unit) {
     val recorder = remember { dictation3Koin<VoiceRecorder>() }
     val microphone = rememberMicrophonePermission()
     val scope = rememberCoroutineScope()
     var recording by remember { mutableStateOf<Job?>(null) }
     var startedAt by remember { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(0L) }
-    var failed by remember { mutableStateOf(false) }
+    // Why the last recording didn't come about.
+    var trouble by remember { mutableStateOf<StringResource?>(null) }
     LaunchedEffect(recording) {
         while (recording != null) {
             now = Clock.System.now().toEpochMilliseconds()
             delay(250)
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextField(typed, Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.dict3_notes_write), singleLine = false, maxLines = 6)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(stringResource(Res.string.dict3_notes_add), onClick = onAdd, enabled = typed.text.isNotBlank(), size = ButtonSize.Small)
-            if (recorder != null && hasVoice) {
-                val label = if (recording != null) stringResource(Res.string.dict3_notes_stop_recording, dictation3Clock((now - startedAt).coerceAtLeast(0)))
-                else stringResource(Res.string.dict3_notes_record)
-                Button(label, onClick = {
-                    if (recording != null) {
-                        recorder.finish()
-                        return@Button
-                    }
-                    microphone.withMicrophone(onDenied = { failed = true }) {
-                        failed = false
-                        startedAt = Clock.System.now().toEpochMilliseconds()
-                        recording = scope.launch {
-                            try {
-                                val heard = recorder.record(VoiceActivity(silenceMs = NOTE_MAX_MS, idleMs = 0, maxMs = NOTE_MAX_MS))
-                                if (heard.bytes.isNotEmpty()) onRecorded(heard.bytes, heard.mimeType)
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (_: Exception) {
-                                failed = true
-                            } finally {
-                                recording = null
-                            }
-                        }
-                    }
-                }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = if (recording != null) Lucide.Square else Lucide.Mic)
+    fun record(mic: VoiceRecorder) = microphone.withMicrophone(onDenied = { trouble = Res.string.moon_device_teach_mic }) {
+        trouble = null
+        startedAt = Clock.System.now().toEpochMilliseconds()
+        recording = scope.launch {
+            try {
+                val heard = mic.record(VoiceActivity(silenceMs = NOTE_MAX_MS, idleMs = 0, maxMs = NOTE_MAX_MS))
+                if (heard.bytes.isNotEmpty()) onRecorded(heard.bytes, heard.mimeType)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                trouble = Res.string.dict3_memo_failed
+            } finally {
+                recording = null
             }
         }
-        if (failed) Text(stringResource(Res.string.dict3_memo_failed), style = Theme[typography][caption], color = Theme[colors][danger])
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        trouble?.let { Text(stringResource(it), style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
+        if (recording != null) {
+            Beside(
+                start = { StatusDot(Status.Working, stringResource(Res.string.moon_device_note_recording, dictation3Clock((now - startedAt).coerceAtLeast(0)))) },
+                end = { Button(stringResource(Res.string.listen4_capture_stop), onClick = { recorder?.finish() }, leadingIcon = Glyphs.Square) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            )
+        } else {
+            val recordKey: (@Composable () -> Unit)? = if (recorder == null || !hasVoice) null else ({
+                IconButton(Glyphs.Mic, stringResource(Res.string.dict3_notes_record), onClick = { record(recorder) })
+            })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                TextField(
+                    typed,
+                    Modifier.weight(1f),
+                    placeholder = stringResource(Res.string.dict3_notes_write),
+                    singleLine = false,
+                    maxLines = 6,
+                    trailing = recordKey,
+                )
+                if (typed.text.isNotBlank()) {
+                    IconButton(
+                        Glyphs.Plus,
+                        stringResource(Res.string.dict3_notes_add),
+                        onClick = onAdd,
+                        modifier = Modifier.padding(bottom = 2.dp),
+                        tint = Theme[colors][onAccent],
+                        containerColor = Theme[colors][accent],
+                    )
+                }
+            }
+        }
     }
 }
 
+/** One note, whole once it is [picked]. A recording can be played, and written down by the gateway when asked. */
 @Composable
-private fun Dictation3NoteCard(
+private fun NoteEntry(
     note: VoiceNote,
-    selected: Boolean,
+    picked: Boolean,
     playing: Boolean,
     writing: Boolean,
     failed: Boolean,
     canWriteDown: Boolean,
-    onSelect: () -> Unit,
+    onPick: () -> Unit,
     onPlay: () -> Unit,
     onWriteDown: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    val edge = if (selected) Theme[colors][accent] else Theme[colors][stroke]
-    Row(
-        Modifier.fillMaxWidth().background(Theme[colors][surface], shape).border(1.dp, edge, shape).clickable(onClick = onSelect).padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Top,
+    DeviceEntry(
+        ledgerTime(note.createdAt / 1000.0),
+        Modifier
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor()
+            .toggleable(value = picked, role = Role.Checkbox, onValueChange = { onPick() }),
     ) {
-        Box(
-            Modifier.padding(top = 2.dp).size(20.dp)
-                .background(if (selected) Theme[colors][accent] else Theme[colors][surface2], RoundedCornerShape(5.dp))
-                .border(1.dp, edge, RoundedCornerShape(5.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][onAccent], modifier = Modifier.size(14.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                listOfNotNull(
-                    messageTime(note.createdAt / 1000.0, uses24HourClock()),
-                    if (note.audio) stringResource(Res.string.dict3_memo_title, dictation3Clock(note.millis)) else null,
-                ).joinToString(" · "),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-            )
-            when {
-                note.text.isNotBlank() -> Text(note.text, style = Theme[typography][body], color = Theme[colors][text], maxLines = 8, overflow = TextOverflow.Ellipsis)
-                writing -> Text(stringResource(Res.string.dict3_memo_words_writing), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-                failed -> Text(stringResource(Res.string.dict3_memo_words_failed), style = Theme[typography][bodySmall], color = Theme[colors][danger])
-                else -> Text(stringResource(Res.string.dict3_notes_pending), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+        Row(horizontalArrangement = Arrangement.spacedBy(LunaMarkGap)) {
+            if (note.text.isNotBlank()) {
+                Text(
+                    note.text,
+                    Modifier.weight(1f),
+                    style = Theme[typography][body],
+                    color = Theme[colors][text],
+                    maxLines = if (picked) Int.MAX_VALUE else 8,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Text(
+                    stringResource(if (note.pending) Res.string.dict3_notes_pending else Res.string.listen2_clip_no_words),
+                    Modifier.weight(1f),
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][textTertiary],
+                )
             }
-            if (note.pending && canWriteDown && !writing) {
-                Button(stringResource(Res.string.dict3_notes_write_down), onClick = onWriteDown, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
+            PhaseMark(if (picked) 1f else 0f, Modifier.padding(top = 3.dp), size = 18.dp)
+        }
+        if (note.pending && canWriteDown) DeviceLineKey(stringResource(Res.string.dict3_notes_write_down), onWriteDown, loading = writing)
+        val words = when {
+            failed -> stringResource(Res.string.dict3_memo_words_failed)
+            note.audio -> stringResource(Res.string.moon_device_note_recorded, dictation3Clock(note.millis))
+            else -> stringResource(Res.string.moon_device_note_typed)
+        }
+        DeviceEntryFoot(words, alert = failed) {
+            if (note.audio) RecordingKey(playing, stringResource(Res.string.dict3_memo_play), onPlay)
+            DeviceMore(entryName(note.text.ifBlank { words })) { close ->
+                MenuAction(stringResource(Res.string.dict3_notes_delete), Glyphs.Trash2, destructive = true, onClick = { close(); onDelete() })
             }
         }
-        if (note.audio) IconButton(if (playing) Lucide.Square else Lucide.Play, stringResource(if (playing) Res.string.dict3_memo_stop_playing else Res.string.dict3_memo_play), onPlay, iconSize = 16.dp)
-        IconButton(Lucide.Trash2, stringResource(Res.string.dict3_notes_delete), onDelete, iconSize = 16.dp)
     }
 }
 
+/** A prompt saved in the builder: a tap opens it there again. */
 @Composable
-private fun Dictation3SavedPromptCard(saved: VoicePrompt, onOpen: () -> Unit, onDelete: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier.fillMaxWidth().background(Theme[colors][surface], shape).border(1.dp, Theme[colors][stroke], shape).clickable(onClick = onOpen).padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun SavedPromptEntry(saved: VoicePrompt, onOpen: () -> Unit, onDelete: () -> Unit) {
+    DeviceEntry(
+        ledgerTime(saved.createdAt / 1000.0),
+        Modifier.clip(RoundedCornerShape(Theme[radii][radiusMedium])).handCursor().clickable(role = Role.Button, onClick = onOpen),
     ) {
-        Text(saved.text, Modifier.weight(1f), style = Theme[typography][bodySmall], color = Theme[colors][text], maxLines = 3, overflow = TextOverflow.Ellipsis)
-        IconButton(Lucide.Trash2, stringResource(Res.string.dict3_notes_delete), onDelete, iconSize = 16.dp)
+        Row {
+            Text(saved.text, Modifier.weight(1f), style = Theme[typography][body], color = Theme[colors][text], maxLines = 4, overflow = TextOverflow.Ellipsis)
+            // Level with the first line, its glyph on the margin.
+            Box(Modifier.offset(x = LunaRowInset, y = (24.dp - MinTouchTarget) / 2)) {
+                DeviceMore(entryName(saved.text)) { close ->
+                    MenuAction(stringResource(Res.string.dict3_notes_delete), Glyphs.Trash2, destructive = true, onClick = { close(); onDelete() })
+                }
+            }
+        }
     }
 }
 
-/** The prompt builder: the notes put together, to edit, preview as it will go, save, or run in a new chat. */
+/** The notes put together into one prompt: to change, to read as it will go ([preview]), to save, or to open in a new chat. */
 @Composable
-private fun Dictation3PromptBuilder(
-    prompt: androidx.compose.foundation.text.input.TextFieldState,
-    onSave: () -> Unit,
-    onRun: () -> Unit,
-) {
-    var preview by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun PromptBuilder(draft: TextFieldState, preview: Boolean, kept: Boolean, onSave: () -> Unit, onRun: () -> Unit) {
+    val written = draft.text.isNotBlank()
+    Column(Modifier.fillMaxSize().padding(horizontal = PageGutter)) {
         if (preview) {
-            Column(Modifier.weight(1f).fillMaxWidth().background(Theme[colors][surface], shape).border(1.dp, Theme[colors][stroke], shape).padding(12.dp)) {
-                Text(prompt.text.toString(), style = Theme[typography][body], color = Theme[colors][text])
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScrollWithBar().padding(top = 6.dp, bottom = 16.dp)) {
+                Text(draft.text.toString().trim(), style = Theme[typography][prompt], color = Theme[colors][text])
             }
         } else {
-            TextField(prompt, Modifier.weight(1f).fillMaxWidth(), placeholder = stringResource(Res.string.dict3_builder_placeholder), singleLine = false)
+            TextField(draft, Modifier.fillMaxWidth().weight(1f), placeholder = stringResource(Res.string.dict3_builder_placeholder), singleLine = false)
         }
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            Button(stringResource(if (preview) Res.string.dict3_builder_edit else Res.string.dict3_builder_preview), onClick = { preview = !preview }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.dict3_builder_save), onClick = onSave, enabled = prompt.text.isNotBlank(), variant = ButtonVariant.Secondary, size = ButtonSize.Small)
-            Button(stringResource(Res.string.dict3_builder_run), onClick = onRun, enabled = prompt.text.isNotBlank(), size = ButtonSize.Small)
+        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(stringResource(Res.string.dict3_builder_run), onClick = onRun, modifier = Modifier.fillMaxWidth(), enabled = written)
+            Button(
+                stringResource(Res.string.dict3_builder_save),
+                onClick = onSave,
+                modifier = Modifier.fillMaxWidth(),
+                variant = ButtonVariant.Secondary,
+                enabled = written && !kept,
+            )
         }
     }
 }

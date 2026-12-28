@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A backup made by a version that still had the Pebble watch (Luna's, or the original app's: the format is shared)
+ * A backup made by a version that still had the Pebble watch
  * holds its settings. It restores every other setting, and the Pebble's are left out quietly: they aren't counted as
  * settings from a newer version.
  */

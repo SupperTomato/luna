@@ -48,7 +48,6 @@ import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.chat.OutgoingAttachment
 import dev.hermeskotlin.core.sessions.SessionSummary
-import dev.hermeskotlin.ui.AdaptiveWindow
 import dev.hermeskotlin.designsystem.AccentPalette
 import dev.hermeskotlin.designsystem.HermesLook
 import dev.hermeskotlin.designsystem.LocalAccentPalette
@@ -57,13 +56,18 @@ import dev.hermeskotlin.designsystem.MoonlightNight
 import dev.hermeskotlin.designsystem.components.LocalLunaMotion
 import dev.hermeskotlin.designsystem.components.SkyBackground
 import dev.hermeskotlin.designsystem.hermesTheme
+import dev.hermeskotlin.ui.AdaptiveWindow
 import dev.hermeskotlin.ui.bots.DecodedBotAvatar
 import dev.hermeskotlin.ui.preview.BotSamples
 import dev.hermeskotlin.ui.preview.LunaChatSamples
 import dev.hermeskotlin.ui.preview.PreviewChatActions
-import dev.hermeskotlin.ui.sessions.SessionActionsSheet
+import dev.hermeskotlin.ui.sessions.ChatActionsSheet
 import dev.hermeskotlin.ui.voice.DictationState
 import dev.hermeskotlin.ui.voice.VoiceChatState
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -76,10 +80,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
  * Luna's chat as a phone draws it (the mockup's Chat phone), to `shared/ui/build/magpie-snapshots/luna-chat-phone-*.png`
@@ -129,11 +129,11 @@ class LunaChatPhoneSnapshotsTest {
                 view = host
                 seenInsets = statusPx to imePx
             }
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme.value) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme.value) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density.density, fontScale),
                     LocalLunaMotion provides false,
-                    LocalAccentPalette provides AccentPalette.Gold,
+                    LocalAccentPalette provides AccentPalette.Moonlight,
                 ) {
                     Box(Modifier.fillMaxSize().testTag(TAG)) {
                         SkyBackground(Modifier.fillMaxSize()) { AdaptiveWindow(compactCover = true, content = content) }
@@ -195,7 +195,11 @@ class LunaChatPhoneSnapshotsTest {
     }
 
     @Test
-    fun theKyotoChat() = both("kyoto", checkLayout = { checkKyotoOpening("Trip to Kyoto") }) { Chat(LunaChatSamples.kyoto()) }
+    fun theKyotoChat() = both(
+        "kyoto", prepareCapture = ::scrollToFirstPrompt, checkLayout = { checkKyotoOpening("Trip to Kyoto") },
+    ) {
+        Chat(LunaChatSamples.kyoto())
+    }
 
     @Test
     fun theKyotoChatAtLargeText() = both(
@@ -214,7 +218,8 @@ class LunaChatPhoneSnapshotsTest {
     }
 
     private fun scrollToFirstPrompt() {
-        // Chat opens at the newest content. At large text the Kyoto exchange needs scrolling to see its start.
+        // Chat opens at the newest content. The Kyoto exchange is about as tall as the page, and taller at large text, so
+        // its start needs scrolling to.
         compose.onNode(hasScrollToIndexAction()).performTouchInput {
             repeat(3) { swipeDown(startY = height * 0.27f, endY = height * 0.78f, durationMillis = 400) }
         }
@@ -224,36 +229,45 @@ class LunaChatPhoneSnapshotsTest {
         val headerBottom = checkHeader(title, "Opus 5.5")
         val prompt = firstPrompt().assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(prompt.top >= headerBottom + 14.dp, "First prompt $prompt must clear the header and its fade at $headerBottom")
-        assertFalse(firstPrompt().textLayout().hasVisualOverflow, "The first prompt must fit in its bubble")
+        assertFalse(firstPrompt().textLayout().hasVisualOverflow, "The first prompt must show in full")
         println("Luna first prompt: $prompt")
     }
 
     @Test
     fun aTurnAtWork() = both("working") { Chat(LunaChatSamples.working()) }
 
+    /** While a turn runs the head says so and leaves the model, however long its name, to the composer. */
     @Test
     fun aTurnAtWorkAtLargeText() = both(
-        "working-large-text", fontScale = 1.3f, checkLayout = { checkHeader(LONG_TITLE, "Opus 5.5", working = true) },
+        "working-large-text", fontScale = 1.3f, checkLayout = { checkHeader(LONG_TITLE, "Working") },
     ) {
         Chat(LunaChatSamples.working().copy(model = LONG_MODEL), title = LONG_TITLE)
     }
 
-    private fun checkHeader(title: String, model: String, working: Boolean = false): Dp {
+    @Test
+    fun aLongModelNameAtLargeText() = both(
+        "long-model-large-text", fontScale = 1.3f, checkLayout = { checkHeader(LONG_TITLE, "Opus 5.5", longLine = true) },
+    ) {
+        Chat(LunaChatSamples.kyoto().copy(model = LONG_MODEL), title = LONG_TITLE)
+    }
+
+    /** The head's keys, its [title] and the one [line] under it, of which [longLine] gives only the start. */
+    private fun checkHeader(title: String, line: String, longLine: Boolean = false): Dp {
         val options = compose.onNodeWithContentDescription("Chat options").assertIsDisplayed().getUnclippedBoundsInRoot()
         val newChat = compose.onNodeWithContentDescription("New chat").assertIsDisplayed().getUnclippedBoundsInRoot()
         val titleNode = compose.onNodeWithText(title, useUnmergedTree = true).assertIsDisplayed()
-        val modelNode = compose.onNodeWithText(model, substring = working, useUnmergedTree = true).assertIsDisplayed()
+        val lineNode = compose.onNodeWithText(line, substring = longLine, useUnmergedTree = true).assertIsDisplayed()
         val heading = titleNode.getUnclippedBoundsInRoot()
-        val subtitle = modelNode.getUnclippedBoundsInRoot()
+        val subtitle = lineNode.getUnclippedBoundsInRoot()
         assertTrue(heading.right <= newChat.left && subtitle.right <= newChat.left, "Header $heading $subtitle overlaps actions $newChat $options")
         assertTrue(heading.bottom <= subtitle.top, "Title $heading overlaps subtitle $subtitle")
         assertTrue(newChat.right <= options.left && options.top >= 24.dp, "Actions $newChat $options must clear each other and the status bar")
         val titleLayout = titleNode.textLayout()
-        val subtitleLayout = modelNode.textLayout()
+        val subtitleLayout = lineNode.textLayout()
         assertEquals(1, titleLayout.lineCount)
         assertEquals(1, subtitleLayout.lineCount)
         assertEquals(title == LONG_TITLE, titleLayout.isLineEllipsized(0), "Only the intentionally long title should ellipsize")
-        assertEquals(working, subtitleLayout.isLineEllipsized(0), "Only the intentionally long working subtitle should ellipsize")
+        assertEquals(longLine, subtitleLayout.isLineEllipsized(0), "Only the intentionally long model name should ellipsize")
         println("Luna header: title=$heading subtitle=$subtitle new=$newChat options=$options " +
             "visibleTitle=${titleLayout.getLineEnd(0, visibleEnd = true)} visibleSubtitle=${subtitleLayout.getLineEnd(0, visibleEnd = true)}")
         return maxOf(options.bottom, subtitle.bottom)
@@ -281,7 +295,7 @@ class LunaChatPhoneSnapshotsTest {
     }
 
     private fun checkApproval() {
-        for (label in listOf("Delete the build folder", "Deny", "Allow once", "Allow for this chat", "Always allow")) {
+        for (label in listOf("Delete the build folder", "Deny", "Allow once", "This chat", "Always")) {
             val node = compose.onNodeWithText(label, substring = label == "Delete the build folder", useUnmergedTree = true).assertIsDisplayed()
             val bounds = node.getUnclippedBoundsInRoot()
             assertTrue(bounds.left >= 0.dp && bounds.right <= 360.dp && bounds.bottom <= 880.dp, "$label must fit: $bounds")
@@ -309,7 +323,7 @@ class LunaChatPhoneSnapshotsTest {
     ) {
         Chat(LunaChatSamples.kyoto())
         // ChatMenu uses this sheet for its rows. Stub the callbacks to avoid a sessions view model or gateway.
-        SessionActionsSheet(
+        ChatActionsSheet(
             session = SessionSummary("chat", title = "Trip to Kyoto"),
             onDismiss = {}, onTogglePinned = {}, onRename = {}, onToggleArchived = {}, onDelete = {},
             onExport = {}, onCopyId = {}, onUsage = {}, onProcesses = {}, onCheckpoints = {}, onFind = {},
@@ -395,7 +409,7 @@ class LunaChatPhoneSnapshotsTest {
             assertTrue(label.boundsInRoot.width >= label.size.width - 1, "Attachment filename must be fully visible: $name")
             println("Luna attachment: $name $chip")
         }
-        assertTrue(draft.right <= send.left && send.right <= 360.dp, "Draft $draft and send $send must fit side by side")
+        assertTrue(draft.bottom <= send.top && send.right <= 360.dp, "Draft $draft must stand over the row that ends in send $send")
         assertTrue(draft.bottom <= 540.dp && send.bottom <= 540.dp, "Draft $draft and send $send must clear the IME")
         assertFalse(draftNode.textLayout().hasEllipsis(), "Draft must fit in the composer")
         println("Luna composer: draft=$draft send=$send")

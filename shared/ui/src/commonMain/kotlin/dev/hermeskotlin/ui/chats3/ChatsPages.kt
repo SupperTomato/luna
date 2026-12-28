@@ -1,24 +1,19 @@
 package dev.hermeskotlin.ui.chats3
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,19 +25,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Bookmark
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.HardDrive
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Users
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.chat.AttentionTracker
@@ -63,16 +52,39 @@ import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.profiles.ProfileRoster
 import dev.hermeskotlin.core.sessions.SessionSummary
+import dev.hermeskotlin.core.voice.speakableText
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.FadingColumn
+import dev.hermeskotlin.designsystem.components.sidewaysScroll
+import dev.hermeskotlin.designsystem.icons.Bookmark
+import dev.hermeskotlin.designsystem.icons.BookmarkMinus
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessageSquare
+import dev.hermeskotlin.designsystem.icons.RefreshCw
 import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.components.ListSkeleton
+import dev.hermeskotlin.ui.components.LocalPageEnd
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.components.relativeTime
+import dev.hermeskotlin.ui.home.LunaGutter
+import dev.hermeskotlin.ui.home.LunaListSide
+import dev.hermeskotlin.ui.home.LunaSectionLabel
+import dev.hermeskotlin.ui.home.ledgerTime
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.ListNotice
+import dev.hermeskotlin.ui.sessions.ListWords
+import dev.hermeskotlin.ui.sessions.RowStatus
+import dev.hermeskotlin.ui.sessions.SessionDateBucket
+import dev.hermeskotlin.ui.sessions.SheetHairline
+import dev.hermeskotlin.ui.sessions.SheetKeys
 import dev.hermeskotlin.ui.sessions.SubpageHeader
+import dev.hermeskotlin.ui.sessions.groupByDateBucket
+import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
@@ -103,7 +115,7 @@ internal fun Chats3PageView(
     profile: String?,
     roster: ProfileRoster?,
     opener: Chats3Opener,
-    statuses: Map<String, dev.hermeskotlin.ui.sessions.RowStatus>,
+    statuses: Map<String, RowStatus>,
     onBack: () -> Unit,
 ) {
     when (page) {
@@ -112,9 +124,9 @@ internal fun Chats3PageView(
     }
 }
 
-/** Every profile's chats in one list, newest first, with each one's profile and state. */
+/** Every profile's chats in one list, newest first under the days as Home has its own, each with its profile and state. */
 @Composable
-private fun AllProfilesPage(gateway: SavedGateway, roster: ProfileRoster?, opener: Chats3Opener, statuses: Map<String, dev.hermeskotlin.ui.sessions.RowStatus>, onBack: () -> Unit) {
+private fun AllProfilesPage(gateway: SavedGateway, roster: ProfileRoster?, opener: Chats3Opener, statuses: Map<String, RowStatus>, onBack: () -> Unit) {
     val api = remember { koinOrNull<AllProfilesChatsApi>() }
     val attention = remember { koinOrNull<AttentionTracker>() }
     val waiting by (attention?.waiting ?: MutableStateFlow(emptyMap())).collectAsState()
@@ -145,29 +157,34 @@ private fun AllProfilesPage(gateway: SavedGateway, roster: ProfileRoster?, opene
     }
     Column(Modifier.fillMaxSize()) {
         SubpageHeader(title = stringResource(Res.string.chats3_all_profiles), onBack = onBack, actions = {
-            IconButton(Lucide.RefreshCw, contentDescription = stringResource(Res.string.chats3_refresh), onClick = { reload++ })
+            IconButton(Glyphs.RefreshCw, contentDescription = stringResource(Res.string.chats3_refresh), onClick = { reload++ })
         })
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().sidewaysScroll().padding(horizontal = PageGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (f in AllProfilesFilter.entries) {
                 Chip(
                     text = stringResource(filterLabel(f)),
-                    count = stated.count { (chat, state) -> f.keeps(chat, state) }.takeIf { f != AllProfilesFilter.All },
+                    count = stated.count { (chat, state) -> f.keeps(chat, state) }.takeIf { f != AllProfilesFilter.All && it > 0 },
                     selected = filter == f,
                     onClick = { filter = f },
                 )
             }
         }
-        if (failed.isNotEmpty()) ListNotice(stringResource(Res.string.chats3_all_profiles_failed, failed.joinToString(", ") { labels[it] ?: it }))
-        val shown = stated.filter { (chat, state) -> filter.keeps(chat, state) }
+        if (failed.isNotEmpty()) {
+            Box(Modifier.padding(horizontal = LunaListSide)) { ListWords(stringResource(Res.string.chats3_all_profiles_failed, failed.joinToString(", ") { labels[it] ?: it })) }
+        }
+        val shown = remember(stated, filter) { byDay(stated.filter { (chat, state) -> filter.keeps(chat, state) }) { it.first.session } }
         when {
-            chats == null && error == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Spinner() }
-            error != null -> EmptyState(Lucide.CloudOff, stringResource(Res.string.chats3_all_profiles_error), error.orEmpty(), error = true) {
+            chats == null && error == null -> ListSkeleton()
+            error != null -> EmptyState(Glyphs.CloudOff, stringResource(Res.string.chats3_all_profiles_error), error.orEmpty(), error = true) {
                 Button(stringResource(Res.string.chats3_refresh), onClick = { reload++ }, variant = ButtonVariant.Secondary)
             }
-            shown.isEmpty() -> ListNotice(stringResource(Res.string.chats3_all_profiles_empty))
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(shown, key = { it.first.key }) { (chat, state) ->
-                    AllProfilesRow(chat, labels[chat.profile] ?: chat.profile, state) { opener.open(chat.profile, chat.session) }
+            shown.isEmpty() -> EmptyState(Glyphs.MessageSquare, stringResource(Res.string.chats3_all_profiles_empty), body = "")
+            else -> FadingColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = LunaListSide, end = LunaListSide, bottom = LocalPageEnd.current + 16.dp)) {
+                shown.forEach { (day, rows) ->
+                    item(key = day, contentType = "day") { LunaSectionLabel(stringResource(day.words)) }
+                    items(rows, key = { it.first.key }, contentType = { "chat" }) { (chat, state) ->
+                        AllProfilesRow(chat, labels[chat.profile] ?: chat.profile, state) { opener.open(chat.profile, chat.session) }
+                    }
                 }
             }
         }
@@ -180,44 +197,63 @@ private fun filterLabel(filter: AllProfilesFilter) = when (filter) {
     AllProfilesFilter.Unread -> Res.string.chats3_filter_unread
 }
 
+/** [items] under the days Home groups its chats by, each item by when its [chat] was last active; they keep their order. */
+internal fun <T> byDay(items: List<T>, nowMillis: Long = Clock.System.now().toEpochMilliseconds(), chat: (T) -> SessionSummary): List<Pair<SessionDateBucket, List<T>>> =
+    items.groupBy { groupByDateBucket(listOf(chat(it)), nowMillis).single().first }.toList().sortedBy { (day, _) -> day }
+
+/** A day's name, as Home's list has it. */
+private val SessionDateBucket.words: StringResource
+    get() = when (this) {
+        SessionDateBucket.Today -> Res.string.luna_shell_section_today
+        SessionDateBucket.Yesterday -> Res.string.luna_shell_section_yesterday
+        SessionDateBucket.Previous7Days -> Res.string.luna_shell_section_week
+        SessionDateBucket.Older -> Res.string.luna_shell_section_earlier
+    }
+
+/** A chat of one of the profiles: when it was last active, its title, then whose it is and what goes on in it. */
 @Composable
 private fun AllProfilesRow(chat: ProfiledChat, profileLabel: String, state: AllProfilesState, onOpen: () -> Unit) {
-    val (word, tone) = when (state) {
-        AllProfilesState.Working -> Res.string.chats3_state_working to Theme[colors][accent]
-        AllProfilesState.NeedsYou -> Res.string.chats3_state_needs_you to Theme[colors][warning]
-        AllProfilesState.NewReply -> Res.string.chats3_state_new_reply to Theme[colors][success]
-        AllProfilesState.Ready -> Res.string.chats3_state_ready to Theme[colors][textMuted]
+    val doing = when (state) {
+        AllProfilesState.Working -> Res.string.chats3_state_working
+        AllProfilesState.NeedsYou -> Res.string.chats3_state_needs_you
+        AllProfilesState.NewReply -> Res.string.chats3_state_new_reply
+        AllProfilesState.Ready -> null
     }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onOpen).padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(8.dp).background(if (state == AllProfilesState.Ready) Color.Transparent else tone, CircleShape))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(chat.session.displayTitle, style = Theme[typography][body], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                ProfileBadge(profileLabel)
-                Text(stringResource(word), style = Theme[typography][caption], color = tone, maxLines = 1)
-            }
-        }
-        Text(relativeTime(chat.session.activityAt), style = Theme[typography][caption], color = Theme[colors][textMuted], maxLines = 1)
-    }
-}
-
-@Composable
-internal fun ProfileBadge(label: String) {
-    Text(
-        label,
-        style = Theme[typography][caption],
-        color = Theme[colors][textSecondary],
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.background(Theme[colors][surface2], RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
+    LedgerRow(
+        time = ledgerTime(chat.session.activityAt),
+        title = chat.session.displayTitle,
+        modifier = Modifier.opens(onOpen),
+        detail = listOfNotNull(profileLabel, doing?.let { stringResource(it) }).joinToString(", "),
+        fresh = state == AllProfilesState.NewReply,
+        detailColor = when (state) {
+            AllProfilesState.NeedsYou -> PhaseTone.NeedsYou.color()
+            AllProfilesState.Ready -> Theme[colors][textTertiary]
+            else -> Theme[colors][textSecondary]
+        },
+        gutter = LunaGutter,
+        // The line says it in words; the moon only repeats it.
+        mark = when (state) {
+            AllProfilesState.Working -> ({ PhaseMark(0.5f, tone = PhaseTone.Working) })
+            AllProfilesState.NeedsYou -> ({ PhaseMark(1f, tone = PhaseTone.NeedsYou) })
+            AllProfilesState.NewReply -> ({ PhaseMark(1f, size = 11.dp) })
+            AllProfilesState.Ready -> null
+        },
     )
 }
 
-/** The saved messages of this gateway: each with its chat and age, opening to its whole text. */
+/** A row that opens what it names, lit under a pointer from side to side of the list. */
+@Composable
+private fun Modifier.opens(onOpen: () -> Unit): Modifier {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    return clip(shape).handCursor().clickable(null, rememberHoverIndication(Theme[colors][text], shape), role = Role.Button, onClick = onOpen)
+}
+
+/** Whose chat a row is about, in a quiet word. */
+@Composable
+internal fun ProfileBadge(label: String) =
+    Text(label, style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+/** The saved messages of this gateway, set as lines copied out of a book: what was said, and under it in which chat. */
 @Composable
 private fun SavedMessagesPage(gateway: SavedGateway, profile: String?, opener: Chats3Opener, onBack: () -> Unit) {
     val store = remember { koinOrNull<SavedMessagesStore>() }
@@ -233,19 +269,20 @@ private fun SavedMessagesPage(gateway: SavedGateway, profile: String?, opener: C
             removed = null
         }
     }
+    val end = LocalPageEnd.current
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             SubpageHeader(title = stringResource(Res.string.chats3_saved), onBack = onBack, subtitle = stringResource(Res.string.chats3_saved_detail))
             if (mine.isEmpty()) {
-                EmptyState(Lucide.Bookmark, stringResource(Res.string.chats3_saved_empty), stringResource(Res.string.chats3_saved_empty_detail))
-            } else LazyColumn(Modifier.fillMaxSize()) {
+                EmptyState(Glyphs.Bookmark, stringResource(Res.string.chats3_saved_empty), stringResource(Res.string.chats3_saved_empty_detail))
+            } else FadingColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = LunaListSide, end = LunaListSide, bottom = end + 16.dp)) {
                 items(mine, key = { it.id }) { saved -> SavedRow(saved) { shown = saved } }
             }
         }
         removed?.let { gone ->
             Toast(
                 stringResource(Res.string.chats3_saved_removed),
-                modifier = Modifier.align(Alignment.BottomCenter).padding(14.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = end + 14.dp),
                 actionLabel = stringResource(Res.string.chats3_undo),
                 onAction = {
                     removed = null
@@ -254,7 +291,7 @@ private fun SavedMessagesPage(gateway: SavedGateway, profile: String?, opener: C
             )
         }
     }
-    SavedMessageDialog(
+    SavedMessageSheet(
         shown,
         onDismiss = { shown = null },
         onOpen = { saved ->
@@ -268,44 +305,46 @@ private fun SavedMessagesPage(gateway: SavedGateway, profile: String?, opener: C
     )
 }
 
+/** What was said, in the serif and without its formatting's marks, over its chat's world and name and when it was saved. */
 @Composable
 private fun SavedRow(saved: SavedMessage, onOpen: () -> Unit) {
+    // Code alone has no words to it: then it's quoted as it is.
+    val words = remember(saved.text) { speakableText(saved.text).ifEmpty { saved.text.trim() } }
     Column(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        Modifier.fillMaxWidth().opens(onOpen).padding(horizontal = LunaGutter, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(words, style = Theme[typography][section], color = Theme[colors][text], maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            World(saved.sessionId, size = 18.dp)
             Text(
                 saved.chatTitle?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.chats3_saved_untitled),
-                style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            Text("·", style = Theme[typography][caption], color = Theme[colors][textMuted])
-            Text(relativeTime(saved.savedAt / 1000.0), style = Theme[typography][caption], color = Theme[colors][textMuted], maxLines = 1)
+            Text(relativeTime(saved.savedAt / 1000.0), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
         }
-        Text(saved.text.trim(), style = Theme[typography][bodySmall], color = Theme[colors][text], maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** A saved message's whole text, with Open in chat, Copy and Remove. */
+/** A saved message whole, under its chat's name: to read, to copy, to go to where it was said, or to take off the list. */
 @Composable
-private fun SavedMessageDialog(saved: SavedMessage?, onDismiss: () -> Unit, onOpen: (SavedMessage) -> Unit, onRemove: (SavedMessage) -> Unit) {
+private fun SavedMessageSheet(saved: SavedMessage?, onDismiss: () -> Unit, onOpen: (SavedMessage) -> Unit, onRemove: (SavedMessage) -> Unit) {
     var last by remember { mutableStateOf(saved) }
     if (saved != null) last = saved
     val shown = last ?: return
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
-    Dialog(
-        visible = saved != null,
-        onDismissRequest = onDismiss,
-        title = shown.chatTitle?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.chats3_saved_untitled),
-        actions = {
-            Button(stringResource(Res.string.chats3_remove), onClick = { onRemove(shown) }, variant = ButtonVariant.Ghost)
-            Button(stringResource(Res.string.chats3_copy), onClick = { clipboard.setText(AnnotatedString(shown.text)) }, variant = ButtonVariant.Secondary)
-            Button(stringResource(Res.string.chats3_open_in_chat), onClick = { onOpen(shown) })
-        },
-    ) {
-        SelectionContainer(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-            Text(shown.text, style = Theme[typography][body], color = Theme[colors][text])
+    BottomSheet(visible = saved != null, onDismiss = onDismiss) {
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScrollWithBar()) {
+            SheetHeader(shown.chatTitle?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.chats3_saved_untitled), relativeTime(shown.savedAt / 1000.0))
+            SelectionContainer(Modifier.padding(horizontal = SheetGutter)) {
+                Text(shown.text, style = Theme[typography][body], color = Theme[colors][text])
+            }
+            SheetHairline()
+            SheetAction(stringResource(Res.string.chats3_remove), Glyphs.BookmarkMinus, onClick = { onRemove(shown) }, destructive = true)
+        }
+        SheetKeys(quiet = { Button(stringResource(Res.string.chats3_copy), onClick = { clipboard.setText(AnnotatedString(shown.text)) }, variant = ButtonVariant.Ghost, size = ButtonSize.Large) }) {
+            Button(stringResource(Res.string.chats3_open_in_chat), onClick = { onOpen(shown) }, size = ButtonSize.Large)
         }
     }
 }
@@ -331,39 +370,39 @@ internal fun Chats3SearchExtras(gateway: SavedGateway, profile: String?, query: 
         local = search.search(gateway.gatewayUrl, profile, query)
     }
     if (savedHits.isEmpty() && local.isEmpty()) return
-    Column(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(bottom = 6.dp)) {
-        if (savedHits.isNotEmpty()) {
-            SectionTitle(Lucide.Bookmark, stringResource(Res.string.chats3_search_saved))
-            savedHits.forEach { hit ->
-                HitRow(hit.chatTitle, searchSnippet(hit.text, words) ?: hit.preview) {
-                    opener.open(hit.profile ?: profile, SessionSummary(hit.sessionId, title = hit.chatTitle))
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Over a list that scrolls by itself it takes part of the height and scrolls too, on that list's margin; in a list
+        // it is more of the same page.
+        val over = Modifier.heightIn(max = 320.dp).verticalScrollWithBar().padding(horizontal = LunaListSide)
+        Column(Modifier.fillMaxWidth().then(if (constraints.hasBoundedHeight) over else Modifier)) {
+            if (savedHits.isNotEmpty()) {
+                LunaSectionLabel(stringResource(Res.string.chats3_search_saved))
+                savedHits.forEach { hit ->
+                    HitRow(hit.chatTitle, hit.savedAt / 1000.0, searchSnippet(hit.text, words) ?: hit.preview) {
+                        opener.open(hit.profile ?: profile, SessionSummary(hit.sessionId, title = hit.chatTitle))
+                    }
+                }
+            }
+            if (local.isNotEmpty()) {
+                LunaSectionLabel(stringResource(Res.string.chats3_search_on_device))
+                local.forEach { hit ->
+                    HitRow(hit.title, hit.at, hit.snippet) { opener.open(profile, SessionSummary(hit.sessionId, title = hit.title)) }
                 }
             }
         }
-        if (local.isNotEmpty()) {
-            SectionTitle(Lucide.HardDrive, stringResource(Res.string.chats3_search_on_device))
-            local.forEach { hit ->
-                HitRow(hit.title, hit.snippet) { opener.open(profile, SessionSummary(hit.sessionId, title = hit.title)) }
-            }
-        }
     }
 }
 
+/** A place the search's words were found: when, in which chat, and what stands there. */
 @Composable
-private fun SectionTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textMuted], modifier = Modifier.size(12.dp))
-        Text(label, style = Theme[typography][caption], color = Theme[colors][textMuted])
-    }
-}
-
-@Composable
-private fun HitRow(title: String?, snippet: String, onOpen: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Text(title?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.chats3_saved_untitled), style = Theme[typography][bodySmall], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(snippet, style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
+private fun HitRow(title: String?, at: Double?, snippet: String, onOpen: () -> Unit) = LedgerRow(
+    time = ledgerTime(at),
+    title = title?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.chats3_saved_untitled),
+    modifier = Modifier.opens(onOpen),
+    detail = snippet,
+    detailLines = 2,
+    gutter = LunaGutter,
+)
 
 /**
  * The chips over the chat list that open this port's pages: every profile's chats (where there's more than one
@@ -381,6 +420,3 @@ internal fun Chats3ListEntries(gateway: SavedGateway, roster: ProfileRoster?, on
     if (profiles >= 2) Chip(text = stringResource(Res.string.chats3_all_profiles), selected = false, onClick = { onOpen(Chats3Page.AllProfiles) })
     if (savedCount > 0) Chip(text = stringResource(Res.string.chats3_saved), count = savedCount, selected = false, onClick = { onOpen(Chats3Page.Saved) })
 }
-
-/** The Users icon for the all-profiles entry, where a menu wants one. */
-val Chats3AllProfilesIcon get() = Lucide.Users

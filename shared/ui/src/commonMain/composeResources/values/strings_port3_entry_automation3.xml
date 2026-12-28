@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Round 3, entry points and automation (generated from one table; edit there). -->
 <resources>
-    <string name="ea3_title">Triggers and shortcuts</string>
+    <string name="ea3_title">Triggers &amp; shortcuts</string>
     <string name="ea3_entry_detail">Car, charging and meeting triggers, share actions, shortcuts, widget buttons, Tasker events</string>
     <string name="ea3_entry_detail_on">%1$d turned on</string>
     <string name="ea3_section_triggers">Context triggers</string>
@@ -87,14 +87,14 @@
     <string name="ea3_tasker_text">Include the text</string>
     <string name="ea3_tasker_text_detail">Events carry the reply or report as %hermes_text, readable by any task in Tasker.</string>
     <string name="ea3_tasker_title">Luna event</string>
-    <string name="ea3_tasker_off">Tasker events are off in Luna’s settings (Phone › Triggers and shortcuts).</string>
+    <string name="ea3_tasker_off">Tasker events are off in Luna’s settings (Phone › Triggers &amp; shortcuts).</string>
     <string name="ea3_tasker_pick">The profile fires when:</string>
     <string name="ea3_tasker_chat">Only this chat (id or title)</string>
     <string name="ea3_tasker_chat_any">Any chat</string>
     <string name="ea3_tasker_vars">Variables: %hermes_event, %hermes_chat_id, %hermes_chat_title, %hermes_time, and %hermes_text when Luna allows it.</string>
     <string name="ea3_tasker_save">Save</string>
     <string name="ea3_tool_settings">Luna’s settings</string>
-    <string name="ea3_tool_settings_detail">Hermes may ask to change the app settings you share under Triggers and shortcuts. Asks every time.</string>
+    <string name="ea3_tool_settings_detail">Hermes may ask to change the app settings you share under Triggers &amp; shortcuts. Asks every time.</string>
     <string name="ea3_section_agent">Hermes and these settings</string>
     <string name="ea3_agent_settings">Let Hermes change some settings</string>
     <string name="ea3_agent_settings_detail">Hermes may ask to change the settings you tick below, through the App settings phone tool; each change is shown and needs your OK. App lock, approvals, phone tools, privacy and notification content can never be changed this way.</string>

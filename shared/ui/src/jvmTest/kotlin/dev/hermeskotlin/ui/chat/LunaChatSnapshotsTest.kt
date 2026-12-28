@@ -9,12 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.GitBranch
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.MessageSquareReply
-import com.composables.icons.lucide.Pencil
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.chat.OutgoingAttachment
@@ -26,19 +20,25 @@ import dev.hermeskotlin.designsystem.MoonlightNight
 import dev.hermeskotlin.designsystem.components.LocalLunaMotion
 import dev.hermeskotlin.designsystem.components.SkyBackground
 import dev.hermeskotlin.designsystem.hermesTheme
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.GitBranch
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessageSquare
+import dev.hermeskotlin.designsystem.icons.MessageSquareReply
+import dev.hermeskotlin.designsystem.icons.Pencil
 import dev.hermeskotlin.ui.bots.DecodedBotAvatar
 import dev.hermeskotlin.ui.preview.BotSamples
 import dev.hermeskotlin.ui.preview.LunaChatSamples
 import dev.hermeskotlin.ui.preview.PreviewChatActions
+import dev.hermeskotlin.ui.sessions.RowMenuItem
 import dev.hermeskotlin.ui.voice.DictationState
 import dev.hermeskotlin.ui.voice.VoiceChatState
-import dev.hermeskotlin.ui.sessions.RowMenuItem
-import org.jetbrains.skia.EncodedImageFormat
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.Dispatchers
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.skia.EncodedImageFormat
 
 /**
  * Luna's chat drawn on the desktop (jvm draws the desktop's chat; the phone's is LunaChatPhoneSnapshotsTest) to `shared/ui/build/magpie-snapshots/luna-chat-*.png` at 360×880 (2x) in
@@ -56,8 +56,8 @@ class LunaChatSnapshotsTest {
         val errors = mutableListOf<Throwable>()
         val handler = CoroutineExceptionHandler { _, e -> errors += e }
         ImageComposeScene((widthDp * scale).toInt(), (heightDp * scale).toInt(), Density(scale), coroutineContext = Dispatchers.Unconfined + handler) {
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
-                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
+                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Moonlight) {
                     SkyBackground(Modifier.fillMaxSize()) { content() }
                 }
             }
@@ -108,7 +108,7 @@ class LunaChatSnapshotsTest {
         Box(Modifier.fillMaxSize()) {
             Chat(LunaChatSamples.kyoto())
             // ChatMenu's own sheet, drawn without the sessions view model ChatMenu takes from Koin.
-            dev.hermeskotlin.ui.sessions.SessionActionsSheet(
+            dev.hermeskotlin.ui.sessions.ChatActionsSheet(
                 session = dev.hermeskotlin.core.sessions.SessionSummary("chat", title = "Trip to Kyoto"),
                 onDismiss = {}, onTogglePinned = {}, onRename = {}, onToggleArchived = {}, onDelete = {},
                 onExport = {}, onCopyId = {}, onUsage = {}, onProcesses = {}, onCheckpoints = {}, onFind = {},
@@ -121,11 +121,11 @@ class LunaChatSnapshotsTest {
         Box(Modifier.fillMaxSize()) {
             Chat(LunaChatSamples.kyoto())
             LunaPromptActions(onDismiss = {}, items = listOf(
-                RowMenuItem("Reply", Lucide.MessageSquareReply) {},
-                RowMenuItem("Copy", Lucide.Copy) {},
-                RowMenuItem("Comment", Lucide.MessageSquare) {},
-                RowMenuItem("Edit", Lucide.Pencil) {},
-                RowMenuItem("Branch from here", Lucide.GitBranch) {},
+                RowMenuItem("Reply", Glyphs.MessageSquareReply) {},
+                RowMenuItem("Copy", Glyphs.Copy) {},
+                RowMenuItem("Comment", Glyphs.MessageSquare) {},
+                RowMenuItem("Edit", Glyphs.Pencil) {},
+                RowMenuItem("Branch from here", Glyphs.GitBranch) {},
             ))
         }
     }

@@ -6,15 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Zap
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Zap
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.models.ModelsApi
 import dev.hermeskotlin.core.models.ReasoningEffort
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.AssistantModelChoice
 import dev.hermeskotlin.core.settings.ReplyLength
-import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.chat.ModelPickerState
 import dev.hermeskotlin.ui.chat.ModelSheet
 import dev.hermeskotlin.ui.chat.effortLabel
@@ -23,25 +22,28 @@ import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
-/** Settings › Chat: how long replies should be, and whether a concise directive drops itself for brief models. */
+/** How long replies should be, and whether asking for short ones stops by itself for models that are brief anyway. */
 @Composable
 internal fun ModelsUsageChatRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val usage = settings.modelsUsage
-    val names = mapOf(
-        ReplyLength.Default to stringResource(Res.string.models_usage_length_default),
-        ReplyLength.Concise to stringResource(Res.string.models_usage_length_concise),
-        ReplyLength.Balanced to stringResource(Res.string.models_usage_length_balanced),
-        ReplyLength.Detailed to stringResource(Res.string.models_usage_length_detailed),
-    )
     Divider()
     Field(stringResource(Res.string.models_usage_length_title), stringResource(Res.string.models_usage_length_detail)) {
-        SegmentedControl(
-            options = ReplyLength.entries,
-            selected = usage.replyLength,
+        LunaChoices(
+            ReplyLength.entries,
+            usage.replyLength,
             onSelect = { length -> onUpdate { it.copy(modelsUsage = it.modelsUsage.copy(replyLength = length)) } },
-            optionLabel = { names.getValue(it) },
-        )
+        ) { length ->
+            stringResource(
+                when (length) {
+                    ReplyLength.Default -> Res.string.models_usage_length_default
+                    ReplyLength.Concise -> Res.string.models_usage_length_concise
+                    ReplyLength.Balanced -> Res.string.models_usage_length_balanced
+                    ReplyLength.Detailed -> Res.string.models_usage_length_detailed
+                },
+            )
+        }
     }
+    // It belongs to the pick above it, so no line stands between them.
     if (usage.replyLength == ReplyLength.Concise) {
         SwitchRow(
             title = stringResource(Res.string.models_usage_length_auto),
@@ -53,8 +55,8 @@ internal fun ModelsUsageChatRows(settings: AppSettings, onUpdate: ((AppSettings)
 }
 
 /**
- * Settings › Voice: the model (and thinking level) the digital assistant's new chats answer with; phone only. Hidden
- * where the app's objects aren't there (previews, tests without Koin).
+ * The model (and thinking level) the digital assistant's new chats answer with; phone only. Hidden where the app's
+ * objects aren't there (previews, tests without Koin).
  */
 @Composable
 internal fun AssistantModelRow(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
@@ -71,13 +73,17 @@ internal fun AssistantModelRow(settings: AppSettings, onUpdate: ((AppSettings) -
         )
     }
     val choice = settings.assistantModel
+    val model = choice?.model
     val effortName = ReasoningEffort.fromWire(choice?.effort)?.let { effortLabel(it) }
     Divider()
     NavRow(
         title = stringResource(Res.string.models_usage_assistant_model),
-        detail = choice?.model?.let { listOfNotNull(it, effortName).joinToString(" · ") }
-            ?: stringResource(Res.string.models_usage_assistant_model_none),
-        icon = Lucide.Zap,
+        detail = when {
+            model == null -> stringResource(Res.string.models_usage_assistant_model_none)
+            effortName == null -> model
+            else -> stringResource(Res.string.moon_settings_look, model, effortName)
+        },
+        icon = Glyphs.Zap,
         onClick = { open = true },
     )
     ModelSheet(

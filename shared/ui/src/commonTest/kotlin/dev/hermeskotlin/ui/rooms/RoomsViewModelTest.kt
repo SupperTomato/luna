@@ -324,13 +324,17 @@ class RoomsViewModelTest {
         val held = CompletableDeferred<Unit>()
         val socket = RoomsGateway(CoroutineScope(dispatcher)) { m, p ->
             if (m == "groups.send") held.await()
-            attachmentReply(m, p) ?: "{}"
+            if (m == "groups.disband") """{"tombstone":{"room_id":"a","disbanded_at":5.0}}"""
+            else attachmentReply(m, p) ?: "{}"
         }
         val vm = attachmentRoom(socket)
         try {
             vm.addAttachments(listOf(picked("report")), vm.opened.value!!.draftKey); vm.send()
             advanceTimeBy(60_001); runCurrent()
+            assertEquals("report", vm.opened.value!!.attachments.single().id)
+            assertTrue(vm.opened.value!!.attachmentRetry)
             vm.deleteRoom(roomA); runCurrent()
+            assertNull(vm.opened.value)
             vm.open(roomA)
             assertTrue(vm.opened.value!!.attachments.isEmpty())
             assertFalse(vm.opened.value!!.attachmentRetry)

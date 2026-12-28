@@ -1,17 +1,9 @@
 package dev.hermeskotlin.ui.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Radio
 import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Radio
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -30,40 +22,24 @@ internal expect fun rememberPushDistributors(): List<PushDistributorChoice>
 @Composable
 internal fun PushDistributorRow(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val installed = rememberPushDistributors()
-    if (installed.isEmpty() && settings.pushDistributor.isBlank()) return
-    var open by remember { mutableStateOf(false) }
+    val picked = settings.pushDistributor
+    if (installed.isEmpty() && picked.isBlank()) return
     val own = stringResource(Res.string.settings_push_distributor_own)
-    val current = installed.firstOrNull { it.packageName == settings.pushDistributor }?.label
-        ?: settings.pushDistributor.takeIf { it.isNotBlank() }
-        ?: own
-    Divider()
-    NavRow(
-        title = stringResource(Res.string.settings_push_distributor),
-        detail = current,
-        icon = Lucide.Radio,
-        onClick = { open = true },
-    )
-    Dialog(
-        visible = open,
-        onDismissRequest = { open = false },
-        title = stringResource(Res.string.settings_push_distributor),
-        message = stringResource(Res.string.settings_push_distributor_detail),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = { open = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-        },
-    ) {
-        val pick = { packageName: String ->
-            open = false
-            onUpdate { it.copy(pushDistributor = packageName) }
-        }
-        Button(own, onClick = { pick("") }, variant = if (settings.pushDistributor.isBlank()) ButtonVariant.Primary else ButtonVariant.Ghost, size = ButtonSize.Small)
-        installed.forEach { choice ->
-            Button(
-                choice.label,
-                onClick = { pick(choice.packageName) },
-                variant = if (choice.packageName == settings.pushDistributor) ButtonVariant.Primary else ButtonVariant.Ghost,
-                size = ButtonSize.Small,
-            )
-        }
+    val names = buildMap {
+        put("", own)
+        for (choice in installed) put(choice.packageName, choice.label)
+        // Picked before and no longer installed: still the choice, by its package, until another is made.
+        if (picked.isNotBlank() && picked !in this) put(picked, picked)
     }
+    Divider()
+    DeviceChoice(
+        title = stringResource(Res.string.settings_push_distributor),
+        detail = stringResource(Res.string.moon_device_push_distributor_short),
+        full = stringResource(Res.string.settings_push_distributor_detail),
+        options = names.keys.toList(),
+        picked = if (picked.isBlank()) "" else picked,
+        name = { names.getValue(it) },
+        icon = Glyphs.Radio,
+        onPick = { packageName -> onUpdate { it.copy(pushDistributor = packageName) } },
+    )
 }

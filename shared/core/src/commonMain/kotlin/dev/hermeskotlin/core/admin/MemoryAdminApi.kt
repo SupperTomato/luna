@@ -2,6 +2,8 @@ package dev.hermeskotlin.core.admin
 
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
+import dev.hermeskotlin.core.network.map
+import dev.hermeskotlin.core.journey.isJourneyDigest
 import io.ktor.client.HttpClient
 import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.SerialName
@@ -20,7 +22,11 @@ data class MemoryStatus(
     val active: String = "",
     val providers: List<MemoryProvider> = emptyList(),
     @SerialName("builtin_files") val builtinFiles: Map<String, Long> = emptyMap(),
-)
+    val revisions: Map<String, String> = emptyMap(),
+    val writeProfile: String? = null,
+) {
+    val canReset: Boolean get() = listOf("memory", "user", "all").all { revisions[it].isJourneyDigest() }
+}
 
 @Serializable
 data class MemoryProvider(
@@ -87,6 +93,19 @@ class MemoryAdminApi(client: HttpClient) : AdminRest(client) {
         sendJson<JsonObject, AdminAck>(url, Verb.Post, "api/memory/providers/${name.encodeURLPathPart()}/setup", profile, buildJsonObject { putJsonObject("values") { } }) { slow() }
 
     /** Deletes the built-in memory files: [target] `all`, `memory` (MEMORY.md) or `user` (USER.md). */
+    @Deprecated("Only for explicit legacy callers. Use the reviewed status overload for conditional reset.")
     suspend fun reset(url: GatewayUrl, profile: String?, target: String): ApiResult<AdminAck> =
         sendJson<JsonObject, AdminAck>(url, Verb.Post, "api/memory/reset", profile, buildJsonObject { put("target", target) })
+
+    suspend fun reset(url: GatewayUrl, profile: String?, target: String, reviewed: MemoryStatus): ApiResult<AdminAck> {
+        val revision = reviewed.revisions[target]
+        if (!reviewed.canReset || !revision.isJourneyDigest() || target !in setOf("memory", "user", "all") ||
+            (profile != null && reviewed.writeProfile != null && profile != reviewed.writeProfile)
+        ) return ApiResult.Failed(428, "Missing memory revision")
+        return sendJson<JsonObject, AdminAck>(url, Verb.Post, "api/memory/reset/conditional", profile ?: reviewed.writeProfile,
+            buildJsonObject { put("target", target); put("revision", revision) }).map {
+            require(it["ok"] == JsonPrimitive(true))
+            it
+        }
+    }
 }

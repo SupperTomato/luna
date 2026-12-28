@@ -1,27 +1,25 @@
 package dev.hermeskotlin.ui.settings
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquareText
-import com.composables.icons.lucide.Quote
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.settings.AppSettings
@@ -30,42 +28,34 @@ import dev.hermeskotlin.core.settings.Markdown3RevealSpeed
 import dev.hermeskotlin.core.settings.Markdown3Settings
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Chip
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.ui.admin.LunaHermesActions
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Settings › Chat, how replies are drawn (round 3, markdown3): smooth streaming, footnote and reply chips, Obsidian
- * links and their vault, the user's own auto-link rules, and Markdown in the user's own messages. Each row starts with
- * its divider.
+ * How the text of a chat is drawn: how a reply flows in, what becomes of its footnotes, what Luna says about it, and
+ * Markdown in the user's own messages. Each row starts with its divider.
  */
 @Composable
 internal fun Markdown3SettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val m = settings.markdown3
     fun set(change: (Markdown3Settings) -> Markdown3Settings) = onUpdate { it.copy(markdown3 = change(it.markdown3)) }
-
-    val speedTitle = stringResource(Res.string.markdown3_settings_reveal)
-    val speedDetail = stringResource(Res.string.markdown3_settings_reveal_detail)
-    if (settingShown(speedTitle, speedDetail)) {
-        Divider()
-        Field(speedTitle, speedDetail) {
-            val labels = mapOf(
-                Markdown3RevealSpeed.Off to stringResource(Res.string.markdown3_settings_reveal_off),
-                Markdown3RevealSpeed.Slow to stringResource(Res.string.markdown3_settings_reveal_slow),
-                Markdown3RevealSpeed.Standard to stringResource(Res.string.markdown3_settings_reveal_standard),
-                Markdown3RevealSpeed.Fast to stringResource(Res.string.markdown3_settings_reveal_fast),
+    Divider()
+    Field(stringResource(Res.string.markdown3_settings_reveal), stringResource(Res.string.markdown3_settings_reveal_detail)) {
+        LunaChoices(Markdown3RevealSpeed.entries, m.revealSpeed, onSelect = { speed -> set { it.copy(revealSpeed = speed) } }) { speed ->
+            stringResource(
+                when (speed) {
+                    Markdown3RevealSpeed.Off -> Res.string.markdown3_settings_reveal_off
+                    Markdown3RevealSpeed.Slow -> Res.string.markdown3_settings_reveal_slow
+                    Markdown3RevealSpeed.Standard -> Res.string.markdown3_settings_reveal_standard
+                    Markdown3RevealSpeed.Fast -> Res.string.markdown3_settings_reveal_fast
+                },
             )
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Markdown3RevealSpeed.entries.forEach { speed ->
-                    Chip(text = labels.getValue(speed), selected = m.revealSpeed == speed, onClick = { set { it.copy(revealSpeed = speed) } })
-                }
-            }
         }
     }
     Divider()
@@ -74,7 +64,6 @@ internal fun Markdown3SettingsRows(settings: AppSettings, onUpdate: ((AppSetting
         detail = stringResource(Res.string.markdown3_settings_footnotes_detail),
         checked = m.footnoteChips,
         onCheckedChange = { on -> set { it.copy(footnoteChips = on) } },
-        icon = Lucide.Quote,
     )
     Divider()
     SwitchRow(
@@ -82,7 +71,6 @@ internal fun Markdown3SettingsRows(settings: AppSettings, onUpdate: ((AppSetting
         detail = stringResource(Res.string.markdown3_settings_reply_chips_detail),
         checked = m.replyChips,
         onCheckedChange = { on -> set { it.copy(replyChips = on) } },
-        icon = Lucide.ShieldCheck,
     )
     Divider()
     SwitchRow(
@@ -90,21 +78,24 @@ internal fun Markdown3SettingsRows(settings: AppSettings, onUpdate: ((AppSetting
         detail = stringResource(Res.string.markdown3_settings_prompts_detail),
         checked = m.markdownInPrompts,
         onCheckedChange = { on -> set { it.copy(markdownInPrompts = on) } },
-        icon = Lucide.MessageSquareText,
     )
+}
+
+/** What in a reply leads somewhere: notes in Obsidian with the vault they open in, and the user's own rules. Each row starts with its divider. */
+@Composable
+internal fun Markdown3LinkRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    val m = settings.markdown3
+    fun set(change: (Markdown3Settings) -> Markdown3Settings) = onUpdate { it.copy(markdown3 = change(it.markdown3)) }
     Divider()
     SwitchRow(
         title = stringResource(Res.string.markdown3_settings_obsidian),
         detail = stringResource(Res.string.markdown3_settings_obsidian_detail),
         checked = m.obsidianLinks,
         onCheckedChange = { on -> set { it.copy(obsidianLinks = on) } },
-        icon = Lucide.BookOpen,
     )
-    val vaultTitle = stringResource(Res.string.markdown3_settings_vault)
-    val vaultDetail = stringResource(Res.string.markdown3_settings_vault_detail)
-    if (m.obsidianLinks && settingShown(vaultTitle, vaultDetail)) {
+    if (m.obsidianLinks) {
         Divider()
-        Field(vaultTitle, vaultDetail) {
+        Field(stringResource(Res.string.markdown3_settings_vault), stringResource(Res.string.markdown3_settings_vault_detail)) {
             val typed = remember { TextFieldState(m.obsidianVault) }
             LaunchedEffect(typed) {
                 @OptIn(kotlinx.coroutines.FlowPreview::class)
@@ -113,56 +104,92 @@ internal fun Markdown3SettingsRows(settings: AppSettings, onUpdate: ((AppSetting
             TextField(state = typed, placeholder = stringResource(Res.string.markdown3_settings_vault_placeholder))
         }
     }
-    val rulesTitle = stringResource(Res.string.markdown3_settings_rules)
-    val rulesDetail = stringResource(Res.string.markdown3_settings_rules_detail)
-    if (settingShown(rulesTitle, rulesDetail)) {
-        Divider()
-        Field(rulesTitle, rulesDetail) { LinkRules(m.autoLinkRules) { rules -> set { it.copy(autoLinkRules = rules) } } }
+    Divider()
+    Field(stringResource(Res.string.markdown3_settings_rules), stringResource(Res.string.markdown3_settings_rules_detail)) {
+        LinkRules(m.autoLinkRules) { rules -> set { it.copy(autoLinkRules = rules) } }
     }
 }
 
-/** The rules listed, each with its remove button, and a pattern and address to add one. */
+/** The rules there are, each with its key to remove it, and a key for one more, whose fields stay away until it is pressed. */
 @Composable
 private fun LinkRules(rules: List<Markdown3LinkRule>, onChange: (List<Markdown3LinkRule>) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val removeLabel = stringResource(Res.string.markdown3_settings_rule_remove)
+    var adding by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         rules.forEachIndexed { index, rule ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(rule.pattern, style = Theme[typography][code], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(rule.url, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                IconButton(Lucide.X, contentDescription = removeLabel, onClick = { onChange(rules.filterIndexed { i, _ -> i != index }) })
-            }
+            LinkRuleRow(rule, onRemove = { onChange(rules.filterIndexed { i, _ -> i != index }) })
         }
-        val pattern = remember { TextFieldState() }
-        val address = remember { TextFieldState() }
-        val patternText = pattern.text.toString()
-        val addressText = address.text.toString()
-        val problem = markdown3RuleProblem(patternText, addressText)
-        TextField(state = pattern, placeholder = stringResource(Res.string.markdown3_settings_rule_pattern))
-        TextField(
-            state = address,
-            placeholder = stringResource(Res.string.markdown3_settings_rule_url),
-            error = when (problem) {
-                Markdown3RuleProblem.Pattern -> stringResource(Res.string.markdown3_settings_rule_bad_pattern)
-                Markdown3RuleProblem.Address -> stringResource(Res.string.markdown3_settings_rule_bad_url)
-                else -> null
-            }.takeIf { patternText.isNotEmpty() && addressText.isNotEmpty() },
-        )
-        Button(
-            stringResource(Res.string.markdown3_settings_rule_add),
-            onClick = {
-                onChange(rules + Markdown3LinkRule(patternText, addressText.trim()))
-                pattern.clearText()
-                address.clearText()
-            },
-            enabled = problem == null,
-            variant = ButtonVariant.Secondary,
-            size = ButtonSize.Small,
+        if (adding) {
+            LinkRuleForm(
+                onAdd = { rule ->
+                    adding = false
+                    onChange(rules + rule)
+                },
+                onCancel = { adding = false },
+            )
+        } else {
+            Button(
+                stringResource(Res.string.markdown3_settings_rule_add),
+                onClick = { adding = true },
+                variant = ButtonVariant.Secondary,
+                leadingIcon = Glyphs.Plus,
+            )
+        }
+    }
+}
+
+/** What a rule looks for and, under it, where it leads. Both whole, as a pattern cut short can't be told from another. */
+@Composable
+private fun LinkRuleRow(rule: Markdown3LinkRule, onRemove: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(rule.pattern, style = Theme[typography][code], color = Theme[colors][text])
+            Text(rule.url, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+        }
+        IconButton(
+            Glyphs.X,
+            contentDescription = stringResource(Res.string.markdown3_settings_rule_remove),
+            onClick = onRemove,
+            // The cross ends where the switches do; the room for a finger round it reaches past them.
+            modifier = Modifier.offset(x = LunaRowInset),
         )
     }
 }
+
+/** A new rule: its pattern and the address, each saying what is wrong with it once both are there. */
+@Composable
+private fun LinkRuleForm(onAdd: (Markdown3LinkRule) -> Unit, onCancel: () -> Unit) {
+    val pattern = rememberTextFieldState()
+    val address = rememberTextFieldState()
+    val patternText = pattern.text.toString()
+    val addressText = address.text.toString()
+    val problem = markdown3RuleProblem(patternText, addressText)
+    TextField(
+        state = pattern,
+        label = stringResource(Res.string.moon_settings_rule_pattern),
+        placeholder = RULE_PATTERN,
+        error = if (problem == Markdown3RuleProblem.Pattern) stringResource(Res.string.markdown3_settings_rule_bad_pattern) else null,
+        autofocus = true,
+    )
+    TextField(
+        state = address,
+        label = stringResource(Res.string.moon_settings_rule_address),
+        placeholder = RULE_ADDRESS,
+        error = if (problem == Markdown3RuleProblem.Address) stringResource(Res.string.markdown3_settings_rule_bad_url) else null,
+    )
+    LunaHermesActions {
+        Button(
+            stringResource(Res.string.markdown3_settings_rule_add),
+            onClick = { onAdd(Markdown3LinkRule(patternText, addressText.trim())) },
+            enabled = problem == null,
+            variant = ButtonVariant.Secondary,
+        )
+        Button(stringResource(Res.string.common_cancel), onClick = onCancel, variant = ButtonVariant.Ghost)
+    }
+}
+
+/** What the two empty fields show: a rule that makes a tracker's ticket numbers into links. */
+private const val RULE_PATTERN = "ENG-[0-9]+"
+private const val RULE_ADDRESS = "https://tracker.example/\$0"
 
 internal enum class Markdown3RuleProblem { Empty, Pattern, Address }
 

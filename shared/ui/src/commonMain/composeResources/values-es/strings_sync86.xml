@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync86_title">Transferencias entre dispositivos</string>
+    <string name="sync86_intro">Actualizar comprueba la privacidad y muestra las transferencias de este chat. Restaura para revisar sin cambiar tu borrador. Nada se envía automáticamente.</string>
+    <string name="sync86_new">Los chats nuevos del mismo perfil comparten esta bandeja. Enviar inicia un chat nuevo en este dispositivo.</string>
+    <string name="sync86_refresh">Actualizar transferencias</string>
+    <string name="sync86_offline">Vuelve a conectarte para actualizar. Antes, pausa aquí el mensaje pendiente para evitar el envío automático.</string>
+    <string name="sync86_move">Mover borrador actual…</string>
+    <string name="sync86_move_detail">Sube este texto y los archivos a tu pasarela (4 MB en total). Se retirarán del editor o de la bandeja de salida. Estarán disponibles 24 horas, incluso tras enviarlos, salvo que los elimines antes.</string>
+    <string name="sync86_publish">Subir y mover</string>
+    <string name="sync86_published">Transferido. Actualiza este chat en el otro dispositivo.</string>
+    <string name="sync86_finish">Completar transferencia</string>
+    <string name="sync86_pending">Mensaje pendiente</string>
+    <string name="sync86_pause">Pausar para transferir</string>
+    <string name="sync86_paused">En pausa. Usa Editar en el chat para recuperarlo.</string>
+    <string name="sync86_move_pending">Mover mensaje pendiente…</string>
+    <string name="sync86_empty">No hay transferencias para este chat.</string>
+    <string name="sync86_files">Archivos: %1$d · %2$s</string>
+    <string name="sync86_restore">Restaurar para revisar</string>
+    <string name="sync86_review">Revisa el texto y los archivos. Se enviará como una solicitud normal, no como un comando. Solo un dispositivo puede enviarla.</string>
+    <string name="sync86_send">Enviar una vez</string>
+    <string name="sync86_claimed">Ya se reservó para enviar. Comprueba el historial antes de volver a escribirlo. Esta copia es de solo lectura.</string>
+    <string name="sync86_busy">Espera a que termine la actividad del chat para enviar.</string>
+    <string name="sync86_delete_detail">¿Eliminar esta transferencia de todos los dispositivos? No se retirarán los mensajes enviados.</string>
+    <string name="sync86_delete">Eliminar de la pasarela</string>
+    <string name="sync86_private">No se permiten transferencias en perfiles privados, chats temporales o de incógnito ni en chats nuevos de proyectos.</string>
+    <string name="sync86_plain">Solo puedes mover borradores simples con texto o archivos. Termina las ediciones y desactiva el uso compartido automático de borradores.</string>
+    <string name="sync86_changed">El borrador, el chat o la transferencia ha cambiado. Actualiza antes de reintentar.</string>
+    <string name="sync86_invalid">Transferencia inválida o demasiado grande. Revisa archivos y nombres (4 MB en total) o actualiza.</string>
+    <string name="sync86_unsupported">Este chat necesita una pasarela segura compatible con transferencias entre dispositivos.</string>
+    <string name="sync86_unavailable">Transferencia sin confirmar. Comprueba la conexión y el inicio de sesión y actualiza para continuar.</string>
+    <string name="sync86_uncertain">Envío sin confirmar. Consulta el historial y actualiza. Luna no lo reintentará automáticamente.</string>
+</resources>

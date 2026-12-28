@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,9 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.GevHostApi
@@ -39,23 +35,34 @@ import dev.hermeskotlin.core.admin.GevSeries
 import dev.hermeskotlin.core.admin.SystemStats
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.accent
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Pause
+import dev.hermeskotlin.designsystem.icons.Play
+import dev.hermeskotlin.designsystem.stroke
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroupLabel
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /**
- * Maintenance › Live host: the gateway's computer every few seconds while the page is in sight (`/api/system/stats`),
- * CPU and memory with a short history line, disk, uptime and the Hermes process, plus its memory and disk pressure
- * (`/api/status`). Pause stops reading. Nothing is read with the page away; nothing shown where the route 404s.
+ * Status and updates › The gateway's computer, read every few seconds while the page is in sight (`/api/system/stats`):
+ * processor and memory with a short history line, disk, load, uptime and the Hermes process, plus its memory and disk
+ * pressure (`/api/status`). [first] is what the page read of it already, shown until the first live reading. Pause stops
+ * reading. Nothing is read with the page away; nothing shown where the route 404s.
  */
 @Composable
-internal fun GevLiveHostStats(gateway: GatewayUrl, profile: String?) {
+internal fun GevLiveHostStats(gateway: GatewayUrl, profile: String?, first: SystemStats? = null) {
     val api = remember { runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<GevHostApi>() }.getOrNull() } ?: return
     var live by remember(gateway) { mutableStateOf(true) }
     var stats by remember(gateway) { mutableStateOf<SystemStats?>(null) }
@@ -90,92 +97,74 @@ internal fun GevLiveHostStats(gateway: GatewayUrl, profile: String?) {
         }
     }
     if (missing) return
-    Section(stringResource(Res.string.gev_host_title)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(if (live) Res.string.gev_host_live else Res.string.gev_host_paused),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textTertiary],
-                modifier = Modifier.weight(1f),
+    val now = stats ?: first ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            LunaGroupLabel(stringResource(Res.string.gwa3_host_title))
+            val what = listOfNotNull(
+                listOfNotNull(now.system, now.release).joinToString(" ").takeIf { it.isNotBlank() },
+                now.arch,
+                now.cpuCount?.let { pluralStringResource(Res.plurals.moon_admin_cores, it, it) },
             )
-            Button(
-                stringResource(if (live) Res.string.gev_host_pause else Res.string.gev_host_resume),
-                onClick = { live = !live },
-                variant = ButtonVariant.Ghost,
-                size = ButtonSize.Small,
-                leadingIcon = if (live) Lucide.Pause else Lucide.Play,
-            )
+            if (what.isNotEmpty()) AdminHint(what.joinToString(", "))
         }
-        val now = stats ?: return@Section
-        now.cpuPercent?.let {
-            Divider()
-            GevStatRow(stringResource(Res.string.gev_host_cpu), "${it.toInt()}%", cpu, Theme[colors][accent])
-        }
-        now.memory?.let {
-            Divider()
-            GevStatRow(
-                stringResource(Res.string.gev_host_memory),
-                "${it.percent?.toInt() ?: "?"}% · ${bytesText(it.used)} / ${bytesText(it.total)}",
-                memory,
-                gevPressureColor(pressure.memory) ?: Theme[colors][accent],
-            )
-        }
-        now.disk?.let {
-            Divider()
-            AdminValueRow(
-                stringResource(Res.string.gev_host_disk),
-                "${it.percent?.toInt() ?: "?"}% · ${bytesText(it.used)} / ${bytesText(it.total)}",
-                valueColor = gevPressureColor(pressure.disk),
-            )
-        }
-        now.uptimeSeconds?.let {
-            Divider()
-            AdminValueRow(stringResource(Res.string.gev_host_uptime), stringResource(Res.string.gev_host_uptime_value, (it / 86_400).toInt(), (it / 3_600 % 24).toInt(), (it / 60 % 60).toInt()))
-        }
-        now.process?.let { process ->
-            Divider()
-            AdminValueRow(
-                stringResource(Res.string.gev_host_process),
-                listOfNotNull(
-                    process.pid?.let { "PID $it" },
-                    process.rss?.let { bytesText(it) },
-                    process.threads?.let { stringResource(Res.string.gev_host_threads, it) },
-                ).joinToString(" · ").ifBlank { "?" },
-            )
-        }
-        if (pressure.suspectedOom) {
-            Divider()
-            AdminValueRow(stringResource(Res.string.gev_host_last_boot), stringResource(Res.string.gev_pressure_oom), valueColor = Theme[colors][warning])
+        Column(Modifier.padding(horizontal = LunaHermesTextInset), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            now.cpuPercent?.let { GevTrace(stringResource(Res.string.gev_host_cpu), "${it.toInt()}%", cpu) }
+            now.memory?.let {
+                GevTrace(stringResource(Res.string.gev_host_memory), stringResource(Res.string.moon_admin_of, bytesText(it.used), bytesText(it.total)), memory, strained = pressure.memory.short)
+            }
+            now.disk?.let {
+                AdminMeter(
+                    stringResource(Res.string.gev_host_disk), stringResource(Res.string.moon_admin_of, bytesText(it.used), bytesText(it.total)), it.share,
+                    strained = pressure.disk.short || (it.share ?: 0f) > NEARLY_FULL,
+                )
+            }
+            if (now.loadAvg.isNotEmpty()) AdminMeter(stringResource(Res.string.moon_admin_load), now.loadAvg.joinToString("  ") { oneDecimal(it) }, share = null)
+            now.uptimeSeconds?.let {
+                AdminMeter(
+                    stringResource(Res.string.gev_host_uptime),
+                    stringResource(Res.string.gev_host_uptime_value, (it / 86_400).toInt(), (it / 3_600 % 24).toInt(), (it / 60 % 60).toInt()), share = null,
+                )
+            }
+            now.process?.let { process ->
+                AdminMeter(
+                    stringResource(Res.string.gev_host_process),
+                    listOfNotNull(
+                        process.pid?.let { "PID $it" },
+                        process.rss?.let { bytesText(it) },
+                        process.threads?.let { stringResource(Res.string.gev_host_threads, it) },
+                    ).joinToString(", ").ifBlank { "?" },
+                    share = null,
+                )
+            }
+            if (pressure.suspectedOom) AdminOutcome(stringResource(Res.string.gev_pressure_oom), running = false, failed = true)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(if (live) Res.string.gev_host_live else Res.string.gev_host_paused),
+                    style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.weight(1f),
+                )
+                Button(
+                    stringResource(if (live) Res.string.gev_host_pause else Res.string.gev_host_resume),
+                    onClick = { live = !live }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = if (live) Glyphs.Pause else Glyphs.Play,
+                )
+            }
         }
     }
 }
 
-@Composable
-private fun gevPressureColor(pressure: GevPressure): Color? = when (pressure) {
-    GevPressure.Critical -> Theme[colors][danger]
-    GevPressure.Elevated -> Theme[colors][warning]
-    else -> null
-}
+/** Hermes itself says there is little left. */
+private val GevPressure.short: Boolean get() = this == GevPressure.Critical || this == GevPressure.Elevated
 
-/** A number with its last readings drawn as a line, 0 to 100. */
+/** A figure with its last readings drawn as a line under it. */
 @Composable
-private fun GevStatRow(title: String, value: String, series: GevSeries, tint: Color) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Theme[typography][body], color = Theme[colors][textColor])
-            Text(value, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-        }
-        GevSparkline(series, tint, Modifier.width(96.dp).height(28.dp))
+private fun GevTrace(name: String, figure: String, series: GevSeries, strained: Boolean = false) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        AdminMeter(name, figure, share = null, strained = strained)
+        GevSparkline(series, Theme[colors][if (strained) eclipse else accent], Modifier.fillMaxWidth().height(28.dp))
     }
 }
 
+/** The readings of [series] as one thin line, 0 to 100, the last one at the end. */
 @Composable
 internal fun GevSparkline(series: GevSeries, tint: Color, modifier: Modifier = Modifier) {
     val values = series.values
@@ -191,7 +180,7 @@ internal fun GevSparkline(series: GevSeries, tint: Color, modifier: Modifier = M
             val y = size.height - (v.coerceIn(0.0, 100.0) / 100.0).toFloat() * size.height
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
-        drawPath(path, tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, tint, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 

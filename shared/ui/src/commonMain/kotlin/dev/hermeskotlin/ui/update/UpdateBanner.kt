@@ -1,22 +1,8 @@
 package dev.hermeskotlin.ui.update
 
-import com.composables.icons.lucide.Sparkles
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,42 +10,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledButton
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.update.AppUpdate
-import dev.hermeskotlin.core.update.UpdateChecker
 import dev.hermeskotlin.core.update.UpdateChannel
-import androidx.compose.runtime.collectAsState
-import dev.hermeskotlin.designsystem.accent
+import dev.hermeskotlin.core.update.UpdateChecker
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.eclipse
 import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import dev.hermeskotlin.ui.resources.*
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /** A newer release, if one was found, and a way to stop offering it. */
 class UpdateOffer private constructor(val update: AppUpdate?, val onDismiss: () -> Unit, val managed: ManagedUpdateOffer?) {
@@ -102,9 +70,8 @@ fun rememberUpdateOffer(repo: String?, version: String?, enabled: Boolean, chann
 }
 
 /**
- * A card offering the new release: download the APK, install it (a desktop), or open the release page; or not now.
+ * Offers the new release: download the APK, install it (a desktop), or open the release page; or not now.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UpdateBanner(modifier: Modifier = Modifier) {
     val offer = LocalUpdateOffer.current
@@ -114,78 +81,60 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
     val installer = LocalUpdateInstaller.current?.takeIf { update.downloadUrl != null }
     val scope = rememberCoroutineScope()
     var installing by remember(update) { mutableStateOf(false) }
-    // Glass, as every card: a tinted sparkle says what it is, the gold is for its one action.
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(
-        modifier
-            .fillMaxWidth()
-            .glass(shape)
-            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    // How far a download that's checked before install has got (UpdateDownload.kt).
+    val download = (installer as? VerifyingUpdateInstaller)?.download?.collectAsState()?.value
+    AppNotice(
+        stringResource(Res.string.update_available, update.version),
+        modifier,
+        detail = stringResource(Res.string.update_install_hint),
+        onDismiss = offer.onDismiss,
+        more = { if (download != null) DownloadLine(download) },
     ) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TintedIcon(Lucide.Sparkles, Theme[colors][tintAmber])
-            Column(Modifier.weight(1f).padding(top = 1.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(Res.string.update_available, update.version),
-                    style = Theme[typography][body],
-                    color = Theme[colors][text],
-                )
-                Text(
-                    stringResource(Res.string.update_install_hint),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textSecondary],
-                )
-                // How far a download that's checked before install has got (UpdateDownload.kt).
-                val progress = (installer as? VerifyingUpdateInstaller)?.download?.collectAsState()?.value
-                progress?.let { updateDownloadText(it) }?.let { line ->
-                    Text(line, style = Theme[typography][caption], color = Theme[colors][textSecondary])
-                }
-            }
-            UnstyledButton(onClick = offer.onDismiss, modifier = Modifier.size(MinTouchTarget).clip(RoundedCornerShape(Theme[radii][radiusSmall]))) {
-                UnstyledIcon(Lucide.X, contentDescription = stringResource(Res.string.common_not_now), tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-            }
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(
-                when {
-                    installing -> stringResource(Res.string.update_downloading)
-                    installer != null -> stringResource(Res.string.common_install)
-                    update.downloadUrl != null -> stringResource(Res.string.common_download)
-                    else -> stringResource(Res.string.common_open_release)
-                },
-                onClick = {
-                    if (installer == null) {
-                        uriHandler.openUri(update.downloadUrl ?: update.pageUrl)
-                    } else if (!installing) {
-                        installing = true
-                        scope.launch {
-                            if (!installer.install(update)) uriHandler.openUri(update.downloadUrl ?: update.pageUrl)
-                            installing = false
-                        }
+        NoticeKey(
+            when {
+                installing -> stringResource(Res.string.update_downloading)
+                installer != null -> stringResource(Res.string.common_install)
+                update.downloadUrl != null -> stringResource(Res.string.common_download)
+                else -> stringResource(Res.string.common_open_release)
+            },
+            onClick = {
+                if (installer == null) {
+                    uriHandler.openUri(update.downloadUrl ?: update.pageUrl)
+                } else if (!installing) {
+                    installing = true
+                    scope.launch {
+                        if (!installer.install(update)) uriHandler.openUri(update.downloadUrl ?: update.pageUrl)
+                        installing = false
                     }
+                }
+            },
+            loading = installing,
+        )
+        if (update.downloadUrl != null) {
+            NoticeKey(
+                stringResource(Res.string.update_release_history),
+                onClick = {
+                    val history = GITHUB_RELEASE_HISTORY.find(update.pageUrl)?.value ?: update.pageUrl
+                    uriHandler.openUri(history)
                 },
-                loading = installing,
-                size = ButtonSize.Small,
-                leadingIcon = Lucide.Download,
+                variant = ButtonVariant.Ghost,
             )
-            if (update.downloadUrl != null) {
-                Button(
-                    stringResource(Res.string.update_release_history),
-                    onClick = {
-                        val history = GITHUB_RELEASE_HISTORY.find(update.pageUrl)?.value ?: update.pageUrl
-                        uriHandler.openUri(history)
-                    },
-                    variant = ButtonVariant.Ghost,
-                    size = ButtonSize.Small,
-                    trailingIcon = Lucide.ExternalLink,
-                )
-            }
         }
     }
+}
+
+/** What the download is doing, in the colour of what that asks of the user, and how far it is while that's known. */
+@Composable
+private fun DownloadLine(download: UpdateDownload) {
+    val words = updateDownloadText(download) ?: return
+    val tone = when (download) {
+        UpdateDownload.Mismatch, UpdateDownload.Failed -> danger
+        UpdateDownload.NeedsPermission -> eclipse
+        else -> textSecondary
+    }
+    // Figures of one width: the words don't shift as the percentage counts up.
+    Text(words, style = Theme[typography][bodySmall].copy(fontFeatureSettings = "tnum"), color = Theme[colors][tone])
+    (download as? UpdateDownload.Downloading)?.percent?.let { DoneLine(it) }
 }
 
 private val GITHUB_RELEASE_HISTORY = Regex("""^https://github\.com/[^/?#]+/[^/?#]+/releases(?=/tag/)""")

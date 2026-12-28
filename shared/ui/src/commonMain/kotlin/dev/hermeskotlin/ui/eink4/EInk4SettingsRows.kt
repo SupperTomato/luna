@@ -1,9 +1,9 @@
 package dev.hermeskotlin.ui.eink4
 
 import androidx.compose.runtime.Composable
-import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.ChevronsUpDown
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.BookOpen
+import dev.hermeskotlin.designsystem.icons.ChevronsUpDown
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
@@ -23,7 +23,7 @@ internal fun EInk4SettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -
         detail = stringResource(Res.string.eink4_look_detail),
         checked = e.enabled,
         onCheckedChange = { on -> onUpdate { it.copy(eInk4 = it.eInk4.copy(enabled = on)) } },
-        icon = Lucide.BookOpen,
+        icon = Glyphs.BookOpen,
     )
     if (!isDesktop) {
         Divider()
@@ -32,7 +32,7 @@ internal fun EInk4SettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -
             detail = stringResource(Res.string.eink4_paging_detail),
             checked = e.volumePaging,
             onCheckedChange = { on -> onUpdate { it.copy(eInk4 = it.eInk4.copy(volumePaging = on)) } },
-            icon = Lucide.ChevronsUpDown,
+            icon = Glyphs.ChevronsUpDown,
             enabled = e.enabled,
         )
     }

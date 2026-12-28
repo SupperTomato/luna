@@ -12,68 +12,54 @@ import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotChatBackend
 import dev.hermeskotlin.core.bots.BotChats
 import dev.hermeskotlin.core.bots.BotSession
-import dev.hermeskotlin.core.chat.ComposeDraft
-import dev.hermeskotlin.ui.chat.ChatTarget
-import dev.hermeskotlin.ui.inbox.ReportChat
+import dev.hermeskotlin.core.bots.BotsApi
 import dev.hermeskotlin.core.cache.InMemoryOfflineDao
 import dev.hermeskotlin.core.cache.OfflineCache
 import dev.hermeskotlin.core.cache.PlainSealer
-import kotlin.coroutines.EmptyCoroutineContext
 import dev.hermeskotlin.core.chat.AppLink
-import dev.hermeskotlin.core.chat.DraftStart
 import dev.hermeskotlin.core.chat.ChatHost
 import dev.hermeskotlin.core.chat.ChatLinks
-import dev.hermeskotlin.core.sessions.SeenStore
+import dev.hermeskotlin.core.chat.ComposeDraft
+import dev.hermeskotlin.core.chat.DraftStart
 import dev.hermeskotlin.core.chat.LastChat
 import dev.hermeskotlin.core.chat.LastChatStore
 import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.AccessToken
 import dev.hermeskotlin.core.gateway.AccessTokens
 import dev.hermeskotlin.core.gateway.ClientCertAliases
-import dev.hermeskotlin.core.gateway.clientCertAliasFor
 import dev.hermeskotlin.core.gateway.GatewayFailover
 import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.core.gateway.SavedGateway
+import dev.hermeskotlin.core.gateway.clientCertAliasFor
 import dev.hermeskotlin.core.network.createHttpClient
 import dev.hermeskotlin.core.profiles.ProfileStore
-import dev.hermeskotlin.core.bots.BotsApi
+import dev.hermeskotlin.core.projects.StoredProject
 import dev.hermeskotlin.core.push.PushApi
 import dev.hermeskotlin.core.push.PushGateway
 import dev.hermeskotlin.core.push.PushKeys
 import dev.hermeskotlin.core.push.PushSetup
+import dev.hermeskotlin.core.sessions.SeenStore
 import dev.hermeskotlin.core.sessions.SessionListFilter
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.sessions.SessionsApi
+import dev.hermeskotlin.core.settings.CallTarget
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.settings.startProject
-import dev.hermeskotlin.core.settings.CallTarget
-import kotlinx.coroutines.CompletableDeferred
 import dev.hermeskotlin.core.storage.InMemoryKeyValueStore
 import dev.hermeskotlin.core.storage.KeyValueStore
+import dev.hermeskotlin.ui.chat.ChatTarget
+import dev.hermeskotlin.ui.inbox.ReportChat
+import dev.hermeskotlin.ui.sessions.followProjectEdit
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.http.Cookie
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.headersOf
-import io.ktor.http.HttpHeaders
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -84,6 +70,22 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModelTest {
@@ -864,6 +866,23 @@ class AppViewModelTest {
         assertEquals(home, gateways.all().primary)
     }
 
+    /** The first run has a page after the sign-in. An app closed on it opens its chats the next time, not the welcome again. */
+    @Test
+    fun aFirstSignInIsKeptBeforeItsLastPageIsLeft() = runTest {
+        val vm = viewModel()
+        assertEquals(Route.Connect(), vm.route.first { it !is Route.Loading })
+        vm.onGatewayChosen(home)
+        val page = vm.awaitSignIn(home)
+
+        signedIn(home)
+        vm.onFirstSignIn(home)
+        // Nothing moves on yet: the page itself does, once something is picked on it.
+        assertEquals(page, vm.route.value)
+        assertEquals(home, gateways.current())
+
+        viewModel().awaitChat(home)
+    }
+
     @Test
     fun backingOutOfAddingReturnsToTheGatewayInUse() = runTest {
         gateways.save(home)
@@ -1355,6 +1374,25 @@ class AppViewModelTest {
         // Turned off, a new chat starts with no project whatever was used last.
         app.pickProject("/srv/site")
         callSettings.update { it.copy(useLastProject = false) }
+        app.newChat()
+        assertNull(app.target().cwd)
+    }
+
+    @Test
+    fun aConfirmedPrimaryChangeAffectsTheNextChatNotTheOpenOne() = runTest {
+        gateways.save(home)
+        signedIn(home)
+        val app = viewModel()
+        app.awaitChat(home)
+        callSettings.settings.filterNotNull().first()
+        app.newChat(cwd = "/old")
+        val site = StoredProject("p_site", "Site", primaryPath = "/old")
+        val changed = site.copy(primaryPath = "/new")
+        callSettings.followProjectEdit(home.gatewayUrl to null, site, changed)
+        assertEquals("/old", app.target().cwd)
+        app.newChat()
+        assertEquals("/new", app.target().cwd)
+        callSettings.followProjectEdit(home.gatewayUrl to null, changed, changed.copy(archived = true))
         app.newChat()
         assertNull(app.target().cwd)
     }

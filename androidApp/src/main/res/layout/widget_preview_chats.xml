@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Chats widget (widgets4_widget.xml) as the launcher's list of widgets shows it, with invented chats. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetPane">
+
+    <ImageView
+        style="@style/WidgetMoon"
+        android:contentDescription="@null"
+        android:src="@drawable/moon_eclipse" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="8dp">
+
+        <LinearLayout style="@style/WidgetPreviewLead">
+
+            <TextView
+                style="@style/WidgetQuiet.NeedsYou"
+                android:text="@string/notification_live_waiting"
+                android:visibility="visible" />
+
+            <TextView
+                style="@style/WidgetSays"
+                android:layout_marginTop="2dp"
+                android:text="@string/moon_widgets_sample_chat" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetPreviewRow">
+
+            <TextView
+                style="@style/WidgetPreviewTime"
+                android:text="@string/moon_widgets_sample_age" />
+
+            <TextView
+                style="@style/WidgetRowTitle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/moon_widgets_sample_chat_next" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

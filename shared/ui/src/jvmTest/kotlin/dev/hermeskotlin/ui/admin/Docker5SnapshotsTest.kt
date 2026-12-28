@@ -1,10 +1,12 @@
 package dev.hermeskotlin.ui.admin
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.hermeskotlin.core.admin.Docker5Action
 import dev.hermeskotlin.core.admin.Docker5Commands
 import dev.hermeskotlin.core.admin.Docker5Failure
 import dev.hermeskotlin.core.admin.docker5ParseList
+import dev.hermeskotlin.ui.chat.LocalLunaSheetInline
 import dev.hermeskotlin.ui.resources.*
 import kotlin.test.Test
 
@@ -33,7 +35,7 @@ class Docker5SnapshotsTest {
             val message = org.jetbrains.compose.resources.stringResource(Res.string.dk5_ask_message, Docker5Commands.action(ask, "web"))
             val title = org.jetbrains.compose.resources.stringResource(Res.string.dk5_ask_title, verb, "web")
             androidx.compose.runtime.LaunchedEffect(Unit) { confirm.ask(AdminAsk(title, message, verb, destructive = true) {}) }
-            AdminConfirmDialog(confirm)
+            CompositionLocalProvider(LocalLunaSheetInline provides true) { AdminConfirmSheet(confirm, commandLast = true) }
         }
     }
 

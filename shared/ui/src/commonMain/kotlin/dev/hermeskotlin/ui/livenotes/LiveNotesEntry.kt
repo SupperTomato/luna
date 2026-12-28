@@ -8,8 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.NotebookPen
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.NotebookPen
 import dev.hermeskotlin.core.chat.ChatLinks
 import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.GatewayUrl
@@ -47,7 +47,7 @@ internal fun LiveNotesMenuAction(panel: LiveNotesPanel, dismiss: () -> Unit) {
     val listening = notes.state.collectAsState().value.listening
     SheetAction(
         stringResource(if (listening) Res.string.port2_live_notes_menu_listening else Res.string.port2_live_notes_menu),
-        Lucide.NotebookPen,
+        Glyphs.NotebookPen,
         {
             dismiss()
             panel.open = true
@@ -110,15 +110,15 @@ private fun two(n: Int) = n.toString().padStart(2, '0')
 /** Stands for the number of minutes in the catalogue's words, filled in for each export. */
 private const val MINUTES_MARK = "\u2063#\u2063"
 
-/** What the page's header says: idle, listening for how long, finishing, or stopped. */
+/** What the page says under its title: idle, listening for how long, finishing, or stopped after how long. */
 @Composable
 internal fun liveNotesStatus(state: LiveNotesState, now: Long): String {
     val elapsed = liveNotesElapsed(state.listened(now))
     return when {
-        state.listening -> stringResource(Res.string.port2_live_notes_status_listening, elapsed)
+        state.listening -> stringResource(Res.string.moon_assist_notes_listening, elapsed)
         state.finishing -> stringResource(Res.string.port2_live_notes_status_finishing)
         state.doc.empty -> stringResource(Res.string.port2_live_notes_status_idle)
-        else -> stringResource(Res.string.port2_live_notes_status_stopped, elapsed)
+        else -> stringResource(Res.string.moon_assist_notes_stopped, elapsed)
     }
 }
 
@@ -151,6 +151,20 @@ internal fun liveNotesTypeLabel(type: LiveNotesCardType): String = stringResourc
         LiveNotesCardType.Recap -> Res.string.port2_live_notes_card_recap
     },
 )
+
+/** The name a part of the page stands under. */
+@Composable
+internal fun liveNotesPartName(part: LiveNotesPart): String = when (part) {
+    LiveNotesPart.Outline -> stringResource(Res.string.port2_live_notes_tab_outline)
+    LiveNotesPart.Summary -> stringResource(Res.string.moon_assist_notes_summary)
+    LiveNotesPart.Insights -> stringResource(Res.string.port2_live_notes_tab_insights)
+    LiveNotesPart.KeyPoints -> liveNotesTypeHeading(LiveNotesCardType.ExamPoint)
+    LiveNotesPart.Questions -> liveNotesTypeHeading(LiveNotesCardType.Question)
+    LiveNotesPart.Definitions -> liveNotesTypeHeading(LiveNotesCardType.Definition)
+    LiveNotesPart.Concepts -> liveNotesTypeHeading(LiveNotesCardType.Concept)
+    LiveNotesPart.Examples -> liveNotesTypeHeading(LiveNotesCardType.Example)
+    LiveNotesPart.Recaps -> liveNotesTypeHeading(LiveNotesCardType.Recap)
+}
 
 @Composable
 private fun liveNotesTypeHeading(type: LiveNotesCardType): String = stringResource(

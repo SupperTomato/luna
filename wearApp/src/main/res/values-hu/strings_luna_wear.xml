@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Luna on the watch: the tile's counts (LunaWatchTile.kt). -->
 <resources>
+    <string name="wear_now_listening">Figyelek</string>
+    <string name="wear_now_speaking">Beszélek</string>
+
     <plurals name="luna_wear_tile_chats">
         <item quantity="one">%d csevegés</item>
         <item quantity="other">%d csevegés</item>

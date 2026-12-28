@@ -155,11 +155,15 @@ class ReplyMoreTest {
 
         val copy = onNodeWithContentDescription("Copy").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val more = onNodeWithContentDescription("More").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val usage = onNodeWithText("640 ↓ · 321 ↑").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        // Luna: Copy and More from the reply's edge, the usage at the far end.
+        val usage = onNodeWithText("640\u00A0tokens\u00A0in, 321\u00A0out").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        // Luna: the keys from the reply's edge, the usage at the far end.
         assertTrue(copy.right <= more.left && more.right <= usage.left && usage.right >= 390f * density.density)
         assertTrue(kotlin.math.abs(copy.center.y - more.center.y) < 1f)
-        onNodeWithContentDescription("Regenerate").assertDoesNotExist()
+        // The newest reply has keys for hearing it and for having it written again, between the two; the rest is in More.
+        for (label in listOf("Read aloud", "Regenerate")) {
+            val key = onNodeWithContentDescription(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(copy.right <= key.left && key.right <= more.left, "$label isn't between Copy and More: $key")
+        }
         onNodeWithContentDescription("Branch from here").assertDoesNotExist()
 
         onNodeWithContentDescription("More").performClick()

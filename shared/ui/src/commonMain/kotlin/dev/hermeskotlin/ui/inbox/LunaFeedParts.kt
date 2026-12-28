@@ -4,256 +4,219 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sunrise
-import com.composables.icons.lucide.HardDrive
-import com.composables.icons.lucide.Mail
-import com.composables.icons.lucide.Activity
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.Newspaper
-import com.composables.icons.lucide.Wallet
-import com.composables.icons.lucide.AlarmClock
-import com.composables.icons.lucide.BellRing
+import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.inbox.InboxRun
+import dev.hermeskotlin.core.proactive.ProactiveBriefJob
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Moon
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.components.LocalBarPlace
+import dev.hermeskotlin.ui.components.LocalPageEnd
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
+import dev.hermeskotlin.ui.components.localMoment
 import dev.hermeskotlin.ui.isDesktop
-import dev.hermeskotlin.ui.components.LunaTopBar
+import dev.hermeskotlin.ui.proactive.briefAsReport
+import dev.hermeskotlin.ui.proactive.briefHeadline
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.app_loading
+import dev.hermeskotlin.ui.resources.sessions_row_not_selected
+import dev.hermeskotlin.ui.resources.sessions_row_selected
 import dev.hermeskotlin.ui.sessions.onSecondaryPress
+import dev.hermeskotlin.ui.settings.LunaMarkColumn
+import dev.hermeskotlin.ui.settings.LunaMarkGap
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * The parts Luna's feeds are made of (the Inbox, Today, Scheduled, Bots & rooms), following the mockup's Inbox and Today
- * phones: section labels at the page's 24dp edge, glass cards at 12dp holding rows of a round tinted icon, a title, a
- * line or two and a time, with dividers inset to the text; a moon over an empty list; a skeleton of the same cards while
- * one loads. Generic enough to move into the design system later.
+ * What the Inbox, Today and Scheduled are set with. Two margins only: words start 24dp in from the page's side, and a
+ * pane 12dp, holding its words another 12dp in, so both stand on one line under the page's title. What happened is a
+ * line of the ledger on the page itself; a pane is kept for what needs the user and for settings changed together.
  */
 
-/** How far a feed list is padded from the screen's sides: cards at 12dp, so their content sits at 24dp. */
-internal val LunaFeedEdge: Dp = 12.dp
+/** How far a feed's list is padded from the screen's sides: where its panes end, and a row's light. */
+internal val LunaFeedEdge: Dp = PageCardSide
 
+/** From there to the words of a row, a label or a pane: on the page's margin. */
+internal val LunaFeedInset: Dp = PageGutter - PageCardSide
+
+/**
+ * What a feed keeps clear round it, the shade over the bar at its foot included. [top] is only 0 for a list whose first
+ * item always has something in it: a list counts an empty item as in view only where it is padded.
+ */
+@Composable
+internal fun lunaFeedPadding(top: Dp = 4.dp): PaddingValues {
+    val end = LocalPageEnd.current
+    return remember(top, end) { PaddingValues(start = LunaFeedEdge, end = LunaFeedEdge, top = top, bottom = 16.dp + end) }
+}
+
+/** The head of a page that is one of the places on the phone's bar: it has no way back there, and one everywhere else. */
 @Composable
 internal fun LunaFeedHeader(
     title: String,
     onBack: () -> Unit,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
-) {
-    LunaTopBar(title, onBack = onBack, actions = actions)
-    if (subtitle != null) {
-        Text(
-            subtitle,
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textSecondary],
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 10.dp),
-        )
-    }
-}
+) = LunaPageHead(title, onBack.takeUnless { LocalBarPlace.current }, subtitle = subtitle, actions = actions)
 
 /**
- * A section's label over its card, in sentence case: level with the page title (24dp from the screen inside a list
- * padded [LunaFeedEdge]), with an optional [trailing] (a count, a link) at the end.
+ * The name of a part of a feed, in the page's serif and on the margin of the words under it. [trailing], a key for what
+ * follows, stands at the line's end, over the rows' marks.
  */
 @Composable
 internal fun LunaFeedLabel(words: String, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 2.dp),
+        // A key's glyph stands on the margin, its target reaches past it.
+        // More air over the name than under it: it belongs to what follows.
+        modifier.fillMaxWidth().padding(start = LunaFeedInset, end = if (trailing == null) LunaFeedInset else 0.dp, top = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            words,
-            style = Theme[typography][label],
-            color = Theme[colors][textTertiary],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
+        SectionLabel(words, Modifier.weight(1f))
         trailing?.invoke(this)
     }
 }
 
-/** A glass card holding a section's rows, one under another. */
+/** A pane holding what belongs together, one under another. */
 @Composable
 internal fun LunaFeedCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(), content = content) }
 }
 
-/** One lazy row of a glass card. The outline extends past joined edges, leaving only the inset divider. */
-@Composable
-internal fun LunaFeedGroupRow(first: Boolean, last: Boolean, content: @Composable () -> Unit) {
-    if (first && last) {
-        LunaFeedCard { content() }
-        return
-    }
-    val radius = Theme[radii][radiusLarge]
-    val top = if (first) radius else 0.dp
-    val bottom = if (last) radius else 0.dp
-    val shape = RoundedCornerShape(top, top, bottom, bottom)
-    val edge = Theme[colors][stroke]
-    val light = Theme[colors][highlight]
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(Theme[colors][surface]).drawWithCache {
-            val line = 1.dp.toPx()
-            val half = line / 2
-            val above = if (first) 0f else line
-            val below = if (last) 0f else line
-            val outline = shape.createOutline(
-                Size((size.width - line).coerceAtLeast(0f), (size.height - line + above + below).coerceAtLeast(0f)),
-                layoutDirection,
-                this,
-            )
-            val path = Path().apply {
-                addOutline(outline)
-                translate(Offset(half, half - above))
-            }
-            val inset = radius.toPx().coerceAtMost(size.width / 2)
-            onDrawWithContent {
-                drawContent()
-                drawPath(path, edge, style = Stroke(line))
-                if (first) drawLine(light, Offset(inset, line + half), Offset(size.width - inset, line + half), line)
-            }
-        },
-    ) {
-        if (!first) LunaFeedDivider()
-        content()
-    }
-}
-
-/** The hairline between two rows of a card, inset to the rows' text (past a 44dp icon). */
-@Composable
-internal fun LunaFeedDivider(inset: Dp = 68.dp) {
-    Spacer(
-        Modifier
-            .padding(start = inset, end = 12.dp)
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(Theme[colors][stroke]),
-    )
-}
-
 /**
- * A row of a feed card: [lead] (by default a round [icon] in [tint]), the [headline] in medium weight (semibold while
- * [unread], with a gold dot), the [time] at the end, then [detail] in up to [detailLines] lines and any [extra] under it.
- * [modifier] goes on the clickable node, as [dev.hermeskotlin.ui.sessions.SwipeRow]'s screen-reader actions ask. A
- * right-click is a desktop's long press.
+ * Makes a line of the ledger a key: the light it takes under a finger reaches the list's edge, a little past its words.
+ * [onHold] is a long press, and a right click on the desktop. While several are being picked, [picked] says whether
+ * this one is, and stands it on a soft pane.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun LunaFeedRow(
-    headline: String,
-    detail: String?,
-    icon: ImageVector?,
-    tint: Color,
+internal fun Modifier.lunaFeedKey(
+    onClick: () -> Unit,
+    label: String? = null,
+    onHold: (() -> Unit)? = null,
+    holdLabel: String? = null,
+    picked: Boolean? = null,
+): Modifier {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val spoken = picked?.let { stringResource(if (it) Res.string.sessions_row_selected else Res.string.sessions_row_not_selected) }
+    return this
+        .fillMaxWidth()
+        .clip(shape)
+        .then(if (picked == true) Modifier.background(Theme[colors][surface3]) else Modifier)
+        .then(if (isDesktop && onHold != null) Modifier.onSecondaryPress(onPress = onHold) else Modifier)
+        .handCursor()
+        .combinedClickable(
+            onClick = onClick,
+            onClickLabel = label,
+            onLongClick = onHold,
+            onLongClickLabel = holdLabel,
+            interactionSource = null,
+            indication = rememberHoverIndication(Theme[colors][text], shape),
+        )
+        .then(if (spoken != null) Modifier.semantics { stateDescription = spoken } else Modifier)
+}
+
+/**
+ * A line of the ledger on the measures of the kit's [LedgerRow], for a title that is read nowhere else: that one keeps it
+ * to one line, here it is whole however long. Without a [time] the words start on the margin, in a list that has none; a
+ * [lead], the symbol of a page, stands in its place. [mark] ends the title's first line, [below] are the quieter lines under it.
+ */
+@Composable
+internal fun LunaFeedLine(
+    time: String?,
+    title: String,
     modifier: Modifier = Modifier,
-    time: String? = null,
-    timeColor: Color = Theme[colors][textTertiary],
-    unread: Boolean = false,
-    unreadLabel: String? = null,
-    onClick: (() -> Unit)? = null,
-    onClickLabel: String? = null,
-    onLongClick: (() -> Unit)? = null,
-    onLongClickLabel: String? = null,
-    detailLines: Int = 2,
-    detailColor: Color = Theme[colors][textSecondary],
-    letter: String? = null,
+    fresh: Boolean = false,
     lead: (@Composable () -> Unit)? = null,
-    trailing: (@Composable RowScope.() -> Unit)? = null,
-    extra: (@Composable ColumnScope.() -> Unit)? = null,
+    mark: (@Composable () -> Unit)? = null,
+    below: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val clicks = if (onClick != null) {
-        Modifier
-            .then(if (isDesktop && onLongClick != null) Modifier.onSecondaryPress(onPress = onLongClick) else Modifier)
-            .combinedClickable(onClickLabel = onClickLabel, onClick = onClick, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick)
-    } else {
-        Modifier
+    val line = 23.sp
+    Row(modifier.fillMaxWidth().padding(horizontal = LunaFeedInset, vertical = 11.dp), verticalAlignment = Alignment.Top) {
+        if (time != null) Text(
+            time, style = Theme[typography][caption].copy(lineHeight = line), color = Theme[colors][if (fresh) textTertiary else textMuted],
+            singleLine = true, overflow = TextOverflow.Clip, modifier = Modifier.width(ledgerTimeWidth()),
+        ) else if (lead != null) {
+            Box(Modifier.width(ledgerTimeWidth()).height(with(LocalDensity.current) { line.toDp() }), contentAlignment = Alignment.CenterStart) { lead() }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                title,
+                style = Theme[typography][body].copy(fontSize = 16.5.sp, lineHeight = line, fontWeight = if (fresh) FontWeight.SemiBold else FontWeight.Medium),
+                color = Theme[colors][text],
+            )
+            below()
+        }
+        if (mark != null) Box(Modifier.padding(start = 12.dp).height(with(LocalDensity.current) { line.toDp() }), contentAlignment = Alignment.Center) { mark() }
     }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .then(clicks)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (lead != null) lead() else TintedIcon(icon, tint, size = TintedIconSize.Large, letter = letter)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    headline,
-                    style = Theme[typography][body].copy(fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium),
-                    color = Theme[colors][text],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (unread) {
-                    Spacer(
-                        Modifier
-                            .size(8.dp)
-                            .background(Theme[colors][accent], CircleShape)
-                            .then(if (unreadLabel != null) Modifier.clearAndSetSemantics { contentDescription = unreadLabel } else Modifier),
-                    )
-                }
-                if (time != null) Text(time, style = Theme[typography][caption], color = timeColor, maxLines = 1)
-                trailing?.invoke(this)
+}
+
+/** [items] under the local day each happened on ([at], in epoch seconds): days and items in the order they come. */
+internal fun <T> lunaFeedDays(items: List<T>, at: (T) -> Long): List<Pair<Long, List<T>>> =
+    items.groupBy { localMoment(at(it) * 1000).epochDay }.toList()
+
+/** The well a command sits in on its pane, sunken and as wide as the pane's words. */
+@Composable
+internal fun Modifier.lunaFeedWell(): Modifier =
+    fillMaxWidth().background(Theme[colors][well], RoundedCornerShape(Theme[radii][radiusSmall])).padding(horizontal = 12.dp, vertical = 10.dp)
+
+/**
+ * Something that stands in a feed's way: the copper moon of what waits for the user, what it is in [words], and under
+ * them the one thing to do about it.
+ */
+@Composable
+internal fun LunaFeedNotice(words: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
+    val style = Theme[typography][bodySmall]
+    Surface(modifier.fillMaxWidth(), overMoon = true) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = LunaFeedInset, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(LunaMarkGap)) {
+            // Level with the first line beside it.
+            Box(Modifier.width(LunaMarkColumn).height(with(LocalDensity.current) { style.lineHeight.toDp() }), contentAlignment = Alignment.Center) {
+                PhaseMark(1f, tone = PhaseTone.NeedsYou)
             }
-            if (!detail.isNullOrBlank()) {
-                Text(
-                    detail,
-                    style = Theme[typography][bodySmall],
-                    color = detailColor,
-                    maxLines = detailLines,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CopyableOnDesktop { Text(words, style = style, color = Theme[colors][textSecondary]) }
+                Button(action, onClick = onAction, variant = ButtonVariant.Secondary, size = ButtonSize.Small, modifier = Modifier.heightIn(min = MinTouchTarget))
             }
-            extra?.invoke(this)
         }
     }
 }
 
 /**
- * A feed with nothing in it: the moon (or [icon] in a tinted circle, red for an [error]), a Sora heading, a line on what
- * shows here and an optional [action]. Centred, and scrolls when large text or a short screen can't fit it.
+ * A feed with nothing in it, or that couldn't be read ([error]), in place of its list: tonight's Moon where all is well,
+ * a thin one where an [icon] says what isn't there yet.
  */
 @Composable
 internal fun LunaFeedEmpty(
@@ -261,68 +224,31 @@ internal fun LunaFeedEmpty(
     detail: String?,
     icon: ImageVector? = null,
     error: Boolean = false,
-    modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
-) {
-    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier
-                .widthIn(max = 480.dp)
-                .fillMaxWidth()
-                .verticalScrollWithBar()
-                .heightIn(min = maxHeight)
-                .padding(horizontal = 32.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (icon == null) {
-                MoonOrb(72.dp, modifier = Modifier.padding(bottom = 12.dp))
-            } else {
-                TintedIcon(icon, if (error) Theme[colors][danger] else Theme[colors][tintSilver], size = TintedIconSize.Tile, modifier = Modifier.padding(bottom = 4.dp))
-            }
-            Text(
-                headline,
-                style = Theme[typography][dev.hermeskotlin.designsystem.heading],
-                color = Theme[colors][text],
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (!detail.isNullOrBlank()) {
-                Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], textAlign = TextAlign.Center)
-            }
-            if (action != null) {
-                Spacer(Modifier.height(4.dp))
-                action()
-            }
-        }
-    }
-}
+) = EmptyState(icon ?: Glyphs.Moon, headline, detail.orEmpty(), error = error, moon = icon == null, action = action)
 
 /**
- * A feed on its way: [cards] glass cards of [rows] stand-in rows each, under a label, as the real ones will sit. [inset]:
- * padded to the feed's edge itself (false inside a list that already is).
+ * A feed on its way, set as it will be: [cards] parts under their names, each of [rows] lines of the ledger, a time and
+ * then a title over a quieter line. [inset]: padded to the feed's edge itself (false inside a list that already is).
  */
 @Composable
-internal fun LunaFeedSkeleton(cards: Int = 2, rows: Int = 3, modifier: Modifier = Modifier, inset: Boolean = true) {
+internal fun LunaFeedSkeleton(cards: Int = 1, rows: Int = 6, modifier: Modifier = Modifier, inset: Boolean = true) {
     val loading = stringResource(Res.string.app_loading)
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = if (inset) LunaFeedEdge else 0.dp, vertical = 6.dp)
+            .padding(horizontal = if (inset) LunaFeedEdge else 0.dp)
             .semantics(mergeDescendants = true) { contentDescription = loading },
-        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         repeat(cards) { card ->
-            Skeleton(Modifier.padding(start = 12.dp, top = 8.dp).fillMaxWidth(0.28f).height(12.dp), CircleShape)
-            LunaFeedCard {
-                repeat(rows) { i ->
-                    if (i > 0) LunaFeedDivider()
-                    Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Skeleton(Modifier.size(44.dp), CircleShape)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Skeleton(Modifier.fillMaxWidth(SKELETON_WIDTHS[(card * rows + i) % SKELETON_WIDTHS.size]).height(12.dp), CircleShape)
-                            Skeleton(Modifier.fillMaxWidth(0.85f).height(10.dp), CircleShape)
-                        }
+            Skeleton(Modifier.padding(start = LunaFeedInset, top = 20.dp, bottom = 12.dp).width(96.dp).height(14.dp), CircleShape)
+            repeat(rows) { i ->
+                // Each a little fainter than the one above, as a list that nobody knows the end of.
+                Row(Modifier.fillMaxWidth().alpha((1f - i * 0.13f).coerceAtLeast(0.2f)).padding(horizontal = LunaFeedInset, vertical = 14.dp)) {
+                    Box(Modifier.width(ledgerTimeWidth())) { Skeleton(Modifier.padding(top = 1.dp).width(32.dp).height(10.dp), CircleShape) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Skeleton(Modifier.fillMaxWidth(SKELETON_WIDTHS[(card + i) % SKELETON_WIDTHS.size]).height(12.dp), CircleShape)
+                        Skeleton(Modifier.fillMaxWidth(SKELETON_WIDTHS[(card + i + 3) % SKELETON_WIDTHS.size]).height(9.dp), CircleShape)
                     }
                 }
             }
@@ -330,7 +256,7 @@ internal fun LunaFeedSkeleton(cards: Int = 2, rows: Int = 3, modifier: Modifier 
     }
 }
 
-private val SKELETON_WIDTHS = listOf(0.55f, 0.4f, 0.7f, 0.48f, 0.62f, 0.35f)
+private val SKELETON_WIDTHS = listOf(0.62f, 0.44f, 0.76f, 0.9f, 0.7f, 0.82f)
 
 /** A steady category tint for [key] (a job's or a bot's name): the same name always gets the same one of the seven. */
 @Composable
@@ -338,41 +264,55 @@ internal fun lunaFeedTint(key: String): Color = Theme[colors][LUNA_FEED_TINTS[(k
 
 private val LUNA_FEED_TINTS = listOf(tintPeriwinkle, tintMint, tintAmber, tintLilac, tintSky, tintRose, tintSilver)
 
-/**
- * An icon for a job by what its name says it does (a brief, a backup, mail, a check, a reminder, the news), so a feed's
- * rows tell apart at a glance; a bell for any other.
- */
-internal fun lunaJobIcon(name: String): ImageVector {
-    val n = name.lowercase()
-    return when {
-        LUNA_ICON_WORDS.brief.any { it in n } -> Lucide.Sunrise
-        LUNA_ICON_WORDS.backup.any { it in n } -> Lucide.HardDrive
-        LUNA_ICON_WORDS.mail.any { it in n } -> Lucide.Mail
-        LUNA_ICON_WORDS.check.any { it in n } -> Lucide.Activity
-        LUNA_ICON_WORDS.checkIn.any { it in n } -> Lucide.MessageCircle
-        LUNA_ICON_WORDS.news.any { it in n } -> Lucide.Newspaper
-        LUNA_ICON_WORDS.money.any { it in n } -> Lucide.Wallet
-        LUNA_ICON_WORDS.remind.any { it in n } -> Lucide.AlarmClock
-        else -> Lucide.BellRing
-    }
-}
+/** A report's words for a row: Markdown markup dropped, lines joined, a table read as its cells. */
+internal fun String.toPreview(): String = this
+    .replace(Regex("```[^\\n]*\\n?"), "")
+    // A Markdown table: its rule lines go, its cells read as "a, b, c".
+    .replace(Regex("(?m)^[ \\t]*\\|[ \\t:|-]*$"), "")
+    .replace(Regex("(?m)^[ \\t]*\\|[ \\t]*(.*?)[ \\t]*\\|?[ \\t]*$"), "$1")
+    .replace(Regex("[ \\t]*\\|[ \\t]*"), ", ")
+    .replace(Regex("(?m)^#{1,6}\\s+"), "")
+    .replace(Regex("(\\*\\*|__)(.+?)\\1"), "$2")
+    // Single marks too, *italic* and _italic_, but not a snake_case name or 2*3*4.
+    .replace(Regex("(?<![\\w*])([*_])(?=\\S)(.+?)(?<=\\S)\\1(?![\\w*])"), "$2")
+    .replace(Regex("`([^`]+)`"), "$1")
+    .replace(Regex("(?m)^\\s*([-*]\\s+|━+|-{3,})\\s*"), "")
+    .replace(Regex("\\s+"), " ")
+    .trim()
 
-private object LUNA_ICON_WORDS {
-    val brief = listOf("brief", "morning", "daily")
-    val backup = listOf("backup", "back-up", "snapshot", "sync")
-    val mail = listOf("mail", "digest", "inbox")
-    val check = listOf("check", "uptime", "health", "monitor", "status", "site")
-    val checkIn = listOf("check-in")
-    val news = listOf("news", "feed", "rss")
-    val money = listOf("budget", "spend", "bill", "price", "cost")
-    val remind = listOf("remind", "alarm", "wrap-up")
-}
-
-/**
- * A report's start for a feed row: [toPreview], without a heading it opens with (usually the job's own name, already
- * the row's title), unless the heading is all it has.
- */
-internal fun String.lunaRowPreview(): String {
+/** This report without a heading it opens with (usually the job's own name, already said), unless that is all it has. */
+private fun String.withoutOpeningHeading(): String {
     val rest = replaceFirst(Regex("""^\s*#{1,6}[^\n]*\n"""), "")
-    return (if (rest != this && rest.isNotBlank()) rest else this).toPreview()
+    return if (rest != this && rest.isNotBlank()) rest else this
 }
+
+/** A report's start for a row its job's name heads: [toPreview], without a heading it opens with. */
+internal fun String.lunaRowPreview(): String = withoutOpeningHeading().toPreview()
+
+/**
+ * A report's start for a row of its own job's folder, where the job's name would head every row alike: its first line or
+ * sentence to head the row, and what follows, null when that is all.
+ */
+internal fun String.lunaRowStart(): Pair<String, String?> {
+    val lines = withoutOpeningHeading().lineSequence().map { it.toPreview() }.filter { it.isNotEmpty() }.toList()
+    val first = lines.firstOrNull() ?: return "" to null
+    val parted = FirstSentence.find(first)
+    val start = (parted?.groupValues?.get(1) ?: first).trimEnd('.', ':', '。', '：')
+    val rest = (listOfNotNull(parted?.groupValues?.get(2)) + lines.drop(1)).joinToString(" ")
+    return start.ifEmpty { first } to rest.ifEmpty { null }
+}
+
+/** A sentence and what follows it. The shortest are left with the next, so that no row is headed "OK". */
+private val FirstSentence = Regex("^(.{8,}?(?:[.!?:](?=\\s)|[。！？：]))\\s*(.+)$")
+
+/** How this report starts, for a row its job's name heads ([lunaRowPreview]). */
+internal fun InboxRun.rowPreview(): String = briefSays() ?: text.lunaRowPreview()
+
+/** How this report starts, for a row of its own job's folder ([lunaRowStart]). */
+internal fun InboxRun.rowStart(): Pair<String, String?> = briefSays()?.let { it to null } ?: text.lunaRowStart()
+
+/** The daily brief answers in JSON, for the app to draw: what a row says of it is what the brief says first. */
+private fun InboxRun.briefSays(): String? = if (ProactiveBriefJob.isBrief(title)) briefHeadline(text) else null
+
+/** This report in full, as Markdown to read: its text, and for the daily brief the words in its JSON. */
+internal fun InboxRun.reads(): String = (if (ProactiveBriefJob.isBrief(title)) briefAsReport(text) else null) ?: text

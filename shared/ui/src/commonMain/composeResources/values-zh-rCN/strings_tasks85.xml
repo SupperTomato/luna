@@ -1,0 +1,22 @@
+<resources>
+    <string name="tasks85_open_task">打开任务</string>
+    <string name="tasks85_recovery">检查与恢复</string>
+    <string name="tasks85_block_kind">已阻塞：%1$s</string>
+    <string name="tasks85_blocks">因此阻塞的次数：%1$d</string>
+    <string name="tasks85_failures">连续失败次数：%1$d</string>
+    <string name="tasks85_parents">依赖的任务</string>
+    <string name="tasks85_children">依赖此任务的任务</string>
+    <string name="tasks85_unblock">解除阻塞</string>
+    <string name="tasks85_reclaim">收回运行 %1$d</string>
+    <string name="tasks85_unblock_warning">请先解决问题，再解除看板 %2$s 上任务 %1$s 的阻塞。失败计数将清零。网关可能再次运行该任务并产生费用。</string>
+    <string name="tasks85_reclaim_warning">停止看板 %2$s 上任务 %1$s 的工作进程并释放任务？未保存的工作可能丢失。失败计数将清零。网关可能再次运行该任务并产生费用。</string>
+    <string name="tasks85_changed">任务已变更，未发送操作。请先查看当前状态。</string>
+    <string name="tasks85_invalid">网关未确认任务和运行。请刷新后再操作。</string>
+    <string name="tasks85_unblocked">已解除任务阻塞。</string>
+    <string name="tasks85_reclaimed">网关已释放工作进程占用的任务。</string>
+    <string name="tasks85_replay">回放运行 %1$d</string>
+    <string name="tasks85_replay_hint">仅显示已记录的事件，不会执行任何操作。</string>
+    <string name="tasks85_replace">替换此角色设定？</string>
+    <string name="tasks85_replace_hint">这将替换你输入的角色设定。在编辑器中确认后才会创建机器人。</string>
+    <string name="tasks85_no_templates">无法读取角色目录。</string>
+</resources>

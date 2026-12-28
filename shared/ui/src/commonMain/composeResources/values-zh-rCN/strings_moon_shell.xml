@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moon_shell_key_move">移动</string>
+    <string name="moon_shell_key_open">打开</string>
+    <string name="moon_shell_icon_moonlight">月光</string>
+    <string name="moon_shell_icon_blue">蓝月</string>
+    <string name="moon_shell_icon_ink">水墨</string>
+    <string name="moon_shell_icon_harvest">收获月</string>
+    <string name="moon_shell_icon_strawberry">草莓月</string>
+    <string name="moon_shell_icon_earthshine">地照</string>
+    <string name="moon_shell_icon_eclipse">月食</string>
+    <string name="moon_shell_icon_crescent">月牙</string>
+    <string name="moon_shell_icon_horizon">地平线</string>
+    <string name="moon_shell_menu_close">关闭菜单</string>
+</resources>

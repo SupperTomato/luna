@@ -1,26 +1,26 @@
 package dev.hermeskotlin.ui.replycards
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Mail
-import com.composables.icons.lucide.Send
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.replycards.EmailDraft
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.ReplyFence
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Mail
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -37,41 +37,64 @@ internal interface EmailHandoff {
 @Composable
 internal expect fun rememberEmailHandoff(): EmailHandoff
 
+/** The widest a letter's lines get: what one still reads with ease on a wide pane. */
+private val LETTER_WIDTH = 640.dp
+
 /**
- * An email the reply drafted, as a card: "Email" with Copy and the code switch in the frame, the recipients, subject
- * and full body, and Send, which opens Gmail (when installed) or the mail app with everything filled in. The user
- * still presses Send there.
+ * An email the reply drafted, as the letter it is: its subject in the serif, whom it goes to, the full words, and the key
+ * that opens Gmail (when installed) or the mail app with everything filled in. The user still presses Send there.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EmailCard(draft: EmailDraft, fence: ReplyFence) {
     val handoff = rememberEmailHandoff()
-    FenceCardFrame(stringResource(Res.string.rcards_email), Lucide.Mail, draft.asText(), fence.language, fence.style) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Field(stringResource(Res.string.rcards_email_to), draft.to.joinToString(", "))
-            if (draft.cc.isNotEmpty()) Field(stringResource(Res.string.rcards_email_cc), draft.cc.joinToString(", "))
-            if (draft.bcc.isNotEmpty()) Field(stringResource(Res.string.rcards_email_bcc), draft.bcc.joinToString(", "))
-            Field(stringResource(Res.string.rcards_email_subject), draft.subject, bold = true)
-            if (draft.body.isNotEmpty()) Text(draft.body, style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.widthIn(max = 640.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (handoff.hasGmail) Button(stringResource(Res.string.rcards_email_gmail), onClick = { handoff.openInGmail(draft) }, size = ButtonSize.Small, leadingIcon = Lucide.Send)
-                Button(
-                    stringResource(Res.string.rcards_email_app),
-                    onClick = { handoff.openInMailApp(draft) },
-                    size = ButtonSize.Small,
-                    variant = if (handoff.hasGmail) ButtonVariant.Secondary else ButtonVariant.Primary,
-                    leadingIcon = Lucide.Mail,
+    FenceCardFrame(stringResource(Res.string.rcards_email), Glyphs.Mail, draft.asText(), fence.language, fence.style) {
+        Column {
+            val subject = stringResource(Res.string.rcards_email_subject)
+            if (draft.subject.isEmpty()) {
+                EmailLine(subject, "")
+            } else {
+                Text(
+                    draft.subject,
+                    style = Theme[typography][heading],
+                    color = Theme[colors][text],
+                    modifier = Modifier.padding(bottom = 6.dp).widthIn(max = LETTER_WIDTH).semantics { contentDescription = "$subject, ${draft.subject}" },
                 )
             }
-            Text(stringResource(Res.string.rcards_email_note), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+            EmailLine(stringResource(Res.string.rcards_email_to), draft.to.joinToString(", "))
+            if (draft.cc.isNotEmpty()) EmailLine(stringResource(Res.string.rcards_email_cc), draft.cc.joinToString(", "))
+            if (draft.bcc.isNotEmpty()) EmailLine(stringResource(Res.string.rcards_email_bcc), draft.bcc.joinToString(", "))
+            if (draft.body.isNotEmpty()) CardProse(draft.body, Modifier.padding(top = 14.dp).widthIn(max = LETTER_WIDTH))
+            EmailKeys(draft, handoff, Modifier.padding(top = 18.dp))
+            CardQuiet(stringResource(Res.string.rcards_email_note), Modifier.padding(top = 10.dp), color = Theme[colors][textTertiary])
         }
     }
 }
 
+/** The mail app's key, lit by itself, beside or under Gmail's where that is installed. */
 @Composable
-private fun Field(name: String, value: String, bold: Boolean = false) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(name, style = Theme[typography][caption], color = Theme[colors][textTertiary], modifier = Modifier.widthIn(min = 52.dp))
-        Text(value.ifEmpty { "—" }, style = Theme[typography][bodySmall].let { if (bold) it.copy(fontWeight = FontWeight.Medium) else it }, color = Theme[colors][text])
+private fun EmailKeys(draft: EmailDraft, handoff: EmailHandoff, modifier: Modifier) {
+    val app = stringResource(Res.string.rcards_email_app)
+    if (!handoff.hasGmail) {
+        Button(app, onClick = { handoff.openInMailApp(draft) }, modifier = modifier.cardKey())
+        return
     }
+    CardKeys(modifier) {
+        Button(stringResource(Res.string.rcards_email_gmail), onClick = { handoff.openInGmail(draft) })
+        Button(app, onClick = { handoff.openInMailApp(draft) }, variant = ButtonVariant.Secondary)
+    }
+}
+
+/** One line over the letter: what it names stands quiet before what it is, a dash where the draft leaves it open. */
+@Composable
+private fun EmailLine(name: String, value: String) {
+    val quiet = Theme[colors][textTertiary]
+    BasicText(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = quiet)) { append(name) }
+            append(' ')
+            append(value.ifEmpty { "–" })
+        },
+        Modifier.padding(vertical = 1.dp),
+        Theme[typography][bodySmall].copy(color = Theme[colors][text]),
+    )
 }

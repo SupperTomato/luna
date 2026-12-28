@@ -198,7 +198,7 @@ private const val PHONE_PLATFORM = "android"
 private const val APP_LOCK = "appLock"
 
 /**
- * Settings an older version (or the original app, whose backups these are too) wrote and this one dropped: read and
+ * Settings an older version wrote and this one dropped: read and
  * left out quietly, not counted as a newer version's ([SettingsRestorePlan.unknownKeys]).
  */
 private val RETIRED = setOf("pebble", "pebbleAnswers", "pebblePrompts")

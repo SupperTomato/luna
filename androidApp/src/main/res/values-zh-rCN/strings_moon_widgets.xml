@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="moon_widgets_live_at_work">
+        <item quantity="other">%d 个聊天进行中</item>
+    </plurals>
+
+    <string name="moon_widgets_sample_now">预订去海边的火车票</string>
+    <string name="moon_widgets_sample_now_next">整理度假照片</string>
+    <string name="moon_widgets_sample_chat">海边的周末</string>
+    <string name="moon_widgets_sample_chat_next">六人晚餐</string>
+    <string name="moon_widgets_sample_task">修理花园的门</string>
+    <string name="moon_widgets_sample_task_next">订购春天的种子</string>
+    <string name="moon_widgets_sample_job">晨间简报</string>
+    <string name="moon_widgets_sample_job_next">一周回顾</string>
+    <string name="moon_widgets_sample_brief">两场会议，晚上自由</string>
+    <string name="moon_widgets_sample_brief_row">看牙医</string>
+    <string name="moon_widgets_sample_board">今天</string>
+    <string name="moon_widgets_sample_board_line">包裹中午前送到</string>
+    <string name="moon_widgets_sample_board_next">四点起有雨</string>
+    <string name="moon_widgets_sample_panel">阅读清单</string>
+    <string name="moon_widgets_sample_panel_value" formatted="false">64%</string>
+    <string name="moon_widgets_sample_panel_foot">第 12 章，共 19 章</string>
+</resources>

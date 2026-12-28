@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Beside a Live Update that tells of one chat while others work too. -->
+    <plurals name="moon_widgets_live_at_work">
+        <item quantity="one">%d chat at work</item>
+        <item quantity="other">%d chats at work</item>
+    </plurals>
+
+    <!-- What the launcher's list of widgets shows them with (layout/widget_preview_*.xml): an invented day. -->
+    <string name="moon_widgets_sample_now">Book the train to the coast</string>
+    <string name="moon_widgets_sample_now_next">Sort the holiday photos</string>
+    <string name="moon_widgets_sample_chat">A weekend by the sea</string>
+    <string name="moon_widgets_sample_chat_next">Dinner for six</string>
+    <string name="moon_widgets_sample_task">Repair the garden gate</string>
+    <string name="moon_widgets_sample_task_next">Order seeds for spring</string>
+    <string name="moon_widgets_sample_job">Morning briefing</string>
+    <string name="moon_widgets_sample_job_next">Week in review</string>
+    <string name="moon_widgets_sample_brief">Two meetings, then a free evening</string>
+    <string name="moon_widgets_sample_brief_row">Dentist</string>
+    <string name="moon_widgets_sample_board">Today</string>
+    <string name="moon_widgets_sample_board_line">The parcel comes before noon</string>
+    <string name="moon_widgets_sample_board_next">Rain from four o’clock</string>
+    <string name="moon_widgets_sample_panel">Reading list</string>
+    <string name="moon_widgets_sample_panel_value" formatted="false">64%</string>
+    <string name="moon_widgets_sample_panel_foot">Chapter 12 of 19</string>
+    <string name="moon_widgets_sample_bot" translatable="false">Atlas</string>
+    <string name="moon_widgets_sample_age" translatable="false">3h</string>
+    <string name="moon_widgets_sample_morning" translatable="false">07:00</string>
+    <string name="moon_widgets_sample_evening" translatable="false">18:30</string>
+</resources>

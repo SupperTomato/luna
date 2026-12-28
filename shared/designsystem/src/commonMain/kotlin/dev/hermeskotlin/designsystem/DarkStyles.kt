@@ -9,8 +9,8 @@ import com.composeunstyled.theme.ThemeBuilderV2
 import com.composeunstyled.theme.ThemeToken
 
 /**
- * The dark styles. [Moonlight] is Luna's own and the default: the night sky with glass cards, drawn in the picked
- * accent, with Dawn ([MoonlightDawn]) as its light side. Graphite (with the plain light scheme as its light side) is the
+ * The dark styles. [Moonlight] is Luna's own and the default: a true black sky lit by the Moon, in the picked accent,
+ * with the silver day ([MoonlightDawn]) as its light side. Graphite (with the plain light scheme as its light side) is the
  * look before Luna. Ayu, Gruvbox, Kanagawa, Vesper and Hyperliquid are editor and app schemes that bring their own
  * accent and ignore the one picked in Settings; Olympus is dusk indigo grounds under the user's own accent (its gold
  * is [AccentPalette.Olympus], a preset to pick).
@@ -27,12 +27,12 @@ enum class DarkStyle(val key: String, val scheme: ColorScheme?) {
     ;
 
     /** Its ground, for a swatch. */
-    val ground: Color get() = (colorsFor(AccentPalette.Gold) ?: darkColors(AccentPalette.Gold.dark)).getValue(background)
+    val ground: Color get() = (colorsFor(AccentPalette.Moonlight) ?: darkColors(AccentPalette.Moonlight.dark)).getValue(background)
 
     /** Its accent, for a swatch: its own, or (Moonlight, graphite, Olympus) the one in [palette]. */
     fun accentFor(palette: AccentPalette): Color = (colorsFor(palette) ?: darkColors(palette.dark)).getValue(accent)
 
-    /** The light scheme that goes with it: Dawn for Moonlight, the plain light scheme for the others. */
+    /** The light scheme that goes with it: Luna's day for Moonlight, the plain light scheme for the others. */
     val lightScheme: ColorScheme get() = if (this == Moonlight) MoonlightDawn else ColorScheme.Light
 
     /** Its every colour token in [palette] (graphite's are the plain dark scheme's: null). */

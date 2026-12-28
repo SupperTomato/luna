@@ -6,16 +6,16 @@ import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Settings › Voice › Voice chat › Talk on the watch, round 5: Hold requests through short gaps (B3-1, off until it
- * has run on a watch), sent to the watch with its other talk settings (wearApp WatchTurnHold.kt). Starts with its own
- * divider.
+ * Settings › Voice › Voice chat › On your watch, round 5: Hold requests through short gaps (B3-1, off until it has run
+ * on a watch), sent to the watch with its other talk settings (wearApp WatchTurnHold.kt). Starts with its own divider.
  */
 @Composable
 internal fun WatchTalk5HoldRow(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     Divider()
-    SwitchRow(
+    DeviceSwitch(
         title = stringResource(Res.string.watchwake5_hold_title),
-        detail = stringResource(Res.string.watchwake5_hold_detail),
+        short = stringResource(Res.string.moon_device_hold_short),
+        full = stringResource(Res.string.watchwake5_hold_detail),
         checked = settings.watchHoldTurns,
         onCheckedChange = { on -> onUpdate { it.copy(watchHoldTurns = on) } },
     )

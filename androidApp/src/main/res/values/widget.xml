@@ -1,54 +1,229 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The home-screen widget (HomeWidget), in the app's light colors; values-night has the dark ones. -->
-    <color name="widget_surface">#FFFFFF</color>
-    <color name="widget_chip">#EEF0F4</color>
-    <color name="widget_text">#15161A</color>
+    <!--
+        Luna by day for what is drawn without Compose: the widgets first, and the keyboard, the alarm and the camera with
+        them. The design system's own tokens (MoonlightColors.kt); values-night has Night's. A widget names them in its
+        layout, or is handed a resource, and never a colour already looked up: the launcher then turns it with the phone.
+    -->
+    <color name="widget_surface">#ECEDEF</color>
+    <color name="widget_chip">#DFE0E2</color>
+    <color name="widget_text">#16171A</color>
+    <color name="widget_text_quiet">#4E525B</color>
+
+    <!-- The one lit key, its light and its shade, the ink on it and the glow round it. -->
+    <color name="widget_lit">#1B1C20</color>
+    <color name="widget_lit_high">#3A3C43</color>
+    <color name="widget_lit_low">#0D0E10</color>
+    <color name="widget_on_lit">#FFFFFF</color>
+    <color name="widget_lit_glow">#2E1B1C20</color>
+    <color name="widget_lit_glow_end">#001B1C20</color>
+    <color name="widget_press">#2416171A</color>
+
+    <!-- A state's small moon: under way, and its dark side; and what went wrong. What waits for the user is proactive_widget_warning. -->
+    <color name="widget_working">#2F5F92</color>
+    <color name="widget_phase_dark">#D3D5DA</color>
+    <color name="widget_danger">#B3261E</color>
+
+    <!-- The light along a pane's top, which only Night has, and the horizon with the light on its curve. -->
+    <color name="widget_highlight">#00FFFFFF</color>
+    <color name="widget_highlight_end">#00FFFFFF</color>
+    <color name="widget_horizon_high">#FFFFFF</color>
+    <color name="widget_horizon_mid">#F9F9FA</color>
+    <color name="widget_horizon_low">#F6F6F7</color>
+    <color name="widget_limb_high">#2416171A</color>
+    <color name="widget_limb_low">#2416171A</color>
+    <color name="widget_limb_end">#2416171A</color>
+
+    <!--
+        A pane's corners and its margin, and the wider one of the home-screen widget's words, which stand in line with its
+        keys; how far the Moon's side is from the pane's, small and large; and how far words beside each keep from there.
+        From Android 12 (values-v31) the corner may cut the Moon.
+    -->
+    <dimen name="widget_radius">24dp</dimen>
+    <dimen name="widget_side">18dp</dimen>
+    <dimen name="home_widget_side">24dp</dimen>
+    <dimen name="widget_moon_end">24dp</dimen>
+    <dimen name="widget_moon_large_end">24dp</dimen>
+    <dimen name="widget_moon_room">120dp</dimen>
+    <dimen name="widget_moon_large_room">164dp</dimen>
+
+    <style name="WidgetGround">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_background</item>
+    </style>
+
+    <!-- A widget's pane. From Android 12 it cuts what lies on it to its corners (values-v31). -->
+    <style name="WidgetPane" parent="WidgetGround" />
+
+    <!-- The Moon on a pane: it hangs from the top, cut by the edge, and leans as every moon in the app does. -->
+    <style name="WidgetMoon">
+        <item name="android:layout_width">88dp</item>
+        <item name="android:layout_height">88dp</item>
+        <item name="android:layout_gravity">top|end</item>
+        <item name="android:layout_marginTop">-32dp</item>
+        <item name="android:layout_marginEnd">@dimen/widget_moon_end</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:rotation">-24</item>
+    </style>
+
+    <style name="WidgetMoon.Large">
+        <item name="android:layout_width">132dp</item>
+        <item name="android:layout_height">132dp</item>
+        <item name="android:layout_marginTop">-46dp</item>
+        <item name="android:layout_marginEnd">@dimen/widget_moon_large_end</item>
+    </style>
+
+    <!--
+        What a pane says. A launcher draws widgets without the app's fonts (RemoteViews gives them a restricted context,
+        on every Android), so Newsreader can't come along: it is said in the phone's own book serif.
+    -->
+    <style name="WidgetSays">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">21sp</item>
+    </style>
+
+    <!-- A quiet line on a pane: a state, a time, how many. In copper where it waits for the user. -->
+    <style name="WidgetQuiet">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">@color/widget_text_quiet</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="WidgetQuiet.NeedsYou">
+        <item name="android:textColor">@color/proactive_widget_warning</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- What a row of the ledger is about. -->
+    <style name="WidgetRowTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- Where a row of the ledger is put (widget_row.xml): the whole width answers to a finger, 48dp tall at the least. -->
+    <style name="WidgetRowPlace">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/widget_action</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">@dimen/widget_side</item>
+        <item name="android:paddingEnd">@dimen/widget_side</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- The same for a row that only tells something: nothing to press, so it needs no more height than its words. -->
+    <style name="WidgetRowPlace.Still">
+        <item name="android:background">@null</item>
+        <item name="android:minHeight">42dp</item>
+    </style>
+
+    <!-- The two parts of a row as the launcher's list of widgets shows one (widget_preview_*.xml): beside its time, and in it. -->
+    <style name="WidgetPreviewRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">@dimen/widget_side</item>
+        <item name="android:paddingEnd">@dimen/widget_side</item>
+    </style>
+
+    <style name="WidgetPreviewTime" parent="WidgetQuiet">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:minWidth">48dp</item>
+    </style>
+
+    <!-- What such a pane says, at the foot of its sky. -->
+    <style name="WidgetPreviewLead">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">bottom</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">@dimen/widget_side</item>
+        <item name="android:paddingEnd">@dimen/widget_side</item>
+    </style>
+
+    <!-- A smaller bot's place in the line under the first (widget_bot.xml). -->
+    <style name="WidgetBotPlace">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/widget_action</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">2dp</item>
+        <item name="android:paddingEnd">2dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- A line the agent wrote on its board: plain words, and never a link. -->
+    <style name="WidgetBoardLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:autoLink">none</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:linksClickable">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:paddingStart">@dimen/widget_side</item>
+        <item name="android:paddingEnd">@dimen/widget_side</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:visibility">gone</item>
+    </style>
 
     <!-- widgetFit (HomeWidget.kt) counts with these heights: change them together. -->
     <style name="HomeWidgetGateway">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:minHeight">32dp</item>
         <item name="android:background">@drawable/widget_gateway</item>
+        <item name="android:drawablePadding">7dp</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:gravity">center</item>
+        <item name="android:gravity">center_vertical|start</item>
         <item name="android:maxLines">1</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
-        <item name="android:paddingTop">4dp</item>
-        <item name="android:paddingBottom">4dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:paddingStart">15dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
         <item name="android:textColor">@color/widget_text</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:visibility">gone</item>
     </style>
 
-    <style name="HomeWidgetAction">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">wrap_content</item>
+    <!--
+        A key on the ask line: a glyph with nothing behind it. All keys have a share in the line, so on a narrow widget
+        they give way together; what fills a wide one (its words, or widget_slack) has so large a share that they don't grow.
+    -->
+    <style name="HomeWidgetKey">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">match_parent</item>
         <item name="android:layout_weight">1</item>
         <item name="android:background">@drawable/widget_action</item>
-        <item name="android:gravity">center_horizontal</item>
-        <item name="android:orientation">vertical</item>
-        <item name="android:paddingTop">6dp</item>
-        <item name="android:paddingBottom">4dp</item>
-    </style>
-
-    <style name="HomeWidgetActionIcon">
-        <item name="android:layout_width">40dp</item>
-        <item name="android:layout_height">40dp</item>
-        <item name="android:importantForAccessibility">no</item>
-    </style>
-
-    <style name="HomeWidgetActionLabel">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">4dp</item>
-        <item name="android:ellipsize">end</item>
-        <item name="android:importantForAccessibility">no</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:textColor">@color/widget_text</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">@color/widget_text</item>
     </style>
 </resources>

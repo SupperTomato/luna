@@ -35,7 +35,11 @@ import kotlin.coroutines.ContinuationInterceptor
  * Every connect opens a fresh socket ([sockets], newest last) that greets with [ready], so a dropped link comes
  * back. With `reconnects = false` every connect gets the same socket, so once it closes the link stays down.
  */
-class FakeGateway(private val scope: CoroutineScope, private val reconnects: Boolean = true) {
+class FakeGateway(
+    private val scope: CoroutineScope,
+    private val reconnects: Boolean = true,
+    spendSettings: dev.hermeskotlin.core.settings.SettingsStore? = null,
+) {
 
     /** A call the client sent on [socket]. */
     class Call(val id: JsonElement, val method: String, val params: JsonObject, val socket: FakeTransport) {
@@ -99,6 +103,7 @@ class FakeGateway(private val scope: CoroutineScope, private val reconnects: Boo
         AuthApi(client, PersistentCookiesStorage(InMemoryKeyValueStore())),
         { _, _ -> if (reconnects) open() else socket },
         scope,
+        spendSettings = spendSettings,
     )
 
     /**

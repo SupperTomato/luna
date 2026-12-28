@@ -114,7 +114,7 @@ class AppDesktopPortUiTest {
                 } }
             }
             onNodeWithText("These 2 settings", substring = true).assertExists()
-            onNodeWithText("• Show reasoning").assertExists()
+            onNodeWithText("Show reasoning").assertExists()
             onNodeWithText("Turn on").performClick()
             runOnIdle { assertTrue(confirmed) }
         } finally { Locale.setDefault(locale) }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route86_title">Choix automatique du modèle</string>
+    <string name="route86_setup">Vérifier le compte et configurer</string>
+    <string name="route86_intro">Luna vérifie votre compte auprès de la passerelle et applique vos règles sur cet appareil. Aucun appel supplémentaire au modèle. Les fournisseurs choisis peuvent recevoir cette conversation et ses fichiers. Les tarifs peuvent varier.</string>
+    <string name="route86_scope">Choisissez au moins un modèle. Ce choix vaut pour les messages saisis quand aucune réponse n’est en cours. La première règle qui correspond s’applique. Sans affectation, le modèle actuel reste en place. Chaque changement ne concerne que cette conversation. Un choix manuel désactive le mode automatique.</string>
+    <string name="route86_on">Choisir automatiquement le modèle pour cette conversation</string>
+    <string name="route86_current">Garder le modèle actuel</string>
+    <string name="route86_simple">Questions courantes</string>
+    <string name="route86_code">Programmation et débogage</string>
+    <string name="route86_complex">Demandes complexes</string>
+    <string name="route86_long">Messages ou conversations longs</string>
+    <string name="route86_attachment">Pièces jointes</string>
+    <string name="route86_preview">Auto · %1$s → %2$s</string>
+    <string name="route86_unavailable">Indisponible : %1$s</string>
+    <string name="route86_failed">Message non envoyé. Vérifiez vos règles ou choisissez un modèle manuellement. Votre brouillon est conservé.</string>
+    <string name="route86_auth">Connectez-vous à une passerelle capable de vérifier votre compte pour utiliser le choix automatique.</string>
+    <string name="route86_confirm">Message non envoyé. Confirmez le changement de modèle, puis renvoyez votre brouillon.</string>
+    <string name="route86_keep">Auto · modèle actuel</string>
+    <string name="route86_paused">Choix automatique en pause</string>
+</resources>

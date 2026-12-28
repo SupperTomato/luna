@@ -2,21 +2,17 @@ package dev.hermeskotlin.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.hermeskotlin.core.wear.WatchGatewaySwitch
-import dev.hermeskotlin.core.backup.GatewayBackups
-import dev.hermeskotlin.ui.backup.BackupOffers
 import dev.hermeskotlin.core.auth.AuthApi
+import dev.hermeskotlin.core.backup.GatewayBackups
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotChats
 import dev.hermeskotlin.core.bots.BotSession
+import dev.hermeskotlin.core.bots.BotsApi
 import dev.hermeskotlin.core.cache.OfflineCache
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
-import dev.hermeskotlin.ui.chat.BotIdentity
 import dev.hermeskotlin.core.chat.ChatHost
-import dev.hermeskotlin.core.chat.ChatSession
 import dev.hermeskotlin.core.chat.ChatLink
 import dev.hermeskotlin.core.chat.ChatLinks
+import dev.hermeskotlin.core.chat.ChatSession
 import dev.hermeskotlin.core.chat.ComposeDraft
 import dev.hermeskotlin.core.chat.DraftStart
 import dev.hermeskotlin.core.chat.LastChat
@@ -30,38 +26,42 @@ import dev.hermeskotlin.core.gateway.ClientCertAliases
 import dev.hermeskotlin.core.gateway.GatewayFailover
 import dev.hermeskotlin.core.gateway.GatewayList
 import dev.hermeskotlin.core.gateway.GatewayRepository
-import dev.hermeskotlin.core.inbox.InboxStore
-import dev.hermeskotlin.ui.inbox.ReportChat
 import dev.hermeskotlin.core.gateway.SavedGateway
-import dev.hermeskotlin.core.profiles.ProfileStore
-import dev.hermeskotlin.core.bots.BotsApi
-import dev.hermeskotlin.core.sessions.SessionsApi
-import dev.hermeskotlin.core.settings.SettingsStore
-import dev.hermeskotlin.core.settings.CallTarget
-import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.core.settings.startProject
-import dev.hermeskotlin.core.settings.withLastProject
+import dev.hermeskotlin.core.inbox.InboxStore
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.errorMessage
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.TimeoutCancellationException
+import dev.hermeskotlin.core.profiles.ProfileStore
 import dev.hermeskotlin.core.push.PushSetup
 import dev.hermeskotlin.core.sessions.SeenStore
+import dev.hermeskotlin.core.sessions.SessionsApi
+import dev.hermeskotlin.core.settings.AppSettings
+import dev.hermeskotlin.core.settings.CallTarget
+import dev.hermeskotlin.core.settings.SettingsStore
+import dev.hermeskotlin.core.settings.startProject
+import dev.hermeskotlin.core.settings.withLastProject
+import dev.hermeskotlin.core.wear.WatchGatewaySwitch
+import dev.hermeskotlin.ui.backup.BackupOffers
+import dev.hermeskotlin.ui.chat.BotIdentity
 import dev.hermeskotlin.ui.chat.ChatTarget
+import dev.hermeskotlin.ui.inbox.ReportChat
+import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.voice.VoiceChats
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
-import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.getString
 
 /** Why the sign-in page opened on its own; the page words it. */
@@ -358,9 +358,9 @@ class AppViewModel(
             }
         }
         // A gateway picked on the watch opens here, as the gateways sheet would.
-        viewModelScope.launch { WatchGatewaySwitch.follow { switchGateway(it) } }
+        if (links.mainWindow) viewModelScope.launch { WatchGatewaySwitch.follow { switchGateway(it) } }
         // A setup link opened from outside (a QR code the camera read) goes to the connect screen (ConnectLink.kt).
-        viewModelScope.launch {
+        if (links.mainWindow) viewModelScope.launch {
             _route.combine(dev.hermeskotlin.core.gateway.ConnectLinkInbox.pending) { route, link -> route to link }.collect { (route, link) ->
                 if (link != null && route != Route.Loading && route !is Route.Connect) addGateway()
             }
@@ -551,6 +551,14 @@ class AppViewModel(
             if (saved != null && auth.hasStoredSession(saved.gatewayUrl)) open(saved)
             else _route.value = Route.SignIn(saved ?: gateway, adding = true)
         }
+    }
+
+    /**
+     * [gateway] signed in on the first run, whose last page is still to come. It is kept from here on, so that an app closed
+     * on that page opens its chats the next time, not the welcome again; [onSignedIn] follows when the page is left.
+     */
+    fun onFirstSignIn(gateway: SavedGateway) {
+        viewModelScope.launch { gateways.save(gateway) }
     }
 
     /** Saves [gateway] (adding it, if new) as the current one and opens its chats. */

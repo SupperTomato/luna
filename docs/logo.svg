@@ -1,23 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 72 72" role="img" aria-label="Luna logo">
-  <!-- Luna's mark: the crescent and its sparkle in moonlit gold on a night-blue tile (the design system's logo). -->
-  <defs>
-    <clipPath id="tile"><rect x="0" y="0" width="72" height="72" rx="21"/></clipPath>
-    <radialGradient id="sky" gradientUnits="userSpaceOnUse" cx="50.4" cy="15.84" r="75.5">
-      <stop offset="0" stop-color="#2A3A66"/><stop offset="0.58" stop-color="#0E1426"/><stop offset="1" stop-color="#070A14"/>
-    </radialGradient>
-    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="36" cy="37" r="30">
-      <stop offset="0" stop-color="#F2CE86" stop-opacity="0.3"/><stop offset="1" stop-color="#F2CE86" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="6" y1="8" x2="40" y2="42">
-      <stop offset="0" stop-color="#FFF4D6"/><stop offset="0.5" stop-color="#F2CE86"/><stop offset="1" stop-color="#C2913F"/>
-    </linearGradient>
-  </defs>
-  <g clip-path="url(#tile)">
-    <rect width="72" height="72" fill="url(#sky)"/>
-    <circle cx="36" cy="37" r="30" fill="url(#glow)"/>
-    <g transform="translate(11.25 11.25) scale(1.03125)">
-      <path d="M21.871,8.038A17,17 0,1 0,39.690,28.232A13.5,13.5 0,0 1,21.871,8.038Z" fill="url(#gold)"/>
-      <path d="M37,6.5l1.3,3.4 3.4,1.3 -3.4,1.3L37,15.9l-1.3,-3.4 -3.4,-1.3 3.4,-1.3Z" fill="#FFF1CF"/>
-    </g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="104" height="104" role="img" aria-label="Luna">
+  <!-- The young Moon with its dark side seen: the same paths as LunaMark.kt. Moonlight on dark pages, ink on light ones. -->
+  <style>
+    .m { fill: #1B1C20 }
+    @media (prefers-color-scheme: dark) { .m { fill: #F5EAD3 } }
+  </style>
+  <path class="m" fill-opacity=".45" d="M43.5,24A19.5,19.5 0 1 1 4.5,24A19.5,19.5 0 1 1 43.5,24ZM41.2,24A17.2,17.2 0 1 0 6.8,24A17.2,17.2 0 1 0 41.2,24Z"/>
+  <path class="m" d="M14.845,41.217A19.5,19.5 0 0 1 33.155,6.783A5.46,19.5 28 0 0 14.845,41.217Z"/>
 </svg>

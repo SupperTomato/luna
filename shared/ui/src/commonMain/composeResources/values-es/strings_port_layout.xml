@@ -19,7 +19,7 @@
     <string name="port_accent_brightness">Brillo</string>
     <string name="port_accent_hex">Código hex</string>
     <string name="port_dark_style">Estilo oscuro</string>
-    <string name="port_dark_style_detail">El fondo del tema oscuro. Ayu, Gruvbox, Kanagawa, Vesper e Hyperliquid traen su propio acento; el negro puro tiene prioridad.</string>
+    <string name="port_dark_style_detail">Luz de luna usa negro AMOLED. Elige otro estilo para cambiar el fondo o el color de acento.</string>
     <string name="port_dark_style_graphite">Grafito</string>
     <string name="port_preset_save">Guardar como preajuste</string>
     <string name="port_preset_remove">Quitar preajuste</string>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dock's short names, and the headings over the menu's and the wide sidebar's pages. -->
+<resources>
+    <string name="obsidian_nav_dock_inbox">Eingang</string>
+    <string name="obsidian_nav_group_everyday">Alltag</string>
+    <string name="obsidian_nav_group_manage">Hermes verwalten</string>
+</resources>

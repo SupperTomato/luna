@@ -1,9 +1,5 @@
 package dev.hermeskotlin.ui.magpie
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.hermeskotlin.core.magpie.AgentsApp
 import dev.hermeskotlin.core.magpie.AgentsAppReply
 import dev.hermeskotlin.core.magpie.AgentsAppSession
@@ -105,41 +101,46 @@ class MagpieAgentsSnapshotTest {
 
     @Test
     fun drawsThePhoneInLight() {
-        val file = magpieLunaSnapshot("agents-phone-light", 360, 3000, page = MagpieTab.Agents) { MagpieTabScroll { MagpieAgentsView(reply) } }
+        val file = magpieLunaSnapshot("agents-phone-light", 360, 2900, page = MagpieTab.Agents) { MagpieAgentsView(reply, fetchedAt = ago(1)) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun drawsThePhoneInDark() {
-        val file = magpieLunaSnapshot("agents-phone-dark", 360, 3000, dark = true, page = MagpieTab.Agents) { MagpieTabScroll { MagpieAgentsView(reply) } }
+        val file = magpieLunaSnapshot("agents-phone-dark", 360, 2900, dark = true, page = MagpieTab.Agents) { MagpieAgentsView(reply, fetchedAt = ago(1)) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun drawsTheDesktop() {
-        val file = magpieLunaSnapshot("agents-desktop", 1100, 1800) { MagpieTabScroll { MagpieAgentsView(reply) } }
+        val file = magpieLunaSnapshot("agents-desktop", 1100, 1700) { MagpieAgentsView(reply, fetchedAt = ago(1)) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun drawsAnEmptyReply() {
-        val file = magpieLunaSnapshot("agents-empty", 360, 1400) { MagpieTabScroll { MagpieAgentsView(AgentsReply(days = 1)) } }
+        val file = magpieLunaSnapshot("agents-empty", 360, 700) { MagpieAgentsView(AgentsReply(days = 1)) }
         assertTrue(file.length() > 1000)
+        // Keys and agents without a single request are still a page.
+        val quiet = magpieLunaSnapshot("agents-quiet", 360, 1500) { MagpieAgentsView(AgentsReply(days = 1, keys = reply.keys.takeLast(1), agents = reply.agents.takeLast(1))) }
+        assertTrue(quiet.length() > 1000)
     }
 
     @Test
-    fun drawsAnAppAndASession() {
-        val file = magpieLunaSnapshot("agents-detail", 360, 1900) {
-            Column(Modifier.padding(16.dp)) {
-                MagpieAgentsAppView(reply.apps[1], app, magpieSeriesColor(2), reply.dashboardUrl)
-            }
-        }
+    fun drawsAnAppsPage() {
+        val file = magpieLunaSnapshot("agents-detail", 360, 1700) { MagpieAgentsAppPage(reply.apps[1], MagpieLoad(app), reply.days, reply.dashboardUrl) }
         assertTrue(file.length() > 1000)
-        val session = magpieLunaSnapshot("agents-session", 360, 1100, dark = true) {
-            Column(Modifier.padding(16.dp)) {
-                MagpieAgentsSessionView(reply.sessions[0], talk, onToggleTalk = {}, onCopy = {})
-            }
+        val failed = magpieLunaSnapshot("agents-detail-failed", 360, 500) {
+            MagpieAgentsAppPage(reply.apps[1], MagpieLoad(error = "HTTP 502"), reply.days, reply.dashboardUrl)
         }
-        assertTrue(session.length() > 1000)
+        assertTrue(failed.length() > 1000)
+    }
+
+    @Test
+    fun drawsASessionAndItsConversation() {
+        val facts = magpieLunaSnapshot("agents-session", 360, 900, dark = true) { MagpieAgentsSessionView(reply.sessions[0], talk = null) }
+        assertTrue(facts.length() > 1000)
+        val read = magpieLunaSnapshot("agents-conversation", 360, 700) { MagpieAgentsSessionView(reply.sessions[0], talk) }
+        assertTrue(read.length() > 1000)
     }
 }

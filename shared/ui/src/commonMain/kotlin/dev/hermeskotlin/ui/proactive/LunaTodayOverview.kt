@@ -1,66 +1,66 @@
 package dev.hermeskotlin.ui.proactive
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Activity
-import com.composables.icons.lucide.AppWindow
-import com.composables.icons.lucide.BellRing
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.LayoutDashboard
-import com.composables.icons.lucide.Lightbulb
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sunrise
-import com.composables.icons.lucide.Target
+import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.cron.CronApi
+import dev.hermeskotlin.core.cron.CronJob
 import dev.hermeskotlin.core.gateway.GatewayUrl
+import dev.hermeskotlin.core.inbox.InboxLinks
+import dev.hermeskotlin.core.inbox.InboxStore
 import dev.hermeskotlin.core.network.ApiResult
+import dev.hermeskotlin.core.proactive.ProactiveBriefItem
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Activity
+import dev.hermeskotlin.designsystem.icons.AppWindow
+import dev.hermeskotlin.designsystem.icons.BellRing
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.LayoutDashboard
+import dev.hermeskotlin.designsystem.icons.Lightbulb
+import dev.hermeskotlin.designsystem.icons.Sunrise
+import dev.hermeskotlin.designsystem.icons.Target
 import dev.hermeskotlin.ui.components.TimeWords
-import dev.hermeskotlin.ui.components.fill
 import dev.hermeskotlin.ui.components.localMoment
-import dev.hermeskotlin.ui.components.messageTime
-import dev.hermeskotlin.ui.components.uses24HourClock
-import dev.hermeskotlin.ui.inbox.LunaFeedCard
-import dev.hermeskotlin.ui.inbox.LunaFeedDivider
+import dev.hermeskotlin.ui.home.lunaMoonLine
+import dev.hermeskotlin.ui.home.reach
+import dev.hermeskotlin.ui.inbox.LunaFeedEdge
+import dev.hermeskotlin.ui.inbox.LunaFeedHeader
+import dev.hermeskotlin.ui.inbox.LunaFeedInset
 import dev.hermeskotlin.ui.inbox.LunaFeedLabel
-import dev.hermeskotlin.ui.inbox.LunaFeedRow
-import dev.hermeskotlin.ui.inbox.lunaFeedTint
+import dev.hermeskotlin.ui.inbox.LunaFeedLine
+import dev.hermeskotlin.ui.inbox.lunaFeedKey
+import dev.hermeskotlin.ui.inbox.lunaFeedPadding
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.readableScheduleText
-import dev.hermeskotlin.ui.settings.lunaMoonPhaseName
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
-/** A job that runs later today, for Today's Coming up: its name, when (epoch seconds) and how often. */
+/** A job that runs later today: its name, when (epoch seconds) and how often. */
 internal data class TodayComingUp(val id: String, val name: String, val at: Double, val schedule: String)
 
 /**
@@ -68,7 +68,7 @@ internal data class TodayComingUp(val id: String, val name: String, val at: Doub
  * [max]: enabled, not paused, with a next run the gateway gave.
  */
 internal fun todayComingUp(
-    jobs: List<dev.hermeskotlin.core.cron.CronJob>,
+    jobs: List<CronJob>,
     nowMillis: Long,
     endOfDayMillis: Long,
     max: Int = 5,
@@ -85,150 +85,220 @@ internal fun todayEndOfDay(nowMillis: Long): Long {
     return nowMillis + ((24L * 60 - (m.hour * 60 + m.minute)) * 60_000L) - (nowMillis % 60_000L)
 }
 
-/** Today's date as the overview heads it, in the app's language: "Thursday, Dec 17". */
+/**
+ * The page's name is the day's, and under it stand the date and, while the app follows the real Moon, what tonight's looks
+ * like.
+ */
 @Composable
-internal fun rememberTodayDate(nowMillis: Long = proactiveNow()): String {
-    val words = TimeWords.current
-    val m = localMoment(nowMillis)
-    val day = fill(words.monthDay, words.monthsShort[m.month - 1], m.day)
-    return stringResource(Res.string.luna_today_date, words.weekdays[m.dayOfWeek - 1], day)
+internal fun TodayHeader(onBack: () -> Unit, nowMillis: Long = proactiveNow()) {
+    val now = localMoment(nowMillis)
+    val month = stringArrayResource(Res.array.journey_months).getOrNull(now.month - 1) ?: TimeWords.current.monthsShort[now.month - 1]
+    val date = stringResource(Res.string.moon_feed_month_day, month, now.day)
+    LunaFeedHeader(
+        TimeWords.current.weekdays[now.dayOfWeek - 1],
+        onBack,
+        subtitle = if (LocalLunaSky.current.realMoon) stringResource(Res.string.moon_feed_date_and_moon, date, lunaMoonLine(rememberShownMoon(), nowMillis)) else date,
+    )
 }
 
 /**
- * The overview: tonight's moon (while Settings › Follow the real moon is on), the brief, the rest of today's schedule,
- * the summary across bots, and the other panels. Reads the gateway's jobs once as it opens.
+ * The overview: the day as it stands and the ways into Today's own pages. Reads the gateway's jobs and the brief once as it
+ * opens; the reports are those the Inbox keeps on this device anyway.
  */
 @Composable
-internal fun TodayOverview(gateway: GatewayUrl, profile: String?, opener: ProactiveOpener, onOpen: (TodayTab) -> Unit) {
+internal fun TodayOverview(gateway: GatewayUrl, profile: String?, opener: ProactiveOpener, onBack: () -> Unit, onOpen: (TodayTab) -> Unit) {
     val cron = remember { proactiveKoin<CronApi>() }
-    var comingUp by remember(gateway) { mutableStateOf<List<TodayComingUp>>(emptyList()) }
-    LaunchedEffect(gateway) {
-        val jobs = (cron?.jobs(gateway) as? ApiResult.Success)?.value ?: return@LaunchedEffect
-        val now = proactiveNow()
-        comingUp = todayComingUp(jobs, now, todayEndOfDay(now))
+    val inbox = remember { proactiveKoin<InboxStore>() }
+    val links = remember { proactiveKoin<InboxLinks>() }
+    // The Moon goes on along its path while the page is open.
+    val nowMillis by produceState(proactiveNow()) {
+        while (true) {
+            delay(MINUTE - value % MINUTE)
+            value = proactiveNow()
+        }
     }
-    TodayOverviewView(
-        moon = if (LocalLunaSky.current.realMoon) rememberShownMoon() else null,
-        comingUp = comingUp,
-        onOpen = onOpen,
-        brief = { TodayBriefView(gateway, profile, opener, embedded = true, onReadAll = { onOpen(TodayTab.Brief) }) },
-        recap = { ProactiveOverviewStrip(gateway, profile, waiting = emptyList()) },
-    )
+    var jobs by remember(gateway) { mutableStateOf<List<CronJob>>(emptyList()) }
+    LaunchedEffect(gateway) { (cron?.jobs(gateway) as? ApiResult.Success)?.let { jobs = it.value } }
+    val brief = remember(gateway) { mutableStateOf<BriefTabState>(BriefTabState.Loading) }
+    val written = (brief.value as? BriefTabState.Ready)?.brief
+    val kept = remember { inbox?.state ?: MutableStateFlow(InboxStore.Snapshot()) }.collectAsState().value
+    val reports = if (inbox?.bound == gateway.value) kept else InboxStore.Snapshot()
+    val day = remember(nowMillis / MINUTE, written, jobs, reports) { todayDay(nowMillis, written, jobs, reports.runs, reports.groups::nameOf) }
+    val desktop = LocalDesktopLayout.current
+    Column(Modifier.fillMaxSize()) {
+        // On a phone the page's name goes up with what is under it. On a desktop it stays, and its way back with it.
+        if (desktop) TodayHeader(onBack, nowMillis)
+        TodayOverviewView(
+            day,
+            onOpen = onOpen,
+            brief = { TodayBriefView(gateway, profile, opener, brief, day, onReadAll = { onOpen(TodayTab.Brief) }) },
+            modifier = Modifier.weight(1f),
+            head = if (desktop) null else ({ TodayHeader(onBack, nowMillis) }),
+            recap = { ProactiveOverviewStrip(gateway, profile, waiting = emptyList(), pane = false) },
+            onOpenReport = links?.let { to -> { key: String -> to.open(key) } },
+        )
+    }
 }
 
-/** The overview from its parts, for the page and for pictures of it. */
+private const val MINUTE = 60_000L
+
+/**
+ * The overview from its parts, for the page and for pictures of it: the [day] as the Moon's path, the words that say what it
+ * holds with what is still to come ([brief]), what Hermes did, the summary across bots ([recap]), and Today's own pages.
+ */
 @Composable
 internal fun TodayOverviewView(
-    moon: MoonPhase?,
-    comingUp: List<TodayComingUp>,
+    day: TodayDay,
     onOpen: (TodayTab) -> Unit,
     brief: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    /** The page's head, where it goes up with the page. */
+    head: (@Composable () -> Unit)? = null,
     recap: @Composable () -> Unit = {},
+    /** Opens a report in the Inbox, by its key; null where there is no Inbox to open. */
+    onOpenReport: ((String) -> Unit)? = null,
 ) {
-    Column(
-        Modifier.fillMaxSize().verticalScrollWithBar().then(TodayListPadding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (moon != null) TodayMoonCard(moon)
+    Column(modifier.fillMaxSize().verticalScrollWithBar().padding(lunaFeedPadding(top = 0.dp))) {
+        if (head != null) Box(Modifier.reach(LunaFeedEdge, LunaFeedEdge)) { head() }
+        TodayMoonPath(day, Modifier.reach(LunaFeedEdge, LunaFeedEdge))
         brief()
-        if (comingUp.isNotEmpty()) TodayComingUpSection(comingUp)
+        TodayDone(day.done, onOpenReport, onOpenBrief = { onOpen(TodayTab.Brief) })
         recap()
-        TodayMoreSection(onOpen)
+        TodayToolRows(onOpen)
     }
 }
 
-/** Tonight's moon: the orb in its phase, the phase's name, how much is lit and when it is next full, and a gold bar. */
+/**
+ * What the day holds, in the page's serif: how much is left for the user and what the brief puts first, with the rest of
+ * its words under it. Without a brief of today it is what comes next, as far as the gateway's jobs tell.
+ */
 @Composable
-internal fun TodayMoonCard(moon: MoonPhase) {
-    val lit = (moon.litFraction * 100).roundToInt().coerceIn(0, 100)
-    val name = lunaMoonPhaseName(moon.name)
-    val full = when (val days = moon.daysToFull) {
-        0 -> stringResource(Res.string.luna_today_full_tonight)
-        1 -> stringResource(Res.string.luna_today_full_tomorrow)
-        else -> stringResource(Res.string.luna_today_full_in, days.toString())
+internal fun TodayWords(day: TodayDay) {
+    val brief = day.brief
+    val count = when {
+        day.left > 0 -> stringArrayResource(Res.array.moon_feed_things_left).getOrNull(day.left - 1) ?: stringResource(Res.string.moon_feed_many_left, day.left)
+        day.gone.isNotEmpty() -> stringResource(Res.string.moon_feed_none_left)
+        else -> null
     }
-    val litWords = stringResource(Res.string.luna_today_moon_lit, "$lit%")
-    LunaFeedCard(Modifier.semantics(mergeDescendants = true) {}) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val next = day.ahead.firstOrNull()
+    val said = brief?.headline ?: brief?.summary ?: when {
+        next == null -> if (count == null) stringResource(Res.string.moon_feed_nothing_planned) else null
+        else -> stringResource(if (next.item != null) Res.string.moon_feed_next_is else Res.string.moon_feed_hermes_runs, next.title, todayClock(next.minute))
+    }
+    Column(Modifier.widthIn(max = TodayWordsMost).fillMaxWidth().padding(start = LunaFeedInset, end = LunaFeedInset, top = 6.dp)) {
+        Text(
+            listOfNotNull(count, said).joinToString(" "),
+            style = Theme[typography][heading].copy(fontSize = 23.sp, lineHeight = 31.sp),
+            color = Theme[colors][text],
+        )
+        // Without a headline the summary is what the serif says already.
+        brief?.takeIf { it.headline != null }?.summary?.let {
+            Text(it, style = Theme[typography][body], color = Theme[colors][textSecondary], modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+/** The width of Today's words: a line of a book is not as long as a desktop's pane is wide. */
+internal val TodayWordsMost = 620.dp
+
+/**
+ * What is still to come, soonest first: the user's own things, which open a chat about them ([onDiscuss]), and in earthshine
+ * the jobs Hermes sees to alone.
+ */
+@Composable
+internal fun TodayAhead(things: List<TodayThing>, onDiscuss: ((ProactiveBriefItem) -> Unit)?) {
+    if (things.isEmpty()) return
+    LunaFeedLabel(stringResource(Res.string.moon_feed_still_to_come), Modifier.padding(top = 8.dp))
+    for (thing in things) key(thing.id) {
+        val item = thing.item
+        LunaFeedLine(
+            todayLedgerClock(thing.minute),
+            thing.title,
+            modifier = if (item != null && onDiscuss != null) Modifier.lunaFeedKey({ onDiscuss(item) }, label = stringResource(Res.string.proactive_discuss)) else Modifier,
+            mark = if (item == null) ({ PhaseMark(ALONE_LIT, tone = PhaseTone.Working) }) else null,
         ) {
-            MoonOrb(72.dp, phase = moon)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(name, style = Theme[typography][dev.hermeskotlin.designsystem.heading], color = Theme[colors][text])
-                Text("$litWords · $full", style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-                Box(
-                    Modifier
-                        .padding(top = 8.dp)
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .background(Theme[colors][surface3], CircleShape)
-                        .clearAndSetSemantics { contentDescription = litWords },
-                ) {
-                    Box(Modifier.fillMaxWidth(lit / 100f).height(6.dp).background(Theme[colors][accent], CircleShape))
-                }
-            }
+            val said = if (item != null) thing.detail else jobWords(thing.schedule)
+            if (!said.isNullOrBlank()) Text(said, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-/** What's scheduled for the rest of today, as rows: the job, its time in gold, and how often it runs. */
+/** How a job runs: how often, and that nobody needs to be there. */
 @Composable
-internal fun TodayComingUpSection(items: List<TodayComingUp>) {
-    val clock = uses24HourClock()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LunaFeedLabel(stringResource(Res.string.luna_today_coming_up))
-        LunaFeedCard {
-            items.forEachIndexed { i, job ->
-                if (i > 0) LunaFeedDivider()
-                LunaFeedRow(
-                    headline = job.name,
-                    detail = job.schedule.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.luna_today_scheduled_every, readableScheduleText(it)) },
-                    icon = Lucide.Clock,
-                    tint = lunaFeedTint(job.id),
-                    time = messageTime(job.at, clock),
-                    timeColor = Theme[colors][accentText],
-                    detailLines = 1,
-                )
-            }
-        }
-    }
-}
+private fun jobWords(schedule: String?): String =
+    if (schedule.isNullOrBlank()) stringResource(Res.string.moon_feed_runs_alone) else stringResource(Res.string.moon_feed_runs_alone_on, readableScheduleText(schedule))
 
-/** The other panels of Today, one row each with what it holds; a row opens its page. */
+/** The mark of what runs by itself: a thin moon in earthshine. */
+private const val ALONE_LIT = 0.34f
+
+/** What Hermes did today, the last first: a report is read in the Inbox, the brief on its own page. */
 @Composable
-internal fun TodayMoreSection(onOpen: (TodayTab) -> Unit) {
-    val rows = listOf(
-        TodayLink(TodayTab.CheckIns, Lucide.BellRing, Theme[colors][tintRose], Res.string.luna_today_checkins_detail),
-        TodayLink(TodayTab.Goals, Lucide.Target, Theme[colors][tintMint], Res.string.luna_today_goals_detail),
-        TodayLink(TodayTab.Ideas, Lucide.Lightbulb, Theme[colors][tintAmber], Res.string.luna_today_ideas_detail),
-        TodayLink(TodayTab.Panels, Lucide.LayoutDashboard, Theme[colors][tintSky], Res.string.luna_today_panels_detail),
-        TodayLink(TodayTab.Apps, Lucide.AppWindow, Theme[colors][tintLilac], Res.string.luna_today_apps_detail),
-        TodayLink(TodayTab.Activity, Lucide.Activity, Theme[colors][tintPeriwinkle], Res.string.luna_today_activity_detail),
-        TodayLink(TodayTab.Brief, Lucide.Sunrise, Theme[colors][tintSilver], Res.string.luna_today_brief_detail),
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LunaFeedLabel(stringResource(Res.string.luna_today_more))
-        LunaFeedCard {
-            rows.forEachIndexed { i, row ->
-                if (i > 0) LunaFeedDivider()
-                val name = stringResource(row.tab.label)
-                LunaFeedRow(
-                    headline = name,
-                    detail = stringResource(row.detail),
-                    icon = row.icon,
-                    tint = row.tint,
-                    onClick = { onOpen(row.tab) },
-                    onClickLabel = name,
-                    detailLines = 1,
-                    trailing = {
-                        UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
-                    },
-                )
-            }
+private fun TodayDone(things: List<TodayThing>, onOpenReport: ((String) -> Unit)?, onOpenBrief: () -> Unit) {
+    if (things.isEmpty()) return
+    LunaFeedLabel(stringResource(Res.string.moon_feed_done_by_hermes), Modifier.padding(top = 8.dp))
+    for (thing in things) key(thing.id) {
+        val open = when {
+            thing.isBrief -> onOpenBrief
+            thing.report != null && onOpenReport != null -> ({ onOpenReport(thing.report) })
+            else -> null
         }
+        val said = thing.detail?.takeIf { it.isNotBlank() }
+        LedgerRow(
+            time = todayLedgerClock(thing.minute),
+            title = thing.title,
+            modifier = if (open != null) Modifier.lunaFeedKey(open, label = stringResource(Res.string.inbox_read_named, thing.title)) else Modifier,
+            detail = when {
+                !thing.failed -> said
+                said == null -> stringResource(Res.string.inbox_failed)
+                // A job without a report says itself what went wrong.
+                thing.report == null -> said
+                else -> stringResource(Res.string.moon_feed_failed_because, said)
+            },
+            detailColor = Theme[colors][if (thing.failed) danger else textTertiary],
+            gutter = LunaFeedInset,
+        )
     }
 }
 
-private class TodayLink(val tab: TodayTab, val icon: ImageVector, val tint: Color, val detail: StringResource)
+internal class TodayToolGroup(val title: StringResource, val tabs: List<TodayTab>)
+
+internal val TodayToolGroups = listOf(
+    TodayToolGroup(Res.string.obsidian_activity_planning, listOf(TodayTab.CheckIns, TodayTab.Goals, TodayTab.Ideas)),
+    TodayToolGroup(Res.string.luna_today_more, listOf(TodayTab.Panels, TodayTab.Apps, TodayTab.Activity, TodayTab.Brief)),
+)
+
+/** The ways into Today's own pages, their symbols in the column where the lines above have their times. */
+@Composable
+private fun TodayToolRows(onOpen: (TodayTab) -> Unit) {
+    for (group in TodayToolGroups) {
+        LunaFeedLabel(stringResource(group.title), Modifier.padding(top = 8.dp))
+        for (tab in group.tabs) LunaFeedLine(
+            time = null,
+            title = stringResource(tab.label),
+            modifier = Modifier.lunaFeedKey({ onOpen(tab) }),
+            lead = { UnstyledIcon(tab.mark, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(20.dp)) },
+        ) { Text(stringResource(tab.about), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary]) }
+    }
+}
+
+private val TodayTab.mark: ImageVector
+    get() = when (this) {
+        TodayTab.CheckIns -> Glyphs.BellRing
+        TodayTab.Goals -> Glyphs.Target
+        TodayTab.Ideas -> Glyphs.Lightbulb
+        TodayTab.Panels -> Glyphs.LayoutDashboard
+        TodayTab.Apps -> Glyphs.AppWindow
+        TodayTab.Activity -> Glyphs.Activity
+        TodayTab.Brief -> Glyphs.Sunrise
+    }
+
+private val TodayTab.about: StringResource
+    get() = when (this) {
+        TodayTab.CheckIns -> Res.string.luna_today_checkins_detail
+        TodayTab.Goals -> Res.string.luna_today_goals_detail
+        TodayTab.Ideas -> Res.string.luna_today_ideas_detail
+        TodayTab.Panels -> Res.string.luna_today_panels_detail
+        TodayTab.Apps -> Res.string.luna_today_apps_detail
+        TodayTab.Activity -> Res.string.luna_today_activity_detail
+        TodayTab.Brief -> Res.string.luna_today_brief_detail
+    }

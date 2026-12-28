@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem85_check_failed">无法核对最新文本。未保存任何更改。</string>
+    <string name="mem85_delete_changed">文本已更改。未移除任何内容。请重新打开条目进行核对。</string>
+    <string name="mem85_merge">合并更改</string>
+    <string name="mem85_partial">此版本不完整，无法恢复。</string>
+    <string name="mem85_chars">%1$s 个字符</string>
+    <string name="mem85_history_failed">无法访问此设备上的版本历史记录。</string>
+    <string name="mem85_unconfirmed">网关未确认更改。请先核对最新版本再重试。</string>
+</resources>

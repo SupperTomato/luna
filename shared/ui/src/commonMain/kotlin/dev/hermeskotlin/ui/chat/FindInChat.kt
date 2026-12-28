@@ -1,12 +1,9 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
@@ -23,32 +20,34 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
 import com.composeunstyled.TextInput
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.UnstyledTextField
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surfaceElevated
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.icons.ArrowDown
+import dev.hermeskotlin.designsystem.icons.ArrowUp
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.section
 import dev.hermeskotlin.designsystem.text as textColor
-import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.textMuted
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.home.reach
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -123,8 +122,9 @@ internal fun resolveFoundMatch(matches: List<String>, currentKey: String?): Pair
 private val WHITESPACE = Regex("\\s+")
 
 /**
- * Hermes Desktop's Ctrl+F: a field over the conversation, "3 of 12", and the way between matches. Enter goes to
- * the next (older) match, Shift+Enter back; Escape closes.
+ * Hermes Desktop's Ctrl+F: what is looked for, set like a page's title at the head of the conversation, with "3 of 12"
+ * under it and the way between matches beside it. Enter goes to the next (older) match, Shift+Enter back; Escape closes.
+ * On a phone the conversation passes underneath, so it stands on the page's own ground.
  */
 @Composable
 internal fun FindBar(
@@ -139,49 +139,62 @@ internal fun FindBar(
     /** Takes the keyboard as it opens; a search result's bar doesn't, so the match isn't hidden under it. */
     focusOnOpen: Boolean = true,
 ) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val words = Theme[typography][section]
     LaunchedEffect(Unit) { if (focusOnOpen) focus.requestFocus() }
     Row(
         modifier
             .fillMaxWidth()
-            .background(Theme[colors][surfaceElevated], shape)
-            .border(1.dp, Theme[colors][stroke], shape)
-            .padding(start = 12.dp, end = 4.dp),
+            .dockGround()
+            // The last key's glyph ends as far from the side as the words start; the key itself has more room round it.
+            .reach(0.dp, ((MinTouchTarget - KEY_GLYPH) / 2 - WORDS_IN).coerceAtLeast(0.dp))
+            .padding(start = WORDS_IN, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UnstyledIcon(Lucide.Search, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-        UnstyledTextField(
-            state = query,
-            textStyle = Theme[typography][body],
-            textColor = Theme[colors][textColor],
-            cursorBrush = SolidColor(Theme[colors][accent]),
-            selectionColors = LocalTextSelectionColors.current,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 10.dp, vertical = 10.dp)
-                .focusRequester(focus)
-                .onPreviewKeyEvent { event ->
-                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    when (event.key) {
-                        Key.Enter, Key.NumPadEnter -> true.also { onStep(!event.isShiftPressed) }
-                        Key.Escape -> true.also { onClose() }
-                        else -> false
-                    }
-                },
-        ) {
-            TextInput(placeholder = { Text(stringResource(Res.string.chat_find_placeholder), style = Theme[typography][body], color = Theme[colors][textTertiary]) })
-        }
-        if (query.text.isNotBlank()) {
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            UnstyledTextField(
+                state = query,
+                textStyle = words,
+                textColor = Theme[colors][textColor],
+                cursorBrush = SolidColor(Theme[colors][accent]),
+                selectionColors = LocalTextSelectionColors.current,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focus)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (event.key) {
+                            Key.Enter, Key.NumPadEnter -> true.also { onStep(!event.isShiftPressed) }
+                            Key.Escape -> true.also { onClose() }
+                            else -> false
+                        }
+                    },
+            ) {
+                TextInput(
+                    placeholder = {
+                        Text(stringResource(Res.string.chat_find_placeholder), style = words, color = Theme[colors][textMuted], maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                )
+            }
+            // Its line is kept while there is nothing to count, so the first letter doesn't move the words.
             Text(
-                if (total == 0) stringResource(Res.string.chat_find_none) else stringResource(Res.string.chat_find_position, current + 1, total),
+                when {
+                    query.text.isBlank() -> ""
+                    total == 0 -> stringResource(Res.string.chat_find_none)
+                    else -> stringResource(Res.string.chat_find_position, current + 1, total)
+                },
                 style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-                modifier = Modifier.padding(end = 4.dp),
+                color = Theme[colors][textSecondary],
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        IconButton(Lucide.ChevronUp, stringResource(Res.string.chat_find_previous), onClick = { onStep(true) }, enabled = total > 0, iconSize = 18.dp)
-        IconButton(Lucide.ChevronDown, stringResource(Res.string.chat_find_next), onClick = { onStep(false) }, enabled = total > 0, iconSize = 18.dp)
-        IconButton(Lucide.X, stringResource(Res.string.chat_find_close), onClick = onClose, iconSize = 18.dp)
+        IconButton(Glyphs.ArrowUp, stringResource(Res.string.chat_find_previous), onClick = { onStep(true) }, enabled = total > 0, iconSize = KEY_GLYPH)
+        IconButton(Glyphs.ArrowDown, stringResource(Res.string.chat_find_next), onClick = { onStep(false) }, enabled = total > 0, iconSize = KEY_GLYPH)
+        IconButton(Glyphs.X, stringResource(Res.string.chat_find_close), onClick = onClose, iconSize = KEY_GLYPH)
     }
 }
+
+/** From the bar's side to its words: the chat gives the bar 16 dp, and a page's words start at 24. */
+private val WORDS_IN = 8.dp
+
+private val KEY_GLYPH = 20.dp

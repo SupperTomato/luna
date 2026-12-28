@@ -60,10 +60,10 @@ class EInk4SnapshotsTest {
         val scale = 2f
         val out = File("build/magpie-snapshots/$name.png").absoluteFile
         out.parentFile.mkdirs()
-        val look = if (settings.eInk4.enabled) appearance3AppTheme(AccentPalette.Gold, EInk4Palette.look, null).look else dev.hermeskotlin.designsystem.HermesLook.Default
+        val look = if (settings.eInk4.enabled) appearance3AppTheme(AccentPalette.Moonlight, EInk4Palette.look, null).look else dev.hermeskotlin.designsystem.HermesLook.Default
         ImageComposeScene((widthDp * scale).toInt(), (heightDp * scale).toInt(), Density(scale)) {
-            hermesTheme(AccentPalette.Gold, look)(if (dark) MoonlightNight else MoonlightDawn) {
-                CompositionLocalProvider(LocalAccentPalette provides AccentPalette.Gold, *eInk4Locals(settings, LocalDensity.current)) {
+            hermesTheme(AccentPalette.Moonlight, look)(if (dark) MoonlightNight else MoonlightDawn) {
+                CompositionLocalProvider(LocalAccentPalette provides AccentPalette.Moonlight, *eInk4Locals(settings, LocalDensity.current)) {
                     SkyBackground(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) { content() } }
                 }
             }

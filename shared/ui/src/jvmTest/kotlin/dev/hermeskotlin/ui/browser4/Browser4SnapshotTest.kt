@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
@@ -34,6 +35,7 @@ import dev.hermeskotlin.designsystem.components.halo
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.ui.botscreen.BotScreenTarget
 import dev.hermeskotlin.ui.botscreen.BotScreenUiState
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.magpie.magpieLunaSnapshot
 import dev.hermeskotlin.ui.settings.LunaStack
 import kotlin.test.Test
@@ -54,19 +56,20 @@ class Browser4SnapshotTest {
     private val modes = listOf("night" to true, "dawn" to false)
 
     @Composable
-    private fun Pane(state: BotScreenUiState, expanded: Boolean = true, actions: Browser4Actions = Browser4Actions(onPopOut = {}), browsing: Boolean = true, modifier: Modifier = Modifier) {
-        Browser4PaneView(state, "Scribe", browsing = browsing, expanded = expanded, actions = actions, modifier = modifier, screen = { _, area -> SamplePage(area) })
+    private fun Pane(state: BotScreenUiState, expanded: Boolean = true, actions: Browser4Actions = Browser4Actions(onPopOut = {}), browsing: Boolean = true, modifier: Modifier = Modifier, inset: Dp = 0.dp) {
+        Browser4PaneView(state, "Scribe", browsing = browsing, expanded = expanded, actions = actions, modifier = modifier, inset = inset, screen = { _, area -> SamplePage(area) })
     }
 
     @Test
     fun docksBesideTheChatOnADesktop() {
-        for ((name, state) in listOf("watching" to watching, "control" to inControl, "stopped" to stopped)) for ((mode, dark) in modes) {
+        val opening = watching.copy(stage = BotScreenStage.Opening)
+        for ((name, state) in listOf("watching" to watching, "control" to inControl, "opening" to opening, "stopped" to stopped)) for ((mode, dark) in modes) {
             val file = magpieLunaSnapshot("browser4-side-$name-$mode", widthDp = 1200, heightDp = 760, dark = dark) {
-                // As on a desktop: the pane docked with its grip, its buttons a mouse's size and named on hover.
+                // As on a desktop: the pane docked behind its line, its buttons a mouse's size and named on hover.
                 CompositionLocalProvider(LocalDesktopLayout provides true) {
                     Row(Modifier.fillMaxSize()) {
                         SampleChat(Modifier.weight(1f).fillMaxHeight())
-                        Browser4SideFrame(Modifier.width(528.dp).fillMaxHeight().background(Theme[colors][background])) { Pane(state) }
+                        Browser4SideFrame(Modifier.width(528.dp).fillMaxHeight().background(Theme[colors][background])) { Pane(state, inset = PageCardSide) }
                     }
                 }
             }
@@ -130,12 +133,8 @@ class Browser4SnapshotTest {
     }
 
     @Test
-    fun drawsThePoppedOutNoteAndSettings() {
+    fun drawsItsSettings() {
         for ((mode, dark) in modes) {
-            val popped = magpieLunaSnapshot("browser4-popped-$mode", widthDp = 528, heightDp = 420, dark = dark) {
-                CompositionLocalProvider(LocalDesktopLayout provides true) { Browser4PoppedOutNote("Scribe", onDock = {}, onClose = {}) }
-            }
-            assertTrue(popped.length() > 1000, "nothing drawn to $popped")
             val settings = magpieLunaSnapshot("browser4-settings-$mode", widthDp = 360, heightDp = 420, dark = dark) {
                 Box(Modifier.padding(12.dp)) { LunaStack { Browser4SettingsSection(AppSettings(), {}) } }
             }

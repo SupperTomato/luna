@@ -4,8 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -18,6 +22,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
@@ -29,6 +35,7 @@ import dev.hermeskotlin.core.proactive.ProactiveAutonomy
 import dev.hermeskotlin.core.proactive.ProactiveCheckInPlan
 import dev.hermeskotlin.core.proactive.ProactiveCheckInTrouble
 import dev.hermeskotlin.core.proactive.ProactiveCheckIns
+import dev.hermeskotlin.core.proactive.ProactiveModel
 import dev.hermeskotlin.core.proactive.ProactivePace
 import dev.hermeskotlin.core.proactive.ProactivePreferences
 import dev.hermeskotlin.core.proactive.ProactiveSlot
@@ -39,8 +46,18 @@ import dev.hermeskotlin.core.proactive.proactiveNextCheckIn
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.ui.CopyableOnDesktop
 import dev.hermeskotlin.ui.components.localMoment
+import dev.hermeskotlin.ui.inbox.LunaFeedInset
+import dev.hermeskotlin.ui.inbox.LunaFeedLabel
+import dev.hermeskotlin.ui.inbox.LunaFeedLine
+import dev.hermeskotlin.ui.inbox.LunaFeedSkeleton
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.sessions.readableScheduleText
+import dev.hermeskotlin.ui.settings.Divider
+import dev.hermeskotlin.ui.settings.Field
+import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -72,11 +89,12 @@ internal fun checkInChanges(plan: ProactiveCheckInPlan, jobs: Map<ProactiveSlot,
  * The check-ins: morning, midday and evening, and a radar that looks in through the active hours; on which days,
  * quiet hours, whether they may act or only prepare, and the user's preferences in four parts. Saved as ordinary
  * cron jobs after a confirmation (each run is a paid model turn); a check-in stays silent unless something needs the
- * user. Shows the next check-in on the gateway's clock and what went wrong with any lately.
+ * user. The line under the page's name says when the next one is, on the gateway's clock; what went wrong with any
+ * lately comes first on the page.
  */
 @Composable
-internal fun CheckInsView(gateway: GatewayUrl) {
-    val cron = remember { proactiveKoin<CronApi>() } ?: return ProactiveNote(stringResource(Res.string.proactive_unavailable))
+internal fun CheckInsView(gateway: GatewayUrl, onBack: () -> Unit) {
+    val cron = remember { proactiveKoin<CronApi>() } ?: return TodayUnavailable(TodayTab.CheckIns, onBack)
     val store = remember { proactiveKoin<ProactiveStore>() }
     val appSettings = rememberProactiveSettingsStore()?.settings?.value ?: AppSettings()
     val scope = rememberCoroutineScope()
@@ -119,80 +137,50 @@ internal fun CheckInsView(gateway: GatewayUrl) {
         }
     }
     val current = jobs
-    Column(Modifier.fillMaxSize().verticalScrollWithBar().then(TodayListPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        problem?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
-        if (offline) {
-            ProactiveNote(stringResource(Res.string.proactive_offline)) {
-                Button(stringResource(Res.string.proactive_retry), onClick = { loads++ }, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
-            }
-            return@Column
-        }
-        if (current == null) {
-            Spinner()
-            return@Column
-        }
-        CheckInStatus(current, pausedUntil, busy, onPause = {
-            scope.launch {
-                busy = true
-                current.values.filter { !it.paused }.forEach { cron.pause(gateway, it.id, it.profile) }
-                store?.setCheckInsPausedUntil(gateway.value, nextMidnight())
-                busy = false
-                loads++
-            }
-        }, onResume = {
-            scope.launch {
-                busy = true
-                current.values.filter { it.paused }.forEach { cron.resume(gateway, it.id, it.profile) }
-                store?.setCheckInsPausedUntil(gateway.value, 0)
-                busy = false
-                loads++
-            }
-        })
-        ProactiveCard(stringResource(Res.string.proactive_checkins_when)) {
-            for (slot in ProactiveSlot.entries) SlotRow(slot, plan) { plan = it }
-            Text(stringResource(Res.string.proactive_checkins_days), style = Theme[typography][body], color = Theme[colors][text])
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                DAY_NAMES.forEachIndexed { i, name ->
-                    val day = i + 1
-                    Chip(stringResource(name), selected = day in plan.days, onClick = {
-                        plan = plan.copy(days = if (day in plan.days) plan.days - day else plan.days + day)
-                    })
+    if (offline) return TodaySubpage(TodayTab.CheckIns, onBack, scrolls = false) { TodayOffline(onRetry = { loads++ }) }
+    TodaySubpage(TodayTab.CheckIns, onBack, subtitle = if (current == null) stringResource(Res.string.luna_today_checkins_detail) else checkInsStanding(current)) {
+        if (current == null) LunaFeedSkeleton(cards = 2, rows = 3, inset = false) else {
+            CheckInTroubles(current)
+            TodayNote(stringResource(Res.string.proactive_checkins_where))
+            if (current.isNotEmpty()) CheckInPause(current, pausedUntil, busy, onPause = {
+                scope.launch {
+                    busy = true
+                    current.values.filter { !it.paused }.forEach { cron.pause(gateway, it.id, it.profile) }
+                    store?.setCheckInsPausedUntil(gateway.value, nextMidnight())
+                    busy = false
+                    loads++
                 }
-            }
-            Text(stringResource(Res.string.proactive_checkins_quiet), style = Theme[typography][body], color = Theme[colors][text])
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((from, until) in QUIET_CHOICES) {
-                    val label = if (from == until) stringResource(Res.string.proactive_none) else "${hm(from)}–${hm(until)}"
-                    Chip(label, selected = plan.quietFrom == from && plan.quietUntil == until, onClick = { plan = plan.copy(quietFrom = from, quietUntil = until) })
+            }, onResume = {
+                scope.launch {
+                    busy = true
+                    current.values.filter { it.paused }.forEach { cron.resume(gateway, it.id, it.profile) }
+                    store?.setCheckInsPausedUntil(gateway.value, 0)
+                    busy = false
+                    loads++
                 }
+            })
+            CheckInTimes(plan, onPlan = { plan = it })
+            LunaFeedLabel(stringResource(Res.string.proactive_checkins_prefs), Modifier.padding(top = 18.dp))
+            TodayNote(stringResource(Res.string.proactive_checkins_prefs_detail))
+            Column(Modifier.fillMaxWidth().padding(horizontal = LunaFeedInset, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                TextField(tell, label = stringResource(Res.string.proactive_prefs_tell), singleLine = false, maxLines = 6)
+                TextField(never, label = stringResource(Res.string.proactive_prefs_never), singleLine = false, maxLines = 6)
+                TextField(whenField, label = stringResource(Res.string.proactive_prefs_when), singleLine = false, maxLines = 4)
+                TextField(how, label = stringResource(Res.string.proactive_prefs_how), singleLine = false, maxLines = 4)
             }
-            Text(stringResource(Res.string.proactive_checkins_autonomy), style = Theme[typography][body], color = Theme[colors][text])
-            val prepare = stringResource(Res.string.proactive_checkins_prepare)
-            val act = stringResource(Res.string.proactive_checkins_act)
-            SegmentedControl(
-                options = ProactiveAutonomy.entries,
-                selected = plan.autonomy,
-                onSelect = { plan = plan.copy(autonomy = it) },
-                optionLabel = { if (it == ProactiveAutonomy.Prepare) prepare else act },
+            TodayNote(stringResource(Res.string.proactive_checkins_paid), Modifier.padding(top = 6.dp))
+            TodayProblem(problem)
+            Button(
+                stringResource(Res.string.proactive_checkins_save),
+                loading = busy,
+                enabled = !busy,
+                modifier = Modifier.padding(horizontal = LunaFeedInset, vertical = 8.dp).widthIn(max = 480.dp).fillMaxWidth(),
+                onClick = {
+                    plan = plan.copy(preferences = ProactivePreferences(tell.text.toString(), never.text.toString(), whenField.text.toString(), how.text.toString()))
+                    confirm = checkInChanges(plan, current)
+                },
             )
         }
-        ProactiveCard(stringResource(Res.string.proactive_checkins_prefs)) {
-            Text(stringResource(Res.string.proactive_checkins_prefs_detail), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            TextField(tell, label = stringResource(Res.string.proactive_prefs_tell), singleLine = false, maxLines = 6)
-            TextField(never, label = stringResource(Res.string.proactive_prefs_never), singleLine = false, maxLines = 6)
-            TextField(whenField, label = stringResource(Res.string.proactive_prefs_when), singleLine = false, maxLines = 4)
-            TextField(how, label = stringResource(Res.string.proactive_prefs_how), singleLine = false, maxLines = 4)
-        }
-        Text(stringResource(Res.string.proactive_checkins_paid), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        Button(
-            stringResource(Res.string.proactive_checkins_save),
-            loading = busy,
-            enabled = !busy,
-            onClick = {
-                plan = plan.copy(preferences = ProactivePreferences(tell.text.toString(), never.text.toString(), whenField.text.toString(), how.text.toString()))
-                confirm = checkInChanges(plan, current)
-            },
-        )
     }
     val changes = confirm
     if (changes != null) {
@@ -227,7 +215,7 @@ private suspend fun applyCheckIns(
     changes: CheckInChanges,
 ): String? {
     // A check-in runs on the bot's own model, with its tools: the faster summary model is for summaries.
-    val model = dev.hermeskotlin.core.proactive.ProactiveModel(null, null)
+    val model = ProactiveModel(null, null)
     for (slot in changes.create) {
         val draft = ProactiveCheckIns.draft(slot, plan, model) ?: continue
         val made = cron.create(gateway, draft)
@@ -258,9 +246,9 @@ private fun failure(result: ApiResult<*>): String = when (result) {
 private fun checkInChangesWords(changes: CheckInChanges, plan: ProactiveCheckInPlan): String {
     val parts = ArrayList<String>()
     val names = ProactiveSlot.entries.associateWith { slotName(it) }
-    fun line(slot: ProactiveSlot): String = ProactiveCheckIns.schedule(slot, plan)?.let { "${names.getValue(slot)} ($it)" } ?: names.getValue(slot)
-    if (changes.create.isNotEmpty()) parts += stringResource(Res.string.proactive_checkins_will_create, changes.create.joinToString(", ") { line(it) })
-    if (changes.update.isNotEmpty()) parts += stringResource(Res.string.proactive_checkins_will_update, changes.update.joinToString(", ") { line(it) })
+    val lines = ProactiveSlot.entries.associateWith { slot -> ProactiveCheckIns.schedule(slot, plan)?.let { "${names.getValue(slot)} (${readableScheduleText(it)})" } ?: names.getValue(slot) }
+    if (changes.create.isNotEmpty()) parts += stringResource(Res.string.proactive_checkins_will_create, changes.create.joinToString(", ") { lines.getValue(it) })
+    if (changes.update.isNotEmpty()) parts += stringResource(Res.string.proactive_checkins_will_update, changes.update.joinToString(", ") { lines.getValue(it) })
     if (changes.delete.isNotEmpty()) parts += stringResource(Res.string.proactive_checkins_will_delete, changes.delete.joinToString(", ") { names.getValue(it) })
     if (changes.blocked.isNotEmpty()) parts += stringResource(Res.string.proactive_checkins_blocked, changes.blocked.joinToString(", ") { names.getValue(it) })
     if (changes.none) parts += stringResource(Res.string.proactive_checkins_nothing)
@@ -278,72 +266,115 @@ private fun slotName(slot: ProactiveSlot): String = stringResource(
     },
 )
 
+/** Where the check-ins stand: when the next one is, that none is planned, or that there are none yet. */
 @Composable
-private fun SlotRow(slot: ProactiveSlot, plan: ProactiveCheckInPlan, onPlan: (ProactiveCheckInPlan) -> Unit) {
-    val on = slot in plan.slots
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(slotName(slot), style = Theme[typography][body], color = Theme[colors][text], modifier = Modifier.weight(1f))
-            Chip(stringResource(if (on) Res.string.proactive_on else Res.string.proactive_off), selected = on, onClick = {
-                onPlan(plan.copy(slots = if (on) plan.slots - slot else plan.slots + (slot to slot.defaultMinute)))
-            })
-        }
-        if (on) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (slot == ProactiveSlot.Radar) {
-                val paces = mapOf(
-                    ProactivePace.Calm to Res.string.proactive_pace_calm,
-                    ProactivePace.Steady to Res.string.proactive_pace_steady,
-                    ProactivePace.Brisk to Res.string.proactive_pace_brisk,
-                    ProactivePace.Close to Res.string.proactive_pace_close,
-                )
-                for ((pace, name) in paces) Chip(stringResource(name), selected = plan.pace == pace, onClick = { onPlan(plan.copy(pace = pace)) })
-            } else {
-                val minute = plan.slots[slot] ?: slot.defaultMinute
-                for (choice in slotChoices(slot)) {
-                    Chip(hm(choice), selected = minute == choice, onClick = { onPlan(plan.copy(slots = plan.slots + (slot to choice))) })
-                }
-            }
+private fun checkInsStanding(jobs: Map<ProactiveSlot, CronJob>): String {
+    if (jobs.isEmpty()) return stringResource(Res.string.proactive_checkins_none)
+    val next = proactiveNextCheckIn(jobs.values)
+    val slot = next?.let { ProactiveCheckIns.slotOf(it) }
+    val clock = proactiveGatewayClock(next?.nextRunAt)
+    return if (slot != null && clock != null) stringResource(Res.string.proactive_checkins_next, slotName(slot), clock.first, clock.second)
+    else stringResource(Res.string.proactive_checkins_no_next)
+}
+
+/** The check-ins something went wrong with lately, each with the gateway's reason under it. */
+@Composable
+private fun CheckInTroubles(jobs: Map<ProactiveSlot, CronJob>) {
+    for ((slot, job) in jobs) {
+        val trouble = proactiveCheckInTrouble(job) ?: continue
+        val reason = job.lastError ?: job.lastDeliveryError ?: job.pausedReason
+        LunaFeedLine(time = null, title = stringResource(troubleWords(trouble), slotName(slot)), mark = { PhaseMark(1f, tone = PhaseTone.NeedsYou) }) {
+            if (reason != null) CopyableOnDesktop { Text(reason, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary]) }
         }
     }
 }
 
+/** Stops the check-ins until tomorrow while any runs, else has them go on. */
 @Composable
-private fun CheckInStatus(jobs: Map<ProactiveSlot, CronJob>, pausedUntil: Long, busy: Boolean, onPause: () -> Unit, onResume: () -> Unit) {
-    ProactiveCard(stringResource(Res.string.proactive_checkins_status)) {
-        if (jobs.isEmpty()) {
-            Text(stringResource(Res.string.proactive_checkins_none), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            return@ProactiveCard
+private fun CheckInPause(jobs: Map<ProactiveSlot, CronJob>, pausedUntil: Long, busy: Boolean, onPause: () -> Unit, onResume: () -> Unit) {
+    val running = jobs.values.any { !it.paused }
+    Button(
+        stringResource(if (running) Res.string.proactive_checkins_pause else Res.string.proactive_checkins_resume),
+        onClick = if (running) onPause else onResume,
+        variant = ButtonVariant.Secondary,
+        size = ButtonSize.Small,
+        enabled = !busy,
+        modifier = Modifier.padding(start = LunaFeedInset, top = 6.dp).heightIn(min = MinTouchTarget),
+    )
+    if (pausedUntil > 0) TodayNote(stringResource(Res.string.proactive_checkins_paused_until))
+}
+
+/** When the check-ins look in and what they may do, changed together on one pane. */
+@Composable
+private fun CheckInTimes(plan: ProactiveCheckInPlan, onPlan: (ProactiveCheckInPlan) -> Unit) {
+    val none = stringResource(Res.string.proactive_none)
+    val prepare = stringResource(Res.string.proactive_checkins_prepare)
+    val act = stringResource(Res.string.proactive_checkins_act)
+    fun hours(of: Pair<Int, Int>) = if (of.first == of.second) none else "${hm(of.first)}–${hm(of.second)}"
+    LunaGroup(stringResource(Res.string.proactive_checkins_when), Modifier.padding(top = 20.dp)) {
+        for (slot in ProactiveSlot.entries) {
+            SlotSetting(slot, plan, onPlan)
+            Divider()
         }
-        val next = proactiveNextCheckIn(jobs.values)
-        val nextSlot = next?.let { ProactiveCheckIns.slotOf(it) }
-        val clock = proactiveGatewayClock(next?.nextRunAt)
-        Text(
-            if (next != null && nextSlot != null && clock != null) {
-                stringResource(Res.string.proactive_checkins_next, slotName(nextSlot), clock.first, clock.second)
-            } else {
-                stringResource(Res.string.proactive_checkins_no_next)
-            },
-            style = Theme[typography][body],
-            color = Theme[colors][text],
-        )
-        for ((slot, job) in jobs) {
-            val trouble = proactiveCheckInTrouble(job) ?: continue
-            Text(
-                stringResource(troubleWords(trouble), slotName(slot)) + (job.lastError ?: job.lastDeliveryError ?: job.pausedReason)?.let { " ($it)" }.orEmpty(),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][warning],
-            )
+        Field(stringResource(Res.string.proactive_checkins_days)) { DayPicks(plan.days, onDays = { onPlan(plan.copy(days = it)) }) }
+        Divider()
+        val quiet = plan.quietFrom to plan.quietUntil
+        // Hours that aren't among the choices, set in the app's settings, are said in words.
+        Field(stringResource(Res.string.proactive_checkins_quiet), hours(quiet).takeIf { quiet !in QUIET_CHOICES }) {
+            SegmentedControl(QUIET_CHOICES, quiet, { (from, until) -> onPlan(plan.copy(quietFrom = from, quietUntil = until)) }, optionLabel = { hours(it) })
         }
-        val anyRunning = jobs.values.any { !it.paused }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (anyRunning) {
-                Button(stringResource(Res.string.proactive_checkins_pause), onClick = onPause, size = ButtonSize.Small, variant = ButtonVariant.Secondary, enabled = !busy)
-            } else {
-                Button(stringResource(Res.string.proactive_checkins_resume), onClick = onResume, size = ButtonSize.Small, variant = ButtonVariant.Secondary, enabled = !busy)
+        Divider()
+        Field(stringResource(Res.string.proactive_checkins_autonomy)) {
+            SegmentedControl(ProactiveAutonomy.entries, plan.autonomy, { onPlan(plan.copy(autonomy = it)) }, optionLabel = { if (it == ProactiveAutonomy.Prepare) prepare else act })
+        }
+    }
+}
+
+/** One check-in, on or off; on, with the times it can have under it, or how often the radar looks in. */
+@Composable
+private fun SlotSetting(slot: ProactiveSlot, plan: ProactiveCheckInPlan, onPlan: (ProactiveCheckInPlan) -> Unit) {
+    val minute = plan.slots[slot]
+    val choices = slotChoices(slot)
+    SwitchRow(
+        slotName(slot),
+        // A time that isn't among the choices is said in words.
+        minute?.takeIf { choices.isNotEmpty() && it !in choices }?.let { hm(it) },
+        checked = minute != null,
+        onCheckedChange = { on -> onPlan(plan.copy(slots = if (on) plan.slots + (slot to slot.defaultMinute) else plan.slots - slot)) },
+    )
+    if (minute == null) return
+    val under = Modifier.fillMaxWidth().padding(start = LunaFeedInset, end = LunaFeedInset, bottom = 12.dp)
+    if (slot == ProactiveSlot.Radar) FlowRow(under, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (pace in ProactivePace.entries) Chip(stringResource(paceName(pace)), selected = plan.pace == pace, onClick = { onPlan(plan.copy(pace = pace)) })
+    } else {
+        SegmentedControl(choices, minute, { onPlan(plan.copy(slots = plan.slots + (slot to it))) }, optionLabel = { hm(it) }, modifier = under)
+    }
+}
+
+/** The week as seven moons, full on the [days] the check-ins run; a tap turns one. */
+@Composable
+private fun DayPicks(days: Set<Int>, onDays: (Set<Int>) -> Unit) {
+    val shape = RoundedCornerShape(Theme[radii][radiusSmall])
+    val light = rememberHoverIndication(Theme[colors][text], shape)
+    Row(Modifier.fillMaxWidth()) {
+        DAY_NAMES.forEachIndexed { i, name ->
+            val day = i + 1
+            val on = day in days
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(shape)
+                    .handCursor()
+                    .toggleable(on, interactionSource = null, indication = light, role = Role.Checkbox) { onDays(if (on) days - day else days + day) }
+                    .heightIn(min = 60.dp)
+                    .padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PhaseMark(if (on) 1f else 0f, size = 18.dp)
+                Text(stringResource(name), style = Theme[typography][caption], color = Theme[colors][if (on) text else textTertiary], singleLine = true)
             }
         }
-        if (pausedUntil > 0) Text(stringResource(Res.string.proactive_checkins_paused_until), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        Text(stringResource(Res.string.proactive_checkins_where), style = Theme[typography][caption], color = Theme[colors][textTertiary])
     }
 }
 
@@ -352,6 +383,13 @@ private fun troubleWords(trouble: ProactiveCheckInTrouble): StringResource = whe
     ProactiveCheckInTrouble.Failed -> Res.string.proactive_trouble_failed
     ProactiveCheckInTrouble.Undelivered -> Res.string.proactive_trouble_undelivered
     ProactiveCheckInTrouble.PausedByGateway -> Res.string.proactive_trouble_paused
+}
+
+private fun paceName(pace: ProactivePace): StringResource = when (pace) {
+    ProactivePace.Calm -> Res.string.proactive_pace_calm
+    ProactivePace.Steady -> Res.string.proactive_pace_steady
+    ProactivePace.Brisk -> Res.string.proactive_pace_brisk
+    ProactivePace.Close -> Res.string.proactive_pace_close
 }
 
 private fun slotChoices(slot: ProactiveSlot): List<Int> = when (slot) {
@@ -368,6 +406,7 @@ private val DAY_NAMES = listOf(
     Res.string.proactive_day_fri, Res.string.proactive_day_sat, Res.string.proactive_day_sun,
 )
 
+/** A minute of the day on the gateway's clock, as the gateway writes it. */
 internal fun hm(minute: Int) = "${(minute / 60).toString().padStart(2, '0')}:${(minute % 60).toString().padStart(2, '0')}"
 
 /** The start of tomorrow on this device's clock, epoch ms. */

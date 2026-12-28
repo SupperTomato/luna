@@ -19,13 +19,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sparkles
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Sparkles
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -36,34 +38,41 @@ import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.rememberLunaPress
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /**
- * Hermes's self-improvement review as a quiet row: what it updated (memory, the user profile, a skill), opening to each
- * change with Open, which shows the changed file in the file viewer. Null when [text] isn't a review, so the caller
- * draws its plain notice.
+ * Hermes's self-improvement review as a quiet line of the transcript: what it updated (memory, the user profile, a skill),
+ * opening to each change in Hermes's words. A change whose file can be found opens it in the file viewer. Null when [text]
+ * isn't a review, so the caller draws its plain notice.
  */
 @Composable
 internal fun ReviewSummaryRow(text: String): Unit? {
     val review = remember(text) { ReviewSummary.parse(text) } ?: return null
     var open by rememberSaveable(text) { mutableStateOf(false) }
-    val title = reviewTitle(review)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val state = stringResource(if (open) Res.string.sessions_expanded else Res.string.sessions_collapsed)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
-            Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(Theme[radii][radiusSmall])).handCursor()
-                .clickable(role = Role.Button) { open = !open }.padding(horizontal = 4.dp),
+            Modifier.clip(RoundedCornerShape(Theme[radii][radiusMedium])).handCursor()
+                .clickable(interactionSource = null, indication = rememberLunaPress(), role = Role.Button) { open = !open }
+                .semantics { stateDescription = state }
+                .heightIn(min = MinTouchTarget),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            UnstyledIcon(Lucide.Sparkles, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-            Text(title, style = Theme[typography][caption], color = Theme[colors][textSecondary])
+            TintedIcon(Glyphs.Sparkles, Theme[colors][textTertiary], size = TintedIconSize.Small)
+            Text(
+                reviewTitle(review),
+                Modifier.weight(1f, fill = false).padding(start = ReviewGap, end = 8.dp),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textSecondary],
+            )
             UnstyledIcon(
-                if (open) Lucide.ChevronDown else Lucide.ChevronRight,
+                Glyphs.ChevronDown,
                 contentDescription = null,
-                tint = Theme[colors][textMuted],
-                modifier = Modifier.size(12.dp),
+                tint = Theme[colors][textTertiary],
+                modifier = Modifier.padding(end = 4.dp).size(14.dp).rotate(if (open) 0f else -90f),
             )
         }
         if (open) review.changes.forEach { change -> ReviewChangeLine(change) }
@@ -85,7 +94,7 @@ private fun reviewTitle(review: ReviewSummary): String {
     )
 }
 
-/** One change, as Hermes wrote it, and Open where its file can be found. */
+/** One change, as Hermes wrote it, under the line's words. Where its file can be found, a tap anywhere on it opens that. */
 @Composable
 private fun ReviewChangeLine(change: ReviewChange) {
     val openFile = LocalFileLinks.current
@@ -108,26 +117,29 @@ private fun ReviewChangeLine(change: ReviewChange) {
         else -> null
     }
     Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp),
+        Modifier.fillMaxWidth()
+            .then(
+                if (onOpen == null) Modifier else {
+                    Modifier.clip(RoundedCornerShape(Theme[radii][radiusMedium])).handCursor()
+                        .clickable(interactionSource = null, indication = rememberLunaPress(), role = Role.Button, onClick = onOpen)
+                        .heightIn(min = MinTouchTarget)
+                },
+            )
+            .padding(start = TintedIconSize.Small.size + ReviewGap, top = 4.dp, bottom = 4.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             change.text,
             Modifier.weight(1f, fill = false),
-            style = Theme[typography][caption],
+            style = Theme[typography][bodySmall],
             color = Theme[colors][textTertiary],
-            maxLines = 3,
+            maxLines = 8,
             overflow = TextOverflow.Ellipsis,
         )
-        if (onOpen != null) {
-            Text(
-                stringResource(Res.string.port2_review_open),
-                Modifier.clip(RoundedCornerShape(Theme[radii][radiusSmall])).handCursor()
-                    .clickable(role = Role.Button, onClick = onOpen).padding(horizontal = 6.dp, vertical = 4.dp),
-                style = Theme[typography][caption],
-                color = Theme[colors][accentText],
-            )
-        }
+        if (onOpen != null) Text(stringResource(Res.string.port2_review_open), style = Theme[typography][label], color = Theme[colors][accentText])
     }
 }
+
+/** Between the line's mark and its words, which its changes stand under. */
+private val ReviewGap = 12.dp

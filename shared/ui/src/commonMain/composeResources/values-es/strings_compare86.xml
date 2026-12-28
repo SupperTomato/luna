@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compare86_title">Comparar dos modelos</string>
+    <string name="compare86_question">Pregunta</string>
+    <string name="compare86_text_only">Luna solo envía este texto, sin el historial ni los adjuntos. El borrador y el chat no cambian.</string>
+    <string name="compare86_choose">Elegir modelo %1$s</string>
+    <string name="compare86_distinct">Elige dos modelos o proveedores distintos de la lista de esta pasarela.</string>
+    <string name="compare86_limit">Acorta la pregunta a un máximo de %1$d caracteres.</string>
+    <string name="compare86_review">Revisar</string>
+    <string name="compare86_both_cost">¿Enviar una solicitud nueva a cada modelo? Ambas pueden tener un coste adicional.</string>
+    <string name="compare86_one_cost">¿Enviar una solicitud nueva a este modelo? Puede tener un coste adicional aunque ya se haya cobrado la anterior.</string>
+    <string name="compare86_policy">Cada solicitud inicia un chat oculto independiente que puede quedar en la pasarela. Pueden usarse herramientas del perfil y modelos alternativos.</string>
+    <string name="compare86_reported">Modelo indicado: %1$s</string>
+    <string name="compare86_unknown">La pasarela no indicó qué modelo respondió.</string>
+    <string name="compare86_running">Esperando respuesta…</string>
+    <string name="compare86_stopped">Se ha detenido aquí. La pasarela aún podría completar y cobrar la solicitud.</string>
+    <string name="compare86_unverified">No se pudo verificar un chat nuevo con este modelo. No se envió la pregunta.</string>
+    <string name="compare86_blocked">Se detuvo porque hacía falta una herramienta o una decisión.</string>
+    <string name="compare86_large">La respuesta es demasiado larga. Solo se muestra el principio.</string>
+    <string name="compare86_closing">Al cerrar se detienen las solicitudes pendientes y se borran estos resultados.</string>
+</resources>

@@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -17,8 +14,9 @@ import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.Waiting
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.settings.ChatNav4SmartFolder
-import dev.hermeskotlin.designsystem.fade
 import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import dev.hermeskotlin.ui.home.LunaChatRow
 import dev.hermeskotlin.ui.sessions.RowStatus
 import kotlin.test.Test
@@ -47,12 +45,12 @@ class ChatNav4ListSnapshotsTest {
             chatNav4Snapshot("chatnav4-folders-$size-$mode", scheme, widthDp = w, heightDp = h) {
                 val state = SmartFoldersState(folders, closed = setOf("Trips"), toggle = {})
                 LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-                    val rest = smartFolderItems(this, state, chats, statuses) { s, first, last ->
-                        LunaChatRow(s, statuses[s.id], draft = false, selected = false, first = first, last = last, onClick = {}, onActions = {})
+                    val rest = smartFolderItems(this, state, chats, statuses) { s, _, _ ->
+                        LunaChatRow(s, statuses[s.id], draft = false, selected = false, onClick = {}, onActions = {})
                     }
                     item { dev.hermeskotlin.ui.home.LunaSectionLabel("Today") }
-                    rest.forEachIndexed { i, s ->
-                        item(key = s.id) { LunaChatRow(s, statuses[s.id], draft = false, selected = false, first = i == 0, last = i == rest.lastIndex, onClick = {}, onActions = {}) }
+                    rest.forEach { s ->
+                        item(key = s.id) { LunaChatRow(s, statuses[s.id], draft = false, selected = false, onClick = {}, onActions = {}) }
                     }
                 }
             }
@@ -67,7 +65,7 @@ class ChatNav4ListSnapshotsTest {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (s in chats.drop(2)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            ChatEmojiCircle(s.id, emoji.getValue(s.id), 44.dp)
+                            ChatEmojiMark(emoji.getValue(s.id), 20.dp)
                             Text(s.displayTitle, style = Theme[typography][body], color = Theme[colors][text])
                         }
                     }
@@ -95,9 +93,7 @@ class ChatNav4ListSnapshotsTest {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Ops", style = Theme[typography][body], color = Theme[colors][text], modifier = Modifier.padding(end = 6.dp))
                             Text(botRunLine(run), style = Theme[typography][bodySmall], color = ink, modifier = Modifier.weight(1f))
-                            androidx.compose.foundation.layout.Box(Modifier.size(14.dp).background(ink.fade(0.22f), CircleShape), contentAlignment = Alignment.Center) {
-                                androidx.compose.foundation.layout.Box(Modifier.size(8.dp).background(ink, CircleShape))
-                            }
+                            PhaseMark(0.5f, tone = PhaseTone.Working)
                         }
                     }
                 }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="moon_widgets_live_at_work">
+        <item quantity="one">%d csevegés dolgozik</item>
+        <item quantity="other">%d csevegés dolgozik</item>
+    </plurals>
+
+    <string name="moon_widgets_sample_now">Vonatjegy a tengerpartra</string>
+    <string name="moon_widgets_sample_now_next">Nyaralási fotók rendezése</string>
+    <string name="moon_widgets_sample_chat">Hétvége a tengernél</string>
+    <string name="moon_widgets_sample_chat_next">Vacsora hat főre</string>
+    <string name="moon_widgets_sample_task">A kertkapu megjavítása</string>
+    <string name="moon_widgets_sample_task_next">Vetőmag rendelése tavaszra</string>
+    <string name="moon_widgets_sample_job">Reggeli összefoglaló</string>
+    <string name="moon_widgets_sample_job_next">Heti áttekintés</string>
+    <string name="moon_widgets_sample_brief">Két megbeszélés, aztán szabad este</string>
+    <string name="moon_widgets_sample_brief_row">Fogorvos</string>
+    <string name="moon_widgets_sample_board">Ma</string>
+    <string name="moon_widgets_sample_board_line">A csomag dél előtt érkezik</string>
+    <string name="moon_widgets_sample_board_next">Négytől eső</string>
+    <string name="moon_widgets_sample_panel">Olvasólista</string>
+    <string name="moon_widgets_sample_panel_value" formatted="false">64%</string>
+    <string name="moon_widgets_sample_panel_foot">12. fejezet a 19-ből</string>
+</resources>

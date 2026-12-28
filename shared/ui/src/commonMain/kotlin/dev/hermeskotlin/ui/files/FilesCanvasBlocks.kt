@@ -47,6 +47,16 @@ fun filesCanvasBlocks(text: String): List<FilesCanvasBlock> {
     return found + FilesCanvasBlock.Document(text)
 }
 
+/** What tells [block] from the others of its kind in a reply: how code begins, a table's headings. Null when nothing does. */
+fun filesBlockName(block: FilesCanvasBlock): String? = when (block) {
+    is FilesCanvasBlock.Code -> block.code.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
+    is FilesCanvasBlock.Table -> block.rows.firstOrNull()?.filter { it.isNotBlank() }?.joinToString(", ")?.ifEmpty { null }
+    is FilesCanvasBlock.Document -> null
+}?.take(FILES_BLOCK_NAME_MOST)
+
+/** More of a name than a line has room for; a minified file is one line of any length. */
+private const val FILES_BLOCK_NAME_MOST = 120
+
 private fun filesIsTableRow(line: String): Boolean = line.trim().let { it.startsWith("|") && it.count { c -> c == '|' } >= 2 }
 
 private fun filesIsTableRule(line: String): Boolean =

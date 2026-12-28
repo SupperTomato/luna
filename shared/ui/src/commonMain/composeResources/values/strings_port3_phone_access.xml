@@ -77,7 +77,7 @@
     <string name="p3access_outcome_done">done</string>
     <string name="p3access_outcome_refused">refused</string>
     <string name="p3access_outcome_failed">failed</string>
-    <string name="p3access_health_sync_intro">Once a day the phone sends each finished day’s totals for the categories you pick to the gateway, as .kyllene-phone/health/&lt;day&gt;.json, so scheduled jobs and chats can use them while the phone is away. Only daily totals, never samples.</string>
+    <string name="p3access_health_sync_intro">Once a day the phone sends each finished day’s totals for the categories you pick to the gateway, so scheduled jobs and chats can use them while the phone is away. Only daily totals, never samples.</string>
     <string name="p3access_health_sync_switch">Send daily summaries</string>
     <string name="p3access_health_sync_last">Sent up to %1$s</string>
     <string name="p3access_health_sync_detail">Off until you turn it on. Reading Health Connect with Luna closed needs its “while closed” permission.</string>

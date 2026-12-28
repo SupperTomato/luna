@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem86_update">请更新网关，以便安全地保存或移除条目。你仍可阅读和复制文本。</string>
+    <string name="mem86_moved">此条目已被移动、更改或移除。未保存任何内容。请先复制草稿，再重新打开列表。</string>
+    <string name="mem86_refused">网关拒绝了更改。请检查文本、大小限制和置顶项。</string>
+    <string name="mem86_check_entry">替换前请确认这仍然是同一条记忆。</string>
+    <string name="mem86_reset_changed">记忆文件已更改。未删除任何内容。请检查文件大小并重新确认。</string>
+</resources>

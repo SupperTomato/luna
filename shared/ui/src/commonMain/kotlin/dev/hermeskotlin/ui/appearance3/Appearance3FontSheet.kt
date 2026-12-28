@@ -1,16 +1,17 @@
 package dev.hermeskotlin.ui.appearance3
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -22,19 +23,17 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.appearance3.Appearance3FontCategory
@@ -44,38 +43,56 @@ import dev.hermeskotlin.core.appearance3.Appearance3FontStore
 import dev.hermeskotlin.core.appearance3.appearance3FontsMatching
 import dev.hermeskotlin.core.settings.APPEARANCE3_SYSTEM_FONT
 import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.designsystem.accentSoft
+import dev.hermeskotlin.designsystem.LocalAccentPalette
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.BottomSheet
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Chip
+import dev.hermeskotlin.designsystem.components.FadingColumn
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.SheetGutter
 import dev.hermeskotlin.designsystem.components.SheetHeader
-import dev.hermeskotlin.designsystem.components.Spinner
 import dev.hermeskotlin.designsystem.components.TextField
 import dev.hermeskotlin.designsystem.components.handCursor
 import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.heading as headingType
+import dev.hermeskotlin.designsystem.hermesFontFamilyFromFiles
+import dev.hermeskotlin.designsystem.hermesTheme
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.Trash2
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.darkStyleScheme
+import dev.hermeskotlin.ui.home.lunaNight
+import dev.hermeskotlin.ui.lunaLightScheme
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaRowInset
+import dev.hermeskotlin.ui.settings.lunaRowWords
+import dev.hermeskotlin.ui.settings.rememberLunaPress
+import dev.hermeskotlin.ui.update.DoneLine
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
-/** The line every typeface is previewed with (hermex's sample). */
+/** The line a typeface is shown with: letters of every shape and a few figures. */
 private const val SAMPLE = "The quick brown fox 0123"
 
+/** How tall the list stands where the window has the room, so that a search doesn't pull the sheet down with it. */
+private val LIST_HEIGHT = 640.dp
+
 /**
- * Settings › Appearance › Typeface (hermex's and hermes-mobile's pickers): Geist as shipped, the device's own font, on a
- * Galaxy the fonts installed on the phone, and the catalogue — searchable, grouped as sans, rounded, serif and mono.
- * A catalogue family is downloaded only when it's tapped, then drawn in its own face here and used everywhere.
+ * The typefaces the app can be set in, the way a specimen shows them: Luna's own pair, the device's and, on a Galaxy, the
+ * ones installed on the phone, each with its name and a line of text in its own letters. After them the catalogue, by name
+ * and size. One of it is downloaded only when it's tapped; from then on it is shown as the others are, and worn by the app.
  */
 @Composable
 internal fun Appearance3FontSheet(
@@ -87,9 +104,7 @@ internal fun Appearance3FontSheet(
     val store = remember { KoinPlatform.getKoinOrNull()?.getOrNull<Appearance3FontStore>() }
     val galaxy = rememberAppearance3Galaxy()
     val search = rememberTextFieldState()
-    var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<Appearance3FontCategory?>(null) }
-    LaunchedEffect(search) { snapshotFlow { search.text.toString() }.collect { query = it } }
     val galaxyFont = settings.appearance3Device.galaxyFont
     val typeface = settings.appearance3.typeface
     fun pick(id: String) = onUpdate {
@@ -99,154 +114,205 @@ internal fun Appearance3FontSheet(
         SheetHeader(stringResource(Res.string.a3_typeface), stringResource(Res.string.a3_typeface_detail))
         TextField(
             state = search,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SheetGutter),
             placeholder = stringResource(Res.string.a3_font_search),
-            leadingIcon = Lucide.Search,
+            leadingIcon = Glyphs.Search,
             clearable = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
-        val categoryLabels = mapOf(
-            Appearance3FontCategory.Sans to stringResource(Res.string.a3_font_sans),
-            Appearance3FontCategory.Rounded to stringResource(Res.string.a3_font_rounded),
-            Appearance3FontCategory.Serif to stringResource(Res.string.a3_font_serif),
-            Appearance3FontCategory.Mono to stringResource(Res.string.a3_font_mono),
-        )
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Chip(stringResource(Res.string.a3_font_all), selected = category == null, onClick = { category = null })
-            Appearance3FontCategory.entries.forEach { c -> Chip(categoryLabels.getValue(c), selected = category == c, onClick = { category = c }) }
-        }
+        val query = search.text.toString()
         val families = remember(query, category) { appearance3FontsMatching(query, category) }
         val galaxyFonts by produceState(emptyList<Appearance3GalaxyChoice>(), galaxy, visible) {
             if (visible && galaxy != null) value = runCatching { galaxy.installed() }.getOrDefault(emptyList())
         }
         val shownGalaxy = galaxyFonts.filter { query.isBlank() || query.trim().lowercase() in it.label.lowercase() }
+        // The Galaxy font whose package gave no font when it was tapped.
+        var unread by remember { mutableStateOf<String?>(null) }
         val scope = rememberCoroutineScope()
-        var galaxyProblem by remember { mutableStateOf(false) }
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val list = rememberLazyListState()
+        LaunchedEffect(query, category) { list.scrollToItem(0) }
+        FadingColumn(Modifier.fillMaxWidth().weight(1f, fill = false).height(LIST_HEIGHT), state = list) {
+            // In the list rather than over it: a window with little height has none to spare for them.
+            item("kinds") { Kinds(category, onPick = { category = it }) }
             if (query.isBlank() && category == null) {
-                item("geist") {
-                    FontRow(stringResource(Res.string.a3_font_geist), null, selected = galaxyFont.isBlank() && typeface.isBlank(), onClick = { pick("") })
+                item("own") {
+                    InOwnTypefaces(settings) {
+                        Specimen(
+                            stringResource(Res.string.moon_settings_typeface_own),
+                            face = null,
+                            picked = galaxyFont.isBlank() && typeface.isBlank(),
+                            onPick = { pick("") },
+                        )
+                    }
                 }
                 item("system") {
-                    FontRow(
+                    Specimen(
                         stringResource(Res.string.a3_font_system),
-                        FontFamily.Default,
-                        selected = galaxyFont.isBlank() && typeface == APPEARANCE3_SYSTEM_FONT,
-                        onClick = { pick(APPEARANCE3_SYSTEM_FONT) },
+                        face = FontFamily.Default,
+                        picked = galaxyFont.isBlank() && typeface == APPEARANCE3_SYSTEM_FONT,
+                        onPick = { pick(APPEARANCE3_SYSTEM_FONT) },
                     )
                 }
             }
             if (galaxy != null && shownGalaxy.isNotEmpty() && category == null) {
-                item("galaxy-header") { Header(stringResource(Res.string.a3_font_galaxy)) }
+                item("galaxy") { SheetPart(stringResource(Res.string.a3_font_galaxy)) }
                 items(shownGalaxy, key = { "galaxy:" + it.pkg }) { choice ->
-                    val preview by produceState<FontFamily?>(null, choice.pkg) { value = runCatching { galaxy.preview(choice.pkg) }.getOrNull() }
-                    FontRow(choice.label, preview, selected = galaxyFont == choice.pkg, onClick = {
-                        scope.launch {
-                            val copied = runCatching { galaxy.copy(choice.pkg) }.getOrDefault(false)
-                            galaxyProblem = !copied
-                            if (copied) onUpdate { it.copy(appearance3Device = it.appearance3Device.copy(galaxyFont = choice.pkg)) }
-                        }
-                    })
+                    val face by produceState<FontFamily?>(null, choice.pkg) { value = runCatching { galaxy.preview(choice.pkg) }.getOrNull() }
+                    Specimen(
+                        choice.label,
+                        face,
+                        picked = galaxyFont == choice.pkg,
+                        onPick = {
+                            scope.launch {
+                                val copied = runCatching { galaxy.copy(choice.pkg) }.getOrDefault(false)
+                                unread = if (copied) null else choice.pkg
+                                if (copied) onUpdate { it.copy(appearance3Device = it.appearance3Device.copy(galaxyFont = choice.pkg)) }
+                            }
+                        },
+                        problem = if (unread == choice.pkg) stringResource(Res.string.a3_font_galaxy_failed) else null,
+                    )
                 }
-                if (galaxyProblem) item("galaxy-problem") { Note(stringResource(Res.string.a3_font_galaxy_failed), error = true) }
             }
-            item("catalogue-header") { Header(stringResource(Res.string.a3_font_catalogue)) }
-            if (families.isEmpty()) item("none") { Note(stringResource(Res.string.a3_font_none, query.trim())) }
+            item("catalogue") { SheetPart(stringResource(Res.string.a3_font_catalogue), stringResource(Res.string.a3_font_tap_download)) }
+            if (families.isEmpty()) item("none") { SheetNote(stringResource(Res.string.a3_font_none, query.trim())) }
             items(families, key = { "font:" + it.id }) { family ->
-                CatalogueRow(family, store, selected = galaxyFont.isBlank() && typeface == family.id, onPick = { pick(family.id) })
+                CatalogueRow(family, store, picked = galaxyFont.isBlank() && typeface == family.id, onPick = { pick(family.id) })
             }
-            item("source") { Note(stringResource(Res.string.a3_font_source)) }
+            item("source") { SheetNote(stringResource(Res.string.a3_font_source), Modifier.padding(top = 16.dp)) }
         }
     }
 }
 
+/** Which kind of letters the list keeps to; all of them to begin with. */
 @Composable
-private fun CatalogueRow(family: Appearance3FontFamily, store: Appearance3FontStore?, selected: Boolean, onPick: () -> Unit) {
-    val state = store?.state(family.id)?.collectAsState()?.value ?: Appearance3FontState.NotInstalled
-    val face = remember(state) { if (state == Appearance3FontState.Installed) store?.installedFiles(family.id)?.let { runCatching { dev.hermeskotlin.designsystem.hermesFontFamilyFromFiles(it) }.getOrNull() } else null }
-    val scope = rememberCoroutineScope()
-    FontRow(
-        family.name,
-        face,
-        selected = selected,
-        // A tap downloads the family (when it isn't here) and makes it the app's: until it's in, the app stays in Geist.
-        onClick = {
-            if (state !is Appearance3FontState.Installed && state !is Appearance3FontState.Downloading) store?.download(family.id)
-            onPick()
-        },
-        trailing = {
-            when (state) {
-                Appearance3FontState.Installed -> if (!selected) Button(
-                    stringResource(Res.string.a3_font_delete),
-                    onClick = { scope.launch { store?.delete(family.id) } },
-                    variant = ButtonVariant.Ghost,
-                    size = ButtonSize.Small,
-                    leadingIcon = Lucide.Trash2,
-                    accessibleLabel = stringResource(Res.string.a3_font_delete_named, family.name),
-                )
-                is Appearance3FontState.Downloading -> Spinner()
-                else -> Text(appearance3Size(family.bytes), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-            }
-        },
-        detail = when (state) {
-            is Appearance3FontState.Failed -> stringResource(Res.string.a3_font_failed)
-            is Appearance3FontState.Downloading -> stringResource(Res.string.a3_font_downloading)
-            Appearance3FontState.NotInstalled -> stringResource(Res.string.a3_font_tap_download)
-            Appearance3FontState.Installed -> null
-        },
-        detailIsError = state is Appearance3FontState.Failed,
-        icon = if (state == Appearance3FontState.NotInstalled) Lucide.Download else null,
+private fun Kinds(category: Appearance3FontCategory?, onPick: (Appearance3FontCategory?) -> Unit) {
+    val kinds = listOf<Pair<Appearance3FontCategory?, String>>(
+        null to stringResource(Res.string.a3_font_all),
+        Appearance3FontCategory.Sans to stringResource(Res.string.a3_font_sans),
+        Appearance3FontCategory.Rounded to stringResource(Res.string.a3_font_rounded),
+        Appearance3FontCategory.Serif to stringResource(Res.string.a3_font_serif),
+        Appearance3FontCategory.Mono to stringResource(Res.string.a3_font_mono),
     )
+    FlowRow(Modifier.fillMaxWidth().padding(horizontal = SheetGutter, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((kind, name) in kinds) Chip(name, selected = category == kind, onClick = { onPick(kind) })
+    }
 }
 
-/** One typeface: its name over a sample line, both drawn in [face] (Geist while it isn't on the device). */
+/**
+ * [content] in the typefaces Luna ships with, whatever the app is set in: its serif for a name and its sans for a line. The
+ * colours stay the ones [settings] give.
+ */
 @Composable
-private fun FontRow(
+private fun InOwnTypefaces(settings: AppSettings, content: @Composable () -> Unit) {
+    val plain = remember(settings) {
+        settings.copy(appearance3 = settings.appearance3.copy(typeface = ""), appearance3Device = settings.appearance3Device.copy(galaxyFont = ""))
+    }
+    val theme = rememberAppearance3Theme(plain, LocalAccentPalette.current)
+    hermesTheme(theme.palette, theme.look)(if (lunaNight()) darkStyleScheme(settings) else lunaLightScheme(settings)) { content() }
+}
+
+/** A typeface of the catalogue: as a specimen once it's here, before that by its name, how large it is and how far the download is. */
+@Composable
+private fun CatalogueRow(family: Appearance3FontFamily, store: Appearance3FontStore?, picked: Boolean, onPick: () -> Unit) {
+    val state = store?.state(family.id)?.collectAsState()?.value ?: Appearance3FontState.NotInstalled
+    val face = remember(family.id, state) {
+        if (state == Appearance3FontState.Installed) store?.installedFiles(family.id)?.let { runCatching { hermesFontFamilyFromFiles(it) }.getOrNull() } else null
+    }
+    val scope = rememberCoroutineScope()
+    // A tap downloads the family when it isn't here and makes it the app's: until it's in, the app keeps to its own.
+    val take = {
+        if (state !is Appearance3FontState.Installed && state !is Appearance3FontState.Downloading) store?.download(family.id)
+        onPick()
+    }
+    if (state == Appearance3FontState.Installed) {
+        Specimen(family.name, face, picked, take) {
+            // The one in use stays: there is nothing to take its place.
+            if (!picked) {
+                IconButton(
+                    Glyphs.Trash2,
+                    contentDescription = stringResource(Res.string.a3_font_delete_named, family.name),
+                    onClick = { scope.launch { store?.delete(family.id) } },
+                )
+            }
+        }
+        return
+    }
+    FaceRow(picked, take) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FaceName(family.name, picked, lunaRowWords.copy(fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Medium))
+            when (state) {
+                is Appearance3FontState.Downloading -> {
+                    Text(stringResource(Res.string.a3_font_downloading), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+                    DoneLine(if (state.total > 0) (state.bytes * 100 / state.total).toInt() else 0)
+                }
+                is Appearance3FontState.Failed -> FaceProblem(stringResource(Res.string.a3_font_failed))
+                // Picked on another device: this one has yet to fetch it.
+                else -> if (picked) Text(stringResource(Res.string.a3_font_tap_download), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+            }
+        }
+        Text(appearance3Size(family.bytes), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+    }
+}
+
+/** A typeface that is here: its [name] large and a line of text, both in its own [face] (in the app's until that has loaded). */
+@Composable
+private fun Specimen(
     name: String,
     face: FontFamily?,
-    selected: Boolean,
-    onClick: () -> Unit,
-    trailing: (@Composable () -> Unit)? = null,
-    detail: String? = null,
-    detailIsError: Boolean = false,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    picked: Boolean,
+    onPick: () -> Unit,
+    problem: String? = null,
+    after: @Composable () -> Unit = {},
 ) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (selected) Theme[colors][accentSoft] else androidx.compose.ui.graphics.Color.Transparent, shape)
-            .handCursor()
-            .clickable(onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    FaceRow(picked, onPick, after) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            val bodyStyle = Theme[typography][body]
-            Text(name, style = if (face != null) bodyStyle.copy(fontFamily = face) else bodyStyle, color = Theme[colors][textColor], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val small = Theme[typography][bodySmall]
-            Text(SAMPLE, style = if (face != null) small.copy(fontFamily = face) else small, color = Theme[colors][textTertiary], maxLines = 1)
-            if (detail != null) Text(detail, style = Theme[typography][caption], color = Theme[colors][if (detailIsError) danger else textTertiary])
+            FaceName(name, picked, Theme[typography][headingType].setIn(face))
+            Text(SAMPLE, style = Theme[typography][body].setIn(face), color = Theme[colors][textTertiary])
+            if (problem != null) FaceProblem(problem)
         }
-        if (icon != null) androidx.compose.foundation.Image(
-            icon, contentDescription = null,
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Theme[colors][textTertiary]),
-            modifier = Modifier.padding(2.dp),
-        )
-        trailing?.invoke()
     }
 }
 
+/** This style in the letters of [face], or as it is without one. */
+private fun TextStyle.setIn(face: FontFamily?): TextStyle = if (face == null) this else copy(fontFamily = face)
+
+/** The row of one typeface, a tap on which puts it on, and what else can be done with it [after]. */
 @Composable
-private fun Header(words: String) {
-    Text(words, style = Theme[typography][caption], color = Theme[colors][textTertiary], modifier = Modifier.padding(start = 10.dp, top = 12.dp, bottom = 2.dp))
+private fun FaceRow(picked: Boolean, onPick: () -> Unit, after: @Composable () -> Unit = {}, content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = PageCardSide), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+                .handCursor()
+                .selectable(selected = picked, interactionSource = null, indication = rememberLunaPress(), role = Role.RadioButton, onClick = onPick)
+                .heightIn(min = 52.dp)
+                .padding(horizontal = LunaRowInset, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+        after()
+    }
 }
 
+/** A typeface's name, with a small moon after the one that's [picked]. */
 @Composable
-private fun Note(words: String, error: Boolean = false) {
-    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][if (error) danger else textTertiary], modifier = Modifier.padding(10.dp))
+private fun FaceName(name: String, picked: Boolean, style: TextStyle) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, style = style, color = Theme[colors][if (picked) textColor else textSecondary], modifier = Modifier.weight(1f, fill = false))
+        if (picked) PhaseMark(1f, size = 10.dp)
+    }
+}
+
+/** Why a typeface can't be had, in its own row. */
+@Composable
+private fun FaceProblem(words: String) {
+    Text(
+        words,
+        style = Theme[typography][bodySmall],
+        color = Theme[colors][danger],
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 /** A size in KB or MB, as the picker shows a download's. */
@@ -256,7 +322,7 @@ internal fun appearance3Size(bytes: Long): String =
 /** One Galaxy font installed on the phone. */
 data class Appearance3GalaxyChoice(val pkg: String, val label: String)
 
-/** The Galaxy fonts installed on a Samsung phone (hermes-next-android's HermesFonts), copied into the app when picked. */
+/** The Galaxy fonts installed on a Samsung phone, copied into the app when picked. */
 interface Appearance3Galaxy {
     /** The installed fonts, by name (reads the package list). */
     suspend fun installed(): List<Appearance3GalaxyChoice>

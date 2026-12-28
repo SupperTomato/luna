@@ -10,12 +10,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hermeskotlin.core.connection.ConnectionState
+import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.insights.usageCsv
+import dev.hermeskotlin.core.rpc.spendAccount
+import dev.hermeskotlin.core.settings.spendKey
 import dev.hermeskotlin.designsystem.components.plainTextClipEntry
 import dev.hermeskotlin.ui.chat.rememberMediaActions
 import dev.hermeskotlin.ui.gateways.savedLabel
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -29,12 +34,16 @@ internal fun ProvideInsightsExtras(
     state: InsightsUiState,
     onOpenChat: ((String, String?) -> Unit)?,
     viewModel: InsightsExtrasViewModel = koinViewModel(),
+    connection: GatewayConnection = koinInject(),
     content: @Composable (InsightsUiState) -> Unit,
 ) {
-    LaunchedEffect(gateway, profile, state.period) { viewModel.bind(gateway, profile, state.period.days) }
-    // A refresh of the page's report refreshes the extras with it.
-    LaunchedEffect(state.loading) { if (state.loading) viewModel.refresh() }
+    LaunchedEffect(gateway, profile, state.period, state.loading) {
+        viewModel.bind(gateway, profile, state.period.days, refreshExisting = state.loading)
+    }
     val extras = viewModel.state.collectAsStateWithLifecycle().value
+    val link = connection.state.collectAsStateWithLifecycle().value as? ConnectionState.Connected
+    val key = spendKey(gateway.gatewayUrl, profile)
+    val account = link?.takeIf { it.gateway == gateway.gatewayUrl && extras.budgetKey == key }?.ready?.spendAccount()
     val actions = rememberMediaActions()
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -43,7 +52,14 @@ internal fun ProvideInsightsExtras(
     val host = InsightsExtrasHost(
         state = extras,
         setAllProfiles = viewModel::setAllProfiles,
-        updateSettings = viewModel::updateSettings,
+        updateSettings = { change ->
+            if (extras.budgetKey == viewModel.state.value.budgetKey) viewModel.updateSettings(change)
+        },
+        retryBudgets = viewModel::refreshBudgets,
+        spendAccount = account,
+        changeSpend = { previous, next ->
+            if (account != null && connection.state.value === link) viewModel.setSpendLimit(key, account, previous, next)
+        },
         onOpenChat = onOpenChat,
         exportCsv = { days ->
             val csv = usageCsv(days)

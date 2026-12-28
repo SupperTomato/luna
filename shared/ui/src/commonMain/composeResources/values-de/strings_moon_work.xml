@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Hermes does while it answers: the steps of a reply, the plan, subagents and background work. -->
+<resources>
+    <!-- One step while it runs. -->
+    <string name="moon_work_running">Führt %1$s aus</string>
+    <string name="moon_work_reading">Liest %1$s</string>
+    <string name="moon_work_editing">Bearbeitet %1$s</string>
+    <string name="moon_work_searching">Sucht nach %1$s</string>
+    <string name="moon_work_opening">Öffnet %1$s</string>
+    <string name="moon_work_using_browser">Nutzt den Browser</string>
+    <string name="moon_work_looking">Sieht sich ein Bild an</string>
+    <string name="moon_work_making_picture">Erstellt ein Bild</string>
+    <string name="moon_work_planning">Aktualisiert den Plan</string>
+    <string name="moon_work_remembering">Aktualisiert sein Gedächtnis</string>
+
+    <!-- One step once it's done, when nothing says what it was done to. -->
+    <string name="moon_work_ran">Befehl ausgeführt</string>
+    <string name="moon_work_read_file">Datei gelesen</string>
+    <string name="moon_work_edited">Datei bearbeitet</string>
+    <string name="moon_work_searched">Suche durchgeführt</string>
+    <string name="moon_work_read_page">Seite gelesen</string>
+    <string name="moon_work_opened_page">Seite geöffnet</string>
+    <string name="moon_work_used_browser">Browser genutzt</string>
+    <string name="moon_work_looked">Bild angesehen</string>
+    <string name="moon_work_made_picture">Bild erstellt</string>
+    <string name="moon_work_planned">Plan aktualisiert</string>
+    <string name="moon_work_remembered">Gedächtnis aktualisiert</string>
+
+    <!-- A run that raised no alert. -->
+    <plurals name="moon_work_silent_run">
+        <item quantity="one">Kein Alarm, %1$d Werkzeugaufruf</item>
+        <item quantity="other">Kein Alarm, %1$d Werkzeugaufrufe</item>
+    </plurals>
+    <plurals name="moon_work_routine_ran">
+        <item quantity="one">Routine „%1$s“ lief, kein Alarm, %2$d Werkzeug</item>
+        <item quantity="other">Routine „%1$s“ lief, kein Alarm, %2$d Werkzeuge</item>
+    </plurals>
+
+    <!-- The plan once its turn is over. -->
+    <string name="moon_work_last_plan">Letzter Plan, %1$d von %2$d erledigt</string>
+
+    <!-- What the machinery wrote into the chat, and the messages between bots. -->
+    <string name="moon_work_system_messages">Systemnachrichten, %1$d</string>
+    <string name="moon_work_still_waiting">Wartet noch auf %1$s. Nicht erneut senden.</string>
+    <string name="moon_work_unreachable">%1$s nicht erreichbar: %2$s</string>
+    <string name="moon_work_to_bot">An %1$s</string>
+    <string name="moon_work_reply_to_bot">Antwort an %1$s</string>
+    <string name="moon_work_sending_to_bot">Wird an %1$s gesendet</string>
+    <string name="moon_work_not_sent_to_bot">Nicht an %1$s gesendet</string>
+
+    <!-- Work that goes on in the background. -->
+    <string name="moon_work_running_for">Läuft seit %1$s</string>
+    <string name="moon_work_nothing_running">Nichts läuft.</string>
+    <string name="moon_work_nothing_running_body">Dev-Server, Builds und Watcher, die der Agent im Hintergrund startet, erscheinen hier.</string>
+    <string name="moon_work_delegation_limits">Bis zu %1$d gleichzeitig, %2$d Ebenen tief, %3$d laufen</string>
+
+    <!-- What goes with the Nous account, where the plan or the amount isn't known. -->
+    <string name="moon_work_lost_plan">deinen Tarif</string>
+    <string name="moon_work_lost_credits">das Restguthaben</string>
+
+    <!-- Whose memory an entry is from: a bot's name, and which of its two lists. -->
+    <string name="moon_work_kept_in_mind">%1$s, merkt sich</string>
+    <string name="moon_work_about_you">%1$s, über dich</string>
+
+    <!-- What was done to a skill. -->
+    <string name="moon_work_skill_created">Erstellt</string>
+    <string name="moon_work_skill_changed">Geändert</string>
+    <string name="moon_work_skill_file">Datei geschrieben</string>
+    <string name="moon_work_skill_archived">Archiviert</string>
+    <string name="moon_work_skill_deleted">Gelöscht</string>
+    <string name="moon_work_skill_restored">Zurückgesetzt</string>
+</resources>

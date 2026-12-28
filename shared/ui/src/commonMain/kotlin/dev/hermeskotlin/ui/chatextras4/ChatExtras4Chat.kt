@@ -8,8 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.composables.icons.lucide.ListChecks
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.ListChecks
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chatextras4.ForMeTasks
 import dev.hermeskotlin.core.chatextras4.forMeCandidates
@@ -89,5 +89,5 @@ internal fun chatextras4ReplyItems(message: ChatMessage, text: String): List<Row
     val candidates = remember(text) { runCatching { forMeCandidates(text) }.getOrDefault(emptyList()) }
     if (candidates.isEmpty()) return emptyList()
     val label = stringResource(Res.string.cx4_forme_add_from_reply)
-    return listOf(RowMenuItem(label, Lucide.ListChecks) { chat.addingFrom = message })
+    return listOf(RowMenuItem(label, Glyphs.ListChecks) { chat.addingFrom = message })
 }

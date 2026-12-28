@@ -126,6 +126,7 @@ private fun ChatState.fold(event: GatewayEvent, payload: JsonObject?, now: Doubl
                         durationSeconds = payload.double("duration_s"),
                         input = it.input ?: ToolDetails.input(payload?.get("args")),
                         output = ToolDetails.output(payload?.get("result"), payload.string("result_text")),
+                        savedOutput = null,
                         diff = payload.string("inline_diff")?.takeIf { d -> d.isNotBlank() },
                         failed = ToolDetails.failed(payload?.get("result")),
                         receipt = toolReceipt(it.name, payload?.get("args") ?: it.input, payload?.get("result") ?: payload?.get("result_text")),
@@ -224,7 +225,11 @@ private fun ChatState.fold(event: GatewayEvent, payload: JsonObject?, now: Doubl
             copy(
                 messages = messages + ChatMessage.Event(
                     key = "plugin-card-$keySeq",
-                    event = TranscriptEvent.PluginCard(text = text, pluginId = pluginId, cardId = cardId),
+                    event = TranscriptEvent.PluginCard(
+                        text, pluginId, cardId,
+                        form = if (text.length > 2000) null else
+                            pluginForm(payload?.get("directive"), payload.string("plugin_id"), payload.string("card_id")),
+                    ),
                     timestamp = now,
                 ),
                 keySeq = keySeq + 1,
@@ -782,14 +787,16 @@ private fun List<SessionMessage>.silentActivityAfter(prompt: Int): IntRange {
  * [turnStartedAt]: when the running turn began (gateway clock). Its saved steps start a reply of their own even
  * when its prompt doesn't show (hidden, a system note), since they are what its live reply repeats.
  */
-fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null, turnStartedAt: Double? = null): List<ChatMessage> {
+fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null, turnStartedAt: Double? = null): List<ChatMessage> =
+    groupSystemMessages(ungroupedHistoryMessages(rows, liveSessionId, turnStartedAt))
+
+/** A timeline window keeps its selected row separate even when it would fold into the next event. */
+internal fun ungroupedHistoryMessages(rows: List<SessionMessage>, liveSessionId: String?, turnStartedAt: Double? = null): List<ChatMessage> {
     val messages = mutableListOf<ChatMessage>()
-    // Each call's result is a later `tool` row carrying its id.
-    val results = rows.filter { it.role == "tool" && it.toolCallId != null }.associateBy { it.toolCallId }
+    val steps = rows.storedToolSteps()
     // Messages this bot sent others (`message_agent`): their delivery process → to whom, to name the outcome.
-    val deliveries = rows.asSequence().filter { it.role == "assistant" }.flatMap { it.storedToolCalls }
-        .filter { it.name == MESSAGE_AGENT_TOOL }
-        .mapNotNull { call -> call.id?.let(results::get)?.text?.let(TranscriptRows::deliveryAck) }
+    val deliveries = steps.values.asSequence().flatten().filter { it.call.name == MESSAGE_AGENT_TOOL }
+        .mapNotNull { it.result?.text?.let(TranscriptRows::deliveryAck) }
         .toMap()
     // Who this bot has messaged since the person last spoke: their answers aren't replies to fold away.
     val messagedSinceUser = mutableSetOf<String>()
@@ -877,7 +884,11 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
                 TranscriptRows.classify(shownText, row.displayKind, deliveries, row.displayMetadata)?.let { events ->
                     events.forEachIndexed { i, event ->
                         if (event is TranscriptEvent.FromBot) rememberRequest(row, shownText)
-                        val entry = ChatMessage.Event(if (events.size == 1) key else "$key-$i", event, timestamp = row.timestamp)
+                        // A card from an archived or different conversation is only a note here.
+                        val shown = if (event is TranscriptEvent.PluginCard && event.form != null &&
+                            (!row.active || row.compacted || (row.sessionId != null && row.sessionId != liveSessionId))
+                        ) event.copy(form = null) else event
+                        val entry = ChatMessage.Event(if (events.size == 1) key else "$key-$i", shown, timestamp = row.timestamp)
                         messages += entry
                         if (event is TranscriptEvent.Routine && !event.result && !event.failed && !event.name.isNullOrBlank()) {
                             silentRoutine = entry
@@ -939,26 +950,33 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
                 // A bot that chose to say nothing shows nothing.
                 val silent = TranscriptRows.isSilence(row.text.trim())
                 val text = if (silent) "" else row.text.trim()
-                row.storedToolCalls.filter { it.name == MESSAGE_AGENT_TOOL }.forEach { call ->
+                val calls = steps[index].orEmpty()
+                calls.filter { it.call.name == MESSAGE_AGENT_TOOL }.forEach { (call) ->
                     messageTarget(call.arguments)?.let { messagedSinceUser += it.lowercase() }
                 }
                 // A step of the running turn is saved before its calls end: one with no result row yet still runs.
                 val runningTurn = turnStartedAt != null && row.timestamp != null && row.timestamp >= turnStartedAt
                 val earlier = !row.active || row.compacted ||
                     (liveSessionId != null && row.sessionId != null && row.sessionId != liveSessionId)
-                val tools = row.storedToolCalls.mapIndexed { i, call ->
-                    val resultRow = call.id?.let(results::get)
+                val tools = calls.mapIndexed { i, (call, resultRow) ->
                     val result = resultRow?.content
+                    val output = ToolDetails.formattedOutput(result)
+                    val failed = ToolDetails.failed(result)
                     ToolActivity(
                         id = call.id ?: "$key-$i",
                         name = call.name,
                         running = runningTurn && call.id != null && resultRow == null,
-                        completed = resultRow != null,
+                        // A gateway may slice just the output field (keeping exit_code), or cut the JSON
+                        // itself. Without an outcome, show unknown rather than infer a successful command.
+                        completed = resultRow != null && (resultRow.contentTruncated != true || failed || output?.exit != null),
                         input = ToolDetails.input(call.arguments),
-                        output = ToolDetails.output(result),
+                        output = output?.preview,
+                        savedOutput = if (liveSessionId != null && resultRow != null &&
+                            (output?.clipped == true || resultRow.contentTruncated == true)
+                        ) SavedToolOutput(liveSessionId, resultRow) else null,
                         // A stored edit keeps its diff beside the row, not in the result text.
                         diff = storedToolDiff(resultRow),
-                        failed = ToolDetails.failed(result),
+                        failed = failed,
                         receipt = toolReceipt(call.name, call.arguments, result),
                         tasks = if (call.name == DELEGATE_TOOL) delegatedTasks(call.arguments, result) else emptyList(),
                         delegationIds = if (call.name == DELEGATE_TOOL) delegationIds(result) else emptyList(),
@@ -1032,7 +1050,7 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
             }
         }
     }
-    return groupSystemMessages(messages)
+    return messages
 }
 
 /** Bot Mode's tool for messaging another bot. */

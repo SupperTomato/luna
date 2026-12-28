@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.typography
@@ -128,9 +128,9 @@ internal fun rememberDesktopClientCertPicker(
                 }
             }
         }
-    }, onDismiss = ::cancel)
-    else if (error != null) Dialog(true, ::cancel, stringResource(Res.string.gateways_client_cert), message = error, actions = {
-        Button(stringResource(Res.string.chat_close), onClick = ::cancel)
+    }, onDismiss = { cancel() }, fileName = file?.name, host = host)
+    else if (error != null) Dialog(true, { cancel() }, stringResource(Res.string.gateways_client_cert), message = error, actions = {
+        Button(stringResource(Res.string.chat_close), onClick = { cancel() }, variant = ButtonVariant.Secondary)
     })
     return remember(host, port, importer, choose, onPicked) {
         object : ClientCertPicker {
@@ -163,6 +163,10 @@ internal fun rememberDesktopClientCertPicker(
     }
 }
 
+/**
+ * Asks for the password of the certificate file just picked, with what becomes of its key: which file ([fileName]) and
+ * which [host] it is for are said by name, as a user can have several of both. Import is off while it is being read ([busy]).
+ */
 @Composable
 internal fun ClientCertificateImportDialog(
     password: TextFieldState,
@@ -170,6 +174,8 @@ internal fun ClientCertificateImportDialog(
     error: String?,
     onImport: () -> Unit,
     onDismiss: () -> Unit,
+    fileName: String? = null,
+    host: String? = null,
 ) {
     Dialog(
         visible = true,
@@ -182,11 +188,12 @@ internal fun ClientCertificateImportDialog(
     ) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                stringResource(Res.string.client_cert_import_detail),
-                style = Theme[typography][body], color = Theme[colors][textSecondary],
+                if (fileName != null && host != null) stringResource(Res.string.moon_desktop_cert_detail, fileName, host)
+                else stringResource(Res.string.client_cert_import_detail),
+                style = Theme[typography][bodySmall], color = Theme[colors][textSecondary],
             )
             TextField(password, label = stringResource(Res.string.client_cert_password), password = true, error = error, enabled = !busy, autofocus = true)
         }

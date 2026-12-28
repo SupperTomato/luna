@@ -1,5 +1,6 @@
 package dev.hermeskotlin.core.kanban4
 
+import dev.hermeskotlin.core.admin.KanbanDiagnostic
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -29,6 +30,14 @@ data class Kanban4Task(
     val progress: Kanban4Progress? = null,
     /** The plugin's distress summary for the card (`warnings`), when it has one. */
     val warnings: JsonObject? = null,
+    val diagnostics: List<KanbanDiagnostic> = emptyList(),
+    @SerialName("current_run_id") val currentRunId: Long? = null,
+    @SerialName("current_run_started_at") val currentRunStartedAt: Long? = null,
+    @SerialName("last_failure_error") val lastFailureError: String? = null,
+    @SerialName("consecutive_failures") val consecutiveFailures: Int = 0,
+    // The gateway retains these after an unblock. Only show as current on a blocked task.
+    @SerialName("block_kind") val blockKind: String? = null,
+    @SerialName("block_recurrences") val blockRecurrences: Int = 0,
 )
 
 @Serializable
@@ -70,6 +79,7 @@ data class Kanban4Run(
     val outcome: String? = null,
     val summary: String? = null,
     val error: String? = null,
+    @SerialName("task_id") val taskId: String? = null,
 )
 
 /** A file attached to a task; [storedPath] is where the gateway keeps it, which the app's viewer opens (bounded). */
@@ -82,6 +92,13 @@ data class Kanban4Attachment(
     @SerialName("stored_path") val storedPath: String? = null,
 )
 
+/** `links` supplies the directions, `link_tasks` the optional titles and lanes on newer gateways. */
+@Serializable
+data class Kanban4Links(val parents: List<String> = emptyList(), val children: List<String> = emptyList())
+
+@Serializable
+data class Kanban4LinkedTask(val id: String = "", val title: String = "", val status: String = "")
+
 /** `GET /tasks/{id}`: the task with its comments, events, runs and files. */
 @Serializable
 data class Kanban4TaskDetail(
@@ -90,6 +107,8 @@ data class Kanban4TaskDetail(
     val events: List<Kanban4Event> = emptyList(),
     val attachments: List<Kanban4Attachment> = emptyList(),
     val runs: List<Kanban4Run> = emptyList(),
+    val links: Kanban4Links = Kanban4Links(),
+    @SerialName("link_tasks") val linkTasks: List<Kanban4LinkedTask> = emptyList(),
 )
 
 /** One message of the `/events` socket: new events and the cursor after them. */

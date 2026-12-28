@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spend86_title">Hard spending limit</string>
+    <string name="spend86_off">Off. Alerts alone do not stop sends.</string>
+    <string name="spend86_active">On · %1$s per UTC month. Editing an alert does not change this limit.</string>
+    <string name="spend86_scope">For Luna chats on this device, account, gateway and profile. Sends the limit to the gateway with each prompt. Not a provider-wide cap. Other clients and jobs can still spend.</string>
+    <string name="spend86_mode">One text reply only, up to 1,024 output tokens, without tools. Requires direct OpenAI GPT-4o or GPT-4o mini and verified gateway prices. The gateway reserves the full context cost first. Other modes and unverifiable requests are blocked.</string>
+    <string name="spend86_edit">Set a monthly USD alert above zero, with at most two decimals.</string>
+    <string name="spend86_set">Set limit: %1$s</string>
+    <string name="spend86_disable">Turn off limit</string>
+    <string name="spend86_confirm">New messages, including outbox retries, could incur charges above the limit.</string>
+    <string name="spend86_unavailable">Connect to a compatible gateway to manage this limit. If protection is already on, unverified sends stay blocked.</string>
+    <string name="spend86_limit">Not enough budget for the maximum charge. Review Insights → Budgets or wait for the next UTC month.</string>
+    <string name="spend86_pricing">Prices are missing or out of date. Ask the gateway administrator to verify them before retrying.</string>
+    <string name="spend86_usage">Spending could not be verified. Check usage and outstanding requests before retrying. See Insights → Budgets.</string>
+    <string name="spend86_update">Spending protection needs a compatible gateway. Update and reconnect. See Insights → Budgets.</string>
+    <string name="spend86_unsupported">This limit allows bounded text replies only. Check the model and mode in Insights → Budgets.</string>
+    <string name="spend86_changed">The chat or spending settings changed. Review Insights → Budgets and try again.</string>
+</resources>

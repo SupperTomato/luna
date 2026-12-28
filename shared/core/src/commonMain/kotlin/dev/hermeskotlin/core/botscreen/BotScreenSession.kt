@@ -95,7 +95,7 @@ fun botScreenViewerHash(viewerId: String): String =
     sha256(viewerId.encodeToByteArray()).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }.take(12)
 
 /**
- * A bot's screen and this app's hold on it (Giton22/kyllene PR #319, MIT; the hand-back on leaving from PR #321).
+ * A bot's screen and this app's hold on it (Giton22 PR #319, MIT; the hand-back on leaving from PR #321).
  *
  * The app holds no part of the picture: the viewer page draws the stream and sends what the user does, and the gateway
  * decides what reaches the screen (it drops a watcher's keyboard, pointer and clipboard). The app asks the gateway

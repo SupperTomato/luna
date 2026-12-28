@@ -1,6 +1,13 @@
 package dev.hermeskotlin.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.hermeskotlin.core.chat.ChatSession
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
@@ -11,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
@@ -23,7 +31,22 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.composeunstyled.Text
+import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.designsystem.code
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusXSmall
+import dev.hermeskotlin.designsystem.surface2
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.chat.ChatTarget
+import dev.hermeskotlin.ui.components.shortcutKeycaps
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 
@@ -206,6 +229,43 @@ fun keysLabel(keys: String, mac: Boolean = macKeys): String =
         // The tab-cycle chord is the Control key on a Mac too (⌘Tab switches apps), so it keeps ⌃.
         .replace("Ctrl+Shift+Tab", "⌃⇧Tab").replace("Ctrl+Tab", "⌃Tab")
         .replace("Ctrl+Shift+", "⇧⌘").replace("Ctrl+", "⌘").replace("Alt+", "⌥").replace("Shift+", "⇧")
+
+/**
+ * Keys to press, each on a small quiet cap in the type commands are written in. [keys] is a combination as [keysLabel]
+ * writes it, or several parted by " / " (zoom in, out and back), which stand a little further apart than the keys of one.
+ * They run from left to right in every language, as they do on a keyboard.
+ */
+@Composable
+fun KeyCaps(keys: String, modifier: Modifier = Modifier) {
+    val combinations = remember(keys) { keyCombinations(keys) }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (combination in combinations) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    for (key in combination) KeyCap(key)
+                }
+            }
+        }
+    }
+}
+
+/** What stands on each cap of [keys]: "Ctrl+= / Ctrl+-" is Ctrl and =, then Ctrl and -. */
+internal fun keyCombinations(keys: String): List<List<String>> = keys.split(" / ").map(::shortcutKeycaps).filter { it.isNotEmpty() }
+
+@Composable
+private fun KeyCap(key: String) {
+    Text(
+        key,
+        style = Theme[typography][code].copy(fontSize = 13.sp, lineHeight = 18.sp),
+        color = Theme[colors][textSecondary],
+        textAlign = TextAlign.Center,
+        singleLine = true,
+        modifier = Modifier
+            .background(Theme[colors][surface2], RoundedCornerShape(Theme[radii][radiusXSmall]))
+            .padding(horizontal = 7.dp, vertical = 2.dp)
+            .widthIn(min = 10.dp),
+    )
+}
 
 /**
  * The desktop app's shortcuts, by what they're for, as the shortcuts page lists them: what each does, from the

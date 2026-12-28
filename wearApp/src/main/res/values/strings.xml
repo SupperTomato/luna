@@ -18,6 +18,7 @@
     <string name="wear_phone_reconnecting">Reconnecting</string>
     <string name="wear_phone_not_connected">Not connected</string>
     <string name="wear_phone_not_connected_detail">Your phone isn’t connected.</string>
+    <string name="wear_reconnect_phone">Reconnect your phone.</string>
     <string name="wear_phone_no_app">Luna on your phone didn’t answer. Open it there, or update it.</string>
     <string name="wear_phone_signed_out">Sign in to Luna on your phone first.</string>
     <string name="wear_phone_unreachable">Luna can’t reach your gateway. Check it on your phone.</string>
@@ -40,7 +41,7 @@
     <string name="wear_stop">Stop</string>
     <string name="wear_cancel">Cancel</string>
     <string name="wear_talk_to_hermes">Talk to Hermes</string>
-    <!-- Read out after the orb's label; %1$d: how full the context is, in percent -->
+    <!-- Follows the model's name, or the label of the key that talks; %1$d: how full the context is, in percent -->
     <string name="wear_context_full">, context %1$d%% full</string>
     <string name="wear_listening">Listening… tap when done</string>
     <string name="wear_checking_phone">Checking your phone…</string>

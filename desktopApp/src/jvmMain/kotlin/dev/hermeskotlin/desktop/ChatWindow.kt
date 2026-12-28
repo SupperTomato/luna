@@ -1,14 +1,10 @@
 package dev.hermeskotlin.desktop
 
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import dev.hermeskotlin.designsystem.components.skyBackground
-import dev.hermeskotlin.designsystem.lunaCrescent
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -25,9 +21,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -52,6 +46,7 @@ import dev.hermeskotlin.ui.LocalShortcuts
 import dev.hermeskotlin.ui.Shortcut
 import dev.hermeskotlin.ui.ShortcutBus
 import dev.hermeskotlin.ui.ShortcutHandler
+import dev.hermeskotlin.ui.WindowScreens
 import dev.hermeskotlin.ui.chat.ChatScreen
 import dev.hermeskotlin.ui.chat.ChatTarget
 import dev.hermeskotlin.ui.chat.ChatViewModel
@@ -66,7 +61,8 @@ import org.koin.core.qualifier.named
 
 /**
  * One chat in a window of its own, as Hermes Desktop's session windows: compact, beside the main one, with the
- * chat's keys and nothing else. It runs its own [ChatHost], since the app's holds the main window's chat, and its
+ * chat's keys and nothing else. The chat runs up to the window's top edge, its own head being the only one there is
+ * ([WindowScreens]). It runs its own [ChatHost], since the app's holds the main window's chat, and its
  * replies and questions notify as the main chat's do.
  */
 @Composable
@@ -103,6 +99,7 @@ fun ChatWindow(
         state = state,
         title = title,
         icon = icon,
+        undecorated = WindowChrome.ownFrame,
         onPreviewKeyEvent = { event -> !PrimarySelection.isSynthetic(event) && Shortcut.of(event, mac)?.let(shortcuts::fire) ?: false },
         onKeyEvent = { event ->
             when {
@@ -143,7 +140,7 @@ fun ChatWindow(
                 owner.viewModelStore.clear()
             }
         }
-        val titleBar = DesktopTitleBar.rememberFor(window)
+        val titleBar = DesktopTitleBar.rememberFor(window, state, onClose)
         val focusHeld = remember { mutableStateOf(false) }
         CompositionLocalProvider(
             desktopScrolling(window),
@@ -178,35 +175,27 @@ fun ChatWindow(
                     storedId?.let(mainHost::holdSideChat)
                     onDispose { storedId?.let(mainHost::releaseSideChat) }
                 }
-                val dark = Theme[colors][background].luminance() < 0.5f
-                LaunchedEffect(dark) { titleBar?.dark(dark) }
                 val ground = Theme[colors][background]
-                LaunchedEffect(ground) { paintWindowBackground(window, ground) }
-                // On Luna's sky, with the crescent and the chat's name in the title bar.
-                Column(Modifier.fillMaxSize().skyBackground().keepFocusHeld(focusHeld)) {
-                    titleBar?.Content(rememberVectorPainter(lunaCrescent(dark)), title)
-                    // The app's zoom, under the title bar as in the main window.
-                    val text = LocalDensity.current
-                    val zoom = LocalAppSettings.current.zoom / 100f
-                    CompositionLocalProvider(LocalDensity provides Density(text.density * zoom, text.fontScale)) {
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            ProvideReplySpeakerFor(shown) {
-                                ChatScreen(
-                                    target = shown,
-                                    onOpenSidebar = onShowMain,
-                                    onNewChat = { onShown(ChatTarget(shown.gateway, null, null, nonce = System.nanoTime(), profile = shown.profile)) },
-                                    onOpenMenu = null,
-                                    onOpenChat = { id, title -> onShown(ChatTarget(shown.gateway, id, title, profile = shown.profile)) },
-                                    onSwitchProfile = {},
-                                    viewModel = chat,
-                                )
-                            }
+                KeepWindowGround(window, ground)
+                // On Luna's sky, right up to the window's top edge. A theme without a sky (true black) paints none, so its
+                // ground is laid first, as under the main window's screens.
+                Box(Modifier.fillMaxSize().background(ground).skyBackground().keepFocusHeld(focusHeld)) {
+                    WindowScreens(titleBar?.forScreens(), zoom = LocalAppSettings.current.zoom / 100f) {
+                        ProvideReplySpeakerFor(shown) {
+                            ChatScreen(
+                                target = shown,
+                                onOpenSidebar = onShowMain,
+                                onNewChat = { onShown(ChatTarget(shown.gateway, null, null, nonce = System.nanoTime(), profile = shown.profile)) },
+                                onOpenMenu = null,
+                                onOpenChat = { id, title -> onShown(ChatTarget(shown.gateway, id, title, profile = shown.profile)) },
+                                onSwitchProfile = {},
+                                viewModel = chat,
+                            )
                         }
                     }
+                    titleBar?.Buttons()
                 }
             }
         }
     }
 }
-
-private fun androidx.compose.ui.graphics.Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue

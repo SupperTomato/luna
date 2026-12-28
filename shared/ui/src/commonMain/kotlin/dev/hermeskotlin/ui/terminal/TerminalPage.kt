@@ -1,16 +1,7 @@
 package dev.hermeskotlin.ui.terminal
 
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.ui.connect.LunaOnboardingDivider
-import dev.hermeskotlin.ui.connect.LunaOnboardingGroup
-import dev.hermeskotlin.ui.connect.LunaOnboardingRow
-import com.composables.icons.lucide.ShieldAlert
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,18 +10,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,38 +32,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.ArrowDown
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.ArrowRight
-import com.composables.icons.lucide.ArrowUp
-import com.composables.icons.lucide.ClipboardPaste
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Keyboard
-import com.composables.icons.lucide.Layers
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.SendHorizontal
-import com.composables.icons.lucide.Server
-import com.composables.icons.lucide.Slash
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.TextSelect
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -83,7 +56,6 @@ import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.terminal.TerminalKey
 import dev.hermeskotlin.core.terminal.TerminalKeys
-import dev.hermeskotlin.core.terminal.TerminalModifiers
 import dev.hermeskotlin.core.terminal.TerminalProblem
 import dev.hermeskotlin.core.terminal.TerminalSession
 import dev.hermeskotlin.core.terminal.TerminalSessionState
@@ -92,44 +64,70 @@ import dev.hermeskotlin.core.terminal.Tmux
 import dev.hermeskotlin.core.terminal.TmuxFailure
 import dev.hermeskotlin.core.terminal.TmuxSession
 import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
 import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.BottomSheet
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
 import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import dev.hermeskotlin.designsystem.components.SheetAction
-import dev.hermeskotlin.designsystem.components.SheetHeader
-import dev.hermeskotlin.designsystem.components.Spinner
 import dev.hermeskotlin.designsystem.components.TextField
 import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.components.sidewaysScroll
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface3
+import dev.hermeskotlin.designsystem.icons.ArrowDown
+import dev.hermeskotlin.designsystem.icons.ArrowLeft
+import dev.hermeskotlin.designsystem.icons.ArrowRight
+import dev.hermeskotlin.designsystem.icons.ArrowUp
+import dev.hermeskotlin.designsystem.icons.ClipboardPaste
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Keyboard
+import dev.hermeskotlin.designsystem.icons.Layers
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.SendHorizontal
+import dev.hermeskotlin.designsystem.icons.Server
+import dev.hermeskotlin.designsystem.icons.Slash
+import dev.hermeskotlin.designsystem.icons.SquareStack
+import dev.hermeskotlin.designsystem.icons.SquareTerminal
+import dev.hermeskotlin.designsystem.icons.TextSelect
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.onAccent
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusSmall
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.chat.LunaChatSheet
+import dev.hermeskotlin.ui.chat.LunaSheetCard
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
+import dev.hermeskotlin.ui.chat.LunaSheetEmpty
+import dev.hermeskotlin.ui.chat.LunaSheetRow
+import dev.hermeskotlin.ui.chat.LunaSheetSkeleton
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.rememberChangingConfigurations
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.NavRow
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaLinkRow
 import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
@@ -138,9 +136,9 @@ internal fun terminalWorkspace(): TerminalWorkspace? =
     runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<TerminalWorkspace>() }.getOrNull()
 
 /**
- * The terminal into the gateway: tabs of Hermes' terminal UI (`/api/pty`), shells on the gateway computer
- * (`/api/host-terminal`, only once this device allows it) and tmux sessions, over the gateway's own signed-in sockets.
- * [resume] opens (or shows) the TUI on that chat.
+ * The terminal into the gateway: Hermes' terminal UI (`/api/pty`), shells on the gateway computer (`/api/host-terminal`,
+ * only once this device allows it) and tmux sessions, over the gateway's own signed-in sockets. One shows at a time, from
+ * edge to edge on the page's own ground; the others are in a sheet. [resume] opens (or shows) the TUI on that chat.
  */
 @Composable
 fun TerminalPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, resume: String? = null) {
@@ -158,6 +156,7 @@ fun TerminalPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, resu
         if (appSettings != null && !hostAllowed) workspace.tabs.filter { it.kind != TerminalTabKind.Tui }.forEach(workspace::close)
     }
     var newOpen by remember { mutableStateOf(false) }
+    var listOpen by remember { mutableStateOf(false) }
     var tmuxOpen by remember { mutableStateOf(false) }
     var commandsOpen by remember { mutableStateOf(false) }
     val views = remember { mutableStateMapOf<Int, TerminalViewState>() }
@@ -179,28 +178,22 @@ fun TerminalPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, resu
         onTmux = { newOpen = false; tmuxOpen = true },
     )
 
-    Box(
-        Modifier.fillMaxSize().skyBackground().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
+    // One flat ground from edge to edge: the terminal's own cells are drawn on the same.
+    Box(Modifier.fillMaxSize().background(Theme[colors][background]).windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.fillMaxSize()) {
-            SubpageHeader(stringResource(Res.string.port3term_title), onBack = onBack, subtitle = profile) {
-                if (active != null) IconButton(Lucide.Plus, contentDescription = stringResource(Res.string.port3term_new), onClick = { newOpen = true })
-            }
             if (active == null) {
+                LunaPageHead(stringResource(Res.string.port3term_title), onBack, subtitle = profile)
                 TerminalStartPage(starts)
                 return@Column
             }
-            TerminalTabStrip(workspace, onClose = workspace::close)
+            LunaPageHead(terminalTabName(active), onBack, over = profile, large = false, maxLines = 1) {
+                IconButton(Glyphs.SquareStack, contentDescription = stringResource(Res.string.moon_workspace_open_terminals), onClick = { listOpen = true })
+                IconButton(Glyphs.Plus, contentDescription = stringResource(Res.string.port3term_new), onClick = { newOpen = true })
+            }
             val view = views.getOrPut(active.id) { TerminalViewState() }
             val st by active.session.state.collectAsStateWithLifecycle()
             TerminalStatusLine(st, onReopen = { workspace.reopen(active) })
-            TerminalView(
-                active.session,
-                view,
-                focus,
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 4.dp).clip(RoundedCornerShape(8.dp)),
-            )
+            TerminalView(active.session, view, focus, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp))
             view.selection?.let {
                 TerminalSelectionBar(
                     onCopy = {
@@ -242,35 +235,46 @@ fun TerminalPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, resu
         }
     }
 
-    BottomSheet(visible = newOpen, onDismiss = { newOpen = false }) {
-        SheetHeader(stringResource(Res.string.port3term_new))
-        TerminalStartRows(starts, inSheet = true)
+    TerminalListSheet(listOpen, workspace, onDismiss = { listOpen = false }, onNew = { listOpen = false; newOpen = true })
+    LunaChatSheet(visible = newOpen, onDismiss = { newOpen = false }) {
+        LunaSheetTitle(stringResource(Res.string.port3term_new))
+        Column(Modifier.weight(1f, fill = false).verticalScrollWithBar()) { LunaSheetCard { TerminalStartRows(starts) } }
     }
     TmuxSheet(visible = tmuxOpen, workspace = workspace, onDismiss = { tmuxOpen = false }, onOpen = openTmux)
-    BottomSheet(visible = commandsOpen, onDismiss = { commandsOpen = false }) {
-        SheetHeader(stringResource(Res.string.port3term_commands))
-        TerminalSlashCommands.all.forEach { command ->
-            SheetAction("${command.command} — ${command.description}", Lucide.Slash, {
-                commandsOpen = false
-                active?.session?.send(TerminalSlashCommands.typed(command))
-                runCatching { focus.requestFocus() }
-            }, maxLines = 1)
+    LunaChatSheet(visible = commandsOpen, onDismiss = { commandsOpen = false }) {
+        LunaSheetTitle(stringResource(Res.string.port3term_commands))
+        Column(Modifier.weight(1f, fill = false).verticalScrollWithBar()) {
+            LunaSheetCard {
+                TerminalSlashCommands.all.forEach { command ->
+                    LunaSheetRow(
+                        command.command,
+                        subtitle = command.description,
+                        icon = Glyphs.Slash,
+                        subtitleMaxLines = 2,
+                        onClick = {
+                            commandsOpen = false
+                            active?.session?.send(TerminalSlashCommands.typed(command))
+                            runCatching { focus.requestFocus() }
+                        },
+                    )
+                }
+            }
         }
     }
 }
 
-/** No tab open yet: what the terminal is, then the ways to open one on a glass card. */
+/** None open yet: what the terminal is, then the ways to open one, on the page itself. */
 @Composable
 internal fun TerminalStartPage(starts: TerminalStarts) {
     Column(
-        Modifier.fillMaxWidth().widthIn(max = 720.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScrollWithBar().padding(start = PageCardSide, end = PageCardSide, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Text(
             stringResource(Res.string.port3term_intro),
             style = Theme[typography][body],
             color = Theme[colors][textSecondary],
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp),
+            modifier = Modifier.padding(horizontal = PageGutter - PageCardSide),
         )
         TerminalStartRows(starts)
     }
@@ -285,18 +289,15 @@ internal class TerminalStarts(
     val onTmux: () -> Unit,
 )
 
-/** The choices for a new terminal: the TUI always; a shell and tmux once this device allows a shell on the gateway. */
+/** The choices for a new terminal: the TUI always; a shell and tmux once this device allows a shell on the gateway, which is what the switch under them is for. */
 @Composable
-internal fun TerminalStartRows(starts: TerminalStarts, inSheet: Boolean = false) {
-    val rows: @Composable () -> Unit = {
-        NavRow(stringResource(Res.string.port3term_new_tui), stringResource(Res.string.port3term_new_tui_detail), Lucide.SquareTerminal, onClick = starts.onTui)
+internal fun TerminalStartRows(starts: TerminalStarts) {
+    Column(Modifier.fillMaxWidth()) {
+        LunaLinkRow(stringResource(Res.string.port3term_new_tui), stringResource(Res.string.port3term_new_tui_detail), Glyphs.SquareTerminal, onClick = starts.onTui, lead = true)
         if (starts.hostAllowed) {
-            Divider()
-            NavRow(stringResource(Res.string.port3term_new_shell), stringResource(Res.string.port3term_new_shell_detail), Lucide.Server, onClick = starts.onShell)
-            Divider()
-            NavRow(stringResource(Res.string.port3term_new_tmux), stringResource(Res.string.port3term_new_tmux_detail), Lucide.Layers, onClick = starts.onTmux)
+            LunaLinkRow(stringResource(Res.string.port3term_new_shell), stringResource(Res.string.port3term_new_shell_detail), Glyphs.Server, onClick = starts.onShell)
+            LunaLinkRow(stringResource(Res.string.port3term_new_tmux), stringResource(Res.string.port3term_new_tmux_detail), Glyphs.Layers, onClick = starts.onTmux)
         }
-        Divider()
         SwitchRow(
             stringResource(Res.string.port3term_host_switch),
             stringResource(Res.string.port3term_host_switch_detail),
@@ -304,114 +305,91 @@ internal fun TerminalStartRows(starts: TerminalStarts, inSheet: Boolean = false)
             onCheckedChange = starts.onHostAllowed,
         )
     }
-    if (inSheet) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) { rows() }
-        return
-    }
-    // On the page: a card of tinted rows, the shell's switch last.
-    LunaOnboardingGroup(stringResource(Res.string.port3term_new)) {
-        LunaOnboardingRow(Lucide.SquareTerminal, Theme[colors][tintLilac], stringResource(Res.string.port3term_new_tui), stringResource(Res.string.port3term_new_tui_detail), onClick = starts.onTui)
-        if (starts.hostAllowed) {
-            LunaOnboardingDivider()
-            LunaOnboardingRow(Lucide.Server, Theme[colors][tintSky], stringResource(Res.string.port3term_new_shell), stringResource(Res.string.port3term_new_shell_detail), onClick = starts.onShell)
-            LunaOnboardingDivider()
-            LunaOnboardingRow(Lucide.Layers, Theme[colors][tintMint], stringResource(Res.string.port3term_new_tmux), stringResource(Res.string.port3term_new_tmux_detail), onClick = starts.onTmux)
+}
+
+/** The open terminals, the one shown on a pane of its own: what each is and how it stands, a tap to show it and a key to end it. */
+@Composable
+private fun TerminalListSheet(visible: Boolean, workspace: TerminalWorkspace, onDismiss: () -> Unit, onNew: () -> Unit) {
+    LunaChatSheet(visible = visible, onDismiss = onDismiss) {
+        LunaSheetTitle(stringResource(Res.string.moon_workspace_open_terminals))
+        Column(Modifier.weight(1f, fill = false).verticalScrollWithBar()) {
+            LunaSheetCard {
+                workspace.tabs.forEach { tab ->
+                    val here = tab.id == workspace.active?.id
+                    val st by tab.session.state.collectAsStateWithLifecycle()
+                    val name = terminalTabName(tab)
+                    LunaSheetRow(
+                        name,
+                        Modifier.semantics { selected = here },
+                        subtitle = listOfNotNull(
+                            stringResource(terminalPhaseText(st)),
+                            tab.session.resume?.let { stringResource(Res.string.moon_workspace_terminal_chat, it.takeLast(6)) },
+                        ).joinToString("\n"),
+                        icon = when (tab.kind) {
+                            TerminalTabKind.Tui -> Glyphs.SquareTerminal
+                            TerminalTabKind.Shell -> Glyphs.Server
+                            TerminalTabKind.Tmux -> Glyphs.Layers
+                        },
+                        selected = here,
+                        subtitleMaxLines = 3,
+                        onClick = {
+                            workspace.activeId = tab.id
+                            onDismiss()
+                        },
+                        trailing = {
+                            IconButton(
+                                Glyphs.X, contentDescription = stringResource(Res.string.moon_workspace_close_terminal, name),
+                                onClick = {
+                                    workspace.close(tab)
+                                    if (workspace.tabs.isEmpty()) onDismiss()
+                                },
+                                iconSize = 18.dp,
+                            )
+                        },
+                    )
+                }
+            }
         }
-        LunaOnboardingDivider()
-        LunaOnboardingRow(
-            Lucide.ShieldAlert,
-            Theme[colors][tintAmber],
-            stringResource(Res.string.port3term_host_switch),
-            stringResource(Res.string.port3term_host_switch_detail),
-            toggled = starts.hostAllowed,
-            onToggle = starts.onHostAllowed,
+        Button(
+            stringResource(Res.string.port3term_new), onNew, Modifier.fillMaxWidth().padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 14.dp),
+            size = ButtonSize.Large, leadingIcon = Glyphs.Plus,
         )
     }
 }
 
-/** The open tabs, one chip each, with a close button; the active one stands out. */
+/** What a terminal is called: its tmux session, what its shell calls the window, or Hermes. */
 @Composable
-private fun TerminalTabStrip(workspace: TerminalWorkspace, onClose: (TerminalTab) -> Unit) {
-    val activeId = workspace.active?.id
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        workspace.tabs.forEach { tab ->
-            val selected = tab.id == activeId
-            val name = tabLabel(tab)
-            Row(
-                Modifier
-                    .heightIn(min = 34.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) Theme[colors][accentSoft] else Theme[colors][surface])
-                    .border(1.dp, if (selected) Theme[colors][accentStroke] else Theme[colors][stroke], CircleShape)
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = selected
-                    }
-                    .pointerInput(tab.id) { detectTapGestures { workspace.activeId = tab.id } }
-                    .padding(start = 12.dp, end = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                UnstyledIcon(
-                    when (tab.kind) {
-                        TerminalTabKind.Tui -> Lucide.SquareTerminal
-                        TerminalTabKind.Shell -> Lucide.Server
-                        TerminalTabKind.Tmux -> Lucide.Layers
-                    },
-                    contentDescription = null,
-                    tint = if (selected) Theme[colors][accentText] else Theme[colors][textSecondary],
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    name,
-                    style = Theme[typography][label],
-                    color = if (selected) Theme[colors][accentText] else Theme[colors][text],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 6.dp).widthIn(max = 160.dp),
-                )
-                IconButton(Lucide.X, contentDescription = stringResource(Res.string.port3term_close_tab), onClick = { onClose(tab) }, iconSize = 14.dp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun tabLabel(tab: TerminalTab): String {
+private fun terminalTabName(tab: TerminalTab): String {
     val st by tab.session.state.collectAsStateWithLifecycle()
     return when (tab.kind) {
         TerminalTabKind.Tmux -> tab.tmux ?: stringResource(Res.string.port3term_new_tmux)
         TerminalTabKind.Shell -> st.title?.takeIf { it.isNotBlank() } ?: st.shell ?: stringResource(Res.string.port3term_tab_shell)
-        TerminalTabKind.Tui -> stringResource(Res.string.port3term_tab_tui) + (tab.session.resume?.let { " · ${it.takeLast(6)}" } ?: "")
+        TerminalTabKind.Tui -> stringResource(Res.string.port3term_tab_tui)
     }
 }
 
-/** Connecting, reconnecting, or why the tab ended, with Open again. Nothing while it's open. */
+/** How a terminal stands, in a word or two for its row, or why it ended. */
+private fun terminalPhaseText(st: TerminalSessionState): StringResource = when (st.phase) {
+    TerminalSessionState.Phase.Idle, TerminalSessionState.Phase.Connecting -> Res.string.port3term_connecting
+    TerminalSessionState.Phase.Open -> Res.string.moon_workspace_terminal_open
+    TerminalSessionState.Phase.Reconnecting -> Res.string.port3term_reconnecting
+    TerminalSessionState.Phase.Ended -> terminalProblemText(st.problem ?: TerminalProblem.Closed)
+}
+
+/** Connecting, reconnecting, or why it ended, with Open again as the page's lit key. Nothing while it's open. */
 @Composable
 private fun TerminalStatusLine(st: TerminalSessionState, onReopen: () -> Unit) {
-    val words = when (st.phase) {
-        TerminalSessionState.Phase.Idle, TerminalSessionState.Phase.Open -> return
-        TerminalSessionState.Phase.Connecting -> stringResource(Res.string.port3term_connecting)
-        TerminalSessionState.Phase.Reconnecting -> stringResource(Res.string.port3term_reconnecting)
-        TerminalSessionState.Phase.Ended -> stringResource(terminalProblemText(st.problem ?: TerminalProblem.Closed))
-    }
+    if (st.phase == TerminalSessionState.Phase.Idle || st.phase == TerminalSessionState.Phase.Open) return
     val ended = st.phase == TerminalSessionState.Phase.Ended
+    val broken = ended && st.problem != TerminalProblem.Exited && st.problem != TerminalProblem.Closed
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().padding(start = PageGutter, end = PageGutter, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!ended) Spinner(Modifier.size(14.dp))
-        Text(
-            words,
-            style = Theme[typography][bodySmall],
-            color = if (ended && st.problem != TerminalProblem.Exited && st.problem != TerminalProblem.Closed) Theme[colors][danger] else Theme[colors][textSecondary],
-            modifier = Modifier.weight(1f),
-        )
-        if (ended) Button(stringResource(Res.string.port3term_reconnect), onClick = onReopen, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
+        PhaseMark(if (broken) 1f else if (ended) 0f else 0.5f, tone = if (broken) PhaseTone.NeedsYou else if (ended) PhaseTone.Quiet else PhaseTone.Working)
+        Text(stringResource(terminalPhaseText(st)), style = Theme[typography][bodySmall], color = Theme[colors][if (broken) text else textSecondary], modifier = Modifier.weight(1f))
+        if (ended) Button(stringResource(Res.string.port3term_reconnect), onClick = onReopen, size = ButtonSize.Small)
     }
 }
 
@@ -429,26 +407,26 @@ internal fun terminalProblemText(problem: TerminalProblem): StringResource = whe
     TerminalProblem.Closed -> Res.string.port3term_problem_closed
 }
 
-/** Copy, Send to chat (a code block in a chat's composer), Select all, and clearing the selection. */
+/** Send to chat (a code block in a chat's composer), Copy, Select all, and clearing the selection. */
 @Composable
 internal fun TerminalSelectionBar(onCopy: () -> Unit, onSendToChat: () -> Unit, onSelectAll: () -> Unit, onClear: () -> Unit) {
     // Not in a horizontal scroll: a Button's label takes the width left to it, which a scroll leaves unbounded.
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().padding(start = PageCardSide, end = 4.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Button(stringResource(Res.string.port3term_send_to_chat), onClick = onSendToChat, size = ButtonSize.Small, leadingIcon = Lucide.SendHorizontal, modifier = Modifier.weight(1f, fill = false))
-        Button(stringResource(Res.string.port3term_copy), onClick = onCopy, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.Copy, modifier = Modifier.weight(1f, fill = false))
-        IconButton(Lucide.TextSelect, contentDescription = stringResource(Res.string.port3term_select_all), onClick = onSelectAll)
-        IconButton(Lucide.X, contentDescription = stringResource(Res.string.port3term_clear_selection), onClick = onClear)
+        Button(stringResource(Res.string.port3term_send_to_chat), onClick = onSendToChat, size = ButtonSize.Small, leadingIcon = Glyphs.SendHorizontal, modifier = Modifier.weight(1f, fill = false))
+        Button(stringResource(Res.string.port3term_copy), onClick = onCopy, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Glyphs.Copy, modifier = Modifier.weight(1f, fill = false))
+        IconButton(Glyphs.TextSelect, contentDescription = stringResource(Res.string.port3term_select_all), onClick = onSelectAll)
+        IconButton(Glyphs.X, contentDescription = stringResource(Res.string.port3term_clear_selection), onClick = onClear)
     }
 }
 
 /**
- * The phone's touch keys (hermes-agent-mobile's extra-keys row, MIT): Esc, Tab, sticky Ctrl and Alt that change the
- * next key, the arrows, and the characters a phone keyboard hides; Paste; the TUI's slash commands; the keyboard.
- * Tapping them never takes the keyboard's focus.
+ * The phone's touch keys (hermes-agent-mobile's extra-keys row, MIT) in one quiet row over the keyboard: Esc, Tab, sticky
+ * Ctrl and Alt that light up and change the next key, the arrows, and the characters a phone keyboard hides; Paste; the
+ * TUI's slash commands; the keyboard. Tapping them never takes the keyboard's focus.
  */
 @Composable
 internal fun TerminalKeyRow(
@@ -470,58 +448,57 @@ internal fun TerminalKeyRow(
         view.scrollBack = 0
     }
     Row(
-        Modifier.fillMaxWidth().background(Theme[colors][surface]).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth().sidewaysScroll().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TouchKey(stringResource(Res.string.port3term_key_esc)) { sendKey(TerminalKey.Escape) }
         TouchKey(stringResource(Res.string.port3term_key_tab)) { sendKey(TerminalKey.Tab) }
         TouchKey(stringResource(Res.string.port3term_key_ctrl), on = view.ctrl) { view.ctrl = !view.ctrl }
         TouchKey(stringResource(Res.string.port3term_key_alt), on = view.alt) { view.alt = !view.alt }
-        TouchKey(icon = Lucide.ArrowLeft, description = "←") { sendKey(TerminalKey.Left) }
-        TouchKey(icon = Lucide.ArrowUp, description = "↑") { sendKey(TerminalKey.Up) }
-        TouchKey(icon = Lucide.ArrowDown, description = "↓") { sendKey(TerminalKey.Down) }
-        TouchKey(icon = Lucide.ArrowRight, description = "→") { sendKey(TerminalKey.Right) }
+        TouchKey(icon = Glyphs.ArrowLeft, description = "←") { sendKey(TerminalKey.Left) }
+        TouchKey(icon = Glyphs.ArrowUp, description = "↑") { sendKey(TerminalKey.Up) }
+        TouchKey(icon = Glyphs.ArrowDown, description = "↓") { sendKey(TerminalKey.Down) }
+        TouchKey(icon = Glyphs.ArrowRight, description = "→") { sendKey(TerminalKey.Right) }
         listOf("/", "-", "|", "~", "_").forEach { c -> TouchKey(c) { sendChar(c) } }
         TouchKey("Home") { sendKey(TerminalKey.Home) }
         TouchKey("End") { sendKey(TerminalKey.End) }
         TouchKey("PgUp") { sendKey(TerminalKey.PageUp) }
         TouchKey("PgDn") { sendKey(TerminalKey.PageDown) }
-        TouchKey(icon = Lucide.ClipboardPaste, description = stringResource(Res.string.port3term_paste), onTap = onPaste)
-        if (tui) TouchKey(icon = Lucide.Slash, description = stringResource(Res.string.port3term_commands), onTap = onCommands)
-        TouchKey(icon = Lucide.Keyboard, description = stringResource(Res.string.port3term_keyboard), onTap = onKeyboard)
+        TouchKey(icon = Glyphs.ClipboardPaste, description = stringResource(Res.string.port3term_paste), onTap = onPaste)
+        if (tui) TouchKey(icon = Glyphs.Slash, description = stringResource(Res.string.port3term_commands), onTap = onCommands)
+        TouchKey(icon = Glyphs.Keyboard, description = stringResource(Res.string.port3term_keyboard), onTap = onKeyboard)
     }
 }
 
+/** One key of the row: its letters or its arrow on the page's own ground. A sticky one ([on] or off, null for the others) is lit while it holds. */
 @Composable
 private fun TouchKey(
     keyText: String? = null,
     icon: ImageVector? = null,
     description: String? = null,
-    on: Boolean = false,
+    on: Boolean? = null,
     onTap: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val ink = Theme[colors][if (on == true) onAccent else textSecondary]
     Box(
         Modifier
-            .heightIn(min = 38.dp)
-            .widthIn(min = 40.dp)
-            .clip(shape)
-            .background(if (on) Theme[colors][accent] else Theme[colors][surface3])
+            .heightIn(min = 48.dp)
+            .widthIn(min = 44.dp)
             .semantics {
                 role = Role.Button
+                if (on != null) toggleableState = ToggleableState(on)
                 (description ?: keyText)?.let { contentDescription = it }
                 onClick { onTap(); true }
             }
             .pointerInput(onTap) { detectTapGestures { onTap() } }
+            .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
+            .background(if (on == true) Theme[colors][accent] else Color.Transparent)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) {
-            UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][text], modifier = Modifier.size(16.dp))
-        } else {
-            Text(keyText.orEmpty(), style = Theme[typography][code], color = if (on) Theme[colors][background] else Theme[colors][text])
-        }
+        if (icon != null) UnstyledIcon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(19.dp))
+        else Text(keyText.orEmpty(), style = Theme[typography][code], color = ink, singleLine = true)
     }
 }
 
@@ -547,54 +524,40 @@ private fun TmuxSheet(visible: Boolean, workspace: TerminalWorkspace, onDismiss:
         }
     }
     LaunchedEffect(visible) { if (visible) load() }
-    BottomSheet(visible = visible, onDismiss = onDismiss) {
-        SheetHeader(stringResource(Res.string.port3term_new_tmux), stringResource(Res.string.port3term_new_tmux_detail))
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(
-                stringResource(Res.string.port3term_tmux_new),
-                onClick = { onOpen(workspace.newTmuxName(sessions.orEmpty().map { it.name })) },
-                size = ButtonSize.Small,
-                leadingIcon = Lucide.Plus,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            IconButton(Lucide.RefreshCw, contentDescription = stringResource(Res.string.port3term_refresh), onClick = ::load, enabled = !loading)
-        }
-        when {
-            loading && sessions == null -> Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spinner(Modifier.size(16.dp))
-                Text(stringResource(Res.string.port3term_tmux_loading), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+    LunaChatSheet(visible = visible, onDismiss = onDismiss) {
+        LunaSheetTitle(
+            stringResource(Res.string.port3term_new_tmux), stringResource(Res.string.port3term_new_tmux_detail),
+            trailing = { IconButton(Glyphs.RefreshCw, contentDescription = stringResource(Res.string.port3term_refresh), onClick = { load() }, enabled = !loading) },
+        )
+        Column(Modifier.weight(1f, fill = false).verticalScrollWithBar()) {
+            failure?.let { TmuxFailureLine(it) }
+            when {
+                loading && sessions == null -> LunaSheetSkeleton(rows = 3)
+                sessions?.isEmpty() == true -> LunaSheetEmpty(Glyphs.Layers, stringResource(Res.string.port3term_tmux_empty))
             }
-            sessions?.isEmpty() == true -> Text(
-                stringResource(Res.string.port3term_tmux_empty),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textTertiary],
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-        failure?.let { TmuxFailureLine(it) }
-        sessions.orEmpty().forEach { s ->
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(s.name, style = Theme[typography][code], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        stringResource(Res.string.port3term_tmux_counts, s.windows, s.attached),
-                        style = Theme[typography][caption],
-                        color = Theme[colors][textTertiary],
+            LunaSheetCard {
+                sessions.orEmpty().forEach { s ->
+                    LunaSheetRow(
+                        s.name,
+                        subtitle = listOfNotNull(
+                            pluralStringResource(Res.plurals.moon_workspace_tmux_windows, s.windows, s.windows),
+                            s.attached.takeIf { it > 0 }?.let { stringResource(Res.string.moon_workspace_tmux_attached, it) },
+                        ).joinToString(", "),
+                        icon = Glyphs.Layers,
+                        onClick = { onOpen(s.name) },
+                        trailing = {
+                            IconButton(Glyphs.Pencil, contentDescription = stringResource(Res.string.port3term_tmux_rename), onClick = { renaming = s.name }, enabled = !busy)
+                            IconButton(Glyphs.Trash2, contentDescription = stringResource(Res.string.port3term_tmux_end), onClick = { ending = s.name }, enabled = !busy)
+                        },
                     )
                 }
-                Button(stringResource(Res.string.port3term_tmux_open), onClick = { onOpen(s.name) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
-                IconButton(Lucide.Pencil, contentDescription = stringResource(Res.string.port3term_tmux_rename), onClick = { renaming = s.name }, enabled = !busy)
-                IconButton(Lucide.Trash2, contentDescription = stringResource(Res.string.port3term_tmux_end), onClick = { ending = s.name }, enabled = !busy)
             }
         }
+        Button(
+            stringResource(Res.string.port3term_tmux_new),
+            onClick = { onOpen(workspace.newTmuxName(sessions.orEmpty().map { it.name })) },
+            modifier = Modifier.fillMaxWidth().padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 14.dp), size = ButtonSize.Large, leadingIcon = Glyphs.Plus,
+        )
     }
     // Renaming: the new name must be one tmux keeps as typed.
     val nameField = rememberTextFieldState()
@@ -670,7 +633,7 @@ private fun TmuxFailureLine(failure: Throwable) {
         detail != null -> stringResource(Res.string.port3term_tmux_failed, detail)
         else -> stringResource(Res.string.port3term_tmux_timeout)
     }
-    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(horizontal = LunaSheetEdge, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 /** Whether the chat's terminal page is open over the chat, and on which chat. */
@@ -686,7 +649,7 @@ fun rememberTerminalPanel(): TerminalPanel = remember { TerminalPanel() }
 @Composable
 fun ChatTerminalMenuAction(panel: TerminalPanel, sessionId: String?, dismiss: () -> Unit) {
     if (terminalWorkspace() == null) return
-    SheetAction(stringResource(Res.string.port3term_menu), Lucide.SquareTerminal, {
+    SheetAction(stringResource(Res.string.port3term_menu), Glyphs.SquareTerminal, {
         dismiss()
         panel.resume = sessionId
         panel.open = true

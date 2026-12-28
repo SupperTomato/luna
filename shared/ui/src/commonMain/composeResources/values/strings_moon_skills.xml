@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Hermes can do and how it is set up: the skills and tools, the hub, the plugins and the config. -->
+<resources>
+    <plurals name="moon_skills_on_of">
+        <item quantity="one">%1$d of %2$d skill is on.</item>
+        <item quantity="other">%1$d of %2$d skills are on.</item>
+    </plurals>
+    <plurals name="moon_skills_toolsets_on_of">
+        <item quantity="one">%1$d of %2$d toolset is on.</item>
+        <item quantity="other">%1$d of %2$d toolsets are on.</item>
+    </plurals>
+    <plurals name="moon_skills_servers_on_of">
+        <item quantity="one">%1$d of %2$d server is on.</item>
+        <item quantity="other">%1$d of %2$d servers are on.</item>
+    </plurals>
+    <string name="moon_skills_add">Add skills</string>
+    <string name="moon_skills_more">More skills</string>
+    <string name="moon_skills_hub_line">Small tools others have written, checked before they’re installed</string>
+    <string name="moon_skills_teach_line">Say how you do something and Hermes writes it down</string>
+    <string name="moon_skills_learned_line">What Hermes wrote or improved by itself</string>
+    <string name="moon_skills_bundles_line">Several skills under one command</string>
+    <string name="moon_skills_none">No skills yet</string>
+    <string name="moon_skills_none_line">Hermes writes them as it learns. The skills hub has many ready made.</string>
+    <string name="moon_skills_no_servers">No servers yet</string>
+    <string name="moon_skills_no_servers_line">An MCP server lends Hermes tools of its own, such as a calendar or a database. Add one under Gateway admin, MCP servers, or on the gateway with “hermes mcp add”.</string>
+    <!-- Two parts of the list of toolsets -->
+    <string name="moon_skills_waiting">Waiting for setup</string>
+    <string name="moon_skills_ready">Ready to use</string>
+    <!-- After “On, ” or “Off, ” -->
+    <string name="moon_skills_toolset_waits">waiting for setup</string>
+    <string name="moon_skills_keys_enter">Enter the keys</string>
+
+    <!-- A skill's page. The first six follow its category after a comma: “Research, came with Hermes, used 12 times lately” -->
+    <string name="moon_skills_from_hermes">came with Hermes</string>
+    <string name="moon_skills_from_hub">from the skills hub</string>
+    <string name="moon_skills_from_folder">from another folder on the gateway</string>
+    <string name="moon_skills_from_itself">written by Hermes or by hand</string>
+    <plurals name="moon_skills_used">
+        <item quantity="one">used %1$d time lately</item>
+        <item quantity="other">used %1$d times lately</item>
+    </plurals>
+    <string name="moon_skills_unused">not used lately</string>
+    <string name="moon_skills_use">Use in new chats</string>
+    <string name="moon_skills_keep">Keep Hermes from changing it</string>
+    <string name="moon_skills_keep_detail">Hermes may improve a skill as it works. Locked, this one stays as it is.</string>
+    <string name="moon_skills_when">When Hermes uses it</string>
+    <!-- %1$s is the skill's command, like /weekly-report -->
+    <string name="moon_skills_when_on">In a new chat Hermes sees its name and first line, and opens the rest when a task fits. You can also call it with %1$s.</string>
+    <string name="moon_skills_when_off">Not while it’s off. Hermes doesn’t see it in new chats.</string>
+    <string name="moon_skills_touch">What it may touch</string>
+    <string name="moon_skills_touch_detail">A skill is a text, not a program: Hermes follows it with the tools that are switched on.</string>
+    <string name="moon_skills_touch_none">It names no tools, programs or keys of its own.</string>
+    <string name="moon_skills_fact_tools">Tools</string>
+    <string name="moon_skills_fact_programs">Programs</string>
+    <!-- Before a list of systems: macOS, Linux -->
+    <string name="moon_skills_fact_systems">Works on</string>
+    <string name="moon_skills_text">What it says</string>
+    <string name="moon_skills_text_failed">Its text couldn’t be read.</string>
+    <string name="moon_skills_file">File</string>
+
+    <!-- An MCP server. The first five follow “On, ” or “Off, ” -->
+    <string name="moon_skills_server_network">over the network</string>
+    <string name="moon_skills_server_program">runs on the gateway</string>
+    <string name="moon_skills_server_waits">waiting for your sign-in in the browser</string>
+    <string name="moon_skills_server_connecting">connecting</string>
+    <string name="moon_skills_server_failed">couldn’t connect</string>
+    <plurals name="moon_skills_server_answers">
+        <item quantity="one">answers with %1$d tool</item>
+        <item quantity="other">answers with %1$d tools</item>
+    </plurals>
+    <string name="moon_skills_server_plugin">The plugin %1$s brings this server and switches it.</string>
+    <string name="moon_skills_server_test">Test the connection</string>
+    <string name="moon_skills_server_brings">Tools it brings</string>
+    <string name="moon_skills_server_untested">Test the connection to see which tools it brings.</string>
+    <string name="moon_skills_server_no_tools">It answers, but brings no tools.</string>
+    <string name="moon_skills_server_address">How Hermes reaches it</string>
+    <!-- Under “Paste a server’s setup” -->
+    <string name="moon_skills_paste_line">From its README: a config block, a command or an address</string>
+    <!-- Under the servers' switches in a chat. “Skills &amp; tools” and “MCP” are the names of the page and its tab -->
+    <string name="moon_skills_quick_reload">A server you switch here starts or stops once the servers are loaded again, under Skills &amp; tools, MCP.</string>
+
+    <!-- The curator, which tidies the skills. The time stands beside the last of these five -->
+    <string name="moon_skills_curator_running">Hermes is tidying the skills.</string>
+    <string name="moon_skills_curator_off">Hermes doesn’t tidy the skills here.</string>
+    <string name="moon_skills_curator_paused">Tidying the skills is paused.</string>
+    <string name="moon_skills_curator_never">Hermes hasn’t tidied the skills yet.</string>
+    <string name="moon_skills_curator_tidied">Hermes tidied the skills.</string>
+    <plurals name="moon_skills_curator_days">
+        <item quantity="one">Every %1$d day, while nothing else runs</item>
+        <item quantity="other">Every %1$d days, while nothing else runs</item>
+    </plurals>
+    <plurals name="moon_skills_curator_hours">
+        <item quantity="one">Every %1$d hour, while nothing else runs</item>
+        <item quantity="other">Every %1$d hours, while nothing else runs</item>
+    </plurals>
+    <string name="moon_skills_curator_what">The curator goes through the skills Hermes wrote itself. It puts away those that haven’t been used for long and, where you let it, merges those that say much the same. Locked skills stay as they are.</string>
+    <string name="moon_skills_curator_terms">What it goes by</string>
+    <string name="moon_skills_curator_often">How often</string>
+    <string name="moon_skills_curator_last">Last time</string>
+    <string name="moon_skills_curator_quiet">Waits for quiet</string>
+    <string name="moon_skills_curator_stale">Unused after</string>
+    <string name="moon_skills_curator_archive">Put away after</string>
+    <!-- A number of hours, short -->
+    <string name="moon_skills_hours">%1$s h</string>
+    <plurals name="moon_skills_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+
+    <!-- A bundle of skills, whose page is named by its command, like /research -->
+    <string name="moon_skills_bundle_how">Type or say it in any chat</string>
+    <string name="moon_skills_bundle_loads">Skills it loads</string>
+    <string name="moon_skills_bundle_told">What Hermes is told with them</string>
+    <!-- Under “Skills to load (0 picked)” -->
+    <string name="moon_skills_bundle_pick">Choose from those that are switched on</string>
+
+    <!-- The skills hub. Over the skill of the day, large at the top of the page, why it is there -->
+    <string name="moon_skills_hub_pick_featured">Today’s pick from the featured skills</string>
+    <string name="moon_skills_hub_pick_official">Today’s pick from Hermes’s own skills</string>
+    <plurals name="moon_skills_hub_official_line">
+        <item quantity="one">%1$d skill from the makers of Hermes</item>
+        <item quantity="other">%1$d skills from the makers of Hermes</item>
+    </plurals>
+    <!-- Read out for the word “Install” at the end of a skill's row -->
+    <string name="moon_skills_hub_install">Install %1$s</string>
+    <string name="moon_skills_hub_ask">Install %1$s?</string>
+    <!-- Who made a skill: a person, a company or a website -->
+    <string name="moon_skills_hub_by_hermes">From the makers of Hermes</string>
+    <string name="moon_skills_hub_by_trusted">By %1$s, a source Hermes trusts</string>
+    <string name="moon_skills_hub_by_community">By %1$s, from the community</string>
+    <string name="moon_skills_hub_by">By %1$s</string>
+    <string name="moon_skills_hub_from">Where it comes from</string>
+    <!-- Before the name of a catalogue or a site -->
+    <string name="moon_skills_hub_source">Found on</string>
+    <string name="moon_skills_hub_repo">Repository</string>
+    <string name="moon_skills_hub_topics">Topics</string>
+    <plurals name="moon_skills_hub_files">
+        <item quantity="one">It brings %1$d file</item>
+        <item quantity="other">It brings %1$d files</item>
+    </plurals>
+    <!-- A key that fetches a skill's text -->
+    <string name="moon_skills_hub_read">Read it</string>
+    <!-- Over the skills found in a repository -->
+    <string name="moon_skills_import_found">Skills in it</string>
+    <string name="moon_skills_zip_large">That file is too large to be a skill.</string>
+
+    <!-- The gateway's security scan of a skill -->
+    <string name="moon_skills_scan_running">The gateway is checking it for anything harmful.</string>
+    <string name="moon_skills_scan_safe">The gateway’s security scan found it safe.</string>
+    <string name="moon_skills_scan_care">The security scan asks you to look before you install it.</string>
+    <!-- %1$s is the gateway's own reason, in English -->
+    <string name="moon_skills_scan_care_why">Look before you install it: %1$s</string>
+    <plurals name="moon_skills_scan_findings">
+        <item quantity="one">%1$d thing the scan found</item>
+        <item quantity="other">%1$d things the scan found</item>
+    </plurals>
+    <!-- How much a finding matters -->
+    <string name="moon_skills_finding_high">Serious</string>
+    <string name="moon_skills_finding_medium">Worth a look</string>
+    <string name="moon_skills_finding_low">Minor</string>
+
+    <!-- The plugins that have a page. The name of the second part of the list, after “Installed” -->
+    <string name="moon_skills_plugins_bundled">Comes with Hermes</string>
+    <!-- At the end of that list: “Gateway admin” and “Plugins” are the names of the pages to go to -->
+    <string name="moon_skills_plugins_elsewhere">To install a plugin, switch it on or off or change its settings, go to Gateway admin, Plugins.</string>
+
+    <!-- Config, Hermes's own settings. What one finds in each of its parts, under the part's name -->
+    <string name="moon_skills_config_model">What new chats run on, and what steps in when it fails</string>
+    <string name="moon_skills_config_chat">Personality, time zone, reasoning and reactions</string>
+    <string name="moon_skills_config_workspace">Folders, projects, code and the shell</string>
+    <string name="moon_skills_config_safety">What needs your OK, what stays hidden and what can be undone</string>
+    <string name="moon_skills_config_browser">Your own browser profile, and addresses in your network</string>
+    <string name="moon_skills_config_memory">What Hermes remembers, and how it shortens long chats</string>
+    <string name="moon_skills_config_voice">How it speaks, listens and writes down what you say</string>
+    <string name="moon_skills_config_advanced">Tools, limits, subagents and updates</string>
+    <!-- In the place of the lines above once settings of that part were changed: how many -->
+    <plurals name="moon_skills_config_changed">
+        <item quantity="one">%1$d changed since you opened this page</item>
+        <item quantity="other">%1$d changed since you opened this page</item>
+    </plurals>
+    <!-- Under a changed setting; %1$s is the value it had -->
+    <string name="moon_skills_config_before">Before: %1$s</string>
+    <!-- The key that saves the file config.yaml -->
+    <plurals name="moon_skills_config_save_lines">
+        <item quantity="one">Save %1$d changed line</item>
+        <item quantity="other">Save %1$d changed lines</item>
+    </plurals>
+    <plurals name="moon_skills_config_problems">
+        <item quantity="one">Hermes found %1$d problem in its config</item>
+        <item quantity="other">Hermes found %1$d problems in its config</item>
+    </plurals>
+</resources>

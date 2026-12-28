@@ -20,17 +20,17 @@ import org.koin.core.context.GlobalContext
 internal object Entry3WidgetButtons {
     private const val EXTRA_ATTACH = "dev.hermeskotlin.entry3.WIDGET_ATTACH"
 
-    fun apply(context: Context, views: RemoteViews, labels: Boolean) {
+    /** Puts the two on the widget's line, or takes them off it; returns whether they're there. */
+    fun apply(context: Context, views: RemoteViews): Boolean {
         val on = GlobalContext.getOrNull()?.getOrNull<SettingsStore>()?.settings?.value?.entryAutomation3?.widgetCameraPhotos ?: true
         val shown = if (on) View.VISIBLE else View.GONE
         views.setViewVisibility(R.id.ea3_widget_camera, shown)
         views.setViewVisibility(R.id.ea3_widget_photos, shown)
-        val label = if (labels) View.VISIBLE else View.GONE
-        views.setViewVisibility(R.id.ea3_widget_camera_label, label)
-        views.setViewVisibility(R.id.ea3_widget_photos_label, label)
-        if (!on) return
-        views.setOnClickPendingIntent(R.id.ea3_widget_camera, attach(context, Entry3WidgetAttach.Kind.Camera, 7330))
-        views.setOnClickPendingIntent(R.id.ea3_widget_photos, attach(context, Entry3WidgetAttach.Kind.Photos, 7331))
+        if (on) {
+            views.setOnClickPendingIntent(R.id.ea3_widget_camera, attach(context, Entry3WidgetAttach.Kind.Camera, 7330))
+            views.setOnClickPendingIntent(R.id.ea3_widget_photos, attach(context, Entry3WidgetAttach.Kind.Photos, 7331))
+        }
+        return on
     }
 
     private fun attach(context: Context, kind: Entry3WidgetAttach.Kind, code: Int): PendingIntent = PendingIntent.getActivity(

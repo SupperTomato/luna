@@ -1,9 +1,8 @@
 package dev.hermeskotlin.ui.replycards
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,31 +18,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CornerDownRight
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ToolActivity
 import dev.hermeskotlin.core.replycards.ToolResultCard
 import dev.hermeskotlin.core.replycards.ToolResultCards
-import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.core.uicards4.UiTone
+import dev.hermeskotlin.designsystem.code
+import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.MarkdownText
-import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.icons.ArrowUpRight
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.chat.decodeImageBitmap
+import dev.hermeskotlin.ui.chat.hostOf
+import dev.hermeskotlin.ui.replyviews5.ToolBody5View
+import dev.hermeskotlin.ui.replyviews5.rememberToolBody5
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.io.encoding.Base64
 
 /**
- * A tool's result drawn as a card in its expanded row, above the raw output (still there to read or copy): a `ui` part
- * it returned, or an MCP result's text, pictures, resources and structured fields instead of their JSON.
+ * A tool's result drawn as what it is in its expanded row, above the raw output (still there to read or copy): a `ui`
+ * part it returned, or an MCP result's text, pictures, resources and structured fields instead of their JSON. It stands
+ * in the row's own words, without a pane, as the row is open already.
  */
 @Composable
 internal fun ToolResultCardView(tool: ToolActivity) {
@@ -51,59 +56,36 @@ internal fun ToolResultCardView(tool: ToolActivity) {
     val card = remember(tool.name, tool.output) { runCatching { ToolResultCards.parse(tool.name, tool.output) }.getOrNull() }
     if (card == null) {
         // A web search's sources, opened pages, a file's numbered lines, a table (replyviews5/ToolBody5Views.kt).
-        dev.hermeskotlin.ui.replyviews5.rememberToolBody5(tool)?.let { dev.hermeskotlin.ui.replyviews5.ToolBody5View(it) }
+        rememberToolBody5(tool)?.let { ToolBody5View(it) }
         return
     }
-    val shape = RoundedCornerShape(Theme[radii][radiusSmall])
-    Column(
-        Modifier.fillMaxWidth().clip(shape).border(1.dp, Theme[colors][stroke], shape).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(ReplyCardInnerGap)) {
         when (card) {
             is ToolResultCard.Data -> {
                 val (title, icon) = dataCardTitle(card.card)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(13.dp))
-                    Text(title, style = Theme[typography][caption].copy(fontWeight = FontWeight.Medium), color = Theme[colors][textSecondary])
-                }
+                CardHead(icon, title)
                 DataCardBody(card.card)
             }
             is ToolResultCard.Table -> {
-                if (card.title.isNotEmpty()) Text(card.title, style = Theme[typography][caption], color = Theme[colors][textSecondary])
-                // The reply renderer's own table: fitted, scrolled, with its Copy.
-                MarkdownText(remember(card) { markdownTable(card.headers, card.rows) })
+                if (card.title.isNotEmpty()) CardWords(card.title)
+                CardTable(card.headers, card.rows)
             }
             is ToolResultCard.Options -> {
-                if (card.title.isNotEmpty()) Text(card.title, style = Theme[typography][bodySmall], color = Theme[colors][text])
-                card.options.forEach { option ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        UnstyledIcon(Lucide.CornerDownRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(12.dp))
-                        Text(option, style = Theme[typography][bodySmall], color = Theme[colors][text])
-                    }
-                }
+                if (card.title.isNotEmpty()) CardWords(card.title)
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) { card.options.forEach { CardBullet(it) } }
             }
-            is ToolResultCard.Link -> LinkLine(card.title, card.url)
+            is ToolResultCard.Link -> {
+                val uris = LocalUriHandler.current
+                CardOpenRow(Glyphs.ArrowUpRight, card.title, detail = hostOf(card.url).takeIf { it != card.title }.orEmpty()) { runCatching { uris.openUri(card.url) } }
+            }
             is ToolResultCard.Mcp -> McpResult(card)
         }
     }
 }
 
 @Composable
-private fun LinkLine(title: String, url: String) {
-    val uris = LocalUriHandler.current
-    Row(
-        Modifier.handCursor().clickable(role = Role.Button) { runCatching { uris.openUri(url) } },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        UnstyledIcon(Lucide.ExternalLink, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(12.dp))
-        Text(title, style = Theme[typography][bodySmall], color = Theme[colors][accentText], maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
 private fun McpResult(card: ToolResultCard.Mcp) {
-    if (card.error) Text(stringResource(Res.string.rcards_tool_error), style = Theme[typography][caption], color = Theme[colors][danger])
+    if (card.error) CardState(stringResource(Res.string.rcards_tool_error), UiTone.Bad)
     card.texts.forEach { MarkdownText(it) }
     card.images.forEach { image ->
         val bitmap = remember(image.base64) { runCatching { decodeImageBitmap(Base64.decode(image.base64), 1024) }.getOrNull() }
@@ -111,23 +93,18 @@ private fun McpResult(card: ToolResultCard.Mcp) {
             Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.widthIn(max = 360.dp).heightIn(max = 360.dp).clip(RoundedCornerShape(Theme[radii][radiusSmall])))
         }
     }
-    card.resources.forEach { r ->
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            UnstyledIcon(Lucide.FileText, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.padding(top = 2.dp).size(12.dp))
-            Column {
-                if (r.uri.isNotEmpty()) Text(r.uri, style = Theme[typography][code], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (r.text.isNotEmpty()) Text(r.text, style = Theme[typography][caption], color = Theme[colors][text], maxLines = 8, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-    if (card.facts.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            card.facts.forEach { (k, v) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(k, style = Theme[typography][caption], color = Theme[colors][textTertiary], modifier = Modifier.widthIn(max = 150.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(v, style = Theme[typography][caption], color = Theme[colors][text], modifier = Modifier.weight(1f), maxLines = 4, overflow = TextOverflow.Ellipsis)
-                }
-            }
+    card.resources.forEach { McpResource(it) }
+    if (card.facts.isNotEmpty()) CardFacts(card.facts)
+}
+
+/** Something an MCP server handed over beside its words: where it comes from, and how it begins. */
+@Composable
+private fun McpResource(resource: ToolResultCard.Resource) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(CardMarkGap)) {
+        Box(Modifier.size(CardMarkColumn), contentAlignment = Alignment.Center) { CardMark(Glyphs.FileText) }
+        Column(Modifier.weight(1f)) {
+            if (resource.uri.isNotEmpty()) Text(resource.uri, style = Theme[typography][code], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (resource.text.isNotEmpty()) CardProse(resource.text, lines = 8)
         }
     }
 }

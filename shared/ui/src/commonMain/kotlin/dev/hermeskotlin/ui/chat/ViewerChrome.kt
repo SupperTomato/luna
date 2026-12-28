@@ -52,12 +52,13 @@ internal class ViewerChrome {
     }
 }
 
+/** Hides [chrome] [after] so many milliseconds in which nothing was touched, pointed at or in focus; longer where the phone's accessibility settings say so. */
 @Composable
-internal fun AutoHideViewerChrome(chrome: ViewerChrome, controlsHovered: Boolean, enabled: Boolean) {
+internal fun AutoHideViewerChrome(chrome: ViewerChrome, controlsHovered: Boolean, enabled: Boolean, after: Long = 2_000L) {
     if (!enabled) return
     val timeout = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
-        2_000L, containsIcons = true, containsText = true, containsControls = true,
-    ) ?: 2_000L
+        after, containsIcons = true, containsText = true, containsControls = true,
+    ) ?: after
     LaunchedEffect(chrome.visible, chrome.activity, chrome.focused, chrome.pointerDown, controlsHovered, timeout) {
         if (chrome.visible && !chrome.focused && !chrome.pointerDown && !controlsHovered) {
             delay(timeout)

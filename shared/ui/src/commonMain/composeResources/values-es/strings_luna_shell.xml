@@ -46,7 +46,7 @@
     <string name="luna_shell_dock_talk">Hablar con Hermes</string>
     <string name="luna_shell_dock_today">Hoy</string>
     <string name="luna_shell_dock_menu">Menú</string>
-    <string name="luna_shell_menu_search">Buscar chats, páginas y ajustes</string>
+    <string name="luna_shell_menu_search">Buscar en todo</string>
     <string name="luna_shell_menu_account">%1$s, cuenta y gateways</string>
     <string name="luna_shell_group_hermes">Hermes</string>
     <string name="luna_shell_dest_today">Hoy</string>
@@ -78,7 +78,7 @@
     <string name="luna_shell_seg_hub">Skills Hub</string>
     <string name="luna_shell_pages">Páginas</string>
     <string name="luna_shell_first_title">Saluda a Hermes</string>
-    <string name="luna_shell_first_body">Tus chats se reúnen aquí. Toca la luna para hablar o empieza un chat y escribe.</string>
+    <string name="luna_shell_first_body">Tus chats se reúnen aquí. Escribe el primero, o toca abajo el botón claro y habla.</string>
     <string name="luna_shell_first_action">Empezar un chat</string>
     <string name="luna_shell_none_unread_title">Todo al día</string>
     <string name="luna_shell_none_unread_body">Ningún chat tiene respuestas sin leer.</string>

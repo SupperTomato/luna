@@ -21,4 +21,17 @@ class CheckpointTimeTest {
         assertEquals("9d752f94", checkpointTime(Checkpoint("9d752f94aa", "", ""), use24Hour = true, nowMillis = now))
         assertEquals("sometime", checkpointTime(Checkpoint("9d752f94aa", "sometime", ""), use24Hour = true, nowMillis = now))
     }
+
+    @Test
+    fun checkpointsStandUnderTheirDayInTheOrderTheyCame() {
+        val latest = Checkpoint("dd", "2026-10-09T09:50:00Z", "")
+        val sameDay = Checkpoint("cc", "2026-10-09T09:49:00Z", "")
+        val dayBefore = Checkpoint("bb", "2026-10-08T09:49:00Z", "")
+        val timeless = Checkpoint("aa", "sometime", "")
+        val days = checkpointDays(listOf(latest, sameDay, dayBefore, timeless), nowMillis = now)
+        assertEquals(listOf(listOf(latest, sameDay), listOf(dayBefore), listOf(timeless)), days.values.toList())
+        // Without a time there is no day to name.
+        assertEquals(null, days.keys.last())
+        assertEquals(1, days.keys.count { it == null })
+    }
 }

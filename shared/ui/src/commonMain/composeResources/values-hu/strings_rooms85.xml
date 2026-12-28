@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms85_browse">Összes profil böngészése</string>
+    <string name="rooms85_hosted">Üzemeltetett szobák</string>
+    <string name="rooms85_launch">A Gateway indítási profilja</string>
+    <string name="rooms85_unsupported">Ez a Gateway egyszerre csak egy profil szobáit listázza.</string>
+    <string name="rooms85_restricted">Nincs engedély az összes profil listázására. Csak a kiválasztott profil látható.</string>
+    <string name="rooms85_partial">Nem olvashatók a következő profilok szobái: %1$s</string>
+    <string name="rooms85_empty">Nincsenek üzemeltetett szobák.</string>
+    <string name="rooms85_failed">Nem sikerült betölteni az üzemeltetett szobákat.</string>
+    <string name="rooms85_disconnected">A kapcsolat megváltozott. Csatlakozz újra, és próbáld meg ismét.</string>
+    <string name="rooms85_read_only">A szobaszolgáltatás ki van kapcsolva ennél a profilnál. Csak olvasható.</string>
+</resources>

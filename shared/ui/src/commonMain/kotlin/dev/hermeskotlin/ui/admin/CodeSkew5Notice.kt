@@ -10,14 +10,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.CodeSkew5
@@ -26,15 +22,17 @@ import dev.hermeskotlin.core.admin.RestartWait5State
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.GatewayUrl
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RefreshCw
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -85,14 +83,9 @@ internal fun CodeSkew5View(
     }
     val confirm = rememberAdminConfirm()
     val mine = (waitState as? RestartWait5State.ForGateway)?.takeIf { it.gateway == gateway }
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        TintedIcon(Lucide.RotateCcw, Theme[colors][warning], size = TintedIconSize.Medium)
-        Text(stringResource(Res.string.cs5_title), style = Theme[typography][label], color = Theme[colors][text], textAlign = TextAlign.Center)
-        Text(stringResource(Res.string.cs5_body), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], textAlign = TextAlign.Center)
+    Column(modifier.fillMaxWidth().padding(horizontal = LunaSheetEdge, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(Res.string.cs5_title), style = Theme[typography][headingStyle], color = Theme[colors][text], modifier = Modifier.semantics { heading() })
+        Text(stringResource(Res.string.cs5_body), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
         val status = when (mine) {
             is RestartWait5State.Checking -> stringResource(Res.string.rw5_checking)
             is RestartWait5State.Waiting -> stringResource(Res.string.cs5_waiting, mine.live)
@@ -101,18 +94,19 @@ internal fun CodeSkew5View(
             is RestartWait5State.Failed -> stringResource(Res.string.rw5_failed, mine.message)
             else -> null
         }
-        status?.let { Text(it, style = Theme[typography][body], color = Theme[colors][warning], textAlign = TextAlign.Center) }
         val underWay = mine?.underWay == true
-        LunaHermesActions(alignment = Alignment.CenterHorizontally) {
+        status?.let { AdminOutcome(it, running = underWay || mine is RestartWait5State.Started, failed = mine is RestartWait5State.GaveUp || mine is RestartWait5State.Failed, modifier = Modifier.padding(top = 4.dp)) }
+        LunaHermesActions(Modifier.padding(top = 10.dp)) {
             if (canRestart && underWay && mine !is RestartWait5State.Restarting) {
-                Button(stringResource(Res.string.common_cancel), onClick = onCancel, size = ButtonSize.Small, variant = ButtonVariant.Ghost, leadingIcon = Lucide.X)
+                Button(stringResource(Res.string.common_cancel), onClick = onCancel, variant = ButtonVariant.Secondary)
             } else if (canRestart && mine !is RestartWait5State.Started && mine !is RestartWait5State.Restarting) {
                 val restart = stringResource(Res.string.cs5_restart)
                 val ask = AdminAsk(restart, stringResource(Res.string.rw5_restart_detail), restart, run = onRestart)
-                Button(restart, onClick = { confirm.ask(ask) }, size = ButtonSize.Small, leadingIcon = Lucide.RotateCcw)
+                Button(restart, onClick = { confirm.ask(ask) })
             }
-            Button(stringResource(Res.string.cs5_check_now), onClick = onRecheck, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
+            Button(stringResource(Res.string.cs5_check_now), onClick = onRecheck, variant = ButtonVariant.Ghost, leadingIcon = Glyphs.RefreshCw)
         }
     }
+    // A dialog rather than a sheet: the notice itself stands in one.
     AdminConfirmDialog(confirm)
 }

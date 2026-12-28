@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the desktop shows of the shared screens: the shortcuts overview and the client certificate’s import. -->
+<resources>
+    <string name="moon_desktop_keys_find">Find a shortcut</string>
+    <string name="moon_desktop_keys_none">Try another word for what you want to do, or a key, like Ctrl.</string>
+    <string name="moon_desktop_cert_detail">Type the password of “%1$s”. Luna keeps its key encrypted on this computer and uses it only for %2$s. Gateways at that address share it, whatever their port or path.</string>
+</resources>

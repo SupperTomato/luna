@@ -1,9 +1,7 @@
 package dev.hermeskotlin.ui.chatnav4
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -11,10 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatMessage
@@ -24,30 +21,19 @@ import dev.hermeskotlin.core.chatnav4.GatewayChatEmojiAsk
 import dev.hermeskotlin.core.chatnav4.chatEmojiQualifies
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
 import org.koin.mp.KoinPlatform
 
 /*
  * The chat emoji's two ends in the app (chatnav4, R4-2-15): asking for it once a chat has its first real exchange,
- * and drawing it in the chat's place in the list, on a circle of a colour that stays the chat's own.
+ * and drawing it by the chat's name in the list.
  */
 
 private fun emojiStoreOrNull(): ChatEmojiStore? = runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<ChatEmojiStore>() }.getOrNull()
 
 private fun connectionOrNull(): GatewayConnection? = runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<GatewayConnection>() }.getOrNull()
-
-/** The colours a chat's emoji circle can take, one per chat by its id, so it keeps its colour. */
-private val EMOJI_TINTS = listOf(tintPeriwinkle, tintLilac, tintMint, tintRose, tintAmber, tintSky, tintSilver)
-
-/** Which of [EMOJI_TINTS] the chat [chatId] gets: the same on every device and every run. */
-internal fun chatEmojiTintIndex(chatId: String): Int {
-    // A fixed string hash (not hashCode's platform one), folded to the tints.
-    var h = 0
-    for (c in chatId) h = (h * 31 + c.code) and 0x7FFFFFFF
-    return h % EMOJI_TINTS.size
-}
 
 /**
  * The prompt and reply of [messages]' first real exchange: the first prompt that is more than a greeting or a slash
@@ -65,8 +51,8 @@ internal fun firstRealExchange(messages: List<ChatMessage>): Pair<String, String
 }
 
 /**
- * Draws [chatId]'s emoji on its circle at [size] when the chat emoji is on and one was picked; returns whether it did,
- * so the caller draws its usual face otherwise.
+ * Draws [chatId]'s emoji at [size] when the chat emoji is on and one was picked; returns whether it did, so a caller
+ * with a face of its own can draw that otherwise.
  */
 @Composable
 fun ChatEmojiFace(chatId: String, size: Dp): Boolean {
@@ -75,17 +61,17 @@ fun ChatEmojiFace(chatId: String, size: Dp): Boolean {
     LaunchedEffect(store) { store.load() }
     val all by store.emoji.collectAsState()
     val emoji = all[chatId] ?: return false
-    ChatEmojiCircle(chatId, emoji, size)
+    ChatEmojiMark(emoji, size)
     return true
 }
 
-/** [emoji] on [chatId]'s own circle at [size]. */
+/** [emoji] by itself, as large as [size] allows: a picture needs nothing behind it. Said by the chat's name beside it. */
 @Composable
-internal fun ChatEmojiCircle(chatId: String, emoji: String, size: Dp) {
-    val night = Theme[colors][background].luminance() < 0.5f
-    val (fill, _) = tintedIconColors(Theme[colors][EMOJI_TINTS[chatEmojiTintIndex(chatId)]], night, Theme[colors][text], Theme[colors][surface2])
-    Box(Modifier.size(size).background(fill, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-        Text(emoji, style = Theme[typography][body].copy(fontSize = (size.value * 0.46f).sp, lineHeight = (size.value * 0.56f).sp), singleLine = true)
+internal fun ChatEmojiMark(emoji: String, size: Dp) {
+    // Measured by its box, not by the user's text size, which would cut it at the box's edge.
+    val style = with(LocalDensity.current) { Theme[typography][body].copy(fontSize = (size * 0.78f).toSp(), lineHeight = size.toSp()) }
+    Box(Modifier.size(size).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+        Text(emoji, style = style, singleLine = true)
     }
 }
 

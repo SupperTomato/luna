@@ -46,7 +46,7 @@
     <string name="luna_shell_dock_talk">和 Hermes 对话</string>
     <string name="luna_shell_dock_today">今天</string>
     <string name="luna_shell_dock_menu">菜单</string>
-    <string name="luna_shell_menu_search">搜索聊天、页面和设置</string>
+    <string name="luna_shell_menu_search">搜索全部内容</string>
     <string name="luna_shell_menu_account">%1$s，账户和网关</string>
     <string name="luna_shell_group_hermes">Hermes</string>
     <string name="luna_shell_dest_today">今天</string>
@@ -78,7 +78,7 @@
     <string name="luna_shell_seg_hub">技能中心</string>
     <string name="luna_shell_pages">页面</string>
     <string name="luna_shell_first_title">和 Hermes 打个招呼</string>
-    <string name="luna_shell_first_body">你的聊天都在这里。点月亮开口说话，或新建聊天开始输入。</string>
+    <string name="luna_shell_first_body">你的聊天都在这里。写下第一条，或点下方的亮色按钮开口说话。</string>
     <string name="luna_shell_first_action">开始聊天</string>
     <string name="luna_shell_none_unread_title">全部已读</string>
     <string name="luna_shell_none_unread_body">没有未读的回复。</string>

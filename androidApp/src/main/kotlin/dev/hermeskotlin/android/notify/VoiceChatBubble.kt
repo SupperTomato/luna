@@ -1,16 +1,21 @@
 package dev.hermeskotlin.android.notify
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
-import android.util.TypedValue
+import android.graphics.drawable.InsetDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.atNight
+import dev.hermeskotlin.android.quiet
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.voice.VoiceCallNotice
 import kotlinx.coroutines.CoroutineScope
@@ -25,7 +30,8 @@ import kotlinx.coroutines.launch
  * The floating voice-chat bubble (Settings › Voice › Floating voice bubble): while a voice chat runs and none of
  * Luna's screens is in sight, a small pill over other apps says how the chat is going (the call notification's own
  * line: Listening…, Thinking…, the tool at work), opens it on a tap and ends it with its Stop. It can be dragged out
- * of the way. It needs "Display over other apps"; without it, there's only the notification, as before.
+ * of the way. It needs "Display over other apps"; without it, there's only the notification, as before. Dark by day as
+ * well, as the voice page is, with Stop as its one lit key.
  */
 internal class VoiceChatBubble(
     private val context: Context,
@@ -90,38 +96,46 @@ internal class VoiceChatBubble(
     }
 
     private fun build(line: String): LinearLayout {
-        val pill = LinearLayout(context).apply {
+        val night = context.atNight()
+        val ground = ContextCompat.getColor(night, R.color.widget_chip)
+        val words = ContextCompat.getColor(night, R.color.widget_text)
+        val lit = ContextCompat.getColor(night, R.color.widget_lit)
+        val pill = LinearLayout(night).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(6), dp(6), dp(6))
+            setPadding(dp(16), 0, 0, 0)
             background = GradientDrawable().apply {
                 cornerRadius = dp(24).toFloat()
-                setColor(0xEE1F2430.toInt())
+                setColor(ground)
             }
             elevation = dp(6).toFloat()
             contentDescription = context.getString(R.string.port2_vo_bubble_open)
         }
-        val mic = ImageView(context).apply {
+        val mic = ImageView(night).apply {
             setImageResource(R.drawable.port2_bubble_mic)
-            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+            imageTintList = ColorStateList.valueOf(words)
+            layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
         }
-        val text = TextView(context).apply {
-            this.text = line
-            setTextColor(0xFFFFFFFF.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        val text = night.quiet(line, sp = 14f).apply {
+            setTextColor(words)
             maxLines = 1
-            maxWidth = dp(170)
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(8), 0, dp(8), 0)
+            maxWidth = dp(180)
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(dp(10), 0, dp(6), 0)
         }
-        val stop = ImageView(context).apply {
+        // The whole 48dp answers to the finger, the light is smaller.
+        val stop = ImageView(night).apply {
             setImageResource(R.drawable.port2_bubble_stop)
-            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
-            setPadding(dp(6), dp(6), dp(6), dp(6))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(0xFFE5484D.toInt())
-            }
+            imageTintList = ColorStateList.valueOf(ContextCompat.getColor(night, R.color.widget_on_lit))
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            background = InsetDrawable(
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(lit)
+                },
+                dp(7),
+            )
+            setPadding(dp(16), dp(16), dp(16), dp(16))
             contentDescription = context.getString(R.string.port2_vo_bubble_stop)
             setOnClickListener { onStop() }
         }

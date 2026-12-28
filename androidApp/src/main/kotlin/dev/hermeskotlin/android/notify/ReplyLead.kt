@@ -115,8 +115,15 @@ internal fun String.replyLead(preview: String): String? {
  * preview already opens with it. The rest stays below the lead, so pairing a push copy on its opening still works.
  */
 internal fun String.leadFirst(preview: String, limit: Int): String {
-    val lead = replyLead(preview)
-    if (lead == null || preview.lineSequence().first() == lead) return preview
-    val body = preview.removeSuffix("\n$lead").trimEnd()
+    val lead = replyLead(preview) ?: return preview
+    val lines = preview.splitToSequence('\n').toMutableList()
+    if (lines.first().trim() == lead) return preview
+    // Details or an offer can follow the result. Move only the last matching line, keeping earlier mentions.
+    val at = lines.indexOfLast { it.trim() == lead }
+    if (at > 0) {
+        lines.removeAt(at)
+        if (lines[at - 1].isBlank() && lines.getOrNull(at)?.isBlank() == true) lines.removeAt(at)
+    }
+    val body = lines.joinToString("\n").trimEnd()
     return "$lead\n\n$body".take(limit).dropLastWhile { it.isHighSurrogate() }
 }

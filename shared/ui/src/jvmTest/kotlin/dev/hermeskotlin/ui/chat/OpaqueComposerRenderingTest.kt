@@ -20,6 +20,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.Theme
@@ -39,7 +40,6 @@ import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.preview.PreviewChatActions
 import dev.hermeskotlin.ui.voice.DictationState
 import dev.hermeskotlin.ui.voice.VoiceChatState
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -60,6 +60,7 @@ class OpaqueComposerRenderingTest {
             }
         }
 
+        // The composer's horizon is solid by itself, whatever the setting.
         fun assertOpaqueDraft(nextWallpaper: Color) {
             val draftY = rowCenter("Draft")
             val exposedY = onNodeWithTag("conversation").fetchSemanticsNode().boundsInRoot.center.y
@@ -67,41 +68,40 @@ class OpaqueComposerRenderingTest {
             val exposed = edgePixel(exposedY)
             runOnIdle { wallpaperColor.value = nextWallpaper }
             assertNotEquals(exposed, edgePixel(exposedY), "The exposed wallpaper must change")
-            assertEquals(draft, edgePixel(draftY), "The wallpaper must not show through the composer backdrop")
-            // The capsule's shadow reaches the edge of this row and can darken the page colour by a step.
+            assertEquals(draft, edgePixel(draftY), "The wallpaper must not show through the composer")
             assertEquals(1f, draft.alpha)
-            assertTrue(
-                listOf(draft.red - page.red, draft.green - page.green, draft.blue - page.blue).all { abs(it) < 2f / 255 },
-                "The composer backdrop $draft should match the page colour $page under the shadow",
-            )
         }
 
-        val gap = (rowBottom("Last plan 1/1") + rowTop("Draft")) / 2
-        assertNotEquals(page, edgePixel(gap))
-        runOnIdle { opaque.value = true }
-        assertEquals(page, edgePixel(gap))
-        assertEquals(page, edgePixel(rowCenter("Last plan 1/1")))
+        // Under the plan, over the end of the horizon's curve, which has fallen away at the screen's side.
+        fun overTheCurve() = edgePixel(rowBottom("Last plan, 1 of 1 done") + 6)
+        assertNotEquals(page, overTheCurve())
         assertOpaqueDraft(Color.Green)
+        runOnIdle { opaque.value = true }
+        assertEquals(page, overTheCurve())
+        assertEquals(page, edgePixel(rowCenter("Last plan, 1 of 1 done")))
+        assertOpaqueDraft(Color.Magenta)
 
         runOnIdle { showCommands.value = true }
-        assertTrue(rowBottom("/help") < rowTop("Last plan 1/1"))
-        val openGap = (rowBottom("Last plan 1/1") + rowTop("Draft")) / 2
-        assertEquals(page, edgePixel(openGap))
+        assertTrue(rowBottom("/help") < rowTop("Last plan, 1 of 1 done"))
+        assertEquals(page, overTheCurve())
         assertNotEquals(page, edgePixel(rowCenter("/help")))
-        assertEquals(page, edgePixel(rowCenter("Last plan 1/1")))
-        assertOpaqueDraft(Color.Magenta)
+        assertEquals(page, edgePixel(rowCenter("Last plan, 1 of 1 done")))
+        assertOpaqueDraft(Color.Green)
     }
 
     @Test
-    fun centeredDesktopComposerKeepsWallpaperAtItsEdges() = runComposeUiTest {
+    fun aWideWindowKeepsItsWallpaperBesideTheComposer() = runComposeUiTest {
         val opaque = mutableStateOf(false)
+        var page = Color.Unspecified
         setContent {
             HermesTheme(ColorScheme.Dark) {
-                Conversation(opaque.value, desktop = true, empty = true, commands = true)
+                page = Theme[colors][background]
+                Conversation(opaque.value, desktop = true, empty = true, commands = true, width = 1000.dp)
             }
         }
 
         val before = edgePixel(rowCenter("Draft"))
+        assertNotEquals(page, before)
         runOnIdle { opaque.value = true }
         assertEquals(before, edgePixel(rowCenter("Draft")))
     }
@@ -117,7 +117,14 @@ class OpaqueComposerRenderingTest {
     }
 
     @Composable
-    private fun Conversation(opaque: Boolean, desktop: Boolean, empty: Boolean, commands: Boolean, wallpaperColor: Color = Color.Magenta) {
+    private fun Conversation(
+        opaque: Boolean,
+        desktop: Boolean,
+        empty: Boolean,
+        commands: Boolean,
+        wallpaperColor: Color = Color.Magenta,
+        width: Dp = 360.dp,
+    ) {
         // Create the bitmap inside the scene, after Compose has registered its graphics.
         val wallpaper = remember(wallpaperColor) {
             ImageBitmap(8, 8).also {
@@ -128,7 +135,7 @@ class OpaqueComposerRenderingTest {
             LocalDesktopLayout provides desktop,
             LocalAppSettings provides AppSettings(opaqueComposer = opaque, showPet = false, wallpaperStrength = WallpaperStrength.Strong),
         ) {
-            Box(Modifier.size(360.dp, 640.dp).testTag("conversation")) {
+            Box(Modifier.size(width, 640.dp).testTag("conversation")) {
                 ChatView(
                     title = "Conversation",
                     state = ChatState(

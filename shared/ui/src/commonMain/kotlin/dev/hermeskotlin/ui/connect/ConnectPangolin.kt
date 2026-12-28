@@ -1,13 +1,7 @@
 package dev.hermeskotlin.ui.connect
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -16,24 +10,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.ProbeResult
-import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.KeyRound
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -52,8 +36,8 @@ internal class PangolinToken(
 )
 
 /**
- * The "Behind Pangolin?" help row under Cloudflare Access's, opened by itself when Pangolin turned the test down, the
- * token typed is half filled, or one is saved for the address.
+ * The "Behind Pangolin?" row under Cloudflare Access's, opened by itself when Pangolin turned the test down, the token
+ * typed is half filled, or one is saved for the address.
  */
 @Composable
 internal fun ConnectPangolinRow(pangolin: PangolinToken, result: ProbeResult?, error: AccessTokenProblem?, onTest: () -> Unit) {
@@ -61,36 +45,31 @@ internal fun ConnectPangolinRow(pangolin: PangolinToken, result: ProbeResult?, e
     LaunchedEffect(result, error, pangolin.saved) {
         if (result is ProbeResult.PangolinAccessBlocked || error != null || pangolin.saved) open = true
     }
-    LunaOnboardingDivider()
-    LunaOnboardingRow(Lucide.KeyRound, LunaOnbTint.key, stringResource(Res.string.port4_endpoints4_pangolin_behind), onClick = { open = !open }, expanded = open)
-    if (open) LunaOnboardingOpened { PangolinTokenFields(pangolin, error, onTest) }
+    LunaOnboardingRow(Glyphs.KeyRound, LunaOnbTint.key, stringResource(Res.string.port4_endpoints4_pangolin_behind), onClick = { open = !open }, expanded = open)
+    if (open) PangolinTokenFields(pangolin, error, onTest, EntryOpenedForm)
 }
 
-/** A Pangolin resource access token, sent with every request to this gateway's address. */
+/**
+ * A Pangolin resource access token, sent with every request to this gateway's address. [explained]: with the sentence
+ * that says where one comes from, which the page leaves out where it has just said what's wrong with the one it has.
+ */
 @Composable
-internal fun PangolinTokenFields(pangolin: PangolinToken, error: AccessTokenProblem?, onTest: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PangolinHint(stringResource(Res.string.port4_endpoints4_pangolin_hint))
+internal fun PangolinTokenFields(
+    pangolin: PangolinToken,
+    error: AccessTokenProblem?,
+    onTest: () -> Unit,
+    modifier: Modifier = Modifier,
+    explained: Boolean = true,
+) {
+    Column(modifier.broughtIntoView(error), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (explained) EntryHint(stringResource(Res.string.port4_endpoints4_pangolin_hint))
         if (pangolin.saved) {
-            // The saved token as one block of its own, set apart from the help over it and the fields under it.
-            // The status on its own line, the way to keep it under it, and Forget token at the block's end.
-            Column(
-                Modifier.fillMaxWidth()
-                    .background(Theme[colors][well], RoundedCornerShape(Theme[radii][radiusMedium]))
-                    .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                StatusDot(Status.Ok, stringResource(Res.string.port4_endpoints4_pangolin_saved), Modifier.padding(end = 8.dp))
-                PangolinHint(stringResource(Res.string.connect_access_keep), Modifier.padding(start = 16.dp, end = 8.dp))
-                Button(
-                    text = stringResource(Res.string.port4_polish9_pangolin_forget),
-                    onClick = pangolin.onForget,
-                    // A button, not a link, but quieter than the field's error under it.
-                    variant = ButtonVariant.Outline,
-                    size = ButtonSize.Small,
-                    modifier = Modifier.align(Alignment.End).heightIn(min = MinTouchTarget),
-                )
-            }
+            EntrySaved(
+                stringResource(Res.string.port4_endpoints4_pangolin_saved),
+                forget = stringResource(Res.string.port4_polish9_pangolin_forget),
+                onForget = pangolin.onForget,
+                hint = stringResource(Res.string.connect_access_keep),
+            )
         }
         val halfFilled = error?.let { stringResource(Res.string.port4_endpoints4_pangolin_half_filled) }
         // Half filled: the message goes on the field that's still empty.
@@ -111,9 +90,4 @@ internal fun PangolinTokenFields(pangolin: PangolinToken, error: AccessTokenProb
             onKeyboardAction = { onTest() },
         )
     }
-}
-
-@Composable
-private fun PangolinHint(message: String, modifier: Modifier = Modifier) {
-    Text(message, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = modifier)
 }

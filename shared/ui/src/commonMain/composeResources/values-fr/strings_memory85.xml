@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem85_check_failed">Impossible de vérifier le texte actuel. Rien n’a été enregistré.</string>
+    <string name="mem85_delete_changed">Le texte a changé. Rien n’a été supprimé. Rouvrez l’entrée pour la vérifier.</string>
+    <string name="mem85_merge">Fusionner les modifications</string>
+    <string name="mem85_partial">Cette version est incomplète et ne peut pas être restaurée.</string>
+    <string name="mem85_chars">%1$s caractères</string>
+    <string name="mem85_history_failed">Impossible d’accéder à l’historique des versions sur cet appareil.</string>
+    <string name="mem85_unconfirmed">La passerelle n’a pas confirmé la modification. Vérifiez la version actuelle avant de réessayer.</string>
+</resources>

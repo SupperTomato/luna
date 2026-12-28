@@ -1,18 +1,13 @@
 package dev.hermeskotlin.ui.chatnav4
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -21,17 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.CornerDownRight
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessagesSquare
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chatnav4.SideChatLink
 import dev.hermeskotlin.core.chatnav4.SideChatLinkStore
@@ -40,6 +30,10 @@ import dev.hermeskotlin.core.chatnav4.sideChatsOf
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.sidewaysScroll
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessagesSquare
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.RowMenuItem
 import org.jetbrains.compose.resources.stringResource
@@ -48,7 +42,7 @@ import org.koin.mp.KoinPlatform
 /*
  * Side chats in the app (chatnav4, R4-1-20): "Side chat about this" on a reply starts a new chat with the reply quoted
  * in its composer; once its first message makes it a chat, it is linked to the chat it came from (on this device),
- * kept out of the chat list, shown as a chip at the top of that chat, and has a "Back to …" chip of its own.
+ * kept out of the chat list, named at the top of that chat, and has a "Back to …" of its own.
  */
 
 internal fun sideChatStoreOrNull(): SideChatLinkStore? = runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<SideChatLinkStore>() }.getOrNull()
@@ -89,7 +83,7 @@ internal fun sideChatReplyItems(text: String): List<RowMenuItem> {
     val host = LocalChatNav4Host.current ?: return emptyList()
     if (host.openId == null || text.isBlank()) return emptyList()
     val label = stringResource(Res.string.port4_chatnav4_side_start)
-    return listOf(RowMenuItem(label, Lucide.MessagesSquare) { host.startSideChat(text) })
+    return listOf(RowMenuItem(label, Glyphs.MessagesSquare) { host.startSideChat(text) })
 }
 
 /** Starts a side chat about [text] from the open chat. */
@@ -111,8 +105,8 @@ internal fun SideChatLinker(starts: SideChatStarts, openId: String?, clock: () -
 }
 
 /**
- * The chips at the top of a chat: in a side chat, the way back to the chat it came from; in a chat with side chats,
- * one chip each (newest first). Returns whether any showed, so what else sits at the top makes room.
+ * The line at the top of a chat: in a side chat, the way back to the chat it came from; in a chat with side chats,
+ * each of them by name (newest first). Returns whether there is one, so what else sits at the top makes room.
  */
 @Composable
 internal fun SideChatStrip(host: ChatNav4Host, top: Dp): Boolean {
@@ -140,34 +134,41 @@ internal fun SideChatStrip(host: ChatNav4Host, top: Dp): Boolean {
 @Composable
 internal fun SideChatChipRow(backTitle: String?, children: List<Pair<String, String>>, top: Dp, onBack: () -> Unit, onOpen: (String) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(top = top + 6.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(top = top)
+            .overTranscript()
+            .sidewaysScroll()
+            // The words stand on the page's margin; the light under a pointer reaches out past them.
+            .padding(horizontal = PageGutter - WAY_SIDE),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (backTitle != null) SideChatChip(Lucide.ArrowLeft, stringResource(Res.string.port4_chatnav4_side_back, backTitle), strong = true, onClick = onBack)
-        children.forEach { (id, title) -> SideChatChip(Lucide.CornerDownRight, title, strong = false) { onOpen(id) } }
+        if (backTitle != null) SideChatWay(stringResource(Res.string.port4_chatnav4_side_back, backTitle), Theme[colors][accentText], onClick = onBack)
+        children.forEach { (id, title) -> SideChatWay(title, Theme[colors][textSecondary], seed = id) { onOpen(id) } }
     }
 }
 
+/** One way to go, in words; a side chat has its little world before its name ([seed] is its id). */
 @Composable
-private fun SideChatChip(icon: ImageVector, words: String, strong: Boolean, onClick: () -> Unit) {
-    val ink = Theme[colors][if (strong) accentText else textSecondary]
+private fun SideChatWay(words: String, ink: Color, seed: String? = null, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(Theme[radii][radiusSmall])
     Row(
         Modifier
-            .heightIn(min = 32.dp)
-            .widthIn(max = 240.dp)
-            .clip(CircleShape)
-            // On the ground first: the chat's lines run under the strip.
-            .background(Theme[colors][background], CircleShape)
-            .background(Theme[colors][if (strong) accentSoft else surface2], CircleShape)
-            .border(1.dp, Theme[colors][if (strong) accentStroke else strokeStrong], CircleShape)
+            // As tall as the whole band the strip has: ChatNav4TranscriptLayer keeps 40dp for it.
+            .heightIn(min = 40.dp)
+            .widthIn(max = 260.dp)
+            .clip(shape)
             .handCursor()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .clickable(null, indication = rememberHoverIndication(ink, shape), role = Role.Button, onClick = onClick)
+            .padding(horizontal = WAY_SIDE),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UnstyledIcon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(14.dp))
-        Text(words, style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (seed != null) World(seed, size = 18.dp)
+        Text(words, style = Theme[typography][label], color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** How far a way's light reaches past its words. */
+private val WAY_SIDE = 10.dp

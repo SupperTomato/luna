@@ -93,7 +93,7 @@ class OfflineDockLayoutTest {
         val notice = compose.onNodeWithText("Sample dock notice").fetchSemanticsNode().boundsInRoot
         val banner = compose.onNodeWithText("Can’t reach Hermes", substring = true, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        val plan = compose.onNodeWithText("Last plan 1/1").fetchSemanticsNode().boundsInRoot
+        val plan = compose.onNodeWithText("Last plan, 1 of 1 done").fetchSemanticsNode().boundsInRoot
         val draft = compose.onNodeWithText("Draft in progress").fetchSemanticsNode().boundsInRoot
         assertTrue(jump.bottom <= banner.top)
         assertTrue(notice.bottom <= banner.top)

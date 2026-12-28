@@ -9,7 +9,7 @@ import dev.hermeskotlin.designsystem.components.LocalLunaMotion
 import dev.hermeskotlin.designsystem.components.SkyBackground
 import dev.hermeskotlin.ui.ProvideAppLanguage
 import dev.hermeskotlin.ui.magpie.magpieSnapshot
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
 import org.jetbrains.compose.resources.stringResource
 import dev.hermeskotlin.ui.resources.*
 import kotlin.test.Test
@@ -20,8 +20,8 @@ internal fun admin5Shoot(name: String, widthDp: Int = 360, heightDp: Int = 640, 
     for (dark in listOf(true, false)) {
         val file = magpieSnapshot("admin5-$name-${if (dark) "night" else "dawn"}", widthDp = widthDp, heightDp = heightDp, dark = dark) {
             ProvideAppLanguage("en") {
-                CompositionLocalProvider(LocalAccentPalette provides AccentPalette.Gold, LocalLunaMotion provides false) {
-                    hermesTheme(AccentPalette.Gold, HermesLook.Default)(if (dark) MoonlightNight else MoonlightDawn) {
+                CompositionLocalProvider(LocalAccentPalette provides AccentPalette.Moonlight, LocalLunaMotion provides false) {
+                    hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(if (dark) MoonlightNight else MoonlightDawn) {
                         SkyBackground(Modifier.fillMaxSize()) { content() }
                     }
                 }
@@ -38,7 +38,7 @@ class Admin5SnapshotsTest {
     @Composable
     private fun RestartWaitPage() {
         AdminScaffold(stringResource(Res.string.gwadmin_maintenance), onBack = {}, onRefresh = {}) {
-            Section(stringResource(Res.string.gwadmin_section_gateway)) {
+            LunaGroup(stringResource(Res.string.gwadmin_section_gateway), flat = true) {
                 RestartWait5Preview(live = 2, minutesLeft = 27)
             }
         }

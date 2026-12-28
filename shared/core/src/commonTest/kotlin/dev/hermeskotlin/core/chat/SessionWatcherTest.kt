@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -280,6 +281,24 @@ class SessionWatcherTest {
         advanceTimeBy(2_000)
         setup.connection.state.first { it is ConnectionState.Connected }
         runCurrent()
+    }
+
+    @Test
+    fun aWatchedApprovalMustStillBeOpenOnTheNewSocketBeforeAnswering() = runTest {
+        live.value = listOf(Row("a", "waiting"))
+        openRequests = "[${approval("srq-1", "rt-a")}]"
+        val setup = setup()
+        val watcher = setup.watcher
+        watcher.chats.first { it["a"]?.requests?.isNotEmpty() == true }
+        activateDelayMs = 3_000
+        openRequests = "[]"
+        reconnect(setup)
+        val tap = async { watcher.answer("srq-1", InputAnswers.approval(ApprovalChoice.Once)) }
+        runCurrent()
+        assertTrue(sockets.last().sent.value.none { it["id"] == JsonPrimitive("srq-1") })
+        assertFalse(tap.await())
+        assertFalse(watcher.answer("srq-1", InputAnswers.approval(ApprovalChoice.Once)))
+        assertTrue(sockets.last().sent.value.none { it["id"] == JsonPrimitive("srq-1") })
     }
 
     @Test

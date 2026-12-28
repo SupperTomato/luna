@@ -85,8 +85,10 @@ import dev.hermeskotlin.core.terminal.TerminalTouchScroll
 import dev.hermeskotlin.core.terminal.TerminalTyping
 import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.typography
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -142,9 +144,9 @@ private class TerminalColors(val foreground: Color, val background: Color, val b
 }
 
 /**
- * [session]'s screen: its cells drawn on a grid sized to fit (the gateway is told the size), the keyboard's typing
- * and keys sent to the program, one-finger drags scrolling with momentum (the program's own scrolling on a full-screen
- * app such as tmux), a long press (or a mouse drag) selecting text, and the mouse wheel on the desktop.
+ * [session]'s screen: its cells drawn in the app's code face on a grid sized to fit (the gateway is told the size), the
+ * keyboard's typing and keys sent to the program, one-finger drags scrolling with momentum (the program's own scrolling
+ * on a full-screen app such as tmux), a long press (or a mouse drag) selecting text, and the mouse wheel on the desktop.
  */
 @Composable
 internal fun TerminalView(
@@ -156,10 +158,11 @@ internal fun TerminalView(
 ) {
     val st by session.state.collectAsStateWithLifecycle()
     val emulator = session.emulator
-    val dark = Theme[colors][background].luminance() < 0.5f
-    val palette = remember(dark) {
-        if (dark) TerminalColors(Color(0xFFD4D4D4), Color(0xFF141414), TerminalPalette.XTERM16)
-        else TerminalColors(Color(0xFF1E1E1E), Color(0xFFFAFAFA), TerminalPalette.LIGHT16)
+    // Only the default cells inherit the theme. Keep application-defined ANSI colors intact.
+    val canvas = Theme[colors][background]
+    val ink = Theme[colors][dev.hermeskotlin.designsystem.text]
+    val palette = remember(canvas, ink) {
+        TerminalColors(ink, canvas, if (canvas.luminance() < 0.5f) TerminalPalette.XTERM16 else TerminalPalette.LIGHT16)
     }
     LaunchedEffect(palette) {
         emulator.defaultForeground = (palette.foreground.value shr 32).toInt() and 0xFFFFFF
@@ -168,7 +171,8 @@ internal fun TerminalView(
     val selectionColor = Theme[colors][accent].copy(alpha = 0.35f)
     val cursorColor = Theme[colors][accent]
     val measurer = rememberTextMeasurer(cacheSize = 256)
-    val base = remember(fontSize, palette) { TextStyle(fontFamily = FontFamily.Monospace, fontSize = fontSize.sp, color = palette.foreground) }
+    val face = Theme[typography][code].fontFamily ?: FontFamily.Monospace
+    val base = remember(fontSize, palette, face) { TextStyle(fontFamily = face, fontSize = fontSize.sp, color = palette.foreground) }
     val cell = remember(base) {
         val probe = measurer.measure("MMMMMMMMMM", base, softWrap = false, maxLines = 1)
         Size(probe.size.width / 10f, probe.size.height.toFloat())
@@ -397,8 +401,9 @@ private fun DrawScope.drawRowBackground(line: TerminalLine, top: Float, cell: Si
 }
 
 /**
- * Draws a row's text in segments placed on the grid: a run of narrow characters (styled spans) at its first column,
- * and each wide character on its own, so a font whose wide glyphs aren't exactly two cells can't push the rest off.
+ * Draws a row's text in segments placed on the grid: a run of letters (styled spans) at its first column, and each wide
+ * character, and each symbol the terminal's face may borrow from another font ([inOwnFace]), on its own, so that glyphs
+ * which aren't exactly their cells' width can't push the rest off.
  */
 private fun DrawScope.drawRowText(line: TerminalLine, top: Float, cell: Size, palette: TerminalColors, measurer: TextMeasurer, base: TextStyle) {
     var x = 0
@@ -419,11 +424,19 @@ private fun DrawScope.drawRowText(line: TerminalLine, top: Float, cell: Size, pa
             continue
         }
         var end = x + 1
-        while (end < line.size && line.codes[end] != TerminalLine.WIDE_TAIL && !(end + 1 < line.size && line.codes[end + 1] == TerminalLine.WIDE_TAIL)) end++
+        if (inOwnFace(code)) {
+            while (
+                end < line.size && line.codes[end] != TerminalLine.WIDE_TAIL && inOwnFace(line.codes[end]) &&
+                !(end + 1 < line.size && line.codes[end + 1] == TerminalLine.WIDE_TAIL)
+            ) end++
+        }
         drawSegment(line, x, end, top, cell, palette, measurer, base)
         x = end
     }
 }
+
+/** Whether the code face has [code] for sure: Latin and Cyrillic letters, digits and their marks, and the empty cell. Lines, arrows and other symbols may come from a font of another width. */
+internal fun inOwnFace(code: Int): Boolean = code < 0x0250 || code in 0x0400..0x04FF
 
 private fun DrawScope.drawSegment(
     line: TerminalLine,

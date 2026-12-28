@@ -24,6 +24,8 @@ data class OtherChat(
     val bot: String? = null,
     val requestId: String? = null,
     val readUpTo: Double? = null,
+    /** What its little world is picked by, where only its name shows: a bot's name, else the chat's (see worldSeed). */
+    val world: String = bot ?: id,
 ) {
     /** A turn finished with something the user hasn't read. Mid-turn activity isn't a reply yet. */
     val replied: Boolean get() = unread && !running && waiting == null
@@ -294,40 +296,53 @@ private const val PREVIEW_CHARS = 280
 
 /**
  * A reply's [text] as a banner preview: Markdown marks taken out (headings, emphasis, code fences, links, list
- * bullets, tables' pipes), lines joined, cut to [PREVIEW_CHARS]. Blank or only marks: null.
+ * bullets, tables' pipes), its lines on one, cut to [PREVIEW_CHARS]. Lines that go on read on; a list's items, a table's
+ * rows, a heading and what is under it have a dot between them, or they would run into one sentence. Blank or only
+ * marks: null.
  */
 fun previewOf(text: String?): String? {
     if (text.isNullOrBlank()) return null
     // A code block's lines are left out, fences and all: a preview says what the reply says, not its code.
     var inCode = false
-    val plain = text.lineSequence()
-        .filter { line ->
-            val fence = line.trimStart().startsWith("```")
-            if (fence) inCode = !inCode
-            !fence && !inCode
+    var apart = false
+    val plain = StringBuilder()
+    for (raw in text.lineSequence()) {
+        val line = raw.trim()
+        val fence = line.startsWith("```")
+        if (fence) inCode = !inCode
+        // Nor does a table's rule row say anything.
+        if (fence || inCode || (line.matches(TABLE_RULE) && '-' in line)) {
+            apart = true
+            continue
         }
-        // A table's rule row says nothing.
-        .filterNot { it.trim().matches(TABLE_RULE) && it.contains('-') }
-        .map { line ->
-            line.trim()
-                .replace(HEADING, "")
-                .replace(QUOTE, "")
-                .replace(BULLET, "")
-                .replace(TABLE_EDGE, "")
-                .replace(TABLE_PIPE, " · ")
+        val heading = HEADING.containsMatchIn(line)
+        val begins = heading || line.startsWith("|") || BULLET.containsMatchIn(line) || QUOTE.containsMatchIn(line)
+        val words = line.replace(HEADING, "").replace(QUOTE, "").replace(BULLET, "").replace(TABLE_EDGE, "").replace(TABLE_PIPE, " · ")
+        if (words.isBlank()) {
+            apart = true
+            continue
         }
-        .filter { it.isNotBlank() }
-        .joinToString(" ")
-        .replace(IMAGE, "$1")
-        .replace(LINK, "$1")
-        .replace(STRONG, "$2")
-        .replace(EMPHASIS, "$1")
-        .replace(STRIKE, "$1")
-        .replace(CODE, "$1")
-        .replace(SPACES, " ")
-        .trim()
-    return cut(plain)
+        val ended = plain.lastOrNull { it !in CLOSING_MARKS }?.let { it in SENTENCE_ENDS } ?: true
+        if (plain.isNotEmpty()) plain.append(if ((apart || begins) && !ended) " · " else " ")
+        plain.append(words)
+        apart = heading
+    }
+    return cut(
+        plain
+            .replace(IMAGE, "$1")
+            .replace(LINK, "$1")
+            .replace(STRONG, "$2")
+            .replace(EMPHASIS, "$1")
+            .replace(STRIKE, "$1")
+            .replace(CODE, "$1")
+            .replace(SPACES, " ")
+            .trim(),
+    )
 }
+
+/** What may stand after a sentence's end and still leave it ended, and what ends one, or already sets apart what follows. */
+private const val CLOSING_MARKS = "*_~`)]\"'”’»"
+private const val SENTENCE_ENDS = ".!?:;,…·。！？：；，、"
 
 // Compiled once: a preview runs them over every line of a reply.
 private val TABLE_RULE = Regex("""^\|?[\s:|-]+\|?$""")

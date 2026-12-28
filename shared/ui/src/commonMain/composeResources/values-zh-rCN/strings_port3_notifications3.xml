@@ -57,7 +57,7 @@
     <string name="notify3_section_hooks">通过 Shell 钩子推送</string>
     <string name="notify3_hooks">通过网关的 Shell 钩子推送</string>
     <string name="notify3_hooks_detail">完成的回复、审批和看板卡片通过 ntfy 送达手机，网关无需插件：钩子只发送 ID，其余内容由手机自行读取</string>
-    <string name="notify3_hooks_setup">将 docs/notifications3-gateway.md 中的钩子脚本保存为网关电脑上的 ~/.hermes/hooks/kyllene-hook-push.py，把以下内容加入 config.yaml，并接受一次钩子</string>
+    <string name="notify3_hooks_setup">将 docs/notifications3-gateway.md 中的钩子脚本保存为网关电脑上的 ~/.hermes/hooks/luna-hook-push.py，把以下内容加入 config.yaml，并接受一次钩子</string>
     <string name="notify3_hooks_copy">复制</string>
     <string name="notify3_hooks_copied">已复制</string>
     <string name="notify3_cron_match">仅当报告匹配时</string>

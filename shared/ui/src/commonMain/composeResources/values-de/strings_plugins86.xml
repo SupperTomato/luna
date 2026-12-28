@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins86_open">Formular öffnen</string>
+    <string name="plugins86_opening">Formular wird geprüft…</string>
+    <string name="plugins86_check">Formular prüfen</string>
+    <string name="plugins86_check_owner">Dieses Formular bei %1$s prüfen.</string>
+    <string name="plugins86_owner">Sende diese Antworten nur an %1$s, wenn du dem Plugin vertraust. Gib keine vertraulichen Daten ein.</string>
+    <string name="plugins86_submit">Antworten senden</string>
+    <string name="plugins86_sending">Wird gesendet…</string>
+    <string name="plugins86_accepted">Antworten erhalten.</string>
+    <string name="plugins86_invalid">Prüfe deine Antworten und versuche es erneut.</string>
+    <string name="plugins86_stale">Dieses Formular ist nicht mehr aktuell.</string>
+    <string name="plugins86_unavailable">Das Plugin oder das Gateway kann das Formular nicht bestätigen.</string>
+    <string name="plugins86_unconfirmed">Zustellung unbestätigt. Prüfe das Formular, bevor du es erneut versuchst.</string>
+</resources>

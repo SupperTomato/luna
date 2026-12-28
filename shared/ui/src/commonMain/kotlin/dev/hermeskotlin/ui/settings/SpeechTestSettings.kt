@@ -5,27 +5,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.Volume2
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.voice.engines.SpeechEngineUsed
 import dev.hermeskotlin.ui.voice.rememberMicrophonePermission
 
-/** Settings › Voice: Test speech recognition and Test read-aloud, each with what came of it under its row. */
+/** Settings › Voice: Test speech recognition and Test read-aloud, each with what came of it in a sentence under its row. */
 @Composable
 internal fun SpeechTestRows(tester: SpeechEngineTester, gateway: GatewayUrl, profile: String?) {
     val recognition by tester.recognition.collectAsState()
@@ -34,12 +32,12 @@ internal fun SpeechTestRows(tester: SpeechEngineTester, gateway: GatewayUrl, pro
     val sample = stringResource(Res.string.speng_test_sample)
     SpeechTestRow(
         title = stringResource(Res.string.speng_test_recognition),
-        detail = stringResource(Res.string.speng_test_recognition_detail),
-        icon = Lucide.Mic,
+        short = stringResource(Res.string.moon_device_test_hears_short),
+        full = stringResource(Res.string.speng_test_recognition_detail),
         state = recognition,
         busy = recognition is SpeechTestState.Listening || recognition == SpeechTestState.Working,
         // While it listens, the button ends the recording early.
-        buttonLabel = stringResource(if (recognition is SpeechTestState.Listening) Res.string.speng_test_done else Res.string.speng_test_start),
+        key = stringResource(if (recognition is SpeechTestState.Listening) Res.string.speng_test_done else Res.string.speng_test_start),
         onClick = {
             if (recognition is SpeechTestState.Listening) tester.finishRecognition()
             else microphone.withMicrophone(onDenied = tester::microphoneDenied) { tester.testRecognition(gateway, profile) }
@@ -48,50 +46,48 @@ internal fun SpeechTestRows(tester: SpeechEngineTester, gateway: GatewayUrl, pro
     Divider()
     SpeechTestRow(
         title = stringResource(Res.string.speng_test_read),
-        detail = stringResource(Res.string.speng_test_read_detail),
-        icon = Lucide.Volume2,
+        short = stringResource(Res.string.speng_test_read_detail),
+        full = null,
         state = readAloud,
         busy = readAloud == SpeechTestState.Working || readAloud == SpeechTestState.Speaking,
-        buttonLabel = stringResource(Res.string.speng_test_start),
+        key = stringResource(Res.string.speng_test_start),
         onClick = { tester.testReadAloud(gateway, profile, sample) },
     )
 }
 
 @Composable
-private fun SpeechTestRow(
-    title: String,
-    detail: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    state: SpeechTestState,
-    busy: Boolean,
-    buttonLabel: String,
-    onClick: () -> Unit,
-) {
-    if (!settingShown(title, detail)) return
-    val outcome = speechTestOutcome(state)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconTile(icon)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Theme[typography][body], color = Theme[colors][text])
-            Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            if (outcome != null) {
-                Text(outcome, style = Theme[typography][bodySmall], color = if (state is SpeechTestState.Failed) Theme[colors][warning] else Theme[colors][textSecondary])
+private fun SpeechTestRow(title: String, short: String, full: String?, state: SpeechTestState, busy: Boolean, key: String, onClick: () -> Unit) {
+    if (!settingRowShown(title, short, full)) return
+    Column(Modifier.fillMaxWidth().lunaSettingTarget(title).padding(horizontal = LunaRowInset, vertical = 12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(LunaMarkGap), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                LunaRowTitle(title, Theme[colors][text])
+                DeviceWords(short, full)
             }
+            Button(
+                key,
+                onClick = onClick,
+                size = ButtonSize.Small,
+                variant = ButtonVariant.Secondary,
+                // Listening, the button is Done; otherwise a test under way can't be started again.
+                enabled = !busy || state is SpeechTestState.Listening,
+                loading = busy && state !is SpeechTestState.Listening,
+            )
         }
-        Button(
-            buttonLabel,
-            onClick = onClick,
-            size = ButtonSize.Small,
-            variant = ButtonVariant.Secondary,
-            // Listening, the button is Done; otherwise a test under way can't be started again.
-            enabled = !busy || state is SpeechTestState.Listening,
-            loading = busy && state !is SpeechTestState.Listening,
-        )
+        val outcome = speechTestOutcome(state)
+        if (outcome != null) {
+            // Read out as it changes: the key that was pressed is elsewhere.
+            StatusDot(speechTestStatus(state), outcome, Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
+}
+
+/** The moon before a test's sentence. */
+private fun speechTestStatus(state: SpeechTestState): Status = when (state) {
+    SpeechTestState.Idle -> Status.Neutral
+    is SpeechTestState.Listening, SpeechTestState.Working, SpeechTestState.Speaking -> Status.Working
+    is SpeechTestState.Heard, is SpeechTestState.Played -> Status.Ok
+    is SpeechTestState.PlayedOnDevice, is SpeechTestState.Failed -> Status.Warning
 }
 
 /** What a test's state says under its row; null when there's nothing to say. */

@@ -3,9 +3,10 @@ package dev.hermeskotlin.ui.inbox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,14 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Filter
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.UnstyledIcon
-import androidx.compose.foundation.layout.size
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.cron.CronJob
@@ -33,12 +32,14 @@ import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.resetTo
+import dev.hermeskotlin.ui.settings.LunaMarkGap
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /**
- * Under a job set to Notify: "Only when the report matches", a pattern its run's report must contain for the run to
- * notify (kept on this phone, Notify3Prefs.kt). The run still goes into the Inbox either way. Shown only where the
+ * Under Notify, for a job set to it: "Only when the report matches", a pattern its run's report must contain for the run
+ * to notify (kept on this phone, Notify3Prefs.kt). The run still goes into the Inbox either way. Shown only where the
  * app's settings are at hand.
  */
 @Composable
@@ -48,21 +49,25 @@ internal fun Notify3CronPatternRow(job: CronJob) {
     val bot = job.profile ?: "default"
     val pattern = prefs?.cronNotifyPatterns?.get(notify3CronKey(bot, job.id)).orEmpty()
     var editing by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 36.dp).clickable { editing = true },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor()
+            .clickable(role = Role.Button) { editing = true }
+            .heightIn(min = MinTouchTarget)
+            // On the line of the words over it, past the marks of the three.
+            .padding(start = LunaFeedInset + 22.dp + LunaMarkGap, end = LunaFeedInset, top = 10.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        UnstyledIcon(Lucide.Filter, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.notify3_cron_match), style = Theme[typography][bodySmall], color = Theme[colors][text])
-            Text(
-                if (pattern.isBlank()) stringResource(Res.string.notify3_cron_match_every) else stringResource(Res.string.notify3_cron_match_when, pattern),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textTertiary],
-                maxLines = 2,
-            )
-        }
+        Text(stringResource(Res.string.notify3_cron_match), style = lunaRowWords, color = Theme[colors][text])
+        Text(
+            if (pattern.isBlank()) stringResource(Res.string.notify3_cron_match_every) else stringResource(Res.string.notify3_cron_match_when, pattern),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textTertiary],
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
     Notify3CronPatternDialog(editing, pattern, onDismiss = { editing = false }) { typed ->
         editing = false

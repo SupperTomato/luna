@@ -1,0 +1,11 @@
+<resources>
+    <string name="timeline85_title">Cronología del chat</string>
+    <string name="timeline85_history">Mensajes anteriores</string>
+    <string name="timeline85_more">Cargar más mensajes · %1$d/%2$d</string>
+    <string name="timeline85_empty">Aún no hay mensajes.</string>
+    <string name="timeline85_unsupported">Esta pasarela solo puede mostrar los mensajes ya cargados.</string>
+    <string name="timeline85_missing">Este chat o mensaje ya no está disponible.</string>
+    <string name="timeline85_invalid">La pasarela devolvió una página de historial inesperada.</string>
+    <string name="timeline85_refused">No tienes permiso para leer este historial.</string>
+    <string name="timeline85_newer">Hay más mensajes. Vuelve para elegir otro mensaje o ve al más reciente.</string>
+</resources>

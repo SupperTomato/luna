@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="branch85_duplicate">Duplicate chat</string>
+    <string name="branch85_copying">Duplicating chat…</string>
+    <string name="branch85_copied">Chat duplicated</string>
+    <string name="branch85_detail">Saved messages were copied. A turn in progress may be left out. No prompt was sent.</string>
+    <string name="branch85_unsupported">This gateway can’t duplicate chats from history. Try /branch in the original chat.</string>
+    <string name="branch85_uncertain">The copy couldn’t be verified. Check your chat list before trying again.</string>
+    <string name="branch85_failed">Couldn’t duplicate this chat</string>
+    <string name="branch85_busy">Wait for the reply to finish, then try again.</string>
+    <string name="branch85_changed">The chat changed. Check it before trying again.</string>
+</resources>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tools one works in: the task board, a repository's changes, the bot's screen, the terminal, notes and the clipboard. -->
+<resources>
+    <string name="moon_workspace_board_live">%1$s, en vivo</string>
+    <string name="moon_workspace_board_not_live">%1$s, sin conexión en vivo</string>
+    <plurals name="moon_workspace_tasks">
+        <item quantity="one">%1$d tarea</item>
+        <item quantity="other">%1$d tareas</item>
+    </plurals>
+    <plurals name="moon_workspace_warnings">
+        <item quantity="one">%1$d aviso</item>
+        <item quantity="other">%1$d avisos</item>
+    </plurals>
+    <plurals name="moon_workspace_comments">
+        <item quantity="one">%1$d comentario</item>
+        <item quantity="other">%1$d comentarios</item>
+    </plurals>
+    <string name="moon_workspace_priority">prioridad %1$d</string>
+    <string name="moon_workspace_move_to">Mover a «%1$s»</string>
+    <string name="moon_workspace_nobody_yet">Nadie la tiene todavía</string>
+    <string name="moon_workspace_so_far">Hasta ahora</string>
+    <string name="moon_workspace_nothing_yet">Nada todavía</string>
+    <plurals name="moon_workspace_tasks_on">
+        <item quantity="one">tarea en %1$s</item>
+        <item quantity="other">tareas en %1$s</item>
+    </plurals>
+    <string name="moon_workspace_oldest_ready">La tarea lista más antigua lleva %1$s esperando</string>
+    <string name="moon_workspace_at_work">Trabajando ahora</string>
+    <string name="moon_workspace_in_trouble">Con problemas</string>
+    <plurals name="moon_workspace_git_changed">
+        <item quantity="one">%1$d archivo cambiado</item>
+        <item quantity="other">%1$d archivos cambiados</item>
+    </plurals>
+    <string name="moon_workspace_git_unchanged">sin cambios</string>
+    <string name="moon_workspace_git_ahead">%1$d por delante</string>
+    <string name="moon_workspace_git_behind">%1$d por detrás</string>
+    <string name="moon_workspace_git_pushes_to">Envía a %1$s, %2$s</string>
+    <string name="moon_workspace_git_staged_of">%1$d de %2$d preparados</string>
+    <string name="moon_workspace_git_stage_file">Preparar %1$s</string>
+    <string name="moon_workspace_git_partly">preparado en parte</string>
+    <plurals name="moon_workspace_git_lines_added">
+        <item quantity="one">%1$d línea añadida</item>
+        <item quantity="other">%1$d líneas añadidas</item>
+    </plurals>
+    <plurals name="moon_workspace_git_lines_removed">
+        <item quantity="one">%1$d línea eliminada</item>
+        <item quantity="other">%1$d líneas eliminadas</item>
+    </plurals>
+    <string name="moon_workspace_git_what_changed">¿Qué cambió?</string>
+    <string name="moon_workspace_git_conflicts">Resuelve los conflictos de estos archivos antes de confirmar.</string>
+    <string name="moon_workspace_screen_on_gateway">Su propio escritorio en el gateway, %1$s</string>
+    <string name="moon_workspace_screen_in_sandbox">Su escritorio en el sandbox del terminal, %1$s</string>
+    <string name="moon_workspace_open_terminals">Terminales abiertos</string>
+    <string name="moon_workspace_terminal_chat">Chat %1$s</string>
+    <string name="moon_workspace_terminal_open">Abierto</string>
+    <string name="moon_workspace_close_terminal">Cerrar %1$s</string>
+    <plurals name="moon_workspace_tmux_windows">
+        <item quantity="one">%1$d ventana</item>
+        <item quantity="other">%1$d ventanas</item>
+    </plurals>
+    <string name="moon_workspace_tmux_attached">conectados: %1$d</string>
+    <plurals name="moon_workspace_notes">
+        <item quantity="one">%1$d nota</item>
+        <item quantity="other">%1$d notas</item>
+    </plurals>
+    <plurals name="moon_workspace_links">
+        <item quantity="one">%1$d enlace</item>
+        <item quantity="other">%1$d enlaces</item>
+    </plurals>
+    <string name="moon_workspace_vault_in">%1$s en %2$s</string>
+    <plurals name="moon_workspace_link_here">
+        <item quantity="one">%1$d nota enlaza aquí</item>
+        <item quantity="other">%1$d notas enlazan aquí</item>
+    </plurals>
+    <string name="moon_workspace_clip_way">%1$s: %2$s</string>
+    <string name="moon_workspace_clip_nothing">Aún no se ha movido nada</string>
+    <string name="moon_workspace_clip_no_way">Aún no hay vía al portapapeles del PC del gateway. Abajo se indica lo que hace falta.</string>
+</resources>

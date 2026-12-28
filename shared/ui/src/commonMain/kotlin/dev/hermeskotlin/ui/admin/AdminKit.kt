@@ -1,18 +1,18 @@
 package dev.hermeskotlin.ui.admin
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,14 +30,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.background
@@ -47,26 +57,33 @@ import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.EclipsedMoon
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.Switch
 import dev.hermeskotlin.designsystem.components.halo
+import dev.hermeskotlin.designsystem.components.handCursor
 import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.success
+import dev.hermeskotlin.designsystem.icons.CircleAlert
+import dev.hermeskotlin.designsystem.icons.CircleCheck
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.designsystem.well
 import dev.hermeskotlin.ui.CopyableOnDesktop
 import dev.hermeskotlin.ui.PageRowHeight
-import dev.hermeskotlin.ui.components.EmptyState
 import dev.hermeskotlin.ui.resources.Res
+import dev.hermeskotlin.ui.resources.app_loading
 import dev.hermeskotlin.ui.resources.app_try_again
 import dev.hermeskotlin.ui.resources.common_cancel
 import dev.hermeskotlin.ui.resources.gwadmin_load_failed
 import dev.hermeskotlin.ui.resources.gwadmin_refresh
-import dev.hermeskotlin.ui.sessions.SubpageHeader
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -93,10 +110,10 @@ internal fun AdminScaffold(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
-            LunaHermesBar(title, onBack = onBack, subtitle = subtitle?.takeIf { it.isNotBlank() }) {
+            LunaHermesBar(title, onBack = onBack, subtitle = subtitle?.takeIf { it.isNotBlank() }, large = false) {
                 when {
                     loading -> Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
-                    onRefresh != null -> IconButton(Lucide.RefreshCw, contentDescription = stringResource(Res.string.gwadmin_refresh), onClick = onRefresh)
+                    onRefresh != null -> IconButton(Glyphs.RefreshCw, contentDescription = stringResource(Res.string.gwadmin_refresh), onClick = onRefresh)
                 }
             }
             val body = Modifier.fillMaxWidth().weight(1f)
@@ -104,7 +121,7 @@ internal fun AdminScaffold(
             LunaHermesLook {
                 Column(
                     (if (scroll) body.verticalScrollWithBar() else body).padding(start = LunaHermesEdge, end = LunaHermesEdge, top = 4.dp, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(28.dp),
                     content = content,
                 )
             }
@@ -112,62 +129,137 @@ internal fun AdminScaffold(
     }
 }
 
-/** The page couldn't be read: why, and Try again. */
+/**
+ * The page couldn't be read: an eclipse, why, and Try again. A block in the page rather than an EmptyState, which scrolls
+ * by itself: inside a page that scrolls too, it can't be measured.
+ */
 @Composable
 internal fun AdminLoadError(notice: AdminNotice, onRetry: () -> Unit) {
-    EmptyState(Lucide.CloudOff, stringResource(Res.string.gwadmin_load_failed), noticeText(notice), error = true) {
-        Button(stringResource(Res.string.app_try_again), onClick = onRetry, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
+    Column(Modifier.fillMaxWidth().padding(horizontal = LunaHermesTextInset, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        EclipsedMoon(112.dp, Modifier.padding(bottom = 14.dp))
+        Text(
+            stringResource(Res.string.gwadmin_load_failed),
+            style = Theme[typography][dev.hermeskotlin.designsystem.title],
+            color = Theme[colors][text],
+            modifier = Modifier.semantics { heading() },
+        )
+        noticeText(notice).takeIf { it.isNotBlank() }?.let { why ->
+            CopyableOnDesktop {
+                Text(why, style = Theme[typography][body], color = Theme[colors][textSecondary], modifier = Modifier.widthIn(max = 440.dp))
+            }
+        }
+        Button(
+            stringResource(Res.string.app_try_again),
+            onClick = onRetry,
+            modifier = Modifier.padding(top = 10.dp),
+            variant = ButtonVariant.Secondary,
+            leadingIcon = Glyphs.RefreshCw,
+        )
     }
 }
 
+/** A card of placeholder rows while the page is read, on the same edges as the cards that take its place. */
 @Composable
-internal fun AdminLoading() {
-    // Rows of glass placeholders while the page is read, as the other lists load.
-    Box(Modifier.fillMaxWidth().heightIn(min = 160.dp)) { dev.hermeskotlin.ui.components.ListSkeleton() }
+internal fun AdminLoading() = LunaHermesSkeleton()
+
+/** The same inside a card that's already there (a log's, a preview's), where another card would sit in it. */
+@Composable
+internal fun AdminCardLoading(rows: Int = 3) {
+    val loading = stringResource(Res.string.app_loading)
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = loading }) { LunaHermesSkeletonRows(rows) }
 }
 
 @Composable
 internal fun noticeText(notice: AdminNotice): String =
     notice.res?.let { if (notice.args.isEmpty()) stringResource(it) else stringResource(it, *notice.args.toTypedArray()) } ?: notice.raw.orEmpty()
 
-/** What the last action left: in red when it failed. Selectable on the desktop, so it can go in a report. */
+/**
+ * What the last action left: a green tick, or the danger's colour when it failed. Read aloud when it comes, as nothing
+ * else on the page may change; selectable on the desktop, so it can go in a report.
+ */
 @Composable
-internal fun AdminNoticeLine(notice: AdminNotice?) {
+internal fun AdminNoticeLine(notice: AdminNotice?, modifier: Modifier = Modifier) {
     notice ?: return
-    CopyableOnDesktop {
-        Text(
-            noticeText(notice),
-            style = Theme[typography][bodySmall],
-            color = if (notice.error) Theme[colors][danger] else Theme[colors][success],
-            modifier = Modifier.padding(horizontal = LunaHermesEdge),
-        )
-    }
+    LunaHermesNotice(
+        if (notice.error) Glyphs.CircleAlert else Glyphs.CircleCheck,
+        noticeText(notice),
+        if (notice.error) LunaHermesTone.Bad else LunaHermesTone.Good,
+        modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
-/** Grey words under a section, saying what it does. */
+/** Grey words on the page itself, saying what it or the card under them does. In a card, [AdminCardHint]. */
 @Composable
 internal fun AdminHint(words: String) {
-    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = LunaHermesEdge))
+    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = LunaHermesTextInset))
 }
 
-/** A row of [title] with [value] beside or under it; the value selectable on the desktop. */
+/** Grey words inside a card, on its rows' edge and with a row's room above and below. */
+@Composable
+internal fun AdminCardHint(words: String) {
+    Text(
+        words,
+        style = Theme[typography][bodySmall],
+        color = Theme[colors][textTertiary],
+        modifier = Modifier.fillMaxWidth().padding(horizontal = LunaHermesInset, vertical = 12.dp),
+    )
+}
+
+/**
+ * A row of [title] with [value] at its end, or under it when the two don't fit on one line; the value selectable on the
+ * desktop. A page of short facts reads as a table then, and a long path still has the whole width.
+ */
 @Composable
 internal fun AdminValueRow(title: String, value: String, valueColor: androidx.compose.ui.graphics.Color? = null, mono: Boolean = false) {
-    Column(Modifier.fillMaxWidth().heightIn(min = PageRowHeight).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, style = Theme[typography][body], color = Theme[colors][text])
-        CopyableOnDesktop {
-            Text(
-                value,
-                style = if (mono) Theme[typography][code] else Theme[typography][bodySmall],
-                color = valueColor ?: Theme[colors][textSecondary],
-                maxLines = 6,
-                overflow = TextOverflow.Ellipsis,
-            )
+    // A value of several lines is a block of its own.
+    val block = '\n' in value.trim()
+    Layout(
+        content = {
+            Text(title, style = dev.hermeskotlin.ui.settings.lunaRowWords, color = Theme[colors][text])
+            if (value.isNotBlank()) {
+                Box {
+                    CopyableOnDesktop {
+                        Text(
+                            value,
+                            style = if (mono) Theme[typography][code] else Theme[typography][bodySmall],
+                            color = valueColor ?: Theme[colors][textSecondary],
+                            maxLines = 6,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = PageRowHeight).padding(horizontal = LunaHermesInset, vertical = 10.dp),
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val name = measurables[0].measure(loose)
+        val fact = measurables.getOrNull(1)?.measure(loose)
+        // Text that wraps takes the whole width, so two that fit side by side are on a line each.
+        val needed = name.width + 16.dp.roundToPx() + (fact?.width ?: 0)
+        val beside = fact == null || !block && constraints.hasBoundedWidth && needed <= constraints.maxWidth
+        val gap = 2.dp.roundToPx()
+        val content = if (beside) maxOf(name.height, fact?.height ?: 0) else name.height + gap + (fact?.height ?: 0)
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(name.width, fact?.width ?: 0)
+        val height = content.coerceAtLeast(constraints.minHeight)
+        val top = (height - content) / 2
+        // The two are set in different sizes: on one baseline they read as one line.
+        val nameTop = if (beside) top + (content - name.height) / 2 else top
+        val nameLine = name[FirstBaseline]
+        val factLine = fact?.get(FirstBaseline) ?: AlignmentLine.Unspecified
+        val level = nameLine != AlignmentLine.Unspecified && factLine != AlignmentLine.Unspecified
+        layout(width, height) {
+            name.placeRelative(0, nameTop)
+            when {
+                fact == null -> Unit
+                !beside -> fact.placeRelative(0, top + name.height + gap)
+                else -> fact.placeRelative(width - fact.width, if (level) nameTop + nameLine - factLine else top + (content - fact.height) / 2)
+            }
         }
     }
 }
 
-/** An item's name and facts, with its controls below the text when space is tight. */
+/** An item's name and facts, with its controls at the end of the line, or below the text when space is tight. */
 @Composable
 internal fun AdminItemRow(
     title: String,
@@ -177,46 +269,74 @@ internal fun AdminItemRow(
     extraColor: androidx.compose.ui.graphics.Color? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = PageRowHeight).padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
-        val stackActions = maxWidth < 304.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) dev.hermeskotlin.ui.settings.IconTile(icon)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(title.lines().joinToString(" "), style = Theme[typography][body], color = Theme[colors][text])
-                    detail?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-                    }
-                    extra?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = Theme[typography][bodySmall], color = extraColor ?: Theme[colors][textTertiary])
-                    }
-                }
-                if (!stackActions && trailing != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically, content = trailing)
-                }
-            }
-            if (stackActions && trailing != null) LunaHermesActions(alignment = Alignment.End, content = trailing)
+    val tile: (@Composable () -> Unit)? = icon?.let { glyph -> { dev.hermeskotlin.ui.settings.IconTile(glyph) } }
+    LunaHermesFittedRow(
+        Modifier.fillMaxWidth().heightIn(min = PageRowHeight).padding(start = LunaHermesInset, end = AdminRowEnd, top = 8.dp, bottom = 8.dp),
+        lead = tile,
+        controls = trailing,
+        wordsEnd = LunaHermesInset - AdminRowEnd,
+    ) {
+        Text(title.lines().joinToString(" "), style = dev.hermeskotlin.ui.settings.lunaRowWords, color = Theme[colors][text])
+        detail?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+        }
+        extra?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = Theme[typography][bodySmall], color = extraColor ?: Theme[colors][textTertiary])
         }
     }
 }
 
-/** Buttons that wrap onto the next line on a narrow phone. */
+/**
+ * The switch of an [AdminItemRow] among its other controls, where the row's own words already name what it turns on.
+ * [label] is what a screen reader says it does. Its track ends where a SwitchRow's does; the touch target goes past it.
+ */
 @Composable
-internal fun AdminButtons(content: @Composable () -> Unit) {
-    LunaHermesActions(Modifier.padding(14.dp)) { content() }
+internal fun AdminSwitch(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    // It dims and comes back softly: most waits are over before it has.
+    val strength by animateFloatAsState(if (enabled) 1f else 0.45f)
+    Box(
+        Modifier
+            .height(MinTouchTarget)
+            .handCursor(enabled)
+            .graphicsLayer { alpha = strength }
+            .clip(CircleShape)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .semantics { contentDescription = label }
+            .padding(start = 4.dp, end = LunaHermesInset - AdminRowEnd),
+        contentAlignment = Alignment.Center,
+    ) {
+        Switch(checked)
+    }
 }
 
-/** A log's or a command's output: monospace, selectable on the desktop, with its own height limit. */
+/** How near a card's edge a row's controls end: an icon button's glyph and a switch's track are well inside their targets. */
+internal val AdminRowEnd = 4.dp
+
+/** A card's buttons, on its rows' edge, wrapping onto the next line on a narrow phone. */
+@Composable
+internal fun AdminButtons(content: @Composable () -> Unit) {
+    LunaHermesActions(Modifier.padding(LunaHermesInset)) { content() }
+}
+
+/** Buttons on the page itself, outside any card: on the cards' own edges. */
+@Composable
+internal fun AdminPageButtons(content: @Composable () -> Unit) {
+    LunaHermesActions { content() }
+}
+
+/** A log's or a command's output: monospace on a recessed band the card's own width, selectable on the desktop. */
 @Composable
 internal fun AdminOutput(lines: List<String>, modifier: Modifier = Modifier) {
     if (lines.isEmpty()) return
-    CopyableOnDesktop {
-        Text(
-            lines.joinToString("\n"),
-            style = Theme[typography][code],
-            color = Theme[colors][textSecondary],
-            modifier = modifier.fillMaxWidth().padding(14.dp),
-        )
+    Box(modifier.fillMaxWidth().background(Theme[colors][well])) {
+        CopyableOnDesktop {
+            Text(
+                lines.joinToString("\n"),
+                style = Theme[typography][code],
+                color = Theme[colors][textSecondary],
+                modifier = Modifier.fillMaxWidth().padding(horizontal = LunaHermesInset, vertical = 12.dp),
+            )
+        }
     }
 }
 
@@ -334,10 +454,13 @@ internal fun AdminFormDialog(form: AdminForm?, onDismiss: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             for (field in current.fields) {
                 if (field.options.isNotEmpty()) {
-                    Text(field.label, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (option in field.options) {
-                            dev.hermeskotlin.designsystem.components.Chip(option, selected = picks[field.key] == option, onClick = { picks[field.key] = option })
+                    // Named as the text fields beside it are, close over its own choices.
+                    Column {
+                        Text(field.label, style = Theme[typography][label], color = Theme[colors][textSecondary], modifier = Modifier.padding(start = 4.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (option in field.options) {
+                                dev.hermeskotlin.designsystem.components.Chip(option, selected = picks[field.key] == option, onClick = { picks[field.key] = option })
+                            }
                         }
                     }
                 } else {

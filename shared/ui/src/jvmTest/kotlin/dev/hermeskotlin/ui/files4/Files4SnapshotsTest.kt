@@ -1,9 +1,22 @@
 package dev.hermeskotlin.ui.files4
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.hermeskotlin.core.admin.KanbanAssignee
+import dev.hermeskotlin.core.admin.KanbanAssignees
 import dev.hermeskotlin.core.admin.KanbanBoard
 import dev.hermeskotlin.core.admin.KanbanBoards
+import dev.hermeskotlin.core.admin.KanbanDiagnostic
+import dev.hermeskotlin.core.admin.KanbanDiagnosticsList
+import dev.hermeskotlin.core.admin.KanbanStats
+import dev.hermeskotlin.core.admin.KanbanTaskDiagnostics
+import dev.hermeskotlin.core.admin.KanbanWorker
+import dev.hermeskotlin.core.admin.KanbanWorkers
 import dev.hermeskotlin.core.chat.DocumentOrigin
 import dev.hermeskotlin.core.chat.SessionDocument
 import dev.hermeskotlin.core.files4.ChatFiles4Older
@@ -21,6 +34,8 @@ import dev.hermeskotlin.ui.admin.AdminScaffold
 import dev.hermeskotlin.ui.admin.Kanban4BoardView
 import dev.hermeskotlin.ui.admin.Kanban4TaskDetailView
 import dev.hermeskotlin.ui.admin.Kanban4UiState
+import dev.hermeskotlin.ui.admin.KanbanFleetUiState
+import dev.hermeskotlin.ui.admin.KanbanFleetView
 import dev.hermeskotlin.ui.chat.ChatFiles4Footer
 import dev.hermeskotlin.ui.chat.ChatFiles4Grid
 import dev.hermeskotlin.ui.chat.ChatFiles4Thumbnails
@@ -32,7 +47,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The new screens of round 4's files4 area in Night and Dawn, at phone width (and the cover's 340×350 dp for the board). */
+/** The new screens of round 4's files4 area in Night and Dawn, at phone width (for the board also the cover's 340×350 dp and a wide window). */
 class Files4SnapshotsTest {
 
     private val docs = listOf(
@@ -110,6 +125,45 @@ class Files4SnapshotsTest {
             AdminScaffold("Board", onBack = {}, onRefresh = {}) {
                 Kanban4BoardView(state, busy = false, onPickBoard = {}, onPickLane = {}, onOpen = {}, onNewTask = {}, onNewBoard = {}, onRename = { _, _ -> }, onArchive = { _, _ -> }, onMove = {})
             }
+        }
+    }
+
+    /** The board in a height of its own, as its page holds it: one lane at a time, or all of them where they fit. */
+    @Test
+    fun kanbanBoardOnItsPage() {
+        for ((name, widthDp, heightDp) in listOf(Triple("phone", 360, 800), Triple("cover", 340, 350), Triple("wide", 1200, 760))) {
+            both("kanban-page-$name", widthDp, heightDp) {
+                Column(Modifier.fillMaxSize()) {
+                    SubpageHeader("Board", onBack = {})
+                    Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp)) {
+                        Kanban4BoardView(state, busy = false, onPickBoard = {}, onPickLane = {}, onOpen = {}, onNewTask = {}, onNewBoard = {}, onRename = { _, _ -> }, onArchive = { _, _ -> }, onMove = {})
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun kanbanFleet() = both("kanban-fleet", heightDp = 1500) {
+        AdminScaffold("Kanban", onBack = {}, onRefresh = {}) {
+            KanbanFleetView(
+                state = KanbanFleetUiState(
+                    boards = state.boards,
+                    stats = KanbanStats(byStatus = mapOf("todo" to 1, "ready" to 2, "running" to 1, "done" to 5), oldestReadyAgeSeconds = 5_400),
+                    workers = KanbanWorkers(listOf(KanbanWorker(8, "t_4", "Summarise the week", profile = "writer", workerPid = 4_120)), count = 1),
+                    diagnostics = KanbanDiagnosticsList(
+                        listOf(
+                            KanbanTaskDiagnostics(
+                                "t_2", "Check the fixture gateway’s backups after the move", "blocked", "ops",
+                                listOf(KanbanDiagnostic("stuck", "warning", "Blocked for a day", "It waits for the list of volumes.")),
+                            ),
+                        ),
+                        count = 1,
+                    ),
+                    assignees = KanbanAssignees(listOf(KanbanAssignee("ops", counts = mapOf("ready" to 1)), KanbanAssignee("writer", counts = mapOf("todo" to 1, "running" to 1)))),
+                ),
+                shownBoard = "default", busy = null, onPickBoard = {}, onOpenBoard = {}, onMakeCurrent = {}, onDryRun = {}, onDispatch = {},
+            )
         }
     }
 

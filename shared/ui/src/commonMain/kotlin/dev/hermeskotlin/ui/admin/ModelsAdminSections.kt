@@ -1,5 +1,7 @@
 package dev.hermeskotlin.ui.admin
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -7,12 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.composables.icons.lucide.Cpu
-import com.composables.icons.lucide.Eye
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Trash2
+import androidx.compose.ui.unit.dp
 import dev.hermeskotlin.core.admin.ModelCapability
 import dev.hermeskotlin.core.admin.ModelCapabilityOverride
 import dev.hermeskotlin.core.admin.ModelsAdminApi
@@ -23,19 +20,33 @@ import dev.hermeskotlin.core.admin.modelOverrides
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.errorMessage
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.SheetHeader
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.ui.chat.LunaSheetCard
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.ActionRow
 import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaGroupLabel
+import dev.hermeskotlin.ui.settings.LunaValueRow
 import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
+/** One of the models a preset asks, by its place in it. */
+private class AskedModel(val preset: MoaPreset, val index: Int, val slot: MoaSlot)
+
 /**
- * The Providers page's model sections: the mixture-of-agents presets (`/api/model/moa`) and what each model is
- * declared to handle (`model_overrides`: pictures, tools, reasoning). Hidden where the app's objects aren't there.
+ * The Providers page's model sections: the mixture-of-agents presets (`/api/model/moa`), each on a pane of its own, and
+ * what each model is declared to handle (`model_overrides`: pictures, tools, reasoning), a row a model with its switches
+ * in a sheet. Hidden where the app's objects aren't there.
  */
 @Composable
 internal fun ModelsAdminSections(gateway: GatewayUrl, profile: String?, defaultProvider: String, defaultModel: String) {
@@ -63,73 +74,72 @@ internal fun ModelsAdminSections(gateway: GatewayUrl, profile: String?, defaultP
         listOf(AdminField("provider", providerLabel, initial = slot?.provider.orEmpty()), AdminField("model", modelLabel, initial = slot?.model.orEmpty())),
         saveLabel,
     ) { onSave(MoaSlot(it["provider"].orEmpty().trim(), it["model"].orEmpty().trim(), slot?.enabled ?: true)) }
+    var asked by remember(gateway, profile) { mutableStateOf<AskedModel?>(null) }
+    var declared by remember(gateway, profile) { mutableStateOf<Pair<String, String>?>(null) }
+    val referenceTitle = stringResource(Res.string.models_usage_moa_reference)
 
-    moa?.let { config ->
-        Section(stringResource(Res.string.models_usage_moa)) {
+    moa?.takeIf { it.presets.isNotEmpty() }?.let { config ->
+        val aggregatorTitle = stringResource(Res.string.models_usage_moa_aggregator)
+        val addTitle = stringResource(Res.string.models_usage_moa_add)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LunaGroupLabel(stringResource(Res.string.models_usage_moa))
             AdminHint(stringResource(Res.string.models_usage_moa_intro))
-            problem?.let { AdminHint(it) }
-            val referenceTitle = stringResource(Res.string.models_usage_moa_reference)
-            val aggregatorTitle = stringResource(Res.string.models_usage_moa_aggregator)
-            val addTitle = stringResource(Res.string.models_usage_moa_add)
             for (preset in config.presets) {
-                Divider()
-                SwitchRow(
-                    title = preset.name + if (preset.name == config.defaultPreset) " · " + stringResource(Res.string.models_usage_moa_default) else "",
-                    detail = null,
-                    checked = preset.enabled,
-                    onCheckedChange = { on -> saveMoa(config.with(preset.copy(enabled = on))) },
-                )
-                preset.references.forEachIndexed { i, slot ->
-                    AdminItemRow(title = slot.model.ifBlank { "?" }, detail = "$referenceTitle · ${slot.provider}", icon = Lucide.Cpu) {
-                        IconButton(Lucide.Pencil, contentDescription = slot.model, onClick = {
-                            forms.open(slotForm(referenceTitle, slot) { s -> saveMoa(config.with(preset.withReference(i, s))) })
-                        })
-                        IconButton(Lucide.Trash2, contentDescription = slot.model, onClick = {
-                            saveMoa(config.with(preset.copy(references = preset.references.filterIndexed { j, _ -> j != i })))
-                        })
+                LunaGroup(title = null) {
+                    SwitchRow(
+                        title = preset.name,
+                        detail = listOfNotNull(
+                            pluralStringResource(Res.plurals.moon_admin_moa_asks, preset.references.size, preset.references.size),
+                            stringResource(Res.string.models_usage_moa_default).takeIf { preset.name == config.defaultPreset },
+                        ).joinToString(", "),
+                        checked = preset.enabled,
+                        onCheckedChange = { on -> saveMoa(config.with(preset.copy(enabled = on))) },
+                    )
+                    preset.references.forEachIndexed { i, slot ->
+                        Divider()
+                        LunaValueRow(slot.model.ifBlank { "?" }, referenceTitle, slot.provider, onClick = { asked = AskedModel(preset, i, slot) })
                     }
-                }
-                AdminItemRow(title = preset.aggregator.model.ifBlank { "?" }, detail = "$aggregatorTitle · ${preset.aggregator.provider}", icon = Lucide.Cpu) {
-                    IconButton(Lucide.Pencil, contentDescription = preset.aggregator.model, onClick = {
+                    Divider()
+                    LunaValueRow(preset.aggregator.model.ifBlank { "?" }, aggregatorTitle, preset.aggregator.provider, onClick = {
                         forms.open(slotForm(aggregatorTitle, preset.aggregator) { s -> saveMoa(config.with(preset.copy(aggregator = s))) })
                     })
-                }
-                ActionRow(addTitle, Lucide.Plus) {
-                    forms.open(slotForm(addTitle, null) { s -> saveMoa(config.with(preset.copy(references = preset.references + s))) })
+                    Divider()
+                    ActionRow(addTitle, Glyphs.Plus) {
+                        forms.open(slotForm(addTitle, null) { s -> saveMoa(config.with(preset.copy(references = preset.references + s))) })
+                    }
                 }
             }
+            problem?.let { AdminSaid(AdminNotice(raw = it, error = true), start = LunaHermesInset) }
+        }
+        AdminSheet(asked, onDismiss = { asked = null }) { one ->
+            SheetHeader(one.slot.model.ifBlank { "?" }, one.slot.provider)
+            SheetAction(stringResource(Res.string.common_change), Glyphs.Pencil, onClick = {
+                asked = null
+                forms.open(slotForm(referenceTitle, one.slot) { s -> saveMoa(config.with(one.preset.withReference(one.index, s))) })
+            })
+            SheetAction(stringResource(Res.string.common_remove), Glyphs.Trash2, destructive = true, onClick = {
+                asked = null
+                saveMoa(config.with(one.preset.copy(references = one.preset.references.filterIndexed { j, _ -> j != one.index })))
+            })
         }
     }
 
-    Section(stringResource(Res.string.models_usage_caps_section)) {
+    val shown = overrides + listOfNotNull(
+        ModelCapabilityOverride(defaultProvider, defaultModel).takeIf { defaultModel.isNotBlank() && overrides.none { o -> o.provider == defaultProvider && o.model == defaultModel } },
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LunaGroupLabel(stringResource(Res.string.models_usage_caps_section))
         AdminHint(stringResource(Res.string.models_usage_caps_intro))
-        val shown = (overrides + listOfNotNull(
-            ModelCapabilityOverride(defaultProvider, defaultModel).takeIf { defaultModel.isNotBlank() && overrides.none { o -> o.provider == defaultProvider && o.model == defaultModel } },
-        ))
         for (entry in shown) {
-            Divider()
-            AdminItemRow(title = entry.model, detail = entry.provider, icon = Lucide.Eye)
-            for (capability in ModelCapability.entries) {
-                val value = when (capability) {
-                    ModelCapability.Vision -> entry.vision
-                    ModelCapability.Tools -> entry.tools
-                    ModelCapability.Reasoning -> entry.reasoning
-                }
-                SwitchRow(
-                    title = capabilityName(capability),
-                    detail = if (value == null) stringResource(Res.string.models_usage_caps_catalog) else null,
-                    checked = value == true,
-                    onCheckedChange = { on ->
-                        scope.launch {
-                            val result = api.setCapability(gateway, profile, entry.provider, entry.model, capability, on)
-                            problem = if (result is ApiResult.Success) null else result.errorMessage.orEmpty()
-                            revision++
-                        }
-                    },
-                )
-            }
+            val can = ModelCapability.entries.filter { entry[it] == true }
+            AdminRow(
+                entry.model,
+                if (can.isEmpty()) stringResource(Res.string.models_usage_caps_catalog) else can.map { capabilityName(it) }.joinToString(", "),
+                seed = entry.provider, more = entry.provider,
+                onClick = { declared = entry.provider to entry.model },
+            )
         }
-        ActionRow(stringResource(Res.string.models_usage_caps_add), Lucide.Plus) {
+        AdminRow(stringResource(Res.string.models_usage_caps_add), icon = Glyphs.Plus, wide = true, onClick = {
             forms.open(
                 AdminForm(
                     providerLabel, null,
@@ -145,12 +155,41 @@ internal fun ModelsAdminSections(gateway: GatewayUrl, profile: String?, defaultP
                     }
                 },
             )
+        })
+    }
+    // Read from the list each time, so a switch shows what the gateway has kept.
+    AdminSheet(declared?.let { (provider, model) -> shown.firstOrNull { it.provider == provider && it.model == model } }, onDismiss = { declared = null }) { entry ->
+        LunaSheetTitle(entry.model, entry.provider)
+        LunaSheetCard {
+            for (capability in ModelCapability.entries) {
+                val value = entry[capability]
+                SwitchRow(
+                    title = capabilityName(capability),
+                    detail = if (value == null) stringResource(Res.string.models_usage_caps_catalog) else null,
+                    checked = value == true,
+                    onCheckedChange = { on ->
+                        scope.launch {
+                            val result = api.setCapability(gateway, profile, entry.provider, entry.model, capability, on)
+                            problem = if (result is ApiResult.Success) null else result.errorMessage.orEmpty()
+                            revision++
+                        }
+                    },
+                )
+            }
+            problem?.let { AdminSaid(AdminNotice(raw = it, error = true), start = LunaHermesInset) }
         }
     }
     AdminFormDialog(forms.form, onDismiss = forms::dismiss)
 }
 
 private fun MoaPreset.withReference(index: Int, slot: MoaSlot) = copy(references = references.mapIndexed { i, s -> if (i == index) slot else s })
+
+/** What the user declared for [capability]; null where Hermes's catalog decides. */
+private operator fun ModelCapabilityOverride.get(capability: ModelCapability): Boolean? = when (capability) {
+    ModelCapability.Vision -> vision
+    ModelCapability.Tools -> tools
+    ModelCapability.Reasoning -> reasoning
+}
 
 @Composable
 private fun capabilityName(capability: ModelCapability): String = stringResource(

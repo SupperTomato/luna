@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="branch85_duplicate">Csevegés másolása</string>
+    <string name="branch85_copying">Csevegés másolása…</string>
+    <string name="branch85_copied">Csevegés lemásolva</string>
+    <string name="branch85_detail">A mentett üzenetek átkerültek a másolatba. A folyamatban lévő forduló kimaradhat. A rendszer nem küldött új kérést.</string>
+    <string name="branch85_unsupported">Ez a gateway nem támogatja a csevegések másolását az előzményekből. Próbáld ki a /branch parancsot az eredeti csevegésben.</string>
+    <string name="branch85_uncertain">Nem sikerült ellenőrizni a másolatot. Újabb próbálkozás előtt nézd meg a csevegések listáját.</string>
+    <string name="branch85_failed">A csevegést nem sikerült lemásolni</string>
+    <string name="branch85_busy">Várd meg a válasz végét, majd próbáld újra.</string>
+    <string name="branch85_changed">A csevegés megváltozott. Ellenőrizd, mielőtt újra próbálkoznál.</string>
+</resources>

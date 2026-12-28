@@ -1,17 +1,15 @@
 package dev.hermeskotlin.ui.entry3
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,7 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -27,14 +28,30 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.entry3.Entry3TaskerEvent
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Workflow
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.ui.automation.AutomationThemed
+import dev.hermeskotlin.ui.automation.EntryFieldSide
+import dev.hermeskotlin.ui.automation.EntryNote
+import dev.hermeskotlin.ui.automation.EntryNotice
+import dev.hermeskotlin.ui.automation.EntryPage
 import dev.hermeskotlin.ui.chat.AttachmentPicker
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
@@ -105,35 +122,57 @@ fun Entry3TaskerEventScreen(on: Boolean, initial: Entry3TaskerEventForm, onSave:
     AutomationThemed { Entry3TaskerEventContent(on, initial, onSave, onCancel) }
 }
 
+/** [Entry3TaskerEventScreen] inside a theme already given: what the profile waits for, one of a few, and in which chat. */
 @Composable
 internal fun Entry3TaskerEventContent(on: Boolean, initial: Entry3TaskerEventForm, onSave: (Entry3TaskerEventForm) -> Unit, onCancel: () -> Unit) {
+    val title = stringResource(Res.string.ea3_tasker_title)
+    if (!on) return EntryNotice(title, stringResource(Res.string.ea3_tasker_off), Glyphs.Workflow, onCancel)
     var event by remember { mutableStateOf(initial.event) }
     val chat = rememberTextFieldState(initial.chat)
-    Column(
-        Modifier.fillMaxSize().background(Theme[colors][background]).systemBarsPadding().imePadding()
-            .verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    EntryPage(
+        title = title,
+        subtitle = stringResource(Res.string.ea3_tasker_pick),
+        save = stringResource(Res.string.ea3_tasker_save),
+        onSave = { onSave(Entry3TaskerEventForm(event, chat.text.toString().trim())) },
+        onBack = onCancel,
     ) {
-        Text(stringResource(Res.string.ea3_tasker_title), style = Theme[typography][title], color = Theme[colors][text])
-        if (!on) {
-            Text(stringResource(Res.string.ea3_tasker_off), style = Theme[typography][body], color = Theme[colors][textSecondary])
-            Button(stringResource(Res.string.common_cancel), onClick = onCancel, variant = ButtonVariant.Ghost)
-            return@Column
+        Column(Modifier.fillMaxWidth().padding(horizontal = PageCardSide).selectableGroup()) {
+            Entry3TaskerEvent.entries.forEach { choice -> EventChoice(stringResource(choice.words()), chosen = choice == event) { event = choice } }
         }
-        Text(stringResource(Res.string.ea3_tasker_pick), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-        Entry3TaskerEvent.entries.forEach { choice ->
-            Button(
-                choice.label,
-                onClick = { event = choice },
-                variant = if (choice == event) ButtonVariant.Primary else ButtonVariant.Secondary,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        TextField(chat, Modifier.fillMaxWidth(), label = stringResource(Res.string.ea3_tasker_chat), placeholder = stringResource(Res.string.ea3_tasker_chat_any))
-        Text(stringResource(Res.string.ea3_tasker_vars), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(stringResource(Res.string.common_cancel), onClick = onCancel, variant = ButtonVariant.Ghost)
-            Button(stringResource(Res.string.ea3_tasker_save), onClick = { onSave(Entry3TaskerEventForm(event, chat.text.toString().trim())) })
-        }
+        TextField(
+            chat,
+            Modifier.fillMaxWidth().padding(start = EntryFieldSide, end = EntryFieldSide, top = 24.dp),
+            label = stringResource(Res.string.ea3_tasker_chat),
+            placeholder = stringResource(Res.string.ea3_tasker_chat_any),
+        )
+        EntryNote(stringResource(Res.string.ea3_tasker_vars))
+    }
+}
+
+private fun Entry3TaskerEvent.words(): StringResource = when (this) {
+    Entry3TaskerEvent.ReplyFinished -> Res.string.moon_assist_event_finished
+    Entry3TaskerEvent.ReplyFailed -> Res.string.moon_assist_event_failed
+    Entry3TaskerEvent.NeedsYou -> Res.string.moon_assist_event_needs_you
+    Entry3TaskerEvent.JobReport -> Res.string.moon_assist_event_job_report
+    Entry3TaskerEvent.JobFailed -> Res.string.moon_assist_event_job_failed
+    Entry3TaskerEvent.Any -> Res.string.moon_assist_event_any
+}
+
+/** One of several, of which one is picked: its moon is full. */
+@Composable
+private fun EventChoice(words: String, chosen: Boolean, onChoose: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor()
+            .selectable(selected = chosen, role = Role.RadioButton, onClick = onChoose)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = PageGutter - PageCardSide, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(words, style = lunaRowWords, color = Theme[colors][textColor], modifier = Modifier.weight(1f))
+        PhaseMark(if (chosen) 1f else 0f, size = 18.dp, tone = if (chosen) PhaseTone.Lit else PhaseTone.Quiet)
     }
 }

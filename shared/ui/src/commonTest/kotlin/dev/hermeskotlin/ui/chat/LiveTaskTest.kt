@@ -44,7 +44,7 @@ class LiveTaskTest {
         assertEquals(Words.Of(Res.string.chat_team_done, listOf(1, 3)), step.teamProgress)
         assertEquals(Words.Of(Res.string.chat_step_delegating), step.title)
         assertEquals(
-            Words.Count(Res.plurals.chat_status_working_subagents, 2),
+            Words.Count(Res.plurals.moon_chat_working_subagents, 2),
             chatStatusPick(state, connected = true, connectionLabel = "", place = null).text,
         )
     }

@@ -79,7 +79,12 @@ class WatchNotifier(
                     if ((!visible || prefs.notifyOtherChatsInApp) && prefs.notifyRequests) {
                         for (chat in waiting) {
                             for (request in chat.requests) {
-                                if (request.id !in notified && notifications.postRequest(chat.storedId, chat.title.ifBlank { null }, request, prefs.ringsForAnswers, prefs.phoneRingsTalk, profile = chat.profile)) notified.add(request.id)
+                                if (request.id in notified) continue
+                                val posted = notifications.postRequest(
+                                    chat.storedId, chat.title.ifBlank { null }, request, prefs.ringsForAnswers, prefs.phoneRingsTalk,
+                                    profile = chat.profile, launchScope = chat.launchScope,
+                                )
+                                if (posted) notified.add(request.id)
                             }
                         }
                     }

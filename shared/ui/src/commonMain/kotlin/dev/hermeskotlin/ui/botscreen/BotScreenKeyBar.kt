@@ -1,8 +1,6 @@
 package dev.hermeskotlin.ui.botscreen
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -37,22 +35,35 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowDown
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.ArrowRight
-import com.composables.icons.lucide.ArrowUp
-import com.composables.icons.lucide.ChevronLeft
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CornerDownLeft
-import com.composables.icons.lucide.Delete
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.botscreen.BotScreenKey
 import dev.hermeskotlin.core.botscreen.BotScreenModifier
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.accent
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.Surface
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.pressFill
+import dev.hermeskotlin.designsystem.icons.ArrowDown
+import dev.hermeskotlin.designsystem.icons.ArrowLeft
+import dev.hermeskotlin.designsystem.icons.ArrowRight
+import dev.hermeskotlin.designsystem.icons.ArrowUp
+import dev.hermeskotlin.designsystem.icons.ChevronLeft
+import dev.hermeskotlin.designsystem.icons.ChevronRight
+import dev.hermeskotlin.designsystem.icons.CornerDownLeft
+import dev.hermeskotlin.designsystem.icons.Delete
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.onAccent
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -100,9 +111,9 @@ private val CoverKeyWidth = 52.dp
 internal fun botScreenWholeKeys(width: Dp, unit: Dp): Int = (width.value / unit.value).toInt().coerceAtLeast(1)
 
 /**
- * The key bar. On a phone, three rows that fill the width so every key shows at once; on a small screen (the cover
- * screen, a phone on its side) one row of whole keys with a fade where there are more and a button that turns to
- * the next keys, so no key is ever half shown at rest.
+ * The key bar. On a phone, one soft pane of keys in rows that fill the width, so every key shows at once; on a small
+ * screen (the cover screen, a phone on its side) one bare row of whole keys, with a button that turns to the next ones, so
+ * no key is ever half shown at rest. The keys are only their letters: what is pressed or held lights up.
  */
 @Composable
 internal fun BotScreenKeyBar(
@@ -119,10 +130,11 @@ internal fun BotScreenKeyBar(
             BotScreenBarKey.CtrlAltDel -> onCtrlAltDel()
         }
     }
-    if (!compact) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-            // A wide window keeps the keys a keyboard's size rather than stretching them across it.
-            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
+    if (compact) return BotScreenKeyLine(held, press)
+    Box(Modifier.fillMaxWidth().padding(horizontal = PageCardSide, vertical = 6.dp), contentAlignment = Alignment.Center) {
+        // A wide window keeps the keys a keyboard's size rather than stretching them across it.
+        Surface(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(4.dp)) {
                 for (row in BOT_SCREEN_KEY_ROWS) {
                     Row(Modifier.fillMaxWidth()) {
                         for (key in row) BotScreenKeyCap(key, key is BotScreenBarKey.Held && key.modifier in held, press, Modifier.weight(botScreenGridUnits(key).toFloat()))
@@ -130,24 +142,21 @@ internal fun BotScreenKeyBar(
                 }
             }
         }
-        return
     }
-    BotScreenKeyLine(held, press)
 }
 
-/** One row of whole keys that pages sideways: the fade and the button say there's more. */
+/** One row of whole keys that pages sideways: the button at its end says there's more. */
 @Composable
 private fun BotScreenKeyLine(held: List<BotScreenModifier>, press: (BotScreenBarKey) -> Unit) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = PageCardSide)) {
         val target = MinTouchTarget
         val keys = botScreenWholeKeys(maxWidth - target, CoverKeyWidth)
         val page = CoverKeyWidth * keys
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            // The row shows whole keys only (it pages a row's width at a time), so nothing is faded or cut; the filled
-            // button at its end is the cue that more keys follow.
+            // The row shows whole keys only (it pages a row's width at a time), so nothing is faded or cut.
             Row(Modifier.width(page).horizontalScroll(scroll)) {
                 for (key in BOT_SCREEN_KEY_LINE) {
                     BotScreenKeyCap(key, key is BotScreenBarKey.Held && key.modifier in held, press, Modifier.width(CoverKeyWidth * key.units))
@@ -155,7 +164,7 @@ private fun BotScreenKeyLine(held: List<BotScreenModifier>, press: (BotScreenBar
             }
             val more = scroll.canScrollForward || scroll.maxValue == 0
             IconButton(
-                if (more) Lucide.ChevronRight else Lucide.ChevronLeft,
+                if (more) Glyphs.ChevronRight else Glyphs.ChevronLeft,
                 stringResource(if (more) Res.string.botscreen_more_keys else Res.string.botscreen_first_keys),
                 onClick = {
                     scope.launch {
@@ -166,22 +175,20 @@ private fun BotScreenKeyLine(held: List<BotScreenModifier>, press: (BotScreenBar
                     }
                 },
                 enabled = scroll.maxValue > 0,
-                tint = Theme[colors][onAccent],
-                containerColor = Theme[colors][accent],
             )
         }
     }
 }
 
 /**
- * A key of the bar: a rounded key cap inside a full-height touch target, its label or icon in the middle. A sticky
- * modifier shows as held (the accent) until the next key, and says so to a screen reader.
+ * A key: its letters or arrow in the middle of a full-height touch target, on nothing until it's pressed. A sticky
+ * modifier stays lit while it's held for the next key, and says so to a screen reader.
  */
 @Composable
 private fun BotScreenKeyCap(key: BotScreenBarKey, selected: Boolean, press: (BotScreenBarKey) -> Unit, modifier: Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(Theme[radii][radiusSmall])
-    val content = if (selected) Theme[colors][accentText] else Theme[colors][text]
+    val ink = Theme[colors][if (selected) onAccent else text]
     val description = botScreenKeyDescription(key)
     val touch = if (key is BotScreenBarKey.Held) {
         Modifier.toggleable(selected, interaction, indication = null, role = Role.Checkbox) { press(key) }
@@ -199,32 +206,29 @@ private fun BotScreenKeyCap(key: BotScreenBarKey, selected: Boolean, press: (Bot
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 2.dp, vertical = 4.dp)
+                .padding(horizontal = 3.dp, vertical = 5.dp)
                 .clip(shape)
-                // A key stands off the page: the raised glass fill and the strong edge, the accent while held.
-                .background(Theme[colors][if (selected) accentSoft else surface2], shape)
-                .border(BorderStroke(1.dp, if (selected) Theme[colors][accentStroke] else Theme[colors][textSecondary].fade(0.4f)), shape)
-                .indication(interaction, rememberHoverIndication(content, shape)),
+                .background(if (selected) Theme[colors][accent] else pressFill(interaction, rest = Color.Transparent), shape)
+                .indication(interaction, rememberHoverIndication(ink, shape)),
             contentAlignment = Alignment.Center,
         ) {
             val icon = botScreenKeyIcon(key)
             if (icon != null) {
-                // As strong as the labels: the key's text colour, and big enough to read in a wide key.
-                UnstyledIcon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
+                UnstyledIcon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(21.dp))
             } else {
-                Text(botScreenKeyLabel(key), style = Theme[typography][label], color = content, maxLines = 1, overflow = TextOverflow.Clip)
+                Text(botScreenKeyLabel(key), style = Theme[typography][label], color = ink, maxLines = 1, overflow = TextOverflow.Clip)
             }
         }
     }
 }
 
 private fun botScreenKeyIcon(key: BotScreenBarKey): ImageVector? = when ((key as? BotScreenBarKey.Named)?.key) {
-    BotScreenKey.Left -> Lucide.ArrowLeft
-    BotScreenKey.Right -> Lucide.ArrowRight
-    BotScreenKey.Up -> Lucide.ArrowUp
-    BotScreenKey.Down -> Lucide.ArrowDown
-    BotScreenKey.Backspace -> Lucide.Delete
-    BotScreenKey.Enter -> Lucide.CornerDownLeft
+    BotScreenKey.Left -> Glyphs.ArrowLeft
+    BotScreenKey.Right -> Glyphs.ArrowRight
+    BotScreenKey.Up -> Glyphs.ArrowUp
+    BotScreenKey.Down -> Glyphs.ArrowDown
+    BotScreenKey.Backspace -> Glyphs.Delete
+    BotScreenKey.Enter -> Glyphs.CornerDownLeft
     else -> null
 }
 

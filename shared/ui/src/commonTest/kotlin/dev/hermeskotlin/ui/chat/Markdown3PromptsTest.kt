@@ -2,6 +2,9 @@ package dev.hermeskotlin.ui.chat
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.text.TextRange
+import dev.hermeskotlin.designsystem.heading
+import dev.hermeskotlin.designsystem.prompt
+import dev.hermeskotlin.designsystem.section
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,6 +21,15 @@ class Markdown3PromptsTest {
         assertTrue(markdown3LooksLikeMarkdown("Steps:\n- one\n- two"))
         assertTrue(markdown3LooksLikeMarkdown("run `ls -la`"))
         assertTrue(markdown3LooksLikeMarkdown("# Title"))
+    }
+
+    @Test
+    fun aPromptIsSetSmallerTheMoreThereIsOfIt() {
+        assertEquals(prompt, markdown3PromptSize("Make this **bold**\n"))
+        assertEquals(heading, markdown3PromptSize("Pack:\n- a coat\n- boots"))
+        assertEquals(heading, markdown3PromptSize("word ".repeat(30)))
+        assertEquals(section, markdown3PromptSize("Steps:\n1. one\n2. two\n3. three\n4. four"))
+        assertEquals(section, markdown3PromptSize("word ".repeat(60)))
     }
 
     @Test

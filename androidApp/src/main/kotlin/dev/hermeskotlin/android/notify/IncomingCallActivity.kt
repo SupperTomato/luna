@@ -2,10 +2,12 @@ package dev.hermeskotlin.android.notify
 
 import android.app.KeyguardManager
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.Lifecycle
@@ -34,7 +36,9 @@ class IncomingCallActivity : ComponentActivity(), OutOfSight {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         showOverLockScreen()
-        enableEdgeToEdge()
+        // The call screens are black by day as well: the window under them from the first frame, and the bars' signs in light.
+        window.setBackgroundDrawableResource(R.color.window_background_dark)
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         val requestId = intent.getStringExtra(NotificationActionReceiver.EXTRA_REQUEST_ID)
         val call = requestId?.let { notifications.ringing.value[it] }
         if (requestId == null || call == null) {

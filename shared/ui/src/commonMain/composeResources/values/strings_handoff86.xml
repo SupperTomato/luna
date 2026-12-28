@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="handoff86_title">Move live call</string>
+    <string name="handoff86_requirements">Only gateway-managed GPT-Live calls using Nous credits can move. Sign in separately in the Luna app on each device using the same Webapp account. Open the same gateway, profile and chat.</string>
+    <string name="handoff86_send">Offer this call for two minutes. Cancel before confirming to keep talking here. Cancelling later will not restart the call.</string>
+    <string name="handoff86_receive">Request the call offered in this chat. Check the code on both devices. This does not turn on your microphone.</string>
+    <string name="handoff86_wait">On your other device, choose Chat options → Move live call → Request call. Then check the status here.</string>
+    <string name="handoff86_compare">Confirm only if both codes match. Audio stops here. Once the provider confirms the call ended, the gateway shares recent chat and call text with the other device and GPT-Live. Words during the gap are lost.</string>
+    <string name="handoff86_match">Compare this code on the original device. Confirm there, then check the status here. Your microphone is still off.</string>
+    <string name="handoff86_ready">Audio stopped here. Check status and accept on the other device. To take the call back, reconnect here with your microphone and recent text. A new GPT-Live session may cost extra.</string>
+    <string name="handoff86_consent">The original device has stopped. Reconnect with this microphone and recent chat and call text in a new GPT-Live session? Charges may apply.</string>
+    <string name="handoff86_retry">Audio has stopped. Check status before sending the recent text again.</string>
+    <string name="handoff86_connecting">Reconnecting. Check status to see whether the call started.</string>
+    <string name="handoff86_done">Call connected. This transfer is complete.</string>
+    <string name="handoff86_code">Code: %1$s</string>
+    <string name="handoff86_working">Checking with the gateway…</string>
+    <string name="handoff86_offer">Offer call</string>
+    <string name="handoff86_claim">Request call</string>
+    <string name="handoff86_refresh">Check status</string>
+    <string name="handoff86_confirm">Codes match · end here</string>
+    <string name="handoff86_accept">Connect with microphone</string>
+    <string name="handoff86_resend">Resend recent text</string>
+    <string name="handoff86_cancel">Cancel transfer</string>
+    <string name="handoff86_reset">Back to call transfer</string>
+    <string name="handoff86_unavailable">Use an unlocked device and a connected GPT-Live call on a gateway with call transfer enabled.</string>
+    <string name="handoff86_missing">No matching transfer. It may have expired, been cancelled or been taken. Check both devices and gateway support.</string>
+    <string name="handoff86_offline">Could not verify the transfer. Reconnect to the gateway and check status.</string>
+    <string name="handoff86_changed">The call or sign-in changed. Reopen this chat before trying again.</string>
+    <string name="handoff86_not_released">Call ended locally, but the provider did not confirm closure. Check status. No call will start automatically.</string>
+    <string name="handoff86_failed">Could not reconnect the live call. Check status before trying again.</string>
+</resources>

@@ -72,7 +72,7 @@
     <string name="rcards_pr_closed">Lezárva</string>
     <string name="rcards_pr_files">%1$d fájl</string>
     <string name="rcards_pr_checks">Ellenőrzések: %1$d sikeres, %2$d sikertelen, %3$d fut</string>
-    <string name="rcards_pr_checks_need_plugin">Az ellenőrzések az átjáró kyllene-reply-cards bővítményével látszanak.</string>
+    <string name="rcards_pr_checks_need_plugin">Az ellenőrzések az átjáró reply-cards bővítményével látszanak.</string>
     <string name="rcards_pr_open_github">Megnyitás a GitHubon</string>
     <string name="rcards_pr_ask_fix">%1$s javítsa az ellenőrzéseket</string>
     <string name="rcards_pr_ask_merge">%1$s egyesítse</string>
@@ -86,7 +86,7 @@
     <string name="rcards_pr_fix_message">Javítsd ki a hibás ellenőrzéseket a(z) #%1$d pull requestben (%2$s), és told fel a javítást.</string>
     <string name="rcards_pr_merge_message">Egyesítsd a(z) #%1$d pull requestet, ha az ellenőrzései sikeresek és kész.</string>
     <string name="rcards_pr_gh_missing">Pull request kártya: a GitHub CLI (gh) nincs telepítve vagy bejelentkezve az átjárón.</string>
-    <string name="rcards_pr_unsupported">Pull request kártya: ezen az átjárón nincs kyllene-reply-cards bővítmény és git útvonal sem.</string>
+    <string name="rcards_pr_unsupported">Pull request kártya: ezen az átjárón nincs reply-cards bővítmény és git útvonal sem.</string>
     <string name="rcards_react">React-komponens</string>
     <string name="rcards_react_run">Futtatás</string>
     <string name="rcards_react_retry">Újra</string>

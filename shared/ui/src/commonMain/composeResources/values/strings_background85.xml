@@ -1,0 +1,8 @@
+<resources>
+    <string name="background85_refresh">Refresh background work</string>
+    <string name="background85_empty">No background work in this profile.</string>
+    <string name="background85_stale">Refresh to check what’s still running.</string>
+    <string name="background85_failed">Couldn’t check background work. Try refreshing.</string>
+    <string name="background85_unsupported">This gateway can only show background work for the open chat.</string>
+    <string name="background85_counts">Subagents: %1$d · Shell processes: %2$d</string>
+</resources>

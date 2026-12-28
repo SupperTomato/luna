@@ -6,7 +6,6 @@ kotlin = "2.5.0"
 agp = "9.5.3"
 compose-multiplatform = "1.13.0"
 compose-unstyled = "2.10.2"
-lucide = "1.1.0"
 ktor = "3.6.2"
 jsoup = "1.24.1"
 koin = "4.2.2"
@@ -88,7 +87,6 @@ compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.r
 # Design system
 compose-unstyled = { module = "com.composables:composeunstyled", version.ref = "compose-unstyled" }
 compose-unstyled-colored-indication = { module = "com.composables:composeunstyled-colored-indication", version.ref = "compose-unstyled" }
-icons-lucide = { module = "com.composables:icons-lucide", version.ref = "lucide" }
 markdown-renderer = { module = "com.mikepenz:multiplatform-markdown-renderer", version.ref = "markdown-renderer" }
 highlights = { module = "dev.snipme:highlights", version.ref = "highlights" }
 # The original JLaTeXMath, which the Android port comes from, for the desktop.

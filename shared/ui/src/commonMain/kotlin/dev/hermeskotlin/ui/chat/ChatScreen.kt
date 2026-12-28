@@ -1,489 +1,477 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.fade
-import androidx.compose.runtime.mutableStateMapOf
-import dev.hermeskotlin.core.chat.BotReplyThreads
-import dev.hermeskotlin.core.chat.hasReplyThreadRow
-import dev.hermeskotlin.core.chat.hasRunningReplyThread
-import dev.hermeskotlin.core.chat.replyThreadCount
-import dev.hermeskotlin.core.chat.replyThreadMessages
-import dev.hermeskotlin.core.chat.replyThreadRowId
-import dev.hermeskotlin.core.chat.replyThreadRoot
-import dev.hermeskotlin.core.chat.runningReplyThread
-
-import dev.hermeskotlin.ui.gateways.savedLabel
-import dev.hermeskotlin.ui.PlatformBackHandler
-import dev.hermeskotlin.ui.ReleaseFocusWhenKeyboardPutAway
-import dev.hermeskotlin.ui.enterSends
-import dev.hermeskotlin.ui.Shortcut
-import dev.hermeskotlin.ui.ShortcutHandler
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import dev.hermeskotlin.ui.clearOfWindowControls
-import dev.hermeskotlin.ui.hasSpeechPlayback
-import dev.hermeskotlin.ui.hasVoice
-import dev.hermeskotlin.ui.windowControlsHeight
-import dev.hermeskotlin.ui.isDesktop
-import dev.hermeskotlin.ui.fullScreenDialogProperties
-import dev.hermeskotlin.ui.DialogStatusBarAppearance
-import dev.hermeskotlin.ui.frostedPanel
-import dev.hermeskotlin.ui.stepChat
-import dev.hermeskotlin.core.chat.SendOutcome
-import dev.hermeskotlin.core.chat.ChatSession
-import dev.hermeskotlin.core.chat.PluginResult
-import dev.hermeskotlin.core.chat.PluginResultRef
-import dev.hermeskotlin.core.phone.AgentScreens
-import dev.hermeskotlin.core.phone.desktopAgentScreenChat
-import dev.hermeskotlin.core.phone.gatewayAgentScreenChat
-import dev.hermeskotlin.core.bots.MentionQuery
-import dev.hermeskotlin.core.chat.ReplyMedia
-import dev.hermeskotlin.core.chat.ReplyReaction
-import dev.hermeskotlin.core.chat.PathRefKind
-import dev.hermeskotlin.core.chat.PathRefQuery
-import dev.hermeskotlin.core.chat.completion
-import dev.hermeskotlin.core.chat.pathRefQuery
-import dev.hermeskotlin.core.chat.screenViews
-import dev.hermeskotlin.core.projects.PathEntry
-import dev.hermeskotlin.core.projects.ProjectsApi
-import kotlin.coroutines.cancellation.CancellationException
-import dev.hermeskotlin.core.media.GatewayFileKind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.width
-import org.koin.compose.koinInject
-import com.composables.icons.lucide.File
-import com.composables.icons.lucide.Folder
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.text.input.placeCursorAtEnd
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.runtime.Stable
-import dev.hermeskotlin.core.chat.linkFileUris
-import dev.hermeskotlin.core.media.GatewayFile
-import dev.hermeskotlin.core.media.LinkPreview
-import dev.hermeskotlin.designsystem.components.LocalFileLinks
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
-import kotlin.math.abs
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
-import kotlin.math.roundToInt
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Ellipsis
-import com.composables.icons.lucide.EllipsisVertical
-import dev.hermeskotlin.designsystem.LunaMarkGlow
-import dev.hermeskotlin.designsystem.LunaMark
-import dev.hermeskotlin.designsystem.components.commitComposingOnEnter
-import dev.hermeskotlin.designsystem.components.glow
-import dev.hermeskotlin.designsystem.components.halo
-import dev.hermeskotlin.designsystem.dangerSoft
-import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.radiusXSmall
-import dev.hermeskotlin.designsystem.successSoft
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.textMuted
-import dev.hermeskotlin.designsystem.warningSoft
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.userBubble
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.indication
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.hoverable
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.scrollBy
-import dev.hermeskotlin.designsystem.components.ScrollbarBox
-import androidx.compose.foundation.lazy.LazyListLayoutInfo
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import dev.hermeskotlin.core.bots.botLook
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.placeCursorAtEnd
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.key
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.util.lerp
-import androidx.compose.foundation.layout.offset
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.ArrowDown
-import com.composables.icons.lucide.ArrowUp
-import com.composables.icons.lucide.Brain
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CircleAlert
-import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.WifiOff
-import com.composables.icons.lucide.History
-import dev.hermeskotlin.ui.components.savedCopyLabel
-import dev.hermeskotlin.ui.components.failureWords
-import dev.hermeskotlin.core.network.GatewayFailure
-import dev.hermeskotlin.ui.inbox.Words as SaidWords
-import dev.hermeskotlin.ui.inbox.text as wordsText
-import dev.hermeskotlin.ui.inbox.words
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.semantics.selected
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.role
-import dev.hermeskotlin.designsystem.radiusXLarge
-import androidx.compose.ui.semantics.Role
-import dev.hermeskotlin.designsystem.surface2
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.Lightbulb
-import com.composables.icons.lucide.ListEnd
-import com.composables.icons.lucide.MessageSquareReply
-import com.composables.icons.lucide.Info
-import dev.hermeskotlin.core.chat.MESSAGE_AGENT_TOOL
-import dev.hermeskotlin.core.chat.interleaved
-import dev.hermeskotlin.core.chat.replyBlocks
-import dev.hermeskotlin.core.chat.toolInProgress
-import dev.hermeskotlin.core.bots.Bot
-import dev.hermeskotlin.core.bots.handle
-import dev.hermeskotlin.core.bots.mentionQuery
-import dev.hermeskotlin.core.bots.mentionable
-import dev.hermeskotlin.ui.bots.BotAvatar
-import dev.hermeskotlin.ui.bots.LocalBotFaces
-import dev.hermeskotlin.ui.bots.DecodedBotAvatar
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PanelsTopLeft
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.RotateCw
-import com.composables.icons.lucide.SearchCheck
-import com.composables.icons.lucide.TriangleAlert
-import com.composables.icons.lucide.Users
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.Volume2
-import com.composables.icons.lucide.SquarePen
-import com.composables.icons.lucide.FileDiff
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.BookMarked
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import com.composables.icons.lucide.Image
-import com.composables.icons.lucide.ListTodo
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.Wrench
-import com.composables.icons.lucide.X
-import com.composables.icons.lucide.Zap
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.window.Dialog as WindowDialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.composeunstyled.AnchorAlignment
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import dev.hermeskotlin.core.bots.Bot
+import dev.hermeskotlin.core.bots.MentionQuery
+import dev.hermeskotlin.core.bots.botLook
+import dev.hermeskotlin.core.bots.handle
+import dev.hermeskotlin.core.bots.mentionQuery
+import dev.hermeskotlin.core.bots.mentionable
 import dev.hermeskotlin.core.chat.Attachment
+import dev.hermeskotlin.core.chat.BotReplyThreads
 import dev.hermeskotlin.core.chat.ChatMessage
-import dev.hermeskotlin.core.chat.TranscriptRows
-import dev.hermeskotlin.core.chat.TranscriptEvent
-import dev.hermeskotlin.core.chat.replyTextOrNull
-import dev.hermeskotlin.core.chat.GatewayNotice
-import dev.hermeskotlin.core.chat.SubagentTranscriptRead
+import dev.hermeskotlin.core.chat.ChatSession
 import dev.hermeskotlin.core.chat.ChatState
-import dev.hermeskotlin.core.chat.OutgoingAttachment
-import dev.hermeskotlin.core.chat.SendCheck
-import dev.hermeskotlin.core.chat.SessionRefusal
-import dev.hermeskotlin.core.chat.SubagentStatus
-import dev.hermeskotlin.core.chat.subagentRows
-import com.composables.icons.lucide.Hourglass
-import com.composables.icons.lucide.MonitorSmartphone
+import dev.hermeskotlin.core.chat.ConversationTimeline
+import dev.hermeskotlin.core.chat.GatewayNotice
 import dev.hermeskotlin.core.chat.GeneratedImage
-import dev.hermeskotlin.core.chat.asMedia
-import dev.hermeskotlin.core.chat.extractReplyMedia
-import dev.hermeskotlin.core.chat.unservableEchoes
-import dev.hermeskotlin.core.chat.ToolActivity
+import dev.hermeskotlin.core.chat.MESSAGE_AGENT_TOOL
+import dev.hermeskotlin.core.chat.OutgoingAttachment
+import dev.hermeskotlin.core.chat.PathRefKind
+import dev.hermeskotlin.core.chat.PathRefQuery
+import dev.hermeskotlin.core.chat.PluginResult
+import dev.hermeskotlin.core.chat.PluginResultRef
+import dev.hermeskotlin.core.chat.ReplyMedia
+import dev.hermeskotlin.core.chat.ReplyReaction
+import dev.hermeskotlin.core.chat.SendCheck
+import dev.hermeskotlin.core.chat.SendOutcome
+import dev.hermeskotlin.core.chat.SubagentStatus
+import dev.hermeskotlin.core.chat.SubagentTranscriptRead
 import dev.hermeskotlin.core.chat.TodoList
 import dev.hermeskotlin.core.chat.TodoStatus
+import dev.hermeskotlin.core.chat.ToolActivity
+import dev.hermeskotlin.core.chat.TranscriptEvent
+import dev.hermeskotlin.core.chat.TranscriptRows
 import dev.hermeskotlin.core.chat.TurnOutcome
-import dev.hermeskotlin.core.chat.compactCount
+import dev.hermeskotlin.core.chat.asMedia
 import dev.hermeskotlin.core.chat.canEdit
 import dev.hermeskotlin.core.chat.canEditQueued
 import dev.hermeskotlin.core.chat.canSteerQueued
-import dev.hermeskotlin.core.chat.thoughtSeconds
+import dev.hermeskotlin.core.chat.completion
 import dev.hermeskotlin.core.chat.discardedAfter
+import dev.hermeskotlin.core.chat.extractReplyMedia
+import dev.hermeskotlin.core.chat.hasReplyThreadRow
+import dev.hermeskotlin.core.chat.hasRunningReplyThread
+import dev.hermeskotlin.core.chat.interleaved
+import dev.hermeskotlin.core.chat.linkFileUris
+import dev.hermeskotlin.core.chat.pathRefQuery
 import dev.hermeskotlin.core.chat.regenerateTarget
+import dev.hermeskotlin.core.chat.replyBlocks
+import dev.hermeskotlin.core.chat.replyTextOrNull
+import dev.hermeskotlin.core.chat.replyThreadCount
+import dev.hermeskotlin.core.chat.replyThreadMessages
+import dev.hermeskotlin.core.chat.replyThreadRoot
+import dev.hermeskotlin.core.chat.replyThreadRowId
+import dev.hermeskotlin.core.chat.runningReplyThread
+import dev.hermeskotlin.core.chat.screenViews
+import dev.hermeskotlin.core.chat.subagentRows
+import dev.hermeskotlin.core.chat.thoughtSeconds
+import dev.hermeskotlin.core.chat.toolInProgress
+import dev.hermeskotlin.core.chat.unservableEchoes
+import dev.hermeskotlin.core.composer3.Composer3Mode
 import dev.hermeskotlin.core.connection.ConnectionState
+import dev.hermeskotlin.core.media.GatewayFile
+import dev.hermeskotlin.core.media.GatewayFileKind
+import dev.hermeskotlin.core.media.LinkPreview
+import dev.hermeskotlin.core.models.ReasoningEffort
 import dev.hermeskotlin.core.models.displayModelName
+import dev.hermeskotlin.core.network.GatewayFailure
+import dev.hermeskotlin.core.pet.PetSprite
+import dev.hermeskotlin.core.phone.AgentScreens
+import dev.hermeskotlin.core.phone.desktopAgentScreenChat
+import dev.hermeskotlin.core.phone.gatewayAgentScreenChat
+import dev.hermeskotlin.core.projects.PathEntry
+import dev.hermeskotlin.core.projects.ProjectsApi
+import dev.hermeskotlin.core.settings.RunningSend
+import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.slash.SlashCommand
 import dev.hermeskotlin.core.slash.SlashKind
 import dev.hermeskotlin.core.slash.SlashSuggestion
-import dev.hermeskotlin.designsystem.code
-import dev.hermeskotlin.ui.journey.JourneySheet
-import dev.hermeskotlin.core.pet.PetSprite
-import dev.hermeskotlin.ui.pet.PetSheet
-import dev.hermeskotlin.ui.pet.PetView
-import dev.hermeskotlin.ui.keysLabel
-import androidx.compose.foundation.layout.BoxWithConstraints
-import dev.hermeskotlin.ui.pet.rememberPetState
-import dev.hermeskotlin.ui.voice.VoiceDraftPanel
-import dev.hermeskotlin.ui.voice.DictationClipsStrip
-import dev.hermeskotlin.ui.voice.TidyChip
-import dev.hermeskotlin.ui.voice.DictationState
-import dev.hermeskotlin.ui.voice.ReadAloudState
-import dev.hermeskotlin.ui.voice.VoiceChatState
-import dev.hermeskotlin.ui.voice.VoicePanel
-import dev.hermeskotlin.ui.voice.VoicePhase
-import dev.hermeskotlin.ui.voice.SpokenVolumeNotice
-import dev.hermeskotlin.ui.voice.VoiceScreen
-import dev.hermeskotlin.ui.voice.briefError
-import dev.hermeskotlin.ui.voice.voiceKeepsScreenOn
-import dev.hermeskotlin.ui.voice.VoiceButtonBinding
-import dev.hermeskotlin.ui.voice.UnfoldVoiceOnCallTap
 import dev.hermeskotlin.core.voice.readAloudText
 import dev.hermeskotlin.core.voice.speakableText
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
-import dev.hermeskotlin.ui.voice.rememberMicrophonePermission
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import com.composables.icons.lucide.AudioLines
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.Paperclip
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.LunaMark
+import dev.hermeskotlin.designsystem.LunaMarkGlow
 import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
 import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.atMost
 import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Beside
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.Tooltip
-import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import dev.hermeskotlin.ui.CopyableOnDesktop
-import dev.hermeskotlin.designsystem.components.VerticalScrollbar
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.CopyButton
 import dev.hermeskotlin.designsystem.components.Dialog
-import androidx.compose.ui.window.Dialog as WindowDialog
 import dev.hermeskotlin.designsystem.components.DropdownMenu
+import dev.hermeskotlin.designsystem.components.HorizonBarVeil
+import dev.hermeskotlin.designsystem.components.HorizonRise
 import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.MenuAction
-import dev.hermeskotlin.core.settings.RunningSend
-import dev.hermeskotlin.core.settings.SettingsStore
-import dev.hermeskotlin.designsystem.components.plainTextClipEntry
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalHapticFeedback
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.GitBranch
-import com.composables.icons.lucide.Pencil
+import dev.hermeskotlin.designsystem.components.LocalFileLinks
 import dev.hermeskotlin.designsystem.components.LocalTextHighlights
+import dev.hermeskotlin.designsystem.components.LunarLimb
 import dev.hermeskotlin.designsystem.components.MarkdownText
-import dev.hermeskotlin.designsystem.components.highlightColor
-import dev.hermeskotlin.designsystem.components.withHighlights
-import dev.hermeskotlin.designsystem.components.withFindMarks
+import dev.hermeskotlin.designsystem.components.MenuAction
+import dev.hermeskotlin.designsystem.components.MenuChoice
+import dev.hermeskotlin.designsystem.components.MenuHeading
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.MoonPhase
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.RealMoon
+import dev.hermeskotlin.designsystem.components.ScrollbarBox
 import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.components.Surface
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.TintedIconSize
+import dev.hermeskotlin.designsystem.components.Tooltip
+import dev.hermeskotlin.designsystem.components.VerticalScrollbar
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.components.commitComposingOnEnter
+import dev.hermeskotlin.designsystem.components.findMarked
+import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.components.glow
+import dev.hermeskotlin.designsystem.components.halo
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.highlightColor
+import dev.hermeskotlin.designsystem.components.horizon
+import dev.hermeskotlin.designsystem.components.navPressTint
+import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.components.skyBackground
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.components.withHighlights
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.heading
+import dev.hermeskotlin.designsystem.display
+import dev.hermeskotlin.designsystem.earthshine
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.fade
+import dev.hermeskotlin.designsystem.icons.ArrowDown
+import dev.hermeskotlin.designsystem.icons.ArrowUp
+import dev.hermeskotlin.designsystem.icons.AudioLines
+import dev.hermeskotlin.designsystem.icons.Brain
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.ChevronRight
+import dev.hermeskotlin.designsystem.icons.ChevronUp
+import dev.hermeskotlin.designsystem.icons.CircleAlert
+import dev.hermeskotlin.designsystem.icons.CircleUser
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.File
+import dev.hermeskotlin.designsystem.icons.FileDiff
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.Folder
+import dev.hermeskotlin.designsystem.icons.GitBranch
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.House
+import dev.hermeskotlin.designsystem.icons.Image
+import dev.hermeskotlin.designsystem.icons.ListTodo
+import dev.hermeskotlin.designsystem.icons.MessageSquare
+import dev.hermeskotlin.designsystem.icons.MessageSquareReply
+import dev.hermeskotlin.designsystem.icons.Mic
+import dev.hermeskotlin.designsystem.icons.Paperclip
+import dev.hermeskotlin.designsystem.icons.Pause
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.Play
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.Server
+import dev.hermeskotlin.designsystem.icons.SlidersHorizontal
+import dev.hermeskotlin.designsystem.icons.Square
+import dev.hermeskotlin.designsystem.icons.SquarePen
+import dev.hermeskotlin.designsystem.icons.SquareTerminal
+import dev.hermeskotlin.designsystem.icons.TriangleAlert
+import dev.hermeskotlin.designsystem.icons.Users
+import dev.hermeskotlin.designsystem.icons.Volume2
+import dev.hermeskotlin.designsystem.icons.Wrench
+import dev.hermeskotlin.designsystem.icons.X
 import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.onAccent
-import dev.hermeskotlin.designsystem.onUserBubble
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.pageTitle
+import dev.hermeskotlin.designsystem.prompt
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusLarge
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.radiusXSmall
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.section
+import dev.hermeskotlin.designsystem.surface2
+import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.surfaceElevated
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.display
+import dev.hermeskotlin.designsystem.title
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.ui.LocalAppSettings
-import dev.hermeskotlin.ui.tableTopLift
-import dev.hermeskotlin.ui.LocalFocusHeld
+import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.DialogStatusBarAppearance
 import dev.hermeskotlin.ui.KeepScreenOn
-import dev.hermeskotlin.ui.rememberChangingConfigurations
+import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.LocalFocusHeld
+import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.ReleaseFocusWhenKeyboardPutAway
+import dev.hermeskotlin.ui.Shortcut
+import dev.hermeskotlin.ui.ShortcutHandler
+import dev.hermeskotlin.ui.bots.BotAvatar
+import dev.hermeskotlin.ui.bots.DecodedBotAvatar
+import dev.hermeskotlin.ui.bots.LocalBotFaces
+import dev.hermeskotlin.ui.clearOfWindowControls
 import dev.hermeskotlin.ui.components.EmptyState
-import dev.hermeskotlin.ui.components.messageTime
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
+import dev.hermeskotlin.ui.components.failureWords
 import dev.hermeskotlin.ui.components.fullMessageTime
-import androidx.compose.ui.text.TextRange
+import dev.hermeskotlin.ui.components.messageTime
+import dev.hermeskotlin.ui.components.savedCopyLabel
 import dev.hermeskotlin.ui.components.uses24HourClock
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.produceState
-import kotlin.time.Clock
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
-import org.koin.compose.viewmodel.koinViewModel
-import dev.hermeskotlin.ui.sessions.OtherChatEvent
+import dev.hermeskotlin.ui.composer3.Composer3Chat
+import dev.hermeskotlin.ui.composer3.composer3ModeIcon
+import dev.hermeskotlin.ui.composer3.mode
+import dev.hermeskotlin.ui.enterSends
+import dev.hermeskotlin.ui.fullScreenDialogProperties
+import dev.hermeskotlin.ui.gateways.savedLabel
+import dev.hermeskotlin.ui.hasSpeechPlayback
+import dev.hermeskotlin.ui.hasVoice
+import dev.hermeskotlin.ui.home.reach
+import dev.hermeskotlin.ui.inbox.Words as SaidWords
+import dev.hermeskotlin.ui.inbox.text as wordsText
+import dev.hermeskotlin.ui.inbox.words
+import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.journey.JourneySheet
+import dev.hermeskotlin.ui.keysLabel
+import dev.hermeskotlin.ui.pet.PetSheet
+import dev.hermeskotlin.ui.pet.PetView
+import dev.hermeskotlin.ui.pet.rememberPetState
+import dev.hermeskotlin.ui.rememberChangingConfigurations
+import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.OtherChat
-import dev.hermeskotlin.ui.sessions.SessionsBadge
+import dev.hermeskotlin.ui.sessions.OtherChatEvent
+import dev.hermeskotlin.ui.sessions.PROJECT_MENU_MAX_HEIGHT
 import dev.hermeskotlin.ui.sessions.RowContextMenu
 import dev.hermeskotlin.ui.sessions.RowMenuItem
+import dev.hermeskotlin.ui.sessions.SessionsBadge
 import dev.hermeskotlin.ui.sessions.onSecondaryPress
-import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.sessions.projectIcon
+import dev.hermeskotlin.ui.shell.roomyWindow
+import dev.hermeskotlin.ui.stepChat
+import dev.hermeskotlin.ui.tableTopLift
+import dev.hermeskotlin.ui.voice.DictationClipsStrip
+import dev.hermeskotlin.ui.voice.DictationState
+import dev.hermeskotlin.ui.voice.ReadAloudState
+import dev.hermeskotlin.ui.voice.SpokenVolumeNotice
+import dev.hermeskotlin.ui.voice.TidyChip
+import dev.hermeskotlin.ui.voice.UnfoldVoiceOnCallTap
+import dev.hermeskotlin.ui.voice.VoiceButtonBinding
+import dev.hermeskotlin.ui.voice.VoiceChatState
+import dev.hermeskotlin.ui.voice.VoiceDraftPanel
+import dev.hermeskotlin.ui.voice.VoicePanel
+import dev.hermeskotlin.ui.voice.VoicePhase
+import dev.hermeskotlin.ui.voice.VoiceScreen
+import dev.hermeskotlin.ui.voice.briefError
+import dev.hermeskotlin.ui.voice.rememberMicrophonePermission
+import dev.hermeskotlin.ui.voice.voiceKeepsScreenOn
+import dev.hermeskotlin.ui.windowControlsHeight
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun ChatScreen(
@@ -532,6 +520,10 @@ fun ChatScreen(
     val readPosition = viewModel.readPosition.collectAsStateWithLifecycle().value
         ?.takeIf { it.target.copy(readUpTo = null) == target.copy(readUpTo = null) }
     val ownsTranscript = transcript.owner?.copy(readUpTo = null) == target.copy(readUpTo = null)
+    val cardChat = transcript.session?.takeIf { ownsTranscript }
+    val ownerVersion by viewModel.chatOwnerVersion.collectAsStateWithLifecycle()
+    val timeline = cardChat?.takeIf { it === gatewayScreenOwner && it.ownerVersion == ownerVersion }?.timeline
+    val timelineOpen = timeline?.let { key(it) { it.state.collectAsStateWithLifecycle().value != null } } == true
     // Keep this small lifecycle signal observable through stop/start, when transcript collection is paused.
     val screenShown = viewModel.screenShown.collectAsState().value
     val picker = viewModel.picker.collectAsStateWithLifecycle().value
@@ -562,6 +554,11 @@ fun ChatScreen(
     val hasControl = state.control != null
     LaunchedEffect(hasControl) { if (!hasControl) controlOpen = false }
     val conversationKey = Triple(target.gateway.gatewayUrl, target.profile, target.storedSessionId)
+    // These sheets show private data for one owner. A chat switch must not carry an open editor or context with it.
+    LaunchedEffect(conversationKey, target.nonce) {
+        journeyOpen = false
+        usageOpen = false
+    }
     var replyThread by rememberSaveable(conversationKey.toString()) { mutableStateOf<Long?>(null) }
     var threadList by rememberSaveable(conversationKey.toString()) { mutableStateOf(false) }
     val closeThreads = {
@@ -604,7 +601,15 @@ fun ChatScreen(
     val railFile = previewing.takeIf { docked && railShown }
     // Over a sheet or a viewer, typing and shortcuts are the dialog's, not the chat's behind it.
     val processesShown = processesOpen && ownsTranscript
-    val dialogOpen = modelsOpen || attachOpen || petsOpen || journeyOpen || usageOpen || processesShown ||
+    val comparisons = viewModel.liveComparisons
+    val compareModels: ((String) -> Unit)? = remember(cardChat, gatewayScreenOwner, ownerVersion, connection, state.savedCopyAt) {
+        cardChat?.takeIf { it === gatewayScreenOwner && it.ownerVersion == ownerVersion && state.savedCopyAt == null &&
+            connection is ConnectionState.Connected && it.gateway == connection.gateway }?.let { chat ->
+            { words: String -> comparisons.open(chat, words) }
+        }
+    }
+    val comparison = comparisons.panel?.takeIf { compareModels != null && it.chat === cardChat && it.link === connection && it.active() }
+    val dialogOpen = comparison != null || timelineOpen || modelsOpen || attachOpen || petsOpen || journeyOpen || usageOpen || processesShown ||
         checkpointsOpen || controlOpen || viewing != null || htmlPath != null || (previewing != null && !docked)
     val canThread = ownsTranscript && target.bot != null && state.replyThreads != null
     val threadRoot = replyThread.takeIf { canThread }
@@ -641,7 +646,7 @@ fun ChatScreen(
                     onRetrySync = { viewModel.refreshReplyThreads(target, retry = true) },
                     editing = editing, readAloud = readAloud,
                     canReadAloud = hasSpeechPlayback && voiceChat.phase == VoicePhase.Off && !dictation.active,
-                    onReadLatest = if ((readChat || unread != null) && screenShown && connected && state.historyRead) {
+                    onReadLatest = if ((readChat || unread != null) && !timelineOpen && screenShown && connected && state.historyRead) {
                         {
                             if (readChat) viewModel.readLatest(target, state)
                             if (unread != null) viewModel.markThreadRead(target, root, unread)
@@ -693,6 +698,12 @@ fun ChatScreen(
         rememberAttachmentPicker(onPicked = viewModel::addVoicePhotos, onError = viewModel::showAttachmentError)
     }
     val microphone = rememberMicrophonePermission()
+    val handoff by viewModel.callHandoff.collectAsStateWithLifecycle()
+    handoff?.let { transfer ->
+        if (cardChat != null && transfer.session === cardChat && cardChat === gatewayScreenOwner && cardChat.ownerVersion == ownerVersion &&
+            transfer.sessionId == state.storedSessionId && screenShown && !covered
+        ) key(transfer) { dev.hermeskotlin.ui.voice.LiveHandoffPanel(transfer, voiceChat, microphone, connected) }
+    }
     val startVoiceChat = { ringback: Boolean ->
         microphone.withMicrophone(onDenied = { notice = voiceNeedsMic }) {
             viewModel.startVoiceChat(ringback)
@@ -785,18 +796,18 @@ fun ChatScreen(
     val mentions = remember(mention, faces, target.bot) {
         mention?.let { faces.bots.mentionable(it.query, self = target.bot?.name) }.orEmpty()
     }
-    // On the desktop, `@` also offers the agent's files, as Hermes Desktop's composer does: `@file:` and `@folder:`
-    // references the gateway expands, completed from its machine.
+    // Only an explicit `@file:` or `@folder:` asks the gateway for a folder. On a phone, a bare `@` stays for bots.
     val pathRef by remember(viewModel) {
         derivedStateOf { viewModel.composer.let { pathRefQuery(it.text.toString(), it.selection.end) } }
     }
     val projectsApi = koinInject<ProjectsApi>()
     val detailWidthStore = if (isDesktop) koinInject<SettingsStore>() else null
     var pathEntries by remember { mutableStateOf(emptyList<PathEntry>()) }
-    val folderTyped = pathRef?.folder
+    // A closing quote on another line must not turn intervening prompt text into a folder lookup.
+    val folderTyped = pathRef?.folder?.takeUnless { '\n' in it || '\r' in it }
     LaunchedEffect(folderTyped, connected, target.profile) {
         pathEntries = emptyList()
-        if (!isDesktop || folderTyped == null || !connected) return@LaunchedEffect
+        if (folderTyped == null || !connected) return@LaunchedEffect
         delay(PATH_COMPLETION_DELAY_MS)
         // Any failure (an error, a timeout, the socket closing) just offers nothing.
         pathEntries = try {
@@ -807,7 +818,7 @@ fun ChatScreen(
             emptyList()
         }
     }
-    val refs = if (isDesktop) refChoices(mention, pathRef, pathEntries) else emptyList()
+    val refs = refChoices(mention.takeIf { isDesktop }, pathRef, pathEntries)
     val density = LocalDensity.current
     val modelPillBounds = remember { mutableStateOf<Rect?>(null) }
     // On a phone, Back leaves an edit as Esc does on the desktop, before the chat list behind the chat takes it.
@@ -817,18 +828,21 @@ fun ChatScreen(
     ) attachmentPicker.imagePasteModifier { read -> viewModel.pasteImages(target, read) } else Modifier
     // One per chat, so a streamed reply doesn't redraw every card; a tap is checked against the transcript last drawn.
     val drawnState by rememberUpdatedState(state)
-    val cardChat = transcript.session?.takeIf { ownsTranscript }
     // Dismissals survive a stop. Observations and media belong only to the visible attachment.
     val dismissed = remember(cardChat, target.nonce) { mutableStateSetOf<PluginResultRef>() }
     val link = connection as? ConnectionState.Connected
-    val ownerVersion by viewModel.chatOwnerVersion.collectAsStateWithLifecycle()
     val results = if (screenShown && cardChat != null && cardChat === gatewayScreenOwner &&
         cardChat.ownerVersion == ownerVersion && link?.gateway == cardChat.gateway && state.attachment is Attachment.Attached
     ) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        key(cardChat, target.nonce, link.client, state.attachment, state.storedSessionId, lifecycle) {
+        key(cardChat, target.nonce, link.client, state.attachment, state.storedSessionId, state.historyRead, lifecycle) {
             val scope = rememberCoroutineScope()
-            remember { ResultSession(cardChat, scope, lifecycle, dismissed) }
+            remember {
+                ResultSession(cardChat, scope, lifecycle, dismissed) {
+                    viewModel.screenShown.value && viewModel.gatewayScreenOwner.value === cardChat &&
+                        viewModel.transcript.value.session === cardChat && viewModel.chatOwnerVersion.value == cardChat.ownerVersion
+                }
+            }
         }
     } else null
     val onCardAnswer = remember(viewModel, cardChat) {
@@ -865,6 +879,7 @@ fun ChatScreen(
         // Slash commands in replies, tappable (chatextras4/CommandViews.kt).
         *dev.hermeskotlin.ui.chatextras4.chatextras4ReplyLocals(chatextras4),
         LocalReplyModelActions provides replyModelActions,
+        LocalLiveComparison provides compareModels,
         // Saving and pinning messages (chats3/MessageMarks.kt).
         dev.hermeskotlin.ui.chats3.LocalChats3MessageMarks provides dev.hermeskotlin.ui.chats3.rememberChats3MessageMarks(
             target.gateway.gatewayUrl.value, target.profile, state.storedSessionId, state.title ?: target.title,
@@ -872,6 +887,10 @@ fun ChatScreen(
         LocalModelPillBounds provides modelPillBounds.takeIf { isDesktop },
         LocalAgentScreens provides rememberAgentScreenContext(),
         LocalResultSession provides results,
+        LocalToolOutputReader provides rememberToolOutputReader(
+            viewModel, cardChat?.takeIf { screenShown && it === gatewayScreenOwner && it.ownerVersion == ownerVersion },
+            state.storedSessionId, link,
+        ),
         dev.hermeskotlin.ui.replycards.LocalOpenUiChat provides dev.hermeskotlin.ui.replycards.rememberOpenUiChat(target.gateway.gatewayUrl, target.profile, state.storedSessionId),
         // The chat a "where we left off" recap is about (ui/proactive/RecapCard.kt).
         dev.hermeskotlin.ui.proactive.LocalProactiveChat provides dev.hermeskotlin.ui.proactive.ProactiveChatRef(target.gateway.gatewayUrl, target.profile, target.bot?.label, state.storedSessionId),
@@ -887,7 +906,7 @@ fun ChatScreen(
         title = target.bot?.label ?: state.title?.takeIf { it.isNotBlank() } ?: target.title
             ?: stringResource(if (target.storedSessionId != null) Res.string.app_untitled_session else Res.string.chat_new_chat),
         titleFace = LocalBotFaces.current.let { faces ->
-            faces.find(target.bot?.name)?.let { bot -> { BotAvatar(bot, faces.picture(bot), size = 22.dp) } }
+            faces.find(target.bot?.name)?.let { bot -> { BotAvatar(bot, faces.picture(bot), size = 30.dp) } }
         },
         state = if (readPosition == null || !ownsTranscript) state.copy(historyLoaded = false) else state,
         conversationKey = conversationKey,
@@ -900,6 +919,7 @@ fun ChatScreen(
             gatewayAgentScreenChat(target.gateway.gatewayUrl.value, target.profile, it)
         },
         gatewayScreenOwner = gatewayScreenOwner,
+        timeline = timeline,
         savedViewport = { viewModel.viewportFor(conversationKey, target) },
         onSaveViewport = viewModel::saveViewport,
         picker = picker,
@@ -911,6 +931,7 @@ fun ChatScreen(
         attachmentError = attachmentError,
         comments = viewModel.comments.collectAsStateWithLifecycle().value,
         voiceChat = voiceChat,
+        onHandoff = if (cardChat != null && state.storedSessionId != null) viewModel::openHandoff else null,
         voiceCamera = voicePhotoPicker.takeIf { !isDesktop && connected }?.let { it::takePhoto },
         voicePhotos = viewModel.voicePhotoCount.collectAsStateWithLifecycle().value,
         dictation = dictation,
@@ -1018,7 +1039,9 @@ fun ChatScreen(
     }
     }
 
-    AttachSheet(visible = attachOpen, onDismiss = { attachOpen = false }, picker = attachmentPicker, more = foldedTools.tools)
+    AttachSheet(visible = attachOpen, onDismiss = { attachOpen = false }, picker = attachmentPicker,
+        more = comparisonTools(compareModels) { viewModel.composer.text.toString() } + foldedTools.tools)
+    if (comparison != null) LiveComparisonDialog(comparison, comparisons::close)
     PetSheet(
         visible = petsOpen,
         controller = viewModel.pets,
@@ -1102,6 +1125,7 @@ fun ChatScreen(
         anchor = { modelPillBounds.value.takeIf { isDesktop } },
         // A Bot Chat's model is its bot's (selectModel sets it there), so say what a pick changes.
         note = target.bot?.let { stringResource(Res.string.chat_model_bot_note, it.label) },
+        routing86 = viewModel.routing86.takeIf { target.bot == null },
     )
     }
     ModelConfirmDialog(
@@ -1133,6 +1157,7 @@ internal fun ChatView(
     agentScreenChat: String? = state.storedSessionId,
     gatewayScreenChat: String? = null,
     gatewayScreenOwner: ChatSession? = null,
+    timeline: ConversationTimeline? = null,
     /** Where the reader was in this chat's list when it last left the screen, read as the list comes back. */
     savedViewport: () -> TranscriptViewport? = { null },
     onSaveViewport: ((TranscriptViewport) -> Unit)? = null,
@@ -1151,6 +1176,7 @@ internal fun ChatView(
     voiceChat: VoiceChatState,
     /** Voice mode's camera: a photo for the next thing said; null where there's none. */
     voiceCamera: (() -> Unit)? = null,
+    onHandoff: (() -> Unit)? = null,
     /** Photos waiting for the next thing said in voice mode. */
     voicePhotos: Int = 0,
     dictation: DictationState,
@@ -1327,7 +1353,7 @@ internal fun ChatView(
                         onStop = actions::stopSubagent,
                         onSteer = actions::steerSubagent,
                         onTail = actions::tailSubagent,
-                        onDismiss = ::closeSubagents,
+                        onDismiss = { closeSubagents() },
                         desktop = isDesktop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -1370,7 +1396,7 @@ internal fun ChatView(
         TranscriptPreviewViewer(preview, docked = false, onOpenFile = onOpenFile) { transcriptPreview = null }
     }
     if (!isDesktop && subagentInspector != null) {
-        WindowDialog(onDismissRequest = ::closeSubagents, properties = fullScreenDialogProperties()) {
+        WindowDialog(onDismissRequest = { closeSubagents() }, properties = fullScreenDialogProperties()) {
             val backgroundColor = Theme[colors][background]
             DialogStatusBarAppearance(lightBackground = backgroundColor.luminance() > 0.5f)
             Box(Modifier.fillMaxSize().background(backgroundColor).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -1382,12 +1408,14 @@ internal fun ChatView(
     var dropping by remember { mutableStateOf(false) }
     // A chat that stops taking files mid-drag takes its drop target away, which then says nothing more.
     LaunchedEffect(canAttach) { if (!canAttach) dropping = false }
+    // A chat not begun is a page of its own: a question under the stars, and the Moon behind the composer.
+    val fresh = state.historyLoaded && state.messages.isEmpty() && state.historyError == null
     Box(
         Modifier
             .fillMaxSize()
             .then(if (isDesktop) Modifier.onSizeChanged { chatPaneWidth = with(density) { it.width.toDp() } } else Modifier)
             .background(Theme[colors][background])
-            .then(if (wallpaper == null) Modifier.halo() else Modifier)
+            .then(if (wallpaper != null) Modifier else if (fresh) Modifier.skyBackground(stars = true) else Modifier.halo())
             .then(if (canAttach) Modifier.fileDrop(onHover = { dropping = it }) { attachmentPicker?.attachFiles(it) } else Modifier),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -1417,13 +1445,11 @@ internal fun ChatView(
             val key = readAloud.key ?: return@LaunchedEffect
             if (state.historyLoaded && state.messages.none { it.key == key }) actions.stopReading()
         }
-        // The rail takes the right of the screen; the conversation centres in what's left.
+        // The rail takes the right of the screen; the conversation centres in what's left. They share one ground: the
+        // air between their margins parts them, and the divider shows itself to the pointer and the keyboard.
         if (desktopRail != null || showToolDetails || previewInRail) {
-            Box(
-                Modifier.align(Alignment.TopEnd).width(railWidth).fillMaxHeight()
-                    .background(Theme[colors][background]).border(1.dp, Theme[colors][stroke]),
-            ) {
-                                if (desktopRail != null) {
+            Box(Modifier.align(Alignment.TopEnd).width(railWidth).fillMaxHeight().background(Theme[colors][background])) {
+                if (desktopRail != null) {
                     if (onCloseReplyThread != null) {
                         CompositionLocalProvider(*screenProviders, LocalCommentHost provides threadComments, content = desktopRail)
                     } else desktopRail()
@@ -1453,9 +1479,8 @@ internal fun ChatView(
         Column(
             Modifier
                 .padding(end = railWidth)
-                // A desktop window's chat takes its whole width, so the bar's buttons sit at its edges and the
-                // scrollbar and the wheel work at the window's side; the reading column inside keeps to READING_WIDTH.
-                .then(if (isDesktop) Modifier else Modifier.widthIn(max = READING_WIDTH))
+                // The chat takes the window's whole width, so the head's keys stand at its edges and the scrollbar and the
+                // wheel work at its side; the reading column inside keeps to READING_WIDTH.
                 .fillMaxSize()
                 // The insets pad the chat only, so the voice screen can reach under the status bar.
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
@@ -1463,18 +1488,20 @@ internal fun ChatView(
                 // Under the voice screen the chat is out of reach, TalkBack included.
                 .then(if (voiceFull) Modifier.clearAndSetSemantics {} else Modifier),
         ) {
-            // Luna's bar floats as glass over the transcript, which fades out under it. Over a wallpaper, or with a page
-            // open above the chat, it keeps its own row as before.
+            // The head floats over the transcript, which fades out under it. Over a wallpaper, or with a page open above the
+            // chat, it has a row of its own.
             val overlayHeader = wallpaper == null && previewPane == null
             var headerHeight by remember { mutableIntStateOf(0) }
             val headerInset = if (overlayHeader) with(LocalDensity.current) { headerHeight.toDp() } else 0.dp
             val barStatus = if (!isDesktop && linkStatus != null) null else chatStatus(state, connected, connectionLabel, place)
             val barModel = ModelSelection.of(state, picker.catalog).model?.let(::displayModelName)
+            // Its question is the page's title until a chat has a name or words of its own.
+            val named = state.messages.isNotEmpty() || title != stringResource(Res.string.chat_new_chat)
             val header: @Composable () -> Unit = {
                 TopBar(
-                    title = title,
+                    title = if (named) title else "",
                     titleFace = titleFace,
-                    status = barStatus,
+                    status = barStatus?.takeIf { named || it.tone != StatusTone.Ok },
                     onOpenSidebar = onOpenSidebar,
                     onNewChat = onNewChat,
                     onOpenThreadList = onOpenThreadList,
@@ -1486,39 +1513,27 @@ internal fun ChatView(
                     onOpenMenu = onOpenMenu,
                     sessionsBadge = sessionsBadge,
                     onNextChat = onNextChat,
-                    orb = titleFace == null,
-                    working = state.running,
-                    model = barModel.takeIf { state.messages.isNotEmpty() || isDesktop },
+                    world = state.storedSessionId.takeIf { named },
+                    mark = when {
+                        state.needsAnswer -> WorldMark(1f, PhaseTone.NeedsYou)
+                        state.running -> WorldMark(0.5f, PhaseTone.Working)
+                        else -> null
+                    },
+                    model = barModel.takeIf { named },
                     onTitleClick = onOpenModels,
                 )
                 ChatContextBar(state, onOpenUsage)
             }
+            // What the frame round the chat has to say or to switch stands under its head; a new chat's page lists it last.
+            val frameTop: @Composable () -> Unit = { if (!fresh) dev.hermeskotlin.ui.chats3.LocalChatFrameTop.current?.invoke() }
             if (!overlayHeader) {
                 header()
-                dev.hermeskotlin.ui.chats3.LocalChatFrameTop.current?.invoke()
+                frameTop()
             }
             // The composer floats over the conversation, which scrolls on beneath it; its height pads the list.
             var dockHeight by remember { mutableIntStateOf(0) }
             val controlsInsetPx = remember { { dockHeight } }
-            // A desktop's empty chat holds the composer up in the middle, under the greeting, as desktop chat apps
-            // open; the first message sends it down to the foot. A phone keeps it under the thumb.
-            var paneHeight by remember { mutableIntStateOf(0) }
             var paneWidth by remember { mutableIntStateOf(0) }
-            val centred = isDesktop && state.historyLoaded && state.messages.isEmpty() && state.historyError == null
-            // 0 held in the middle, 1 at the foot.
-            val toFoot by animateFloatAsState(if (centred) 0f else 1f, label = "dock")
-            // The composer alone, without a list of suggestions over it: what's held in place, so a slash list opens
-            // up over the greeting like a menu and the box being typed in doesn't move.
-            // The lists' own height, measured as they open and fade out, is taken off: a composer that grows (lines,
-            // attachments) stays centred as a whole.
-            var slashListHeight by remember(composerShown) { mutableIntStateOf(0) }
-            var referenceListsHeight by remember(composerShown) { mutableIntStateOf(0) }
-            fun dockTopPx(includeLists: Boolean = true): Float {
-                val restingDock = (dockHeight - slashListHeight - referenceListsHeight).coerceAtLeast(0)
-                val restingTop = (paneHeight - restingDock) * (1f + CENTRED_DOCK_BIAS) / 2f
-                val top = if (includeLists) restingTop + restingDock - dockHeight else restingTop
-                return lerp(top, (paneHeight - dockHeight).toFloat(), toFoot).coerceAtLeast(0f)
-            }
             // Reading back up the chat folds the composer to one line; nearing the end opens it again.
             val composerFold = remember { ComposerFold() }
             // Ctrl+F: the matches for what's typed, from the newest back, each brought on screen and marked. Closed
@@ -1556,6 +1571,11 @@ internal fun ChatView(
                 val anchors = gatewayCards.mapNotNull { it.anchor?.replyKey(shown) }
                 shown.withoutBlankReplies(showReasoning, showTools, anchors, showUsage).withVisibleRoutines(showRoutines)
             }
+            val visit = timeline?.let { key(it) { it.state.collectAsStateWithLifecycle().value } }
+            if (timeline != null && visit != null) {
+                LaunchedEffect(timeline) { findOpen = false }
+                TimelineDialog(timeline, visit, listed, composerFold)
+            }
             // The matched messages by key, so older history loading above them keeps the one shown; worked out only
             // while the bar is open, not on every streamed word.
             val settled = listed.takeIf { findOpen && !state.running }
@@ -1571,7 +1591,7 @@ internal fun ChatView(
             // look for (two characters at least). Asked again as the chat comes up (its history read, a saved copy replaced, the link back), so a
             // search result's chat, opened with the bar, is searched whole too. Never while the link is down: that would
             // put an error over the chat.
-            val findLoads = findOpen && connected && findLoadsWholeChat(findText)
+            val findLoads = visit == null && findOpen && connected && findLoadsWholeChat(findText)
             LaunchedEffect(findLoads, chatKey, state.storedSessionId, state.olderMessages, state.savedCopyAt == null) {
                 if (findLoads) actions.loadWholeChat()
             }
@@ -1625,7 +1645,7 @@ internal fun ChatView(
                         if (matches.isNotEmpty()) foundKey = matches[stepChat(match, matches.size, forward = !older)]
                     },
                     onClose = closeFind,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = READING_WIDTH).padding(horizontal = 16.dp, vertical = 6.dp),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = READING_WIDTH).padding(horizontal = PageCardSide, vertical = 6.dp),
                     focusOnOpen = findFocusOnOpen,
                 )
             } }
@@ -1741,6 +1761,19 @@ internal fun ChatView(
             previewPane?.invoke(this)
             val keyboard = WindowInsets.ime.exclude(WindowInsets.navigationBars)
             var galleryPaneHeight by remember { mutableIntStateOf(0) }
+            // Where the Moon comes up behind a chat not begun: under its words, once they and the page are measured; until
+            // then the window's height tells whether there will be room for it. A conversation reads none of these, so its
+            // own measuring doesn't compose the chat again.
+            var wordsHeight by remember { mutableIntStateOf(0) }
+            val moonMeasured = fresh && galleryPaneHeight > 0 && wordsHeight > 0
+            val moonTop = if (moonMeasured) {
+                val words = wordsHeight + if (overlayHeader) headerHeight else 0
+                newChatMoonTop(galleryPaneHeight, words, least = with(density) { MOON_LEAST.roundToPx() })
+            } else null
+            val roomForMoon = with(density) { LocalWindowInfo.current.containerSize.height.toDp() } >= 700.dp
+            // On true black it is the Moon's own surface, which runs on behind the composer in place of the composer's horizon.
+            val onSurface = Theme[colors][background] == Color.Black
+            val onMoon = fresh && wallpaper == null && onSurface && (if (moonMeasured) moonTop != null else roomForMoon)
             // Keep pane and dock measurements in their own composition scope, not in ChatView's transcript scan.
             val transcriptPane: @Composable () -> Unit = {
                 Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
@@ -1790,6 +1823,7 @@ internal fun ChatView(
                             *dev.hermeskotlin.ui.composer4.composer4TextSizeLocals(),
                             dev.hermeskotlin.ui.replycards.LocalReplyCardsHost provides dev.hermeskotlin.ui.replycards.rememberReplyCardsHost(actions, state, connected),
                             LocalCommentHost provides commentHost,
+                            LocalCompareMessage provides rememberMessageComparison(chatKey, state.storedSessionId, listed),
                             LocalOpenToolDetails provides { replyKey, toolId ->
                                 closeSubagents()
                                 transcriptPreview = null
@@ -1815,7 +1849,7 @@ internal fun ChatView(
                                     savedViewport = savedViewport,
                                     onSaveViewport = onSaveViewport,
                                     olderMessages = state.olderMessages,
-                                    loadingOlder = state.loadingOlder,
+                                    loadingOlder = state.loadingOlder || visit != null,
                                     savedCopy = state.savedCopyAt != null,
                                     bottomInset = listInset,
                                     topInset = headerInset,
@@ -1832,7 +1866,7 @@ internal fun ChatView(
                                     canReply = composerShown && editing == null && !(attachments.isEmpty() && commandDraft),
                                     replaceable = state.replaceableAdmissions - state.replacingAdmissions,
                                     readUpTo = readUpTo,
-                                    onReadLatest = onReadLatest,
+                                    onReadLatest = onReadLatest.takeIf { visit == null },
                                     reading = readAloud.key,
                                     readingPaused = readAloud.paused,
                                     // The voice chat and dictation have the speaker and the microphone.
@@ -1849,16 +1883,13 @@ internal fun ChatView(
                         }
                     } else Box(
                         Modifier.align(Alignment.TopCenter).widthIn(max = READING_WIDTH).fillMaxSize()
-                            .padding(top = headerInset, bottom = with(density) {
-                                if (isDesktop) (paneHeight - dockTopPx(includeLists = false)).coerceAtLeast(0f).toDp()
-                                else dockHeight.toDp()
-                            }),
+                            .padding(top = headerInset, bottom = with(density) { dockHeight.toDp() }),
                     ) {
                         when {
                             !state.historyLoaded -> LunaTranscriptSkeleton()
                             state.historyError != null ->
-                                EmptyState(Lucide.CloudOff, stringResource(Res.string.chat_history_failed), state.historyError.orEmpty(), error = true) {
-                                    Button(stringResource(Res.string.chat_try_again), onClick = actions::retry, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
+                                EmptyState(Glyphs.CloudOff, stringResource(Res.string.chat_history_failed), state.historyError.orEmpty(), error = true) {
+                                    Button(stringResource(Res.string.chat_try_again), onClick = actions::retry, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.RefreshCw)
                                 }
                             else -> Greeting(
                                 onAttach = onAttach,
@@ -1871,44 +1902,43 @@ internal fun ChatView(
                                 profile = profile,
                                 places = places,
                                 cwd = cwd,
-                                overComposer = centred,
+                                onHeight = { wordsHeight = it },
                             )
                         }
                     }
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged {
-                paneHeight = it.height
                 paneWidth = it.width
                 // Sample both in the same layout pass, including when returning with the keyboard open.
                 galleryPaneHeight = it.height + keyboard.getBottom(density)
             }) {
+                NewChatMoon(moonTop.takeIf { wallpaper == null }, onSurface, pageHeight = { galleryPaneHeight }, dockHeight = controlsInsetPx)
                 transcriptPane()
                 // The bar over the conversation's top, in front of what scrolls under it.
                 if (overlayHeader) {
                     Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { headerHeight = it.height }) {
                         header()
-                        dev.hermeskotlin.ui.chats3.LocalChatFrameTop.current?.invoke()
+                        frameTop()
                         findBar()
                     }
                 }
                 var lastLinkStatus by remember { mutableStateOf("") }
                 if (linkStatus != null) lastLinkStatus = linkStatus
-                val atFoot by remember { derivedStateOf { toFoot >= 1f } }
-                val opaqueComposer = LocalAppSettings.current.opaqueComposer && composerShown && !centred && atFoot
+                // Without a wallpaper the dock stands on the page's own ground, and its panels frost that rather than the
+                // conversation behind it. Over one, the setting gives it such a ground.
+                val opaqueComposer = if (wallpaper == null) !onMoon else LocalAppSettings.current.opaqueComposer && composerShown
+                // A line over the conversation's top keeps to the words' measure. What scrolls by is dark behind it, but for a
+                // wallpaper, over which it brings a ground of its own.
+                val overTop = Modifier.widthIn(max = READING_WIDTH).then(if (wallpaper == null) Modifier.lunaTopGround() else Modifier)
                 val reconnectBanner: @Composable () -> Unit = {
                     androidx.compose.animation.AnimatedVisibility(visible = linkStatus != null, enter = fadeIn(), exit = fadeOut()) {
-                        // On the opaque backing there's no transcript next to it to blur. It keeps the blur's room above
-                        // and below, so the dock doesn't jump when the backing comes or goes.
-                        val onBacking = opaqueComposer && controlHaze != null
-                        Box(Modifier.padding(vertical = if (onBacking) TranscriptControlRim else 0.dp)) {
-                            OfflineBanner(place, lastLinkStatus, controlHaze.takeUnless { onBacking }, onRetryConnection)
-                        }
+                        OfflineBanner(place, lastLinkStatus, onRetryConnection, if (isDesktop) overTop else Modifier)
                     }
                 }
                 // Over the top of the conversation: other chats, the desktop link status and older pages.
                 Column(
-                    Modifier.align(Alignment.TopCenter).padding(top = 8.dp + headerInset),
+                    Modifier.align(Alignment.TopCenter).padding(top = LUNA_TOP_GAP + headerInset),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -1944,24 +1974,28 @@ internal fun ChatView(
                     val showSaved = state.savedCopyAt != null && state.messages.isNotEmpty() && (state.historyError != null || !connected)
                     AnimatedVisibility(visible = showSaved, enter = fadeIn(), exit = fadeOut()) {
                         // Offline, the reconnect banner offers the retry; connected, the transcript itself failed to load.
-                        SavedCopyPill(lastSavedAt, onRetry = if (connected) actions::retry else null)
+                        SavedCopyLine(lastSavedAt, onRetry = if (connected) actions::retry else null, overTop)
                     }
                     AnimatedVisibility(visible = state.loadingOlder, enter = fadeIn(), exit = fadeOut()) {
-                        StatusPill(stringResource(Res.string.chat_loading_older))
+                        UnderWayLine(stringResource(Res.string.chat_loading_older), overTop)
                     }
                 }
                 Column(
                     Modifier
-                        .then(if (isDesktop) Modifier.align(Alignment.TopCenter).offset { IntOffset(0, dockTopPx().roundToInt()) } else Modifier.align(Alignment.BottomCenter))
-                        .widthIn(max = READING_WIDTH)
+                        .align(Alignment.BottomCenter)
+                        .widthIn(max = DOCK_WIDTH)
                         .fillMaxWidth()
                         .onSizeChanged { dockHeight = it.height }
+                        // The Moon's surface goes dark by itself where the composer stands.
+                        .then(if (wallpaper == null && !onMoon) Modifier.lunaDockGround() else Modifier)
                         // Half closed in table-top, the composer lies below the hinge and the chat above it.
                         .tableTopLift(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Dock(
                         hazeState = hazeState,
                         opaqueComposer = opaqueComposer,
+                        onMoon = onMoon,
                         reconnectBanner = reconnectBanner.takeUnless { isDesktop },
                         reconnectingInBanner = !isDesktop && linkStatus != null,
                         actions = actions,
@@ -1990,8 +2024,6 @@ internal fun ChatView(
                         composerFold = composerFold,
                         onComposerShrink = { composerShrink = it },
                         composerShown = composerShown,
-                        onSlashListHeight = { slashListHeight = it },
-                        onReferenceListsHeight = { referenceListsHeight = it },
                         onOpenModels = onOpenModels,
                         onAttach = onAttach,
                         onDictate = onDictate,
@@ -2010,13 +2042,12 @@ internal fun ChatView(
                         sprite = sprite,
                         state = rememberPetState(state),
                         onClick = onOpenPets,
-                        // On the desktop the composer may be held up in the middle; the pet sits on it there too.
                         modifier = Modifier.align(Alignment.BottomEnd).padding(
                             // At the composer's end, which keeps to the reading width in a wide window.
                             end = 28.dp + with(LocalDensity.current) { ((paneWidth.toDp() - READING_WIDTH) / 2).coerceAtLeast(0.dp) },
                         ).offset {
-                            val edge = if (isDesktop) (paneHeight - dockTopPx()).roundToInt() else controlsInsetPx()
-                            IntOffset(0, -(edge - 6.dp.roundToPx()).coerceAtLeast(0))
+                            // That near its end the horizon has fallen some way already.
+                            IntOffset(0, -(controlsInsetPx() - 10.dp.roundToPx()).coerceAtLeast(0))
                         },
                     )
                 }
@@ -2047,6 +2078,7 @@ internal fun ChatView(
                 onSendNow = actions::sendVoiceNow,
                 onRepeat = actions::repeatVoice,
                 onCamera = voiceCamera,
+                onHandoff = onHandoff,
                 photos = voicePhotos,
                 visuals = dev.hermeskotlin.ui.voice.rememberLiveCallVisuals(state.messages, voiceChat.calls3.startedAt),
                 onWake = dev.hermeskotlin.ui.voice.LiveCallWakes::tap,
@@ -2058,32 +2090,19 @@ internal fun ChatView(
     }
 }
 
-/** Over the chat while files are dragged onto it: a dashed frame and a word that they'll be attached. */
+/** Over the chat while files are dragged onto it: the page goes dark but for the word that they'll be attached, and how many can be. */
 @Composable
 private fun DropOverlay() {
-    val accentColor = Theme[colors][accent]
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Theme[colors][background].copy(alpha = 0.82f))
-            .padding(16.dp)
-            .drawBehind {
-                val corner = 16.dp.toPx()
-                drawRoundRect(
-                    color = accentColor,
-                    cornerRadius = CornerRadius(corner, corner),
-                    style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx()))),
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            UnstyledIcon(Lucide.Paperclip, contentDescription = null, tint = accentColor, modifier = Modifier.size(28.dp))
-            Text(stringResource(Res.string.chat_drop_title), style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][textColor])
+    Box(Modifier.fillMaxSize().background(Theme[colors][background].fade(0.92f)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.widthIn(max = READING_WIDTH).fillMaxWidth().padding(horizontal = PageGutter),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(Res.string.chat_drop_title), style = Theme[typography][pageTitle], color = Theme[colors][textColor])
             Text(
                 stringResource(Res.string.chat_drop_limits, OutgoingAttachment.MAX_COUNT, OutgoingAttachment.MAX_BYTES / 1_000_000),
                 style = Theme[typography][bodySmall],
-                color = Theme[colors][textTertiary],
+                color = Theme[colors][textSecondary],
             )
         }
     }
@@ -2099,7 +2118,7 @@ private fun ComposerBackdrop(hazeState: HazeState?, content: @Composable ColumnS
                     .background(Theme[colors][background].copy(alpha = 1f)),
             )
         }
-        Column(Modifier.fillMaxWidth(), content = content)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, content = content)
     }
 }
 
@@ -2125,11 +2144,16 @@ internal fun ColumnScope.RunningTaskCard(state: ChatState, connected: Boolean, a
     }
 }
 
-/** What floats at the bottom of the chat: banners, the live status, and the composer or the agent's question. */
+/**
+ * What stands at the chat's foot: what is in the way, the task under way, and the composer or the agent's question. All of
+ * it keeps to the words' measure but the composer, whose horizon reaches a little past them at each side.
+ */
 @Composable
 private fun ColumnScope.Dock(
     hazeState: HazeState,
     opaqueComposer: Boolean,
+    /** The Moon's surface lies under it, which the composer then draws no edge of its own on. */
+    onMoon: Boolean,
     reconnectBanner: (@Composable () -> Unit)?,
     reconnectingInBanner: Boolean,
     actions: ChatActions,
@@ -2159,9 +2183,6 @@ private fun ColumnScope.Dock(
     composerFold: ComposerFold,
     onComposerShrink: (Int) -> Unit,
     composerShown: Boolean,
-    /** How tall the `/` list stands, as it opens and fades out. */
-    onSlashListHeight: (Int) -> Unit,
-    onReferenceListsHeight: (Int) -> Unit,
     onOpenModels: () -> Unit,
     onAttach: () -> Unit,
     onDictate: () -> Unit,
@@ -2177,37 +2198,44 @@ private fun ColumnScope.Dock(
     /** The audio clip playing, while its row is out of sight; right over the composer. */
     miniPlayer: @Composable () -> Unit = {},
 ) {
-    (state.attachment as? Attachment.Failed)?.let {
-        Banner(it.message, actionLabel = stringResource(Res.string.chat_retry), onAction = actions::retry)
+    val measure = Modifier.widthIn(max = READING_WIDTH)
+    Column(measure) {
+        (state.attachment as? Attachment.Failed)?.let {
+            val label = attachmentProblemLabel(it.message)
+            Banner(if (label != null) stringResource(label) else it.message, actionLabel = stringResource(Res.string.chat_retry), onAction = actions::retry)
+        }
+        state.error?.let { Banner(dev.hermeskotlin.ui.sessions.spendMessage(it), actionLabel = null, onAction = actions::dismissError) }
+        state.notices.forEach { notice -> key(notice.key) { NoticeBanner(notice, actions::dismissNotice) } }
+        // Turned away, not failed: the prompt is back in the composer, ready to go again. Once the composer is
+        // emptied there's nothing to send, so the line can only be closed.
+        state.refused?.let { refused ->
+            val canResend = actions.composer.text.isNotBlank()
+            Banner(
+                "${refused.title}. ${refused.detail}",
+                actionLabel = stringResource(Res.string.chat_send_again).takeIf { canResend },
+                onAction = { if (canResend) actions.send(null) else actions.dismissError() },
+                ink = Theme[colors][textColor],
+            )
+        }
+        // Pull a chat open on another device to this one (chatextras4/PullHereViews.kt).
+        dev.hermeskotlin.ui.chatextras4.ChatExtras4PullOffer(state, actions)
+        // Replies sent to this chat from a notification while the gateway was out of reach (push5/Push5ReplyNotes.kt).
+        dev.hermeskotlin.ui.push5.Push5ReplyNotes(state.storedSessionId)
+        attachmentError?.let { Banner(it, actionLabel = null, onAction = actions::dismissAttachmentError) }
+        voiceChat.error?.let { Banner(briefError(it), actionLabel = null, onAction = actions::dismissVoiceChatError) }
+        // After a live call: its length, about what it cost and why it ended (LiveCallViews.kt).
+        voiceChat.calls3.summary?.takeIf { voiceChat.phase == VoicePhase.Off }?.let { dev.hermeskotlin.ui.voice.LiveCallSummaryCard(it, actions::dismissVoiceChatError) }
+        // "Ring me when it's done" under it (approvals3).
+        voiceChat.calls3.summary?.takeIf { voiceChat.phase == VoicePhase.Off }?.let { dev.hermeskotlin.ui.approvals3.Approvals3RingMe(it) }
+        dictation.error?.let { Banner(briefError(it), actionLabel = null, onAction = actions::dismissDictationError) }
+        readAloud.error?.let { Banner(briefError(it), actionLabel = null, onAction = actions::dismissReadAloudError) }
+        // A reply read aloud with the volume all but off says so; the voice chat's panel says it itself.
+        if (voiceChat.phase == VoicePhase.Off) SpokenVolumeNotice()
+        // Kept through the fade-out, so its words don't go before it does.
+        var lastNotice by remember { mutableStateOf("") }
+        if (notice != null) lastNotice = notice
+        AnimatedVisibility(visible = notice != null) { NoticeLine(lastNotice) }
     }
-    state.error?.let { Banner(it, actionLabel = null, onAction = actions::dismissError) }
-    state.notices.forEach { notice -> key(notice.key) { NoticeBanner(notice, actions::dismissNotice) } }
-    // Turned away, not failed: the prompt is back in the composer, ready to go again. Once the composer is
-    // emptied there's nothing to send, so the banner can only be closed.
-    state.refused?.let { refused ->
-        val canResend = actions.composer.text.isNotBlank()
-        Banner(
-            "${refused.title}. ${refused.detail}",
-            actionLabel = stringResource(Res.string.chat_send_again).takeIf { canResend },
-            onAction = { if (canResend) actions.send(null) else actions.dismissError() },
-            icon = if (refused == SessionRefusal.OpenElsewhere) Lucide.MonitorSmartphone else Lucide.Hourglass,
-        )
-    }
-    // Pull a chat open on another device to this one (chatextras4/PullHereViews.kt).
-    dev.hermeskotlin.ui.chatextras4.ChatExtras4PullOffer(state, actions)
-    // Replies sent to this chat from a notification while the gateway was out of reach (push5/Push5ReplyNotes.kt).
-    dev.hermeskotlin.ui.push5.Push5ReplyNotes(state.storedSessionId)
-    attachmentError?.let { Banner(it, actionLabel = null, onAction = actions::dismissAttachmentError) }
-    voiceChat.error?.let { Banner(briefError(it), actionLabel = null, onAction = actions::dismissVoiceChatError) }
-    // After a live call: its length, about what it cost and why it ended (LiveCallViews.kt).
-    voiceChat.calls3.summary?.takeIf { voiceChat.phase == VoicePhase.Off }?.let { dev.hermeskotlin.ui.voice.LiveCallSummaryCard(it, actions::dismissVoiceChatError) }
-    // "Ring me when it's done" under it (approvals3).
-    voiceChat.calls3.summary?.takeIf { voiceChat.phase == VoicePhase.Off }?.let { dev.hermeskotlin.ui.approvals3.Approvals3RingMe(it) }
-    dictation.error?.let { Banner(briefError(it), actionLabel = null, onAction = actions::dismissDictationError) }
-    readAloud.error?.let { Banner(briefError(it), actionLabel = null, onAction = actions::dismissReadAloudError) }
-    // A reply read aloud with the volume all but off says so; the voice chat's panel says it itself.
-    if (voiceChat.phase == VoicePhase.Off) SpokenVolumeNotice()
-    AnimatedVisibility(visible = notice != null) { NoticeLine(notice.orEmpty()) }
     // Escape puts a desktop's open list away, as a menu's does, until the typing changes; the chat's own Escape
     // (stopping a task) waits for the next press.
     var dismissedAt by remember(composerShown) { mutableStateOf<String?>(null) }
@@ -2223,68 +2251,86 @@ private fun ColumnScope.Dock(
     // keeps the one it started with, writes the mark the list shows.
     val onMark: ((Int) -> Unit)? = if (isDesktop) remember(markedState) { { i: Int -> markedState.intValue = i } } else null
     if (composerShown) {
-        Column(Modifier.onSizeChanged { onSlashListHeight(it.height) }) {
+        // In the room the panels and the composer leave: on a short screen with the keyboard up it scrolls in less
+        // height, rather than pressing the composer together.
+        Column(measure.weight(1f, fill = false)) {
             AnimatedVisibility(visible = slashShown, enter = fadeIn(), exit = fadeOut()) {
                 // Kept through the fade-out, so the list doesn't empty before it leaves.
                 var shown by remember { mutableStateOf(suggestions) }
                 if (suggestions.isNotEmpty()) shown = suggestions
-                SlashSuggestions(shown, hazeState, marked = marked, onPick = actions::pickSuggestion, onMark = onMark)
+                SlashSuggestions(shown, marked = marked, onPick = actions::pickSuggestion, onMark = onMark)
             }
         }
     }
-    // The panels, `@` lists and composer frost their own backing. The `/` list above it still frosts the transcript.
+    // On a solid backing the frosted panels show that behind them, never the conversation.
     val opaqueHaze = rememberHazeState().takeIf { opaqueComposer }
     val panelHaze = opaqueHaze ?: hazeState
     // One solid backing from the reconnect banner down to the composer, so no transcript shows between the panels.
     ComposerBackdrop(opaqueHaze) {
-        reconnectBanner?.invoke()
-        // What fixes a link that's down: the local network, Tailscale, waking the PC, a certificate (reach/ReachHooks.kt).
-        dev.hermeskotlin.ui.reach.ReachChatHelp()
-        RunningTaskCard(state, connected, actions)
-        if (!state.running) TodoPanel(state.todos.takeUnless { state.planDismissed }, state.todosLive, panelHaze, actions::dismissPlan)
-        // The chat's automation sits here whether or not a turn runs: the goal works on its own between turns.
-        SessionControlStrip(state.control.takeUnless { state.controlDismissed }, panelHaze, onOpenControl, actions::dismissControl)
-        dev.hermeskotlin.ui.proactive.ProactiveRecapCard(state.messages.size)
-        // Stalls, restarts, reclaims, warnings, process output, terminal reads, usage limits (GatewayEvents3Chat.kt).
-        GevChatBanners(onStop = actions::interrupt, connected = connected)
-        miniPlayer()
-
+        Column(measure) {
+            reconnectBanner?.invoke()
+            // What fixes a link that's down: the local network, Tailscale, waking the PC, a certificate (reach/ReachHooks.kt).
+            dev.hermeskotlin.ui.reach.ReachChatHelp()
+            RunningTaskCard(state, connected, actions)
+            if (!state.running) TodoPanel(state.todos.takeUnless { state.planDismissed }, state.todosLive, panelHaze, actions::dismissPlan)
+            // The chat's automation sits here whether or not a turn runs: the goal works on its own between turns.
+            SessionControlStrip(state.control.takeUnless { state.controlDismissed }, panelHaze, onOpenControl, actions::dismissControl)
+            dev.hermeskotlin.ui.proactive.ProactiveRecapCard(state.messages.size)
+            // Stalls, restarts, reclaims, warnings, process output, terminal reads, usage limits (GatewayEvents3Chat.kt).
+            GevChatBanners(onStop = actions::interrupt, connected = connected)
+            miniPlayer()
+        }
         if (state.inputRequests.isNotEmpty()) {
             // The task's Stop is on the live task card above.
-            InputRequestPanel(
-                state.inputRequests, connected, onAnswer = actions::answer, onStop = null,
-                onEdit = { command -> actions.composer.setTextAndPlaceCursorAtEnd(command) },
-            )
+            Column(measure) {
+                InputRequestPanel(
+                    state.inputRequests, connected, onAnswer = actions::answer, onStop = null,
+                    onEdit = { command -> actions.composer.setTextAndPlaceCursorAtEnd(command) },
+                )
+            }
         } else if (!state.connectionRequest?.installs.isNullOrEmpty()) {
             // Measure the composer first when a tall, read-only card shares a short screen.
-            Box(Modifier.weight(1f, fill = false)) {
+            Box(measure.weight(1f, fill = false)) {
                 key(actions, state.runtimeSessionId) {
                     ConnectionPanel(requireNotNull(state.connectionRequest), connected && state.runtimeSessionId != null, actions::answerConnection)
+                }
+            }
+        } else {
+            state.expiredApprovals.firstOrNull()?.let { card ->
+                Box(measure.weight(1f, fill = false).verticalScrollWithBar()) {
+                    ExpiredApprovalBanner(
+                        card, connected && state.runtimeSessionId != null,
+                        onDismiss = actions::dismissExpiredApproval, onConfirm = actions::saveApprovalRule,
+                    )
                 }
             }
         }
         if (!state.needsAnswer && voiceChat.phase != VoicePhase.Off) {
             // Full screen, the voice screen has these; the panel would only animate unseen beneath it.
             if (!voiceFull) {
-                VoicePanel(
-                    hazeState = hazeState,
-                    state = voiceChat,
-                    onSkip = actions::skipSpeech,
-                    onMute = actions::toggleVoiceMute,
-                    onEnd = actions::stopVoiceChat,
-                    onExpand = onExpandVoice,
-                    onSendNow = actions::sendVoiceNow,
-                    onRepeat = actions::repeatVoice,
-                )
+                Column(measure) {
+                    VoicePanel(
+                        hazeState = panelHaze,
+                        state = voiceChat,
+                        onSkip = actions::skipSpeech,
+                        onMute = actions::toggleVoiceMute,
+                        onEnd = actions::stopVoiceChat,
+                        onExpand = onExpandVoice,
+                        onSendNow = actions::sendVoiceNow,
+                        onRepeat = actions::repeatVoice,
+                    )
+                }
             }
         } else if (composerShown) {
-            Column(Modifier.onSizeChanged { onReferenceListsHeight(it.height) }) {
+            // In the room the rest leaves, like the `/` list. A card above that takes that room keeps all of it: a second
+            // share would halve the card's even while there's nothing to list.
+            val cardAbove = state.expiredApprovals.isNotEmpty() || !state.connectionRequest?.installs.isNullOrEmpty()
+            Column(if (cardAbove) measure else measure.weight(1f, fill = false)) {
                 AnimatedVisibility(visible = mentions.isNotEmpty() && suggestions.isEmpty() && !listsAway, enter = fadeIn(), exit = fadeOut()) {
                     var shown by remember { mutableStateOf(mentions) }
                     if (mentions.isNotEmpty()) shown = mentions
                     MentionSuggestions(
                         remember(shown) { shown.map { MentionChoice(it.label, it.handle, it) } },
-                        panelHaze,
                         onPick = { choice -> choice.bot?.let(onMention) },
                         marked = if (isDesktop) marked.coerceAtLeast(0) else -1,
                         onMark = onMark,
@@ -2307,7 +2353,6 @@ private fun ColumnScope.Dock(
                                 MentionChoice(label, ref.shown, null, ref.icon)
                             }
                         },
-                        panelHaze,
                         onPick = { choice -> shown.firstOrNull { it.shown == choice.handle }?.let(onRef) },
                         // While bots are listed too, the keys walk theirs: only one list shows a mark.
                         marked = if (isDesktop && mentions.isEmpty()) marked.coerceAtLeast(0) else -1,
@@ -2315,40 +2360,42 @@ private fun ColumnScope.Dock(
                     )
                 }
             }
-            // Over an empty composer only: once the user types, their own words are the next message.
-            val replyShown = suggestedReply != null && connected && !state.running && !editing && actions.composer.text.isEmpty()
-            AnimatedVisibility(visible = replyShown, enter = fadeIn(), exit = fadeOut()) {
-                // Kept through the fade-out, so the chip doesn't empty before it leaves.
-                var shown by remember { mutableStateOf(suggestedReply) }
-                if (suggestedReply != null) shown = suggestedReply
-                shown?.let { reply ->
-                    SuggestedReplyChip(
-                        reply.text,
-                        panelHaze,
-                        onUse = { actions.useSuggestedReply(reply) },
-                        onDismiss = actions::dismissSuggestedReply,
+            Column(measure) {
+                // Over an empty composer only: once the user types, their own words are the next message.
+                val replyShown = suggestedReply != null && connected && !state.running && !editing && actions.composer.text.isEmpty()
+                AnimatedVisibility(visible = replyShown, enter = fadeIn(), exit = fadeOut()) {
+                    // Kept through the fade-out, so the line doesn't empty before it leaves.
+                    var shown by remember { mutableStateOf(suggestedReply) }
+                    if (suggestedReply != null) shown = suggestedReply
+                    shown?.let { reply ->
+                        SuggestedReplyChip(
+                            reply.text,
+                            onUse = { actions.useSuggestedReply(reply) },
+                            onDismiss = actions::dismissSuggestedReply,
+                        )
+                    }
+                }
+                // Prompts written offline, waiting for the link (OutboxBanner.kt).
+                OutboxBanner(actions as? ChatViewModel)
+                if (!editing && connected && actions is ChatViewModel) RoutePreview86(actions, state, attachments.isNotEmpty(), onOpenModels)
+                // A turn this chat runs in another Hermes process (ElsewhereTurnBanner.kt).
+                ElsewhereTurnBanner()
+                if (editing) {
+                    Banner(
+                        stringResource(if (editingQueued) Res.string.chat_editing_queued_banner else Res.string.chat_editing_banner),
+                        actionLabel = stringResource(Res.string.common_cancel),
+                        onAction = actions::cancelEdit,
+                        ink = Theme[colors][textSecondary],
                     )
                 }
+                // The reply being read aloud: pause, 5 s back and on, speed, seek, the line read (VoiceOutput3Chat.kt).
+                VoiceOutput3ChatStrip(actions, readAloud, state)
             }
-            // Prompts written offline, waiting for the link (OutboxBanner.kt).
-            OutboxBanner(actions.composer)
-            // A turn this chat runs in another Hermes process (ElsewhereTurnBanner.kt).
-            ElsewhereTurnBanner()
-            if (editing) {
-                Banner(
-                    stringResource(if (editingQueued) Res.string.chat_editing_queued_banner else Res.string.chat_editing_banner),
-                    actionLabel = stringResource(Res.string.common_cancel),
-                    onAction = actions::cancelEdit,
-                    icon = Lucide.Pencil,
-                )
-            }
-            // The reply being read aloud: pause, 5 s back and on, speed, seek, the line read (VoiceOutput3Chat.kt).
-            VoiceOutput3ChatStrip(actions, readAloud, state)
             Composer(
                 // A queued prompt's edit cuts nothing, so it isn't held for the turn's end as a rewind is.
                 editing = editing && !editingQueued,
                 editingQueued = editingQueued,
-                hazeState = panelHaze,
+                plain = onMoon,
                 reconnectingInBanner = reconnectingInBanner,
                 actions = actions,
                 placeholder = placeholder,
@@ -2409,10 +2456,10 @@ private fun ComposerNotice.text(): String = when (this) {
     is ComposerNotice.FileTooLarge -> stringResource(Res.string.chat_notice_file_too_large, name, megabytes)
 }
 
-/** How things stand, by the color of the dot beside a status line. */
+/** How things stand, which is the colour a status line is said in. */
 internal enum class StatusTone { Ok, Busy, Waiting, Trouble, Neutral }
 
-/** The line under the top bar's title, with its dot. */
+/** The quiet line under a title. */
 internal data class BarStatus(val text: String, val tone: StatusTone)
 
 /** [BarStatus] before it's put into words: chosen in plain code, so a test can check the choice. */
@@ -2432,7 +2479,7 @@ private val ChatState.needsAnswer: Boolean
 internal fun chatStatusPick(state: ChatState, connected: Boolean, connectionLabel: String, place: String?): ChatStatusPick = when {
     !connected -> ChatStatusPick(Words.Said(connectionLabel), StatusTone.Trouble)
     state.attachment is Attachment.Attaching -> ChatStatusPick(Words.Of(Res.string.chat_screen_opening), StatusTone.Busy)
-    state.needsAnswer -> ChatStatusPick(Words.Of(Res.string.chat_status_needs_answer), StatusTone.Waiting)
+    state.needsAnswer -> ChatStatusPick(Words.Of(Res.string.moon_chat_waiting), StatusTone.Waiting)
     state.running -> {
         // Once every step is done the agent is wrapping up, not on a step.
         val plan = state.livePlan()
@@ -2441,29 +2488,33 @@ internal fun chatStatusPick(state: ChatState, connected: Boolean, connectionLabe
         val working = currentStep(state).team.count { it == SubagentStatus.Running }
         ChatStatusPick(
             when {
-                plan != null && step != null -> Words.Of(Res.string.chat_status_working_step, listOf(step, plan.total))
-                working > 0 -> Words.Count(Res.plurals.chat_status_working_subagents, working)
+                plan != null && step != null -> Words.Of(Res.string.moon_chat_working_step, listOf(step, plan.total))
+                working > 0 -> Words.Count(Res.plurals.moon_chat_working_subagents, working)
                 else -> Words.Of(Res.string.chat_status_working)
             },
             StatusTone.Busy,
         )
     }
-    // Product and place names: nothing to translate.
-    else -> ChatStatusPick(Words.Said(listOfNotNull("Hermes", place).joinToString(" · ")), StatusTone.Ok)
+    else -> ChatStatusPick(wherePlace(place), StatusTone.Ok)
 }
 
-/** Where the empty chat says Hermes runs: "Hermes on homelab · default profile". */
-internal fun greetingPlace(place: String?, profile: String?): Words = when {
-    place != null && profile != null -> Words.Of(Res.string.chat_greeting_place_profile, listOf(place, profile))
-    place != null -> Words.Of(Res.string.chat_greeting_place_default, listOf(place))
-    profile != null -> Words.Of(Res.string.chat_greeting_profile, listOf(profile))
-    else -> Words.Of(Res.string.chat_greeting_default)
-}
+/** Where Hermes runs: "On Home server", or its own name, which needs no translation, where the gateway has none. */
+private fun wherePlace(place: String?): Words = if (place != null) Words.Of(Res.string.moon_chat_place, listOf(place)) else Words.Said("Hermes")
 
 /**
- * The chat's top bar, as Luna's Chat phone draws it: back to the chats (Sessions, with its dot), Hermes's moon (or the
- * bot's face), the title over one line saying what's happening and with which model, and the chat's actions. In a chat
- * it floats as glass over the transcript, which fades out under it.
+ * The line under a new chat's question, in the pieces a comma joins: where it will run, as which [profile] when it isn't
+ * the usual one, and in which [project], or in none. Null [project] leaves that out, where there are no projects to be in.
+ */
+internal fun greetingPlace(place: String?, profile: String?, project: Words?): List<Words> = listOfNotNull(
+    wherePlace(place),
+    profile?.let { Words.Of(Res.string.moon_chat_profile, listOf(it)) },
+    project,
+)
+
+/**
+ * The chat's head: back to the chats, the chat's own world wearing its state, the title over one quiet line, and at the end
+ * New chat and More, which holds all the rest. Nothing stands behind any of it. What scrolls under it fades into the
+ * ground. A chat not begun has its question for a title: with none here, the head is its keys alone.
  */
 @Composable
 internal fun TopBar(
@@ -2473,131 +2524,105 @@ internal fun TopBar(
     onOpenSidebar: () -> Unit,
     onNewChat: (() -> Unit)?,
     onOpenMenu: ((Rect?) -> Unit)?,
-    /** In place of New chat and the menu, e.g. a room's own buttons. */
+    /** In place of New chat and More, e.g. a room's own keys. */
     trailing: (@Composable () -> Unit)? = null,
-    /** What the Sessions button says about the other chats. */
+    /** What the way back says about the other chats. */
     sessionsBadge: SessionsBadge = SessionsBadge(),
-    /** A long press on Sessions: the next chat needing the user. */
+    /** A long press on the way back: the next chat needing the user. */
     onNextChat: (() -> Unit)? = null,
-    /** Hermes's moon before the title, where there's no [titleFace]; its gold arc turns while [working]. */
-    orb: Boolean = false,
-    working: Boolean = false,
-    /** The model answering: said after what's happening ("Working · Opus 5.5"), or alone while all is well. */
+    /** The name the chat's world is told by (its id), where there's no [titleFace]; null draws none. */
+    world: String? = null,
+    /** The state that world wears. */
+    mark: WorldMark? = null,
+    /** The model answering: the quiet line while nothing goes on that it should say instead. */
     model: String? = null,
     /** A tap on the title: the model picker, where the chat has one. */
     onTitleClick: (() -> Unit)? = null,
     onOpenThreadList: (() -> Unit)? = null,
     unreadThreads: Boolean = false,
 ) {
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     Row(
-        Modifier.fillMaxWidth().clearOfWindowControls().heightIn(min = 56.dp).padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 4.dp),
+        // The outer glyphs, not the targets round them, stand on the page's margin.
+        Modifier.fillMaxWidth().clearOfWindowControls().heightIn(min = if (isDesktop) 60.dp else 56.dp)
+            .padding(start = if (isDesktop) 16.dp else 4.dp, end = if (isDesktop) 16.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        SessionsButton(sessionsBadge, onClick = onOpenSidebar, onNext = onNextChat)
+        ChatBackKey(sessionsBadge, onClick = onOpenSidebar, onNext = onNextChat)
         val changeModel = stringResource(Res.string.chat_change_model)
-        val titleTap = if (onTitleClick == null) Modifier else Modifier
+        val line = barSubtitle(status, model)
+        // With neither a title nor a line there is nothing here to tap.
+        val titleTap = if (onTitleClick == null || title.isBlank() && line == null) Modifier else Modifier
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
             .handCursor()
             .clickable(onClickLabel = changeModel, role = Role.Button, onClick = onTitleClick)
         Row(
-            Modifier.weight(1f).heightIn(min = MinTouchTarget).then(titleTap),
+            Modifier.weight(1f).heightIn(min = MinTouchTarget).then(titleTap).padding(start = if (isDesktop) 8.dp else 4.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
         ) {
             when {
                 titleFace != null -> titleFace()
-                orb -> LunaBarOrb(working)
+                world != null && barShowsMoon(windowWidth) -> World(world, size = 30.dp, mark = mark)
             }
-            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
+            Column(Modifier.weight(1f, fill = false)) {
+                if (title.isNotBlank()) Text(
                     title,
-                    style = Theme[typography][heading].copy(fontSize = 16.sp, lineHeight = 20.sp),
+                    style = Theme[typography][label].copy(
+                        fontSize = if (isDesktop) 15.sp else 16.5.sp,
+                        lineHeight = if (isDesktop) 19.sp else 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
                     color = Theme[colors][textColor],
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
                 )
-                barSubtitle(status, model)?.let { StatusLine(it) }
+                if (line != null) StatusLine(line)
             }
         }
-        // Bare icons, as the mockup's; a desktop's sit apart from the window's own buttons by a gap.
-        Row(
-            if (isDesktop) Modifier.padding(end = 12.dp) else Modifier,
-            horizontalArrangement = Arrangement.spacedBy(if (isDesktop) 2.dp else 0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(if (isDesktop) 4.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
             if (trailing != null) {
                 trailing()
             } else {
-                ApprovalModeButton()
-                if (onOpenThreadList != null) Box {
-                    BarButton(Lucide.MessagesSquare, stringResource(Res.string.chat_reply_threads), onOpenThreadList)
-                    if (unreadThreads) ThreadDot(Modifier.align(Alignment.TopEnd).padding(3.dp))
-                }
-                BarButton(Lucide.SquarePen, stringResource(Res.string.chat_new_chat), onClick = { onNewChat?.invoke() }, enabled = onNewChat != null, keys = "Ctrl+N")
-                // In a split screen, beside the menu: off rather than silently doing nothing when there's no room.
-                dev.hermeskotlin.ui.split.LocalSplitAction.current?.let { split ->
-                    BarButton(Lucide.PanelsTopLeft, stringResource(Res.string.port_split_screen), onClick = split.onClick, enabled = split.enabled, keys = "Ctrl+\\")
-                }
-                // A plain holder: only the click reads it. The desktop's menu hangs from the button.
-                val menuButton = remember { arrayOfNulls<Rect>(1) }
-                // The dot: background processes or subagents going in this chat (BackgroundWorkBadge.kt).
-                Box {
-                    BarButton(
-                        if (isDesktop) Lucide.Ellipsis else Lucide.EllipsisVertical,
-                        stringResource(Res.string.chat_options),
-                        onClick = { onOpenMenu?.invoke(menuButton[0]) },
-                        enabled = onOpenMenu != null,
-                        modifier = Modifier.onGloballyPositioned { menuButton[0] = it.boundsInWindow() },
-                    )
-                    BackgroundWorkDot(Modifier.align(Alignment.TopEnd))
-                }
+                if (onNewChat != null) BarButton(Glyphs.SquarePen, stringResource(Res.string.chat_new_chat), onClick = onNewChat, keys = "Ctrl+N")
+                ChatMoreKey(onOpenMenu, onOpenThreadList, unreadThreads)
             }
         }
     }
 }
 
 /**
- * The top bar's line under the title: what's happening with the model after it while Hermes works ("Working · Opus 5.5"),
- * where Hermes runs while all is well (the model, on a desktop), and a question or a lost link as they are.
+ * The line under the title: what goes on, or the model while nothing does. Where the model isn't known, a phone says where
+ * Hermes runs.
  */
 internal fun barSubtitle(status: BarStatus?, model: String?): BarStatus? {
     val shown = status?.takeIf { it.text.isNotBlank() }
     return when {
-        shown == null -> model?.let { BarStatus(it, StatusTone.Neutral) }
-        shown.tone == StatusTone.Ok -> model?.let { BarStatus(it, StatusTone.Neutral) } ?: shown.takeUnless { isDesktop }
-        shown.tone == StatusTone.Busy && model != null -> BarStatus("${shown.text} · $model", shown.tone)
-        else -> shown
+        shown != null && shown.tone != StatusTone.Ok -> shown
+        model != null -> BarStatus(model, StatusTone.Neutral)
+        else -> shown?.takeUnless { isDesktop }
     }
 }
 
-/** A small dot in [BarStatus.tone] with a soft ring, then the status: gold while Hermes works, red for trouble. */
+/** One quiet line under a title. Its colour tells work (earthshine), a wait for the user (an eclipse's copper) and trouble. */
 @Composable
 internal fun StatusLine(status: BarStatus) {
-    val (dot, ring) = when (status.tone) {
-        StatusTone.Ok -> Theme[colors][success] to Theme[colors][successSoft]
-        StatusTone.Busy -> Theme[colors][accent] to Theme[colors][accentSoft]
-        StatusTone.Waiting -> Theme[colors][warning] to Theme[colors][warningSoft]
-        StatusTone.Trouble -> Theme[colors][danger] to Theme[colors][dangerSoft]
-        StatusTone.Neutral -> Theme[colors][textMuted] to Theme[colors][surface3]
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (status.tone != StatusTone.Neutral) Box(Modifier.size(10.dp).background(ring, CircleShape).padding(2.dp).background(dot, CircleShape))
-        Text(
-            status.text,
-            style = Theme[typography][caption].copy(fontSize = 12.sp, lineHeight = 16.sp),
-            // Trouble is said in its own color, so a lost link reads at a glance; work in the accent's.
-            color = when (status.tone) {
-                StatusTone.Trouble -> Theme[colors][danger]
-                StatusTone.Busy -> Theme[colors][accentText]
-                else -> Theme[colors][textTertiary]
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    Text(
+        status.text,
+        style = Theme[typography][caption].copy(fontSize = 13.5.sp, lineHeight = 17.sp),
+        color = Theme[colors][when (status.tone) {
+            StatusTone.Busy -> earthshine
+            StatusTone.Waiting -> eclipse
+            StatusTone.Trouble -> danger
+            StatusTone.Ok, StatusTone.Neutral -> textTertiary
+        }],
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
-/** A 44dp square icon button with no fill, the top bar's style. */
+/** One of a head's keys: the bare glyph in the middle of its target, named in a tooltip under a mouse. */
 @Composable
 internal fun BarButton(
     icon: ImageVector,
@@ -2613,15 +2638,14 @@ internal fun BarButton(
         UnstyledButton(
             onClick = onClick,
             enabled = enabled,
-            // A desktop toolbar's button is pointer-sized, rounded as its other icon buttons are.
             modifier = modifier
-                .size(if (isDesktop) 32.dp else MinTouchTarget)
+                .size(MinTouchTarget)
                 .handCursor(enabled)
-                .clip(RoundedCornerShape(if (isDesktop) 8.dp else Theme[radii][radiusSmall]))
+                .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
                 .alpha(if (enabled) 1f else 0.35f),
             indication = rememberHoverIndication(Theme[colors][textColor]),
         ) {
-            UnstyledIcon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(if (isDesktop) 17.dp else 19.dp))
+            UnstyledIcon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(if (isDesktop) 20.dp else 22.dp))
         }
     }
     // With a mouse, the icon's name shows on a rest over it.
@@ -2629,8 +2653,8 @@ internal fun BarButton(
 }
 
 /**
- * An empty chat: the mark, a question in display type with one word in the accent, where Hermes runs, and
- * pills for the other ways to begin than typing.
+ * A chat not begun: the question in the serif, where it will run, and the ways to begin other than typing. It scrolls where
+ * the window is too short for it. [onHeight] says how tall its words are, so that the Moon comes up under them.
  */
 @Composable
 private fun Greeting(
@@ -2643,65 +2667,236 @@ private fun Greeting(
     place: String?,
     profile: String?,
     /** Where the new chat can start instead, picked on it; null while it can't move (it has begun, or is a bot's). */
-    places: GreetingPlaces? = null,
+    places: GreetingPlaces?,
     /** The folder the new chat starts in; null: no project. */
-    cwd: String? = null,
-    /** The composer sits right under it, in the middle: it stands on the composer rather than in its own middle. */
-    overComposer: Boolean = false,
+    cwd: String?,
+    onHeight: (Int) -> Unit,
 ) {
-    val accentWord = Theme[colors][accentText]
-    Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = if (overComposer) Alignment.BottomStart else Alignment.CenterStart) {
-        Column(Modifier.fillMaxWidth().padding(bottom = if (overComposer) 22.dp else 30.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-            dev.hermeskotlin.designsystem.components.MoonOrb(64.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // A chat already set to start in a folder names it even while the projects are still loading (or
-                // couldn't be), so a send never goes somewhere the screen didn't say.
-                if (places != null && (places.hasProjects || cwd != null)) {
-                    ProjectQuestion(places, cwd)
-                } else {
-                    // The question keeps its word order per language; the accent word goes where its placeholder is.
-                    val question = stringResource(Res.string.chat_greeting_question, ACCENT_MARK).split(ACCENT_MARK)
-                    val accented = stringResource(Res.string.chat_greeting_accent)
-                    Text(
-                        remember(accentWord, question, accented) {
-                            buildAnnotatedString {
-                                append(question.first())
-                                withStyle(SpanStyle(color = accentWord)) { append(accented) }
-                                append(question.drop(1).joinToString(""))
-                            }
-                        },
-                        style = Theme[typography][display],
-                        color = Theme[colors][textColor],
-                    )
-                }
-                PlaceLine(places, greetingPlace(place, profile).text())
+    val roomy = roomyWindow()
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScrollWithBar()
+            // As tall as its words, not as the page it scrolls in: that is what the Moon keeps clear of.
+            .wrapContentHeight(Alignment.Top)
+            .onSizeChanged { onHeight(it.height) }
+            .padding(top = if (roomy) 26.dp else 6.dp, bottom = 24.dp),
+    ) {
+        Text(
+            stringResource(Res.string.moon_chat_question),
+            // A cover screen keeps room for the ways to begin.
+            style = (if (roomy) Theme[typography][display].atMost(60.dp) else Theme[typography][title]).copy(lineBreak = LineBreak.Heading),
+            color = Theme[colors][textColor],
+            modifier = Modifier.padding(horizontal = PageGutter).semantics { heading() },
+        )
+        PlaceKey(places, cwd, place, profile)
+        Column(Modifier.padding(top = if (roomy) 16.dp else 4.dp, bottom = 14.dp)) {
+            BeginRow(Glyphs.Paperclip, stringResource(Res.string.chat_add_files), onClick = onAttach, enabled = canAttach)
+            // Tracks the composer's mic: while recording the same tap finishes it.
+            if (showMic(dictation)) {
+                BeginRow(
+                    if (dictation.recording) Glyphs.Square else Glyphs.Mic,
+                    stringResource(dictateLabel(dictation)),
+                    onClick = onDictate,
+                    enabled = connected && !dictation.transcribing,
+                )
             }
-            // Other ways to begin than typing, named rather than left to the composer's icons.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StartPill(Lucide.Paperclip, stringResource(Res.string.chat_attach), onClick = onAttach, enabled = canAttach)
-                // Tracks the composer's mic: while recording the same tap finishes it.
-                if (showMic(dictation)) {
-                    StartPill(
-                        if (dictation.recording) Lucide.Square else Lucide.Mic,
-                        stringResource(dictateLabel(dictation)),
-                        onClick = onDictate,
-                        enabled = connected && !dictation.transcribing,
-                    )
+            if (hasSpeechPlayback) BeginRow(Glyphs.AudioLines, stringResource(Res.string.moon_chat_talk), onClick = onVoiceChat, enabled = connected)
+        }
+        dev.hermeskotlin.ui.chats3.LocalChatFrameTop.current?.invoke()
+    }
+}
+
+/**
+ * Where the new chat will run, in one quiet line under the question: the gateway, the profile when it isn't the usual one,
+ * the project. Where there is another of any of them to go to, the line opens them all, each kind under its name; picking a
+ * profile or a gateway starts a new chat there.
+ */
+@Composable
+private fun PlaceKey(places: GreetingPlaces?, cwd: String?, place: String?, profile: String?) {
+    // A chat already set to start in a folder names it even while the projects are still loading (or couldn't be), so a
+    // send never goes somewhere the screen didn't say.
+    val inProjects = places != null && (places.hasProjects || cwd != null)
+    val homeName = stringResource(Res.string.chat_greeting_home)
+    val project = when {
+        places == null || !inProjects -> null
+        cwd == null -> Words.Of(Res.string.moon_chat_no_project)
+        else -> Words.Of(Res.string.moon_chat_in_project, listOf(greetingProjectLabel(places.projects, cwd, homeName)))
+    }
+    val words = greetingPlace(place, profile, project).map { it.text() }.joinToString(", ")
+    val style = Theme[typography][bodySmall]
+    val ink = Theme[colors][textSecondary]
+    if (places == null || !(inProjects || places.hasPlaces)) {
+        Text(words, style = style, color = ink, modifier = Modifier.padding(horizontal = PageGutter, vertical = 10.dp))
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    val choose = stringResource(if (inProjects) Res.string.chat_greeting_choose_project else Res.string.chat_greeting_choose_place)
+    val menuState = stringResource(if (open) Res.string.sessions_expanded else Res.string.sessions_collapsed)
+    // The padding stands round the menu, which would hang from the page's side with it inside.
+    Box(Modifier.padding(horizontal = PageGutter - PLACE_AIR)) {
+        DropdownMenu(
+            expanded = open,
+            onExpandedChange = { open = it },
+            alignment = AnchorAlignment.Start,
+            maxHeight = PROJECT_MENU_MAX_HEIGHT,
+            items = {
+                if (inProjects) {
+                    val home = places.projects.firstOrNull { it.isNoProject }
+                    MenuHeading(stringResource(Res.string.gwa3_area_projects))
+                    MenuChoice(home?.label ?: homeName, Glyphs.House, selected = cwd == null, onClick = { places.onProject(null) }, count = home?.sessionCount)
+                    places.projects.forEach { choice ->
+                        val folder = choice.path?.takeIf { !choice.isNoProject } ?: return@forEach
+                        MenuChoice(
+                            choice.label,
+                            projectIcon(choice),
+                            selected = cwd != null && samePath(folder, cwd),
+                            onClick = { places.onProject(folder) },
+                            count = choice.sessionCount,
+                        )
+                    }
                 }
-                if (hasSpeechPlayback) StartPill(Lucide.AudioLines, stringResource(Res.string.chat_voice_chat), onClick = onVoiceChat, enabled = connected)
+                if (places.profiles.size > 1) {
+                    MenuHeading(stringResource(Res.string.sessions_profiles))
+                    places.profiles.forEach { choice ->
+                        val picked = choice.name == places.profile
+                        MenuChoice(choice.label, Glyphs.CircleUser, selected = picked, onClick = { if (!picked) places.onProfile(choice) })
+                    }
+                }
+                if (places.gateways.size > 1) {
+                    MenuHeading(stringResource(Res.string.gateways_title))
+                    places.gateways.forEach { choice ->
+                        val picked = choice.url == places.gateway
+                        MenuChoice(choice.label, Glyphs.Server, selected = picked, onClick = { if (!picked) places.onGateway(choice) })
+                    }
+                }
+            },
+        ) {
+            Row(
+                Modifier
+                    // It reads as a line under the question, and a finger still has all of its height.
+                    .lunaReachOver((MinTouchTarget - 40.dp).coerceAtLeast(0.dp) / 2)
+                    .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
+                    .handCursor()
+                    .clickable(
+                        interactionSource = null,
+                        indication = rememberHoverIndication(Theme[colors][textColor]),
+                        role = Role.DropdownList,
+                        onClickLabel = choose,
+                    ) { open = !open }
+                    .semantics { stateDescription = menuState }
+                    .heightIn(min = MinTouchTarget)
+                    .padding(horizontal = PLACE_AIR, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(words, style = style, color = ink, modifier = Modifier.weight(1f, fill = false))
+                UnstyledIcon(if (open) Glyphs.ChevronUp else Glyphs.ChevronDown, contentDescription = null, tint = ink, modifier = Modifier.size(13.dp))
             }
         }
     }
 }
 
-/** Stands in for the greeting's accent word while its question is split around it; never shown. */
-private const val ACCENT_MARK = "\u0000"
+/** The room beside [PlaceKey]'s words that lights with them under a mouse. */
+private val PLACE_AIR = 8.dp
 
-/** Where an empty desktop chat holds its composer: a little below the middle, the greeting over it. */
-private const val CENTRED_DOCK_BIAS = 0.2f
+/** One of the ways to begin a chat other than typing: a mark and its words on the page itself. */
+@Composable
+private fun BeginRow(icon: ImageVector, words: String, onClick: () -> Unit, enabled: Boolean) {
+    val ink = Theme[colors][textSecondary]
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        Modifier
+            .padding(horizontal = PageCardSide)
+            .then(if (LocalDesktopLayout.current) Modifier else Modifier.fillMaxWidth())
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor(enabled)
+            .navPressTint(interaction, ink)
+            .clickable(
+                interactionSource = interaction,
+                indication = rememberHoverIndication(Theme[colors][textColor]),
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .heightIn(min = 48.dp)
+            .padding(horizontal = PageGutter - PageCardSide, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TintedIcon(icon, ink, size = TintedIconSize.Medium)
+        Text(words, style = Theme[typography][body].copy(fontSize = 16.5.sp), color = ink)
+    }
+}
 
-/** How wide the conversation and the composer are at most: lines longer than this get hard to read. */
-internal val READING_WIDTH = 760.dp
+/**
+ * The Moon behind a chat not begun, coming up under its words from [top] on; null while there is no room for it. On true
+ * black it is the Moon's own [surface], as one flies low over it, which goes dark where the composer stands. That picture
+ * has a black sky, so by day, and on a grey night, the round Moon rises behind the composer instead. It is measured by the
+ * page's height without the keyboard, and stays where it is when that comes up.
+ */
+@Composable
+private fun NewChatMoon(top: Int?, surface: Boolean, pageHeight: () -> Int, dockHeight: () -> Int) {
+    // Kept while it fades out, so that it doesn't leap first.
+    var last by remember { mutableIntStateOf(0) }
+    if (top != null) last = top
+    AnimatedVisibility(top != null, Modifier.fillMaxSize(), enter = fadeIn(tween(600)), exit = fadeOut(tween(300))) {
+        val from = with(LocalDensity.current) { last.toDp() }
+        if (surface) {
+            val ground = Theme[colors][background]
+            Box(
+                Modifier.fillMaxSize().drawWithContent {
+                    drawContent()
+                    val foot = size.height - dockHeight()
+                    val start = foot - 146.dp.toPx()
+                    val dark = Brush.verticalGradient(
+                        0f to ground.copy(alpha = 0f), 0.67f to ground.fade(0.87f), 1f to ground,
+                        startY = start, endY = foot + 30.dp.toPx(),
+                    )
+                    drawRect(dark, topLeft = Offset(0f, start), size = Size(size.width, (size.height - start).coerceAtLeast(0f)))
+                },
+            ) {
+                LunarLimb(
+                    Modifier
+                        .fillMaxWidth()
+                        .offset(y = from)
+                        .wrapContentHeight(Alignment.Top, unbounded = true)
+                        .height(with(LocalDensity.current) { (pageHeight() - last).coerceAtLeast(0).toDp() }),
+                    // A little left of its middle, where the light falls on it.
+                    alignment = BiasAlignment(-0.46f, -1f),
+                )
+            }
+        } else {
+            RealMoon(
+                NEW_CHAT_MOON,
+                Modifier.fillMaxWidth().offset(y = from + 24.dp).wrapContentSize(Alignment.TopCenter, unbounded = true),
+                phase = RISING_MOON,
+            )
+        }
+    }
+}
+
+/** How far down a new chat's page the Moon comes up, and the least of it worth showing. */
+private const val MOON_FROM = 0.515f
+private val MOON_LEAST = 260.dp
+
+/** The round Moon: wider than a phone, so that it fills the page's foot from side to side, and near full, as on the menu. */
+private val NEW_CHAT_MOON = 520.dp
+private val RISING_MOON = MoonPhase.ofAge(11.4)
+
+/**
+ * Where the Moon comes up on a new chat's page [height] tall: a little below its middle, or right under its [words] where
+ * they reach further. Null where less than [least] of it would show.
+ */
+internal fun newChatMoonTop(height: Int, words: Int, least: Int): Int? =
+    maxOf((height * MOON_FROM).roundToInt(), words).takeIf { height - it >= least }
+
+/** How wide the conversation and what is said over the composer are at most: lines longer than this get hard to read. */
+internal val READING_WIDTH = 728.dp
+
+/** How wide the composer's horizon is in a wide window: the words' measure, and the curve's fall beyond it at each side. */
+internal val DOCK_WIDTH = READING_WIDTH + 32.dp
 
 /** The pointer moving onto a list's row [index] marks it, so the keys and the pointer share one highlight. */
 private fun Modifier.marksOnHover(index: Int, onMark: ((Int) -> Unit)?): Modifier =
@@ -2723,37 +2918,7 @@ internal fun AppMark(size: Dp, glow: Boolean = true) {
     if (!dev.hermeskotlin.ui.ChosenAppMark(frame)) Image(LunaMark, contentDescription = null, modifier = frame)
 }
 
-/** A suggestion chip on the empty chat: the accent's hairline and text, 36dp tall in a full touch target. */
-@Composable
-private fun StartPill(icon: ImageVector, text: String, onClick: () -> Unit, enabled: Boolean) {
-    val shape = RoundedCornerShape(percent = 50)
-    val ink = Theme[colors][accentText]
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .heightIn(min = MinTouchTarget)
-            .handCursor(enabled)
-            .alpha(if (enabled) 1f else 0.4f)
-            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .heightIn(min = 36.dp)
-                .clip(shape)
-                .border(1.dp, Theme[colors][dev.hermeskotlin.designsystem.accentStroke], shape)
-                .indication(interaction, rememberHoverIndication(ink, shape))
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            UnstyledIcon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(15.dp))
-            Text(text, style = Theme[typography][label].copy(fontSize = 13.5.sp, fontWeight = FontWeight.Medium), color = ink, singleLine = true)
-        }
-    }
-}
-
-/** What the empty chat's dictation pill says for [state]. */
+/** What a new chat's row to dictate says for [state]. */
 internal fun dictateLabel(state: DictationState): StringResource = when {
     state.transcribing -> Res.string.chat_transcribing
     state.recording -> Res.string.chat_finish_dictating
@@ -2794,6 +2959,19 @@ internal fun openingPlace(messages: List<ChatMessage>, saved: TranscriptViewport
 internal fun List<ChatMessage>.lastReplyKey(): String? = lastOrNull {
     it is ChatMessage.Assistant && (it.text.isNotBlank() || it.commentary.isNotEmpty())
 }?.key
+
+/**
+ * Whether row [index] of [messages] is a prompt that opens an exchange, which stands clear of what's above it so the
+ * chat reads as questions with their answers rather than as one even column. Prompts sent one after another stay
+ * together. The first row counts as one, so it doesn't move when an older page loads above it.
+ */
+internal fun opensExchange(messages: List<ChatMessage>, index: Int): Boolean {
+    val prompt = messages.getOrNull(index) as? ChatMessage.User ?: return false
+    return !prompt.hidden && messages.getOrNull(index - 1) !is ChatMessage.User
+}
+
+/** The room over a prompt that [opensExchange], on top of the gap between any two rows: together, a line of the prompt. */
+private val EXCHANGE_GAP = 14.dp
 
 @Composable
 private fun TranscriptViewportHost(
@@ -2861,7 +3039,7 @@ internal fun Messages(
     readingPaused: Boolean = false,
     /** Replies offer Read aloud. */
     canReadAloud: Boolean = true,
-    /** The message Find in chat is on, by its key, marked with an outline. */
+    /** The message Find in chat is on, by its key, which stands on a ground of its own. */
     found: String? = null,
     /** The words Find in chat looks for, marked in every message while it is open (projects5 B5-5). */
     findWords: String? = null,
@@ -2947,11 +3125,23 @@ internal fun Messages(
             }
         }
     }
+    var timelineAnchor by remember { mutableStateOf<String?>(null) }
+    val currentMessages by rememberUpdatedState(messages)
     // The composer folds by how near the end the list stands; scrolling back up lets go of one opened by a tap.
     DisposableEffect(listState, fold, readUpTo) {
         fold.list = listState
-        fold.onNavigate = { readerNavigated = true; collapse.navigated() }
+        fold.onNavigate = { timelineAnchor = null; readerNavigated = true; collapse.navigated() }
+        fold.timelineJump = { key ->
+            val index = if (key == null) currentMessages.lastIndex else currentMessages.indexOfFirst { it.key == key }
+            if (index >= 0) {
+                fold.onNavigate()
+                pinned = key == null
+                timelineAnchor = key
+                listState.requestScrollToItem(index, if (pinned) LIST_END else 0)
+            }
+        }
         onDispose {
+            fold.timelineJump = {}
             fold.list = null
             fold.onNavigate = {}
             fold.heldOpen = false
@@ -2977,8 +3167,9 @@ internal fun Messages(
     LaunchedEffect(fold) { snapshotFlow { pinned }.collect { fold.following = it } }
     // Nearing the top loads the page before. It goes in above, keyed, so the list keeps what's on screen in place.
     val nearTop by remember { derivedStateOf { listState.firstVisibleItemIndex <= OLDER_PAGE_LEAD } }
-    LaunchedEffect(nearTop, olderMessages, loadingOlder, messages.size) {
-        if (nearTop && olderMessages && !loadingOlder) actions.loadOlder()
+    // Landing on the first loaded mark isn't a request to backfill. Resume normal paging on reader input.
+    LaunchedEffect(nearTop, olderMessages, loadingOlder, messages.size, timelineAnchor) {
+        if (nearTop && olderMessages && !loadingOlder && timelineAnchor == null) actions.loadOlder()
     }
     val readBackTravel = with(LocalDensity.current) { READ_BACK_TRAVEL.toPx() }
     val readBack = remember(readBackTravel, fold) { ReadBackDetector(readBackTravel) { fold.heldOpen = false } }
@@ -3097,7 +3288,6 @@ internal fun Messages(
     }
     // The bar over the composer asked to go back to its clip: to the message, then the row to the middle. Collected
     // rather than keyed on the request, so clearing it doesn't cancel the scroll it started.
-    val currentMessages by rememberUpdatedState(messages)
     LaunchedEffect(clipRows, listState) {
         snapshotFlow { clipRows.goTo }.filterNotNull().collectLatest { clip ->
             clipRows.goTo = null
@@ -3123,10 +3313,11 @@ internal fun Messages(
                 // The wheel, or a drag on the list, seen before children consume it. A tap on a link or an icon
                 // doesn't move the list, so it leaves the jump to the unread line alone.
                 when (event.type) {
-                    PointerEventType.Scroll -> { readerNavigated = true; collapse.navigated() }
+                    PointerEventType.Scroll -> { timelineAnchor = null; readerNavigated = true; collapse.navigated() }
                     PointerEventType.Press -> down = change.position
                     PointerEventType.Release -> if (event.changes.none { it.pressed }) down = null
                     PointerEventType.Move -> if (change.pressed && down?.let { (change.position - it).getDistance() > viewConfiguration.touchSlop } == true) {
+                        timelineAnchor = null
                         readerNavigated = true
                         collapse.navigated()
                     }
@@ -3135,8 +3326,8 @@ internal fun Messages(
         }
     }) {
         // The list spans the pane, so the wheel and the scrollbar work at its edges; what's read keeps to the
-        // reading width in the middle. Desktop messages sit a little closer together, as a pointer's eye reads them.
-        val side = 16.dp + ((maxWidth - READING_WIDTH) / 2).coerceAtLeast(0.dp)
+        // reading width in the middle, on one margin.
+        val side = PageGutter + ((maxWidth - READING_WIDTH) / 2).coerceAtLeast(0.dp)
         val inlineBudget = transcriptInlineBudget(maxHeight - bottomInset)
         val contentWidth = maxWidth.coerceAtMost(READING_WIDTH)
         fun anchor(index: Int, growth: Int = 0) {
@@ -3209,14 +3400,18 @@ internal fun Messages(
             openingReplies = reveals.keys
         }
         val gap = 16.dp
+        // A short chat is read from the top of its page, unless there is more of it to load: then it stands at the end,
+        // where the older messages coming in over it don't move it.
+        val fromTop = LocalAppSettings.current.readingMode || !(olderMessages || loadingOlder)
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().nestedScroll(readBack).lunaChatTopFade(topInset)
+            modifier = Modifier.fillMaxSize().nestedScroll(readBack).lunaChatTopFade(topInset, listState)
                 .then(if (controlHaze != null) Modifier.hazeSource(controlHaze) else Modifier)
                 // Two fingers to the next recent chat, or a pinch for all of them, when turned on (chatnav4).
                 .then(with(dev.hermeskotlin.ui.chatnav4.ChatNav4Gestures) { Modifier.recents() }),
-            contentPadding = PaddingValues(start = side, end = side, top = 12.dp + topInset, bottom = 12.dp + bottomInset),
-            verticalArrangement = Arrangement.spacedBy(if (reveals.isEmpty()) gap else 0.dp, if (LocalAppSettings.current.readingMode) Alignment.Top else Alignment.Bottom),
+            // The last words stand clear of the stretch over the composer where what scrolls by goes dark.
+            contentPadding = PaddingValues(start = side, end = side, top = LUNA_FIRST_BELOW + topInset, bottom = HorizonBarVeil + bottomInset),
+            verticalArrangement = Arrangement.spacedBy(if (reveals.isEmpty()) gap else 0.dp, if (fromTop) Alignment.Top else Alignment.Bottom),
         ) {
             // By kind, so a row scrolled off is reused for one of its own sort rather than rebuilt (a reply for a reply).
             itemsIndexed(messages, key = { _, it -> it.key }, contentType = { _, it -> it::class }) { index, message ->
@@ -3234,7 +3429,9 @@ internal fun Messages(
                 // During insertion the gap opens with the row. Keep the list's normal spacing
                 // for scrolling, so a large wheel movement keeps the same item boundaries.
                 val entrance = replyReveal(0, reveals[message.key], outer = true)
-                val row = if (reveals.isNotEmpty() && index < messages.lastIndex) entrance.padding(bottom = gap) else entrance
+                val spaced = if (reveals.isNotEmpty() && index < messages.lastIndex) entrance.padding(bottom = gap) else entrance
+                // Over everything the row starts with, so a day's heading or a quote stays by its prompt.
+                val row = if (opensExchange(messages, index)) spaced.padding(top = EXCHANGE_GAP) else spaced
                 Column(if (message === settled) row.then(fold) else row) {
                 CompositionLocalProvider(
                     LocalMessageKey provides message.key,
@@ -3243,23 +3440,24 @@ internal fun Messages(
                     // The line marking where the new messages start sits on top of the first of them.
                     // Today / Yesterday / a date above each day's first message, in a chat of several days (DaySeparator5.kt).
                     DaySeparator5(messages, index)
-                    if (divided) UnreadDivider(Modifier.padding(bottom = 20.dp))
+                    if (divided) UnreadDivider(Modifier.padding(bottom = 16.dp))
                     // A voice call's turns are framed by a thin line before and after (LiveCallViews.kt).
                     dev.hermeskotlin.ui.voice.LiveCallMarker(messages, index, above = true)
                     // A prompt sent with a structured quote shows it above (ReplyQuote5Header.kt).
                     ReplyQuote5Header(message, messages, index)
-                    // Drawn just outside the message, so marking it doesn't move a line of it.
-                    val foundColor = Theme[colors][accent]
-                    val foundOutline = if (message.key == found) {
-                        Modifier.drawWithContent {
-                            drawContent()
-                            val out = 6.dp.toPx()
+                    // Its ground reaches past the message on every side, so marking it doesn't move a line of it.
+                    val foundColor = Theme[colors][surface2]
+                    val foundCorner = Theme[radii][radiusMedium]
+                    val marked = message.key == (found ?: timelineAnchor)
+                    val foundGround = if (marked) {
+                        Modifier.drawBehind {
+                            val out = PROMPT_AIR.toPx()
+                            val over = 8.dp.toPx()
                             drawRoundRect(
                                 foundColor,
-                                topLeft = Offset(-out, -out),
-                                size = Size(size.width + 2 * out, size.height + 2 * out),
-                                cornerRadius = CornerRadius(12.dp.toPx()),
-                                style = Stroke(2.dp.toPx()),
+                                topLeft = Offset(-out, -over),
+                                size = Size(size.width + 2 * out, size.height + 2 * over),
+                                cornerRadius = CornerRadius(foundCorner.toPx()),
                             )
                         }
                     } else {
@@ -3267,16 +3465,16 @@ internal fun Messages(
                     }
                     Box(
                         // Marked after a jump to it; on a phone a swipe right quotes it (composer3).
-                        foundOutline.then(dev.hermeskotlin.ui.composer3.composer3RowModifier(message, canReply)).drawBehind {
+                        foundGround.then(dev.hermeskotlin.ui.composer3.composer3RowModifier(message, canReply)).drawBehind {
                             if (rail != null && (linkedAbove || linkedBelow)) {
-                                // In the list's side margin, clear of avatars and text.
-                                val x = -9.dp.toPx()
+                                // In the list's side margin, clear of the words.
+                                val x = -PROMPT_AIR.toPx()
                                 val gap = 20.dp.toPx()
                                 drawLine(
-                                    rail.copy(alpha = 0.55f),
+                                    rail.fade(0.55f),
                                     start = Offset(x, if (linkedAbove) -gap else 6.dp.toPx()),
                                     end = Offset(x, if (linkedBelow) size.height + gap else size.height - 6.dp.toPx()),
-                                    strokeWidth = 3.dp.toPx(),
+                                    strokeWidth = 2.dp.toPx(),
                                     cap = androidx.compose.ui.graphics.StrokeCap.Round,
                                 )
                             }
@@ -3305,7 +3503,7 @@ internal fun Messages(
                             onBranch = ask(MessageChange.Branch, message.key).takeIf { !message.pending && message.check == null },
                             onSteerNow = { actions.steerQueued(message.key) }.takeIf { connected && chat.canSteerQueued(message.key) },
                             editing = editing == message.key,
-                            unfold = message.key == found,
+                            unfold = marked,
                             onOpenReplyThread = openThread,
                             threadCount = threadCount,
                         )
@@ -3340,9 +3538,6 @@ internal fun Messages(
                                     onReply = if (canReply) ({ text -> actions.replyTo(message.key, text) }) else null,
                                     onPauseReading = actions::pauseReading,
                                     onResumeReading = actions::resumeReading,
-                                    // Once per run of replies from the same speaker.
-                                    showHeader = (messages.getOrNull(index - 1) as? ChatMessage.Assistant)
-                                        ?.let { it.silentBackground || partners.getOrNull(index - 1) != partner } ?: true,
                                     showLiveTools = showLiveTools,
                                 )
                             }
@@ -3417,9 +3612,9 @@ internal fun Messages(
                 IntOffset(0, -(controlsInsetPx() + 12.dp.roundToPx() - rim).coerceAtLeast(0))
             },
         ) {
-            val shape = RoundedCornerShape(percent = 50)
-            // A pointer-sized button on the desktop, named on a rest over it.
-            val size = if (isDesktop) 34.dp else 40.dp
+            val shape = CircleShape
+            // Named on a pointer's rest over it.
+            val size = MinTouchTarget
             val jumpLabel = stringResource(Res.string.chat_jump_latest)
             TranscriptControlBackdrop(shape, controlHaze) {
                 Tooltip(if (isDesktop && !newBelow) jumpLabel else "") { UnstyledButton(
@@ -3442,26 +3637,26 @@ internal fun Messages(
                         .heightIn(min = size)
                         .handCursor()
                         .widthIn(min = size)
-                        .clip(shape)
-                        .background(if (newBelow) Theme[colors][accent] else Theme[colors][surfaceElevated])
-                        .border(1.dp, if (newBelow) Theme[colors][accent] else Theme[colors][strokeStrong], shape)
+                        .glass(shape, Theme[colors][surfaceElevated], floating = true)
                         .then(if (reduceMotion) Modifier else Modifier.animateContentSize()),
-                    indication = rememberHoverIndication(Theme[colors][textColor]),
+                    indication = rememberHoverIndication(Theme[colors][textColor], shape),
                 ) {
-                    // Says "New reply" when something arrived below, not only by the arrow.
-                    val tint = if (newBelow) Theme[colors][onAccent] else Theme[colors][textColor]
+                    // Says "New reply" when something arrived below, with the lit moon of what is new, not only by the arrow.
                     Row(
-                        Modifier.padding(horizontal = if (newBelow) 14.dp else 11.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        Modifier.padding(horizontal = if (newBelow) 16.dp else (size - JUMP_GLYPH) / 2),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        if (newBelow) {
+                            PhaseMark(1f, size = 11.dp)
+                            Text(stringResource(Res.string.chat_new_reply), style = Theme[typography][label], color = Theme[colors][textColor])
+                        }
                         UnstyledIcon(
-                            Lucide.ArrowDown,
+                            Glyphs.ArrowDown,
                             contentDescription = if (newBelow) null else jumpLabel,
-                            tint = tint,
-                            modifier = Modifier.size(18.dp),
+                            tint = Theme[colors][if (newBelow) textSecondary else textColor],
+                            modifier = Modifier.size(JUMP_GLYPH),
                         )
-                        if (newBelow) Text(stringResource(Res.string.chat_new_reply), style = Theme[typography][label], color = tint)
                     }
                 } }
             }
@@ -3469,6 +3664,9 @@ internal fun Messages(
     }
     }
 }
+
+/** The arrow of the key that goes to the chat's end. */
+private val JUMP_GLYPH = 20.dp
 
 /** How far the reader scrolls back up through the chat before a composer opened by a tap folds again. */
 private val READ_BACK_TRAVEL = 48.dp
@@ -3480,22 +3678,22 @@ private val FOLD_RANGE = 160.dp
 private const val PAGE_SCROLL = 0.85f
 
 /**
- * The composer's buttons that don't fit beside its field on a narrow phone (Prompts and modes, Hermes's browser): the
- * + sheet lists them instead, so the field keeps room to write in. [Composer] writes them, [AttachSheet] reads them.
+ * The keys a narrow phone's composer has no room for in its row (a voice chat beside a draft, Hermes's browser): the
+ * + sheet lists them instead. [Composer] writes them, [AttachSheet] reads them.
  */
 @Stable
 internal class ComposerFoldedTools {
     var tools: List<ComposerTool> by mutableStateOf(emptyList())
 }
 
-/** A composer button folded into the + sheet ([ComposerFoldedTools]). */
+/** A composer's key folded into the + sheet ([ComposerFoldedTools]). */
 internal class ComposerTool(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 internal val LocalComposerFoldedTools = staticCompositionLocalOf<ComposerFoldedTools?> { null }
 
 /**
- * Below this window width a phone's composer folds its extra buttons into the + sheet. Beside five buttons the field
- * kept about 95 of a 360 dp phone's width and cut its placeholder to "Start with a …" (seen on an emulator).
+ * Below this width a phone's composer folds those keys into the + sheet. The four that always stand in its row leave the
+ * model's name about 130 of a 360 dp phone's width, and one more would cut it short.
  */
 private val FOLD_COMPOSER_TOOLS_BELOW = 420.dp
 
@@ -3510,6 +3708,9 @@ internal class ComposerFold {
 
     /** Explicit navigation takes precedence over a delayed initial unread jump. */
     var onNavigate: () -> Unit = {}
+
+    /** A loaded prompt by list key; null returns to the current end, not the end when the timeline opened. */
+    var timelineJump: (String?) -> Unit = {}
 
     /** The list is following the end; a reply growing there never folds the composer between two frames. */
     var following: Boolean by mutableStateOf(true)
@@ -3698,123 +3899,62 @@ internal fun linkStatus(state: ConnectionState, host: String, lastFailure: Gatew
     is ConnectionState.Connected, ConnectionState.Idle, ConnectionState.SessionExpired, is ConnectionState.Failed -> null
 }
 
-/** The banner over the chat while the gateway can't be reached: where, what's being done about it, and Retry now. */
+/** What is said over the chat while the gateway can't be reached: where, what's being done about it, and Retry now. */
 @Composable
-internal fun OfflineBanner(
-    place: String?,
-    status: String,
-    controlHaze: HazeState? = null,
-    onRetry: () -> Unit,
-) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    val rim = if (controlHaze == null) 0.dp else TranscriptControlRim
-    TranscriptControlBackdrop(shape, controlHaze, Modifier.fillMaxWidth().padding(horizontal = 14.dp - rim)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                // Keep the banner itself opaque even as the nearby transcript softly fades out around it.
-                .background(Theme[colors][dangerSoft].compositeOver(Theme[colors][background]), shape)
-                .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
-                .semantics(mergeDescendants = true) {},
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UnstyledIcon(Lucide.WifiOff, contentDescription = null, tint = Theme[colors][danger], modifier = Modifier.size(16.dp))
-            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                // Announced once as it appears: the line under it changes with every attempt, and isn't.
-                Text(
-                    stringResource(Res.string.chat_offline_title, offlineTitle(place)),
-                    style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium),
-                    color = Theme[colors][textColor],
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                val line = stringResource(Res.string.chat_offline_draft_kept, status)
-                CopyableOnDesktop { Text(line, style = Theme[typography][caption], color = Theme[colors][textSecondary]) }
-            }
-            RetryChip(stringResource(Res.string.chat_retry_now), onClick = onRetry)
+internal fun OfflineBanner(place: String?, status: String, onRetry: () -> Unit, modifier: Modifier = Modifier) =
+    BannerLine(modifier, act = stringResource(Res.string.chat_retry_now), onAct = onRetry) {
+        Column(Modifier.semantics(mergeDescendants = true) {}) {
+            // Announced once as it appears: the line under it changes with every attempt, and isn't.
+            Text(
+                stringResource(Res.string.chat_offline_title, offlineTitle(place)),
+                style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium),
+                color = Theme[colors][textColor],
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            val line = stringResource(Res.string.chat_offline_draft_kept, status)
+            CopyableOnDesktop { Text(line, style = Theme[typography][caption], color = Theme[colors][textSecondary]) }
         }
     }
-}
 
 /** Who the offline banner says can't be reached: the place, else Hermes. */
 internal fun offlineTitle(place: String?): String = place?.takeIf { it.isNotBlank() } ?: "Hermes"
 
-/** A small pill button, drawn 30dp tall with the full touch height around it. */
-@Composable
-private fun RetryChip(text: String, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .heightIn(min = MinTouchTarget)
-            .handCursor()
-            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text,
-            style = Theme[typography][caption].copy(fontWeight = FontWeight.Medium),
-            color = Theme[colors][textColor],
-            maxLines = 1,
-            modifier = Modifier
-                .heightIn(min = 30.dp)
-                .clip(CircleShape)
-                .background(Theme[colors][surface3], CircleShape)
-                .indication(interaction, rememberHoverIndication(Theme[colors][textColor]))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-    }
-}
-
 /**
- * A small floating line saying the chat shown is the copy saved on this device at [savedAt] (epoch ms), its age kept
- * current. With [onRetry], the gateway answered but its transcript didn't load, and the pill offers to try again.
+ * Says that the chat shown is the copy saved on this device at [savedAt] (epoch ms), its age kept current. With [onRetry],
+ * the gateway answered but its transcript didn't load, and one can try again.
  */
 @Composable
-private fun SavedCopyPill(savedAt: Long, onRetry: (() -> Unit)?) {
+private fun SavedCopyLine(savedAt: Long, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
     val now by produceState(Clock.System.now().toEpochMilliseconds()) {
         while (true) {
             delay(30_000)
             value = Clock.System.now().toEpochMilliseconds()
         }
     }
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier
-            .background(Theme[colors][surfaceElevated], shape)
-            .border(1.dp, Theme[colors][strokeStrong], shape)
-            .padding(start = 12.dp, end = if (onRetry != null) 4.dp else 12.dp, top = 2.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UnstyledIcon(Lucide.History, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(12.dp))
+    val copy = savedCopyLabel(savedAt, now)
+    BannerLine(modifier, act = stringResource(Res.string.chat_try_again).takeIf { onRetry != null }, onAct = onRetry) {
         Text(
-            if (onRetry != null) stringResource(Res.string.chat_saved_copy_stale, savedCopyLabel(savedAt, now)) else savedCopyLabel(savedAt, now),
-            style = Theme[typography][caption],
+            if (onRetry != null) stringResource(Res.string.moon_chat_saved_copy_stale, copy) else copy,
+            style = Theme[typography][bodySmall],
             color = Theme[colors][textSecondary],
-            modifier = Modifier.padding(vertical = 4.dp),
         )
-        if (onRetry != null) RetryChip(stringResource(Res.string.chat_try_again), onClick = onRetry)
     }
 }
 
-/** A small floating line with a spinner, for something under way. */
+/** Something the conversation waits for, like its earlier messages. */
 @Composable
-private fun StatusPill(text: String) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier
-            .background(Theme[colors][surfaceElevated], shape)
-            .border(1.dp, Theme[colors][strokeStrong], shape)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+internal fun UnderWayLine(text: String, modifier: Modifier = Modifier) = BannerLine(modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Spinner(Modifier.size(12.dp))
-        Text(text, style = Theme[typography][caption], color = Theme[colors][textSecondary])
+        Text(text, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
     }
 }
 
-/** Desktop's turn marker: the prompt in a full-width box with a tinted fill and outline; replies run bare beneath. */
+/**
+ * What the user asked: when, and under it the words in the serif, on the page's margin and over its whole measure, so that
+ * they read as the heading of the reply that follows. Nothing is drawn round them. What went out with them stands under
+ * them, and so does what to do when they may not have arrived.
+ */
 @Composable
 internal fun UserBubble(
     message: ChatMessage.User,
@@ -3844,18 +3984,13 @@ internal fun UserBubble(
     val message = (if (memoryLift != null) message.copy(text = memoryLift.text) else message)
         // A linked chat's note to Hermes about this computer isn't shown in the prompt read back (desktop4).
         .let { m -> dev.hermeskotlin.ui.desktop4.localComputer4Shown(m.text)?.let { m.copy(text = it) } ?: m }
-    val shape = userBubbleShape()
     // A long prompt (a reading pasted in, say) shows its first lines, with Show all to open it.
     var unfolded by rememberSaveable(message.key) { mutableStateOf(false) }
     // More hard lines than the fold shows is long from the first frame, so the row doesn't grow under the list a frame
     // later; only a prompt that wraps past the fold is known once laid out.
     var long by remember(message.text) { mutableStateOf(message.text.count { it == '\n' } >= PROMPT_FOLD_LINES) }
     LaunchedEffect(unfold) { if (unfold) unfolded = true }
-    val promptLines = if (unfolded) Int.MAX_VALUE else PROMPT_FOLD_LINES
-    // Folded, whether lines were cut; opened, whether there are more than the fold shows (a turn of the phone can change it).
-    val measured: (TextLayoutResult) -> Unit = { long = if (unfolded) it.lineCount > PROMPT_FOLD_LINES else it.hasVisualOverflow }
     val clipboard = LocalClipboard.current
-    val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var menuOpen by remember { mutableStateOf(false) }
     var contextMenuOpen by remember { mutableStateOf(false) }
@@ -3866,186 +4001,171 @@ internal fun UserBubble(
     val commentHost = LocalCommentHost.current
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
-    Column(
-        Modifier.fillMaxWidth().then(if (isDesktop) Modifier.hoverable(hover) else Modifier),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        horizontalAlignment = Alignment.End,
-    ) {
-        // A long press opens the prompt's actions just under it; on a phone the text itself isn't selectable, Copy is in there.
-        // The bubble hugs its text, up to most of the row, against the end edge.
-        Box(Modifier.fillMaxWidth(USER_BUBBLE_WIDTH), contentAlignment = Alignment.TopEnd) {
+    Column(Modifier.fillMaxWidth().then(if (isDesktop) Modifier.hoverable(hover) else Modifier)) {
+        PromptLine(message, editing) {
+            if (isDesktop && !message.pending && message.check == null && hasMenu) {
+                // A desktop shows a prompt's tools beside its time under the pointer, as a reply's: they only fade, and
+                // stand out of the line's height, so nothing moves as the pointer passes. One with the keyboard in it stays.
+                var keysInside by remember { mutableStateOf(false) }
+                val alpha by animateFloatAsState(if (hovered || keysInside) 1f else 0f, label = "prompt actions")
+                Row(
+                    Modifier.height(20.dp).alpha(alpha).onFocusChanged { keysInside = it.hasFocus },
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (message.text.isNotBlank()) CopyButton(message.text, Modifier.requiredSize(30.dp))
+                    onEdit?.let { ReplyAction(Glyphs.Pencil, editLabel, it, Modifier.requiredSize(30.dp)) }
+                    onBranch?.let { ReplyAction(Glyphs.GitBranch, stringResource(Res.string.chat_branch_here), it, Modifier.requiredSize(30.dp)) }
+                }
+            }
+        }
+        // A long press opens the prompt's actions; on a phone the text itself isn't selectable, Copy is in there.
+        Box(Modifier.fillMaxWidth()) {
             // The menu is built when it opens, outside composition: its words are read here.
             val copyLabel = stringResource(Res.string.chat_copy)
             val commentLabel = stringResource(Res.string.chat_select_comment)
             val plainEditLabel = stringResource(Res.string.chat_edit)
             val branchLabel = stringResource(Res.string.chat_branch_here)
             val steerNow = steerQueuedMenuItem(onSteerNow)
+            val compare = compareMessageItem(message)
+            val liveCompare = liveComparisonItem(message)
             val chats3Marks = dev.hermeskotlin.ui.chats3.chats3MessageItems(message).takeIf { !message.pending }.orEmpty()
             val composer3Items = dev.hermeskotlin.ui.composer3.composer3MessageItems(message)
             val threadLabel = if (threadCount > 0) stringResource(Res.string.chat_view_thread_button, threadCount)
                 else stringResource(Res.string.chat_reply_in_thread)
             val menuItems = {
                 chats3Marks + composer3Items + listOfNotNull(
-                    onOpenReplyThread?.let { RowMenuItem(threadLabel, Lucide.MessageSquare, run = it) },
-                    RowMenuItem(copyLabel, Lucide.Copy) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(message.text)) } }
+                    onOpenReplyThread?.let { RowMenuItem(threadLabel, Glyphs.MessageSquare, run = it) },
+                    RowMenuItem(copyLabel, Glyphs.Copy) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(message.text)) } }
                         .takeIf { message.text.isNotBlank() },
+                    compare, liveCompare,
                     // From here the comment is on all of the prompt; a desktop selection's menu comments on part of it.
-                    RowMenuItem(commentLabel, Lucide.MessageSquare) {
+                    RowMenuItem(commentLabel, Glyphs.MessageSquare) {
                         commentHost?.onSelection(
                             SelectionAction.Comment,
                             CommentSource(message.key, "my message that starts “${openingWords(message.text)}”"),
                             SelectionAnchor.whole(message.text),
                         )
                     }.takeIf { commentHost != null && review == null && message.text.isNotBlank() && !message.pending },
-                    onEdit?.let { RowMenuItem(editLabel, Lucide.Pencil, run = it) },
+                    onEdit?.let { RowMenuItem(editLabel, Glyphs.Pencil, run = it) },
                     // A prompt in doubt has only Check and Resend under it; taking it back to edit is here.
-                    RowMenuItem(plainEditLabel, Lucide.Pencil) { actions.editMessage(message.key) }
+                    RowMenuItem(plainEditLabel, Glyphs.Pencil) { actions.editMessage(message.key) }
                         .takeIf { onEdit == null && message.check == SendCheck.Unknown },
-                    onBranch?.let { RowMenuItem(branchLabel, Lucide.GitBranch, run = it) },
+                    onBranch?.let { RowMenuItem(branchLabel, Glyphs.GitBranch, run = it) },
                     steerNow,
                 )
             }
             // A right-click's menu opens at the pointer, as a desktop's context menus do.
             RowContextMenu(contextMenuOpen, onDismiss = { contextMenuOpen = false }, items = menuItems)
             if (menuOpen) LunaPromptActions(onDismiss = { menuOpen = false }, items = menuItems())
-            Box {
-                // A prompt still on its way, or whose delivery is in doubt, is a soft tint with plain text:
-                // fading the accent fill would fade the white text with it.
-                val waiting = message.pending || message.check != null
-                val onBubble = Theme[colors][if (waiting) textSecondary else onUserBubble]
-                // A prompt whose delivery is in doubt is marked beside it, on the side away from the edge.
-                val reaction = message.agentReaction?.takeUnless { waiting }
-                Box(Modifier.padding(bottom = if (reaction == null) 0.dp else 12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        message.check?.let { DeliveryMark(it) }
-                        Column(
-                            Modifier
-                                .weight(1f, fill = false)
-                                .clip(shape)
-                                .background(Theme[colors][if (waiting) accentSoft else userBubble], shape)
-                                // A sent prompt has the bubble's gold hairline; one still on its way doesn't.
-                                .then(if (waiting) Modifier else Modifier.border(1.dp, Theme[colors][dev.hermeskotlin.designsystem.userBubbleStroke], shape))
-                                // The prompt being edited is outlined in the text color, which shows on the accent fill.
-                                .then(if (editing) Modifier.border(2.dp, Theme[colors][textColor], shape) else Modifier)
-                                .then(
-                                    // A desktop's way to the same actions: a right-click, which leaves a drag to select
-                                    // the text as it does in a reply. A phone keeps its long-press.
-                                    // With part of it selected, the right-click is the selection's: Copy copies that part.
-                                    if (hasMenu && isDesktop) {
-                                        Modifier.onSecondaryPress(unless = { selection.hasSelection }) { contextMenuOpen = true }
-                                    } else if (hasMenu) {
-                                        Modifier.combinedClickable(
-                                            onClick = {},
-                                            onLongClick = {
-                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                menuOpen = true
-                                            },
-                                            onLongClickLabel = stringResource(Res.string.chat_message_actions),
-                                            interactionSource = null,
-                                            indication = rememberHoverIndication(onBubble),
-                                        )
-                                    } else Modifier,
-                                )
-                                .padding(horizontal = 15.dp, vertical = 11.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (message.attachments.isNotEmpty()) SentAttachments(message.attachments, message.key)
-                            when {
-                                review != null -> SentReviewContent(review, onBubble)
-                                // A mouse selects part of a prompt to copy, as it does a reply; a phone's long press is the menu's.
-                                // Marked in the bubble's own text color: the accent selection would vanish on the accent fill.
-                                // Its selection offers Comment, Explain and Ask aside too, as a reply's does.
-                                message.text.isNotEmpty() && isDesktop -> CompositionLocalProvider(
-                                    LocalTextSelectionColors provides TextSelectionColors(handleColor = onBubble, backgroundColor = onBubble.copy(alpha = 0.32f)),
-                                ) {
-                                    val source = remember(message.key, message.text) {
-                                        CommentSource(message.key, "my message that starts “${openingWords(message.text)}”")
-                                    }
-                                    // What a waiting comment is about is marked, in the text color too.
-                                    CommentableSelection(source.takeIf { !message.pending }, selection) {
-                                        // Markdown in my messages, drawn when it's on (Markdown3Prompts.kt); what was sent is unchanged.
-                                        if (markdown3PromptsOn(message.text)) {
-                                            Markdown3PromptText(message.text, onBubble, folded = !unfolded, foldLines = PROMPT_FOLD_LINES) { long = it }
-                                        } else Text(
-                                            AnnotatedString(message.text).withHighlights(LocalTextHighlights.current, onBubble.copy(alpha = 0.24f))
-                                                .withFindMarks(dev.hermeskotlin.designsystem.components.LocalFindMarks.current, onBubble.fade(0.28f), onBubble.fade(0.5f)),
-                                            style = Theme[typography][body],
-                                            color = onBubble,
-                                            maxLines = promptLines,
-                                            overflow = TextOverflow.Ellipsis,
-                                            onTextLayout = measured,
-                                        )
-                                    }
-                                }
-                                message.text.isNotEmpty() && markdown3PromptsOn(message.text) ->
-                                    Markdown3PromptText(message.text, onBubble, folded = !unfolded, foldLines = PROMPT_FOLD_LINES) { long = it }
-                                message.text.isNotEmpty() -> Text(
-                                    AnnotatedString(message.text)
-                                        .withFindMarks(dev.hermeskotlin.designsystem.components.LocalFindMarks.current, onBubble.fade(0.28f), onBubble.fade(0.5f)),
-                                    style = Theme[typography][body],
-                                    color = onBubble,
-                                    maxLines = promptLines,
-                                    overflow = TextOverflow.Ellipsis,
-                                    onTextLayout = measured,
-                                )
-                            }
-                            if (long && review == null) {
-                                // A finger's worth to aim at, so a near miss doesn't land on the bubble.
-                                Box(
-                                    Modifier
-                                        .defaultMinSize(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
-                                        .clickable(role = Role.Button) { unfolded = !unfolded },
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    Text(
-                                        stringResource(if (unfolded) Res.string.chat_show_less else Res.string.chat_show_all),
-                                        style = Theme[typography][caption],
-                                        color = onBubble.copy(alpha = 0.8f),
-                                    )
-                                }
-                            }
+            // One still on its way, or whose delivery is in doubt, is a step quieter than what was said and heard.
+            val ink = Theme[colors][if (message.pending || message.check != null) textSecondary else textColor]
+            Column(
+                Modifier
+                    // The pointer's light, and the ground of the one being edited, reach past the words on both sides.
+                    .reach(PROMPT_AIR, PROMPT_AIR)
+                    .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+                    .then(if (editing) Modifier.background(Theme[colors][surface2]) else Modifier)
+                    .then(
+                        // A desktop's way to the same actions: a right-click, which leaves a drag to select
+                        // the text as it does in a reply. A phone keeps its long-press.
+                        // With part of it selected, the right-click is the selection's: Copy copies that part.
+                        if (hasMenu && isDesktop) {
+                            Modifier.onSecondaryPress(unless = { selection.hasSelection }) { contextMenuOpen = true }
+                        } else if (hasMenu) {
+                            Modifier.lunaPromptActions(ink) { menuOpen = true }
+                        } else Modifier,
+                    )
+                    .padding(horizontal = PROMPT_AIR, vertical = 3.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                when {
+                    review != null -> SentReviewContent(review, ink)
+                    message.text.isEmpty() -> Unit
+                    // A mouse selects part of a prompt to copy, as it does a reply; a phone's long press is the menu's.
+                    // Its selection offers Comment, Explain and Ask aside too, as a reply's does.
+                    isDesktop -> {
+                        val source = remember(message.key, message.text) {
+                            CommentSource(message.key, "my message that starts “${openingWords(message.text)}”")
+                        }
+                        CommentableSelection(source.takeIf { !message.pending }, selection) {
+                            PromptWords(message.text, ink, folded = !unfolded, onLong = { long = it })
                         }
                     }
-                    if (reaction != null) {
-                        AgentReactionBadge(reaction, Modifier.align(Alignment.BottomStart).offset(x = 4.dp, y = 12.dp))
-                    }
+                    else -> PromptWords(message.text, ink, folded = !unfolded, onLong = { long = it })
                 }
+                if (long && review == null) {
+                    WordKey(
+                        stringResource(if (unfolded) Res.string.chat_show_less else Res.string.chat_show_all),
+                        onClick = { unfolded = !unfolded },
+                        modifier = Modifier.offset(x = -WordKeyAir).lunaReachOver(10.dp),
+                    )
+                }
+                if (message.attachments.isNotEmpty()) SentAttachments(message.attachments, message.key)
             }
         }
         dev.hermeskotlin.ui.replycards.MemoryContextNotice(memoryLift, message.key)
-        if (!message.pending && isDesktop && message.check == null && hasMenu) {
-            // A desktop shows a prompt's tools beside its time under the pointer, as a reply's: they only fade, and
-            // stand out of the line's height, so nothing moves as the pointer passes. One with the keyboard in it stays.
-            var keysInside by remember { mutableStateOf(false) }
-            val alpha by animateFloatAsState(if (hovered || keysInside) 1f else 0f, label = "prompt actions")
-            Row(Modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.alpha(alpha).onFocusChanged { keysInside = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (message.text.isNotBlank()) CopyButton(message.text, Modifier.requiredSize(30.dp))
-                    onEdit?.let { ReplyAction(Lucide.Pencil, editLabel, it, Modifier.requiredSize(30.dp)) }
-                    onBranch?.let { ReplyAction(Lucide.GitBranch, stringResource(Res.string.chat_branch_here), it, Modifier.requiredSize(30.dp)) }
-                }
-                MessageTimeLabel(message.timestamp)
-            }
-        } else if (!message.pending) MessageTimeLabel(message.timestamp)
-        // A large file over a slow link takes minutes; how far it has gone shows it isn't stuck.
-        message.upload?.let {
-            Text(
-                stringResource(Res.string.chat_uploading, it.name, it.percent),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-            )
-        }
-        if (message.queued) {
-            Text(stringResource(Res.string.chat_queued), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        }
-        if (editing) {
-            Text(stringResource(Res.string.chat_editing_in_composer), style = Theme[typography][caption], color = Theme[colors][accentText])
-        }
         message.check?.let { UnsettledActions(it, message.key, actions, connected) }
     }
 }
+
+/**
+ * The line over a prompt: when it was sent, or what holds it up, then how Hermes reacted to it, and a desktop's [tools].
+ * It keeps its place while the prompt is on its way, so the words under it don't move when the time comes.
+ */
+@Composable
+private fun PromptLine(message: ChatMessage.User, editing: Boolean, tools: @Composable () -> Unit) {
+    val style = Theme[typography][caption]
+    val quiet = Theme[colors][textTertiary]
+    FlowRow(
+        Modifier.fillMaxWidth().heightIn(min = if (LocalAppSettings.current.showTimestamps) style.lineHeightDp() else 0.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!message.pending) MessageTimeLabel(message.timestamp)
+        if (!message.pending && message.check == null) message.agentReaction?.let { AgentReactionBadge(it) }
+        // A large file over a slow link takes minutes; how far it has gone shows it isn't stuck.
+        message.upload?.let {
+            Text(stringResource(Res.string.chat_uploading, it.name, it.percent), style = style, color = quiet, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+        }
+        if (message.queued) Text(stringResource(Res.string.moon_chat_queued), style = style, color = quiet)
+        if (editing) Text(stringResource(Res.string.chat_editing_in_composer), style = style, color = Theme[colors][accentText])
+        tools()
+    }
+}
+
+/**
+ * A prompt's [words] in the serif, with what Find looks for and what a waiting comment is about marked in them; as Markdown
+ * where Settings has my messages drawn so. [folded], they stop after [PROMPT_FOLD_LINES] lines; [onLong] hears whether there
+ * are more than that (a turn of the phone can change it).
+ */
+@Composable
+private fun PromptWords(words: String, ink: Color, folded: Boolean, onLong: (Boolean) -> Unit) {
+    val style = promptStyle(words)
+    if (markdown3PromptsOn(words)) {
+        val fold = with(LocalDensity.current) { (style.lineHeight.toPx() * PROMPT_FOLD_LINES).roundToInt() }
+        Box(
+            Modifier.fillMaxWidth().clipToBounds().layout { measurable, constraints ->
+                val whole = measurable.measure(constraints.copy(maxHeight = Constraints.Infinity))
+                onLong(whole.height > fold)
+                layout(whole.width, if (folded) minOf(whole.height, fold) else whole.height) { whole.place(0, 0) }
+            },
+        ) { MarkdownText(words, textStyle = style.copy(color = ink), linkTint = ink) }
+        return
+    }
+    Text(
+        findMarked(words).withHighlights(LocalTextHighlights.current, highlightColor()),
+        style = style,
+        color = ink,
+        maxLines = if (folded) PROMPT_FOLD_LINES else Int.MAX_VALUE,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { onLong(if (folded) it.hasVisualOverflow else it.lineCount > PROMPT_FOLD_LINES) },
+        modifier = Modifier.fillMaxWidth().semantics { heading() },
+    )
+}
+
+/** How far a prompt's own ground reaches past its words: to where the page's panes start. */
+private val PROMPT_AIR = PageGutter - PageCardSide
 
 /** A prompt's bubble: round all over but the corner by the sender, which tucks in. */
 @Composable
@@ -4054,24 +4174,30 @@ internal fun userBubbleShape(): RoundedCornerShape {
     return RoundedCornerShape(topStart = round, topEnd = round, bottomEnd = Theme[radii][radiusXSmall], bottomStart = round)
 }
 
-/** How much of the row a prompt's bubble may take. */
-private const val USER_BUBBLE_WIDTH = 0.84f
-
-/** How many lines of a long prompt show before its Show all. */
-internal const val PROMPT_FOLD_LINES = 12
+/** How many lines of a long prompt show before its Show all: about a third of a phone's screen, so its reply is in sight. */
+internal const val PROMPT_FOLD_LINES = 8
 
 /** The design's glow: a soft shadow in the color of what casts it, a little below it. */
 internal fun bubbleGlow(color: Color) = Shadow(radius = 18.dp, color = color.copy(alpha = 0.4f), offset = DpOffset(0.dp, 6.dp))
 
-/** The mark beside a prompt whose delivery is in doubt: an alert when Hermes didn't get it, a clock while it's unknown. */
+/**
+ * What stands under a prompt whose delivery is in doubt: a copper moon while it waits for the user to look, a half one
+ * while the transcript is read, and in the danger colour that Hermes didn't get it.
+ */
 @Composable
-private fun DeliveryMark(check: SendCheck) {
-    val (icon, tint, soft) = when (check) {
-        SendCheck.NotReceived -> Triple(Lucide.CircleAlert, danger, dangerSoft)
-        SendCheck.Unknown, SendCheck.UnconfirmedThread, SendCheck.Checking -> Triple(Lucide.Clock, warning, warningSoft)
-    }
-    Box(Modifier.size(22.dp).background(Theme[colors][soft], CircleShape), contentAlignment = Alignment.Center) {
-        UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][tint], modifier = Modifier.size(13.dp))
+private fun DeliveryState(check: SendCheck) {
+    val ink = Theme[colors][when (check) {
+        SendCheck.Checking -> earthshine
+        SendCheck.Unknown, SendCheck.UnconfirmedThread -> eclipse
+        SendCheck.NotReceived -> danger
+    }]
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        when (check) {
+            SendCheck.Checking -> PhaseMark(0.5f, tone = PhaseTone.Working)
+            SendCheck.Unknown, SendCheck.UnconfirmedThread -> PhaseMark(1f, tone = PhaseTone.NeedsYou)
+            SendCheck.NotReceived -> UnstyledIcon(Glyphs.CircleAlert, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+        }
+        Text(stringResource(deliveryLabel(check)), style = Theme[typography][bodySmall], color = ink)
     }
 }
 
@@ -4098,34 +4224,26 @@ private fun UnsettledActions(
 ) {
     var confirmResend by remember(key) { mutableStateOf(false) }
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+        Modifier.heightIn(min = MinTouchTarget),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        reaction?.let { Text(it.label(), style = Theme[typography][caption], color = Theme[colors][textTertiary]) }
-        Text(
-            stringResource(deliveryLabel(check)),
-            style = Theme[typography][caption],
-            color = Theme[colors][textTertiary],
-            modifier = Modifier.padding(end = 4.dp),
-        )
-        when (check) {
-            SendCheck.Checking -> {}
-            SendCheck.Unknown -> {
-                DeliveryChip(stringResource(Res.string.common_check), Lucide.SearchCheck, description = stringResource(Res.string.chat_check_delivery), onClick = { actions.checkDelivery(key) })
-                DeliveryChip(stringResource(Res.string.chat_resend), Lucide.RotateCw, enabled = connected, onClick = { confirmResend = true })
-            }
-            SendCheck.UnconfirmedThread -> {
-                DeliveryChip(stringResource(Res.string.chat_dismiss), Lucide.X, onClick = { actions.dismissUnconfirmedSend(key) })
-            }
-            SendCheck.NotReceived -> {
-                DeliveryChip(stringResource(Res.string.chat_resend), Lucide.RotateCw, enabled = connected, onClick = { actions.resend(key) })
-                if (allowEdit) {
-                    DeliveryChip(stringResource(Res.string.chat_edit), Lucide.Pencil, onClick = { actions.editMessage(key) })
+        reaction?.let { Text(it.label(), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary]) }
+        DeliveryState(check)
+        if (check != SendCheck.Checking) FlowRow(Modifier.offset(x = -WordKeyAir)) {
+            when (check) {
+                SendCheck.Unknown -> {
+                    WordKey(stringResource(Res.string.common_check), onClick = { actions.checkDelivery(key) }, spoken = stringResource(Res.string.chat_check_delivery))
+                    WordKey(stringResource(Res.string.chat_resend), onClick = { confirmResend = true }, enabled = connected)
                 }
+                SendCheck.UnconfirmedThread -> WordKey(stringResource(Res.string.chat_dismiss), onClick = { actions.dismissUnconfirmedSend(key) })
+                SendCheck.NotReceived -> {
+                    WordKey(stringResource(Res.string.chat_resend), onClick = { actions.resend(key) }, enabled = connected)
+                    if (allowEdit) WordKey(stringResource(Res.string.chat_edit), onClick = { actions.editMessage(key) })
+                }
+                SendCheck.Checking -> Unit
             }
-        }
-        if (!allowEdit && check != SendCheck.Checking) {
-            DeliveryChip(stringResource(Res.string.common_remove), Lucide.X, onClick = { actions.dismissReactionFollowUp(key) })
+            if (!allowEdit) WordKey(stringResource(Res.string.common_remove), onClick = { actions.dismissReactionFollowUp(key) })
         }
     }
     Dialog(
@@ -4138,44 +4256,6 @@ private fun UnsettledActions(
             Button(stringResource(Res.string.chat_resend), onClick = { confirmResend = false; actions.resend(key) })
         },
     )
-}
-
-/** A small action under an undelivered prompt: drawn 28dp tall, but the full touch height around it takes the tap. */
-@Composable
-private fun DeliveryChip(
-    text: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    description: String = text,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pill = CircleShape
-    Box(
-        Modifier
-            .heightIn(min = MinTouchTarget)
-            .handCursor(enabled)
-            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .clearAndSetSemantics {}
-                .alpha(if (enabled) 1f else 0.45f)
-                // Grows with large text instead of cutting it off.
-                .heightIn(min = 28.dp)
-                .clip(pill)
-                .background(Theme[colors][surface2], pill)
-                .indication(interaction, rememberHoverIndication(Theme[colors][textColor]))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textColor], modifier = Modifier.size(12.dp))
-            Text(text, style = Theme[typography][caption].copy(fontWeight = FontWeight.Medium), color = Theme[colors][textColor])
-        }
-    }
 }
 
 /**
@@ -4405,7 +4485,7 @@ private fun PluginResultView(session: ResultSession, tool: ToolActivity, ref: Pl
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(snapshot.owner, style = Theme[typography][caption], color = Theme[colors][textTertiary], modifier = Modifier.weight(1f))
-            IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = { session.dismissed.add(ref) })
+            IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = { session.dismissed.add(ref) })
         }
         // Literal text cannot open a widget or ask the gateway for a file.
         if (snapshot.text.isNotBlank()) Text(snapshot.text, style = Theme[typography][bodySmall])
@@ -4414,6 +4494,14 @@ private fun PluginResultView(session: ResultSession, tool: ToolActivity, ref: Pl
             imageState = entry.gallery,
             mediaScope = "${ref.tool}:${ref.id}:${snapshot.revision}",
         )
+        if (snapshot.form != null) {
+            val action = remember(session, PluginFormBindingKey(snapshot), entry) {
+                session.forms?.result(ref, snapshot) {
+                    entry.snapshot === snapshot && session.visible[ref] === entry && ref !in session.dismissed && entry.rows.isNotEmpty()
+                }
+            }
+            if (action != null) PluginControls(action)
+        }
     }
 }
 
@@ -4448,8 +4536,6 @@ internal fun AssistantReply(
     following: () -> Boolean = { last },
     onPreviewFrame: (Int) -> Unit = {},
     onRevealFrame: () -> Unit = {},
-    /** Who's speaking, with the moon (or the bot's face), once per run of replies; later ones keep only their time. */
-    showHeader: Boolean = true,
 ) {
     val settings = LocalAppSettings.current
     val showReasoning = settings.showReasoning && message.reasoning.isNotBlank()
@@ -4509,25 +4595,25 @@ internal fun AssistantReply(
     val threadAction = onOpenReplyThread?.let {
         val label = if (threadCount > 0) stringResource(Res.string.chat_view_reply_thread, threadCount)
             else stringResource(Res.string.chat_reply_in_thread)
-        RowMenuItem(label, Lucide.MessageSquare, run = it)
+        RowMenuItem(label, Glyphs.MessageSquare, run = it)
     }
     if (canMenu) {
         RowContextMenu(contextMenuOpen, onDismiss = { contextMenuOpen = false }) {
             listOfNotNull(
                 threadAction,
-                onReply?.takeIf { actionable }?.let { reply -> RowMenuItem(replyLabel, Lucide.MessageSquareReply) { reply(text) } },
-                RowMenuItem(copyLabel, Lucide.Copy) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(copyText)) } },
-                onRegenerate?.takeIf { actionable }?.let { RowMenuItem(regenerateLabel, Lucide.RefreshCw, run = it) },
-                onBranch?.takeIf { actionable }?.let { RowMenuItem(branchLabel, Lucide.GitBranch, run = it) },
-                if (reading) RowMenuItem(if (readingPaused) resumeReadingLabel else pauseReadingLabel, if (readingPaused) Lucide.Play else Lucide.Pause, run = if (readingPaused) onResumeReading else onPauseReading)
+                onReply?.takeIf { actionable }?.let { reply -> RowMenuItem(replyLabel, Glyphs.MessageSquareReply) { reply(text) } },
+                RowMenuItem(copyLabel, Glyphs.Copy) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(copyText)) } },
+                onRegenerate?.takeIf { actionable }?.let { RowMenuItem(regenerateLabel, Glyphs.RefreshCw, run = it) },
+                onBranch?.takeIf { actionable }?.let { RowMenuItem(branchLabel, Glyphs.GitBranch, run = it) },
+                if (reading) RowMenuItem(if (readingPaused) resumeReadingLabel else pauseReadingLabel, if (readingPaused) Glyphs.Play else Glyphs.Pause, run = if (readingPaused) onResumeReading else onPauseReading)
                 else null,
-                if (reading) RowMenuItem(stopReadingLabel, Lucide.Square, run = onStopReading)
-                else onReadAloud?.takeIf { speakable }?.let { read -> RowMenuItem(readAloudLabel, Lucide.Volume2) { read(text) } },
+                if (reading) RowMenuItem(stopReadingLabel, Glyphs.Square, run = onStopReading)
+                else onReadAloud?.takeIf { speakable }?.let { read -> RowMenuItem(readAloudLabel, Glyphs.Volume2) { read(text) } },
             )
         }
     }
     val growth = lateParagraph(text, message.streaming, onRevealFrame)
-    // Start at the header so the first tool opens as gently as subsequent steps.
+    // From an empty reply, so the first tool opens as gently as subsequent steps.
     val liveSteps = remember(message.key) { message.streaming }
     val easeTools = message.silentBackground || (liveSteps && text.isBlank() && !showReasoning && generated.isEmpty())
     Column(
@@ -4538,9 +4624,12 @@ internal fun AssistantReply(
             .then(if (canMenu) Modifier.onSecondaryPress(unless = { selection.hasSelection }) { contextMenuOpen = true } else Modifier),
         verticalArrangement = Arrangement.spacedBy(ReplyGap),
     ) {
-        if (!message.silentBackground) {
-            if (showHeader) ReplyHeader(message.timestamp.takeUnless { message.streaming }, working = message.streaming)
-            else MessageTimeLabel(message.timestamp.takeUnless { message.streaming })
+        // Under way with nothing to read yet: a half moon where the first line will stand. What is being done is said in
+        // the chat's head and over the composer.
+        if (message.streaming && !message.silentBackground && text.isBlank() && !showReasoning && !showTools &&
+            message.commentary.isEmpty() && generatedMedia.isEmpty()
+        ) {
+            Box(Modifier.height(26.dp), contentAlignment = Alignment.Center) { PhaseMark(0.5f, tone = PhaseTone.Working) }
         }
         // Named the way the agent will know it: the newest reply, or an older one by its first words.
         val source = remember(message.key, text, last) {
@@ -4630,39 +4719,36 @@ internal fun AssistantReply(
         )
         GenUiReplyBoardCards(genUi, message.key, message.streaming)
         when (message.outcome) {
-            TurnOutcome.Error -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                UnstyledIcon(Lucide.CircleAlert, contentDescription = null, tint = Theme[colors][danger], modifier = Modifier.size(16.dp))
-                val error = message.error ?: stringResource(Res.string.chat_turn_failed)
+            // Its icon stands on the first line, as the warning's does: an error can run to several.
+            TurnOutcome.Error -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                UnstyledIcon(Glyphs.CircleAlert, contentDescription = null, tint = Theme[colors][danger], modifier = Modifier.padding(top = 2.dp).size(16.dp))
+                val error = message.error?.let { dev.hermeskotlin.ui.sessions.spendMessage(it) } ?: stringResource(Res.string.chat_turn_failed)
                 CopyableOnDesktop { Text(error, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
             }
-            TurnOutcome.Interrupted -> Text(stringResource(Res.string.chat_stopped), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+            TurnOutcome.Interrupted -> Text(stringResource(Res.string.chat_stopped), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
             else -> Unit
         }
         message.warning?.let { warningText ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-                UnstyledIcon(Lucide.TriangleAlert, contentDescription = null, tint = Theme[colors][warning], modifier = Modifier.padding(top = 2.dp).size(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                UnstyledIcon(Glyphs.TriangleAlert, contentDescription = null, tint = Theme[colors][warning], modifier = Modifier.padding(top = 2.dp).size(16.dp))
                 CopyableOnDesktop { Text(warningText, style = Theme[typography][bodySmall], color = Theme[colors][warning]) }
             }
         }
-        // Which model wrote it, when the gateway said so; marked when a fallback did.
-        ReplyModelLabel(message)
+        // Another model's answer to the same question, when one was asked for (ReplyModelActions.kt).
+        ReplyComparisonCard(message)
         // A turn cut short (length limit, out of steps): Continue (chatextras4/CutShortCard.kt).
         dev.hermeskotlin.ui.chatextras4.ChatExtras4CutShort(message, last)
-        // What the turn took: its steps, the wait for its first token, its speed and how long it worked.
-        ReplyTimingLine(message)
-        // The provider Magpie's request log says served it (MagpieServedBy5Label.kt).
-        MagpieServedBy5Label(message)
-        val usage = message.usage?.takeIf { settings.showUsage && !message.streaming }
         val actions = if (actionable) listOfNotNull(
-            onReply?.let { reply -> RowMenuItem(replyLabel, Lucide.MessageSquareReply) { reply(text) } },
+            onReply?.let { reply -> RowMenuItem(replyLabel, Glyphs.MessageSquareReply) { reply(text) } },
+            compareMessageItem(message).takeIf { text.isNotBlank() },
             // The selection toolbar's Comment can sit in Android's overflow behind other apps' actions; from here the
             // comment is on all of the reply (upstream #749). Only where a comment can be started.
             replyCommentHost?.takeIf { text.isNotBlank() }?.let { host ->
-                RowMenuItem(replyCommentLabel, Lucide.MessageSquare) { host.onSelection(SelectionAction.Comment, source, SelectionAnchor.whole(text)) }
+                RowMenuItem(replyCommentLabel, Glyphs.MessageSquare) { host.onSelection(SelectionAction.Comment, source, SelectionAnchor.whole(text)) }
             },
-            onBranch?.let { RowMenuItem(branchLabel, Lucide.GitBranch, run = it) },
-            onRegenerate?.let { RowMenuItem(regenerateLabel, Lucide.RefreshCw, run = it) },
-            onReadAloud?.takeIf { !reading && speakable }?.let { read -> RowMenuItem(readAloudLabel, Lucide.Volume2) { read(text) } },
+            onBranch?.let { RowMenuItem(branchLabel, Glyphs.GitBranch, run = it) },
+            onRegenerate?.let { RowMenuItem(regenerateLabel, Glyphs.RefreshCw, run = it) },
+            onReadAloud?.takeIf { !reading && speakable }?.let { read -> RowMenuItem(readAloudLabel, Glyphs.Volume2) { read(text) } },
         ) + spoken4ListeningItems(message, text, speakable) + replyModelItems(message) + dev.hermeskotlin.ui.chats3.chats3MessageItems(message) + dev.hermeskotlin.ui.proactive.miniAppReplyItems(text) +
             dev.hermeskotlin.ui.files.filesReplyItems(message, text, mediaScope) + dev.hermeskotlin.ui.chatextras4.chatextras4ReplyItems(message, text) +
             dev.hermeskotlin.ui.replycards.replyFormatItems(message, text) +
@@ -4672,12 +4758,11 @@ internal fun AssistantReply(
         val react = onReact.takeIf { !message.streaming && message.reactionRowId != null }
         val reaction = message.userReaction.takeUnless { message.streaming }
         val hasMore = actions.isNotEmpty() || react != null
-        if (showCopy || threadAction != null || usage != null || react != null || reaction != null || (hasMore && genUi.boards.isNotEmpty())) {
+        if (showCopy || threadAction != null || react != null || reaction != null || reading || (hasMore && genUi.boards.isNotEmpty())) {
             var keysInside by remember { mutableStateOf(false) }
             var moreOpen by remember { mutableStateOf(false) }
             LaunchedEffect(hasMore) { if (!hasMore) moreOpen = false }
             val shown = !isDesktop || last || hovered || keysInside || (moreOpen && hasMore) || reading
-            val iconSize = if (isDesktop) 32.dp else MinTouchTarget
             // A desktop shows the row on the newest reply and under the pointer; older replies read without it. It only
             // fades, so nothing moves as the pointer passes and Tab still reaches it (one with the keyboard in it stays
             // shown); faded out, it isn't read out either. The chosen reaction stays shown on every reply.
@@ -4685,60 +4770,72 @@ internal fun AssistantReply(
             // Faded out, it takes no taps either: a touchscreen never hovers to show it first.
             val hidden = if (shown) Modifier else Modifier.clearAndSetSemantics {}.ignoringPresses()
             val moreLabel = stringResource(Res.string.chat_reply_more)
-            val usageText = usage?.let { replyUsage(it.input, it.output) }
-            val usageStyle = Theme[typography][caption].copy(fontFamily = Theme[typography][code].fontFamily)
-            // The mockup's row: quiet icons from the reply's edge (Copy, then More with the rest), the reaction, and
-            // the usage at the far end. Icons only, at the full touch size, so the row never has to choose.
-            Row(
-                Modifier.fillMaxWidth().trimEndTop(end = 0.dp, top = 4.dp).lunaBleedStart((iconSize - 18.dp) / 2)
-                    .onFocusChanged { keysInside = it.hasFocus }.focusGroup(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (reading) {
-                    if (readingPaused) ReplyAction(Lucide.Play, resumeReadingLabel, onResumeReading, Modifier.size(iconSize))
-                    else ReplyAction(Lucide.Pause, pauseReadingLabel, onPauseReading, Modifier.size(iconSize))
-                    ReplyAction(Lucide.Square, stopReadingLabel, onStopReading, Modifier.size(iconSize))
-                }
-                if (showCopy) Box(hidden.alpha(alpha)) {
-                    ReplyCopyButton(
-                        copyText, copyImages, imageState, copyLabel, labelled = false,
-                        modifier = Modifier.size(iconSize), mediaScope = mediaScope,
-                    )
-                }
-                if (threadAction != null) Box(if (threadCount > 0) Modifier else hidden.alpha(alpha)) {
-                    if (threadCount > 0) {
-                        Box(
-                            Modifier.size(iconSize).semantics { contentDescription = threadAction.label }
-                                .clickable(role = Role.Button, onClick = threadAction.run),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(threadCount.toString(), style = Theme[typography][caption], color = Theme[colors][textSecondary])
+            val desktop = LocalDesktopLayout.current
+            val target = if (desktop) 32.dp else MinTouchTarget
+            val glyph = if (desktop) 18.dp else 20.dp
+            val overhang = (target - glyph) / 2
+            val keySize = Modifier.size(target)
+            // Quiet keys from the page's margin, where the first glyph's edge stands, and what the reply took at the far
+            // end or, where a phone has no room for both, under them. Only the newest reply has the keys for hearing it
+            // and for having it written again; More holds them on every one.
+            Beside(
+                start = {
+                    Row(
+                        Modifier.offset(x = -overhang).onFocusChanged { keysInside = it.hasFocus }.focusGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(if (desktop) 4.dp else 0.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (showCopy) Box(hidden.alpha(alpha)) {
+                            ReplyCopyButton(copyText, copyImages, imageState, copyLabel, glyph, keySize, mediaScope)
                         }
-                    } else ReplyAction(threadAction.icon, threadAction.label, threadAction.run, Modifier.size(iconSize))
-                }
-                if (hasMore) Box(hidden.alpha(alpha)) {
-                    ReplyMoreMenu(
-                        actions, moreLabel, false, moreOpen, { moreOpen = it },
-                        onReact = react, selectedReaction = reaction,
-                    )
-                }
-                if (reaction != null) ReplyReactionBadge(reaction)
-                if (usage != null && usageText != null) {
-                    val spoken = stringResource(Res.string.chat_reply_tokens_spoken, compactCount(usage.input), compactCount(usage.output))
-                    Text(
-                        usageText,
-                        style = usageStyle,
-                        color = Theme[colors][textTertiary],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f).padding(start = 8.dp).alpha(alpha)
-                            .then(if (shown) Modifier.semantics { contentDescription = spoken } else hidden),
-                    )
-                }
-            }
-        }
+                        if (threadAction != null) {
+                            if (threadCount > 0) ThreadKey(threadAction, threadCount, target, glyph)
+                            else Box(hidden.alpha(alpha)) { ReplyAction(threadAction.icon, threadAction.label, threadAction.run, keySize, glyph) }
+                        }
+                        if (reading) {
+                            if (readingPaused) ReplyAction(Glyphs.Play, resumeReadingLabel, onResumeReading, keySize, glyph)
+                            else ReplyAction(Glyphs.Pause, pauseReadingLabel, onPauseReading, keySize, glyph)
+                            ReplyAction(Glyphs.Square, stopReadingLabel, onStopReading, keySize, glyph)
+                        } else if (last && actionable) {
+                            if (speakable) onReadAloud?.let { read -> ReplyAction(Glyphs.Volume2, readAloudLabel, { read(text) }, keySize, glyph) }
+                            onRegenerate?.let { ReplyAction(Glyphs.RefreshCw, regenerateLabel, it, keySize, glyph) }
+                        }
+                        if (hasMore) Box(hidden.alpha(alpha)) {
+                            ReplyMoreMenu(
+                                actions, moreLabel, false, moreOpen, { moreOpen = it },
+                                onReact = react, selectedReaction = reaction,
+                            )
+                        }
+                        if (reaction != null) ReplyReactionBadge(reaction, glyph, Modifier.padding(horizontal = 6.dp))
+                    }
+                },
+                // That another model than the one picked wrote it is worth knowing without looking for it.
+                end = { ReplyFacts(message, if (message.answeredByFallback) Modifier else hidden.alpha(alpha)) },
+                // The glyphs stand 14 dp under the words, whatever room the keys keep round them.
+                modifier = Modifier.fillMaxWidth().trimTop(ReplyGap + overhang - 14.dp),
+                gap = 10.dp,
+                onBaseline = false,
+            )
+        } else ReplyFacts(message)
+    }
+}
+
+/** The way into a reply's thread, with how many replies are in it. */
+@Composable
+private fun ThreadKey(action: RowMenuItem, count: Int, height: Dp, glyph: Dp) {
+    Row(
+        Modifier
+            .height(height)
+            .handCursor()
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = action.run)
+            .semantics { contentDescription = action.label }
+            .padding(horizontal = (height - glyph) / 2),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        UnstyledIcon(action.icon, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(glyph))
+        Text(count.toString(), style = Theme[typography][caption], color = Theme[colors][textSecondary])
     }
 }
 
@@ -4751,25 +4848,32 @@ private fun Modifier.ignoringPresses(): Modifier = pointerInput(Unit) {
     }
 }
 
-/** Who's speaking above a reply: the chat's bot (or the app's mark and "Hermes"), and when it finished. */
+/**
+ * Who's speaking above a reply where one may ask: the chat's bot (or Hermes, as its own world), and when it finished. The
+ * name is in the text's own colour; the time stays quiet after it, and a long name gives way to it.
+ */
 @Composable
-internal fun ReplyHeader(epochSeconds: Double?, working: Boolean = false) {
+internal fun ReplyHeader(epochSeconds: Double?) {
     val speaker = LocalReplySpeaker.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (speaker != null) DecodedBotAvatar(speaker.face, LocalReplySpeakerPicture.current, size = 20.dp) else LunaReplyOrb(working)
-        Text(speaker?.name ?: "Hermes", style = Theme[typography][label], color = Theme[colors][textSecondary])
+        if (speaker != null) DecodedBotAvatar(speaker.face, LocalReplySpeakerPicture.current, size = 20.dp) else World("Hermes", size = 20.dp)
+        Text(
+            speaker?.name ?: "Hermes",
+            modifier = Modifier.weight(1f, fill = false),
+            style = Theme[typography][label],
+            color = Theme[colors][textColor],
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         MessageTimeLabel(epochSeconds)
     }
 }
 
-/** One of the quiet icons under a finished reply, at the full touch size. */
+/** One of the quiet keys of a message, [modifier] giving its size. */
 @Composable
-private fun ReplyAction(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier) {
-    IconButton(icon, contentDescription = contentDescription, onClick = onClick, modifier = modifier, tint = Theme[colors][textTertiary], iconSize = 16.dp)
+private fun ReplyAction(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier, glyph: Dp = 16.dp) {
+    IconButton(icon, contentDescription = contentDescription, onClick = onClick, modifier = modifier, tint = Theme[colors][textTertiary], iconSize = glyph)
 }
-
-/** A reply's tokens, read in and written out: "18.4k ↓ · 612 ↑". */
-internal fun replyUsage(input: Long, output: Long): String = "${compactCount(input)} ↓ · ${compactCount(output)} ↑"
 
 /** When a prompt was sent or a reply finished, in small type; nothing when the setting is off or there's no time. */
 @Composable
@@ -4778,40 +4882,35 @@ internal fun MessageTimeLabel(epochSeconds: Double?, modifier: Modifier = Modifi
     val use24Hour = uses24HourClock()
     val label = remember(epochSeconds, use24Hour) { messageTime(epochSeconds, use24Hour) }
     if (label.isEmpty()) return
+    val style = Theme[typography][caption].tabular()
     if (isDesktop) {
         // The short label ("Mon 14:05") in full while the pointer rests on it, as desktop chat apps show it.
         val full = remember(epochSeconds, use24Hour) { fullMessageTime(epochSeconds, use24Hour) }
-        Tooltip(full, modifier) { Text(label, style = Theme[typography][caption], color = Theme[colors][textTertiary]) }
+        Tooltip(full, modifier) { Text(label, style = style, color = Theme[colors][textTertiary]) }
     } else {
-        Text(label, style = Theme[typography][caption], color = Theme[colors][textTertiary], modifier = modifier)
+        Text(label, style = style, color = Theme[colors][textTertiary], modifier = modifier)
     }
 }
 
-/** A session notice: a centred quiet line between the messages. */
+/** A session notice between the messages: a quiet line on their margin, by its colour and size not one of them. */
 @Composable
 private fun NoticeLine(message: ChatMessage.Notice) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.Top,
-    ) {
-        UnstyledIcon(Lucide.Info, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.padding(top = 2.dp).size(13.dp))
-        CopyableOnDesktop { Text(message.text, style = Theme[typography][caption], color = Theme[colors][textTertiary]) }
-    }
+    CopyableOnDesktop { Text(message.text, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary]) }
 }
 
-/** "New messages" between hairlines, above the first message that came since the chat was last read. */
+/**
+ * "New messages", above the first message that came since the chat was last read: a heading in the serif as a day's is
+ * (DaySeparator5.kt), with the lit moon new things have everywhere, so the eye stops there.
+ */
 @Composable
 private fun UnreadDivider(modifier: Modifier = Modifier) {
-    val line = Theme[colors][accentText].copy(alpha = 0.45f)
     Row(
-        modifier.fillMaxWidth().semantics { heading() },
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.weight(1f).height(1.dp).background(line))
-        Text(stringResource(Res.string.chat_new_messages), style = Theme[typography][caption], color = Theme[colors][accentText])
-        Box(Modifier.weight(1f).height(1.dp).background(line))
+        PhaseMark(1f)
+        Text(stringResource(Res.string.chat_new_messages), style = Theme[typography][section], color = Theme[colors][textColor])
     }
 }
 
@@ -4927,61 +5026,71 @@ private const val UNREAD_SLACK_SECONDS = 1.0
 /** How many older pages are fetched at most to find where the new messages start. */
 internal const val UNREAD_PAGE_LIMIT = 5
 
-/** A slash command and what it printed: a quiet outlined card in the terminal face, local to this device. */
+/**
+ * A slash command and what it printed, which only this device keeps: the command as it was typed, on the page's margin, and
+ * under it the output on a recessed ground whose words stand on that margin too.
+ */
 @Composable
 private fun CommandOutput(message: ChatMessage.Command, onDismiss: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Theme[colors][surface], shape)
-            .border(1.dp, Theme[colors][stroke], shape)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            UnstyledIcon(Lucide.SquareTerminal, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
+    Column(Modifier.fillMaxWidth()) {
+        // As tall as its key from the start, so nothing moves as the small moon gives way to the cross.
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = MinTouchTarget),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 message.command,
-                style = Theme[typography][code].copy(fontWeight = FontWeight.SemiBold),
+                style = Theme[typography][code].copy(fontWeight = FontWeight.Medium),
                 color = Theme[colors][textSecondary],
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             )
             when {
-                message.running -> Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) {
-                    Spinner(Modifier.size(12.dp))
-                }
-                message.canDismiss -> IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = onDismiss)
+                message.running -> Spinner(Modifier.size(12.dp))
+                message.canDismiss -> IconButton(
+                    Glyphs.X,
+                    contentDescription = stringResource(Res.string.chat_dismiss),
+                    onClick = onDismiss,
+                    modifier = Modifier.offset(x = keyOverhang(DISMISS_GLYPH)),
+                    iconSize = DISMISS_GLYPH,
+                )
             }
         }
         if (message.output.isNotEmpty()) {
             val source = remember(message.key, message.command) {
                 CommentSource(message.key, "the output of `${message.command}`", code = true)
             }
-            CommentableSelection(source.takeUnless { message.running }) {
-                Text(
-                    AnnotatedString(message.output).withHighlights(LocalTextHighlights.current, highlightColor()),
-                    style = Theme[typography][code].copy(fontSize = 12.sp, lineHeight = 18.sp),
-                    color = if (message.failed) Theme[colors][danger] else Theme[colors][textColor],
-                )
+            val air = PageGutter - PageCardSide
+            Box(
+                Modifier
+                    .reach(air, air)
+                    .background(Theme[colors][well], RoundedCornerShape(Theme[radii][radiusMedium]))
+                    .padding(horizontal = air, vertical = 12.dp),
+            ) {
+                CommentableSelection(source.takeUnless { message.running }) {
+                    Text(
+                        AnnotatedString(message.output).withHighlights(LocalTextHighlights.current, highlightColor()),
+                        style = Theme[typography][code],
+                        color = if (message.failed) Theme[colors][danger] else Theme[colors][textColor],
+                    )
+                }
             }
         }
     }
 }
 
 /**
- * The `/` list over a composer: commands, skills and argument choices, best match first. Frosted over [hazeState]'s
- * content when there is one, else on a plain elevated surface.
+ * The `/` list over a composer: commands, skills and argument choices, best match first. It is on a solid pane, which
+ * needs nothing of [hazeState].
  */
 @Composable
 internal fun SlashSuggestions(
     suggestions: List<SlashSuggestion>,
-    hazeState: HazeState?,
+    @Suppress("UNUSED_PARAMETER") hazeState: HazeState? = null,
     marked: Int,
     onPick: (SlashSuggestion) -> Unit,
     onMark: ((Int) -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
     val historyWord = stringResource(Res.string.gwadmin_prompt_history_group)
     val mostUsedWord = stringResource(Res.string.composer3_slash_most_used)
     val list = rememberLazyListState()
@@ -4998,24 +5107,8 @@ internal fun SlashSuggestions(
             row.offset + row.size > view.viewportEndOffset -> list.scrollBy((row.offset + row.size - view.viewportEndOffset).toFloat())
         }
     }
-    val page = Theme[colors][background]
-    val frosted = remember(page) {
-        HazeBlurStyle {
-            blurEnabled(true)
-            blurRadius(20.dp)
-            backgroundColor(page)
-        }
-    }
-    ScrollbarBox(list, Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp)) { LazyColumn(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(max = 280.dp)
-            .frostedPanel(
-                shape,
-                Theme[colors][surfaceElevated].copy(alpha = if (hazeState != null) 0.85f else 1f),
-                Theme[colors][strokeStrong],
-                if (hazeState != null) Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = frosted) else Modifier,
-            ),
+    ScrollbarBox(list, Modifier.padding(start = PageCardSide, end = PageCardSide, top = 6.dp)) { LazyColumn(
+        Modifier.fillMaxWidth().heightIn(max = SUGGESTIONS_TALLEST).suggestionPane(),
         state = list,
         contentPadding = PaddingValues(vertical = 6.dp),
     ) {
@@ -5024,40 +5117,55 @@ internal fun SlashSuggestions(
             if (group != null && group != suggestions.getOrNull(index - 1)?.group) {
                 item(key = "group-$index-$group") {
                     Text(
-                        (if (group == PROMPT_HISTORY_GROUP) historyWord else if (group == dev.hermeskotlin.ui.composer3.COMPOSER3_MOST_USED_GROUP) mostUsedWord else group).uppercase(),
-                        style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.06.em),
+                        if (group == PROMPT_HISTORY_GROUP) historyWord else if (group == dev.hermeskotlin.ui.composer3.COMPOSER3_MOST_USED_GROUP) mostUsedWord else group,
+                        style = Theme[typography][label],
                         color = Theme[colors][textTertiary],
-                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = if (index == 0) 4.dp else 10.dp, bottom = 2.dp),
+                        modifier = Modifier
+                            .padding(start = SUGGESTION_WORDS, end = SUGGESTION_WORDS, top = if (index == 0) 8.dp else 16.dp, bottom = 4.dp)
+                            .semantics { heading() },
                     )
                 }
             }
             item(key = "row-$index-${row.text}") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .then(if (index == marked) Modifier.background(Theme[colors][surface2]) else Modifier)
-                        .marksOnHover(index, onMark)
-                        .handCursor()
-                        .clickable(interactionSource = null, indication = if (onMark != null) null else LocalIndication.current) { onPick(row) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        row.label,
-                        style = Theme[typography][code].copy(fontWeight = FontWeight.SemiBold),
-                        color = if (row.kind == SlashKind.Skill) Theme[colors][accentText] else Theme[colors][textColor],
-                        maxLines = 1,
-                    )
+                val frame = Modifier.suggestionRow(index, index == marked, onMark) { onPick(row) }
+                val name = @Composable {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            row.label,
+                            style = Theme[typography][code].copy(fontWeight = FontWeight.SemiBold),
+                            color = Theme[colors][textColor],
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        // The whole list has skills under a heading; among what a search finds or is used most, each says so.
+                        if (row.kind == SlashKind.Skill && (group == null || group == dev.hermeskotlin.ui.composer3.COMPOSER3_MOST_USED_GROUP)) {
+                            Text(stringResource(Res.string.mbots_kind_skill), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
+                        }
+                    }
+                }
+                val about = @Composable { modifier: Modifier ->
                     if (row.description.isNotBlank()) {
                         Text(
                             row.description,
-                            style = Theme[typography][caption],
-                            color = Theme[colors][textTertiary],
+                            style = Theme[typography][bodySmall],
+                            color = Theme[colors][textSecondary],
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
+                            modifier = modifier,
                         )
+                    }
+                }
+                // On a phone what a command does goes under its name: beside it only a few of the words would fit.
+                if (isDesktop) {
+                    Row(frame, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        name()
+                        about(Modifier.weight(1f))
+                    }
+                } else {
+                    Column(frame, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
+                        name()
+                        about(Modifier)
                     }
                 }
             }
@@ -5065,53 +5173,83 @@ internal fun SlashSuggestions(
     } }
 }
 
+/** The pane of the lists over the composer: solid, lifted off the conversation it covers. */
+@Composable
+private fun Modifier.suggestionPane(): Modifier =
+    glass(RoundedCornerShape(Theme[radii][radiusLarge]), Theme[colors][surfaceElevated], floating = true)
+
+/** The lists over the composer scroll beyond this, so that they leave the end of the conversation in sight. */
+private val SUGGESTIONS_TALLEST = 280.dp
+
+/** How far the words of those lists stand in from their pane's edge, which puts them on the page's margin. */
+private val SUGGESTION_WORDS = PageGutter - PageCardSide
+
+/** How far their rows stand in from it, so the light of a marked one follows the pane's corners. */
+private val SUGGESTION_INSET = 4.dp
+
+/** A row of the lists over the composer, as tall as a touch target. */
+@Composable
+private fun Modifier.suggestionRow(
+    index: Int,
+    marked: Boolean,
+    onMark: ((Int) -> Unit)?,
+    onClickLabel: String? = null,
+    onPick: () -> Unit,
+): Modifier {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    return fillMaxWidth()
+        .padding(horizontal = SUGGESTION_INSET)
+        .then(if (marked) Modifier.background(Theme[colors][surface3], shape) else Modifier)
+        .clip(shape)
+        .marksOnHover(index, onMark)
+        .handCursor()
+        .clickable(
+            interactionSource = null,
+            // The pointer already marks the row it's on, where there are marks.
+            indication = if (onMark != null) null else rememberHoverIndication(Theme[colors][textColor], shape),
+            onClickLabel = onClickLabel,
+            onClick = onPick,
+        )
+        .heightIn(min = MinTouchTarget)
+        .padding(horizontal = SUGGESTION_WORDS - SUGGESTION_INSET, vertical = 6.dp)
+}
+
 /**
- * The message the user would likely send next, over the composer: a tap puts [text] in the composer to look
- * over and send, the cross closes it. Frosted over the chat like the `/` list.
+ * The message the user would likely send next, over the composer and in the serif of what they say: a tap puts [text] in
+ * the composer to look over and send, the cross puts it away.
  */
 @Composable
-internal fun SuggestedReplyChip(text: String, hazeState: HazeState?, onUse: () -> Unit, onDismiss: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    val page = Theme[colors][background]
-    val frosted = remember(page) {
-        HazeBlurStyle {
-            blurEnabled(true)
-            blurRadius(20.dp)
-            backgroundColor(page)
-        }
-    }
+internal fun SuggestedReplyChip(text: String, onUse: () -> Unit, onDismiss: () -> Unit) {
     Row(
-        Modifier
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp)
-            .fillMaxWidth()
-            .frostedPanel(
-                shape,
-                Theme[colors][surfaceElevated].fade(0.85f),
-                Theme[colors][strokeStrong],
-                if (hazeState != null) Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = frosted) else Modifier,
-            ),
+        Modifier.bannerGround().fillMaxWidth().padding(end = WordKeyAir - keyOverhang(DISMISS_GLYPH)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Column(
             Modifier
                 .weight(1f)
-                .heightIn(min = MinTouchTarget)
+                .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
                 .handCursor()
-                .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.chat_suggestion_use), onClick = onUse)
-                .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .clickable(
+                    interactionSource = null,
+                    indication = rememberHoverIndication(Theme[colors][textColor], RoundedCornerShape(Theme[radii][radiusMedium])),
+                    onClickLabel = stringResource(Res.string.chat_suggestion_use),
+                    role = Role.Button,
+                    onClick = onUse,
+                )
+                .heightIn(min = MinTouchTarget)
+                .padding(horizontal = WordKeyAir, vertical = 6.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
-            UnstyledIcon(Lucide.Lightbulb, contentDescription = stringResource(Res.string.chat_suggestion), tint = Theme[colors][accentText], modifier = Modifier.size(16.dp))
+            Text(stringResource(Res.string.chat_suggestion), style = Theme[typography][caption], color = Theme[colors][textTertiary])
             Text(
                 text,
-                style = Theme[typography][label],
+                style = Theme[typography][prompt].copy(fontSize = 18.sp, lineHeight = 26.sp),
                 color = Theme[colors][textColor],
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_suggestion_dismiss), onClick = onDismiss)
+        IconButton(Glyphs.X, stringResource(Res.string.chat_suggestion_dismiss), onDismiss, iconSize = DISMISS_GLYPH)
     }
 }
 
@@ -5145,14 +5283,14 @@ internal fun refChoices(mention: MentionQuery?, ref: PathRefQuery?, entries: Lis
             .take(MAX_REF_CHOICES)
             .map { entry ->
                 val insert = ref.completion(entry.name, entry.dir)
-                RefChoice(entry.name, insert.trim().removePrefix("@"), if (entry.dir) Lucide.Folder else Lucide.File, ref.start, ref.end, insert)
+                RefChoice(entry.name, insert.trim().removePrefix("@"), if (entry.dir) Glyphs.Folder else Glyphs.File, ref.start, ref.end, insert)
             }
     }
     if (mention == null) return emptyList()
     return PathRefKind.entries
         .filter { it.prefix.removePrefix("@").startsWith(mention.query, ignoreCase = true) }
         .map { kind ->
-            RefChoice(kind.prefix, kind.prefix.removePrefix("@"), if (kind == PathRefKind.File) Lucide.File else Lucide.Folder, mention.start, mention.end, kind.prefix, kind)
+            RefChoice(kind.prefix, kind.prefix.removePrefix("@"), if (kind == PathRefKind.File) Glyphs.File else Glyphs.Folder, mention.start, mention.end, kind.prefix, kind)
         }
 }
 
@@ -5168,77 +5306,67 @@ private val RAIL_MIN_PANE = 880.dp
 private const val PATH_COMPLETION_DELAY_MS = 150L
 
 /**
- * The `@` list over a composer: who to mention, with faces, names and handles. Frosted over [hazeState]'s
- * content when there is one, else on a plain elevated surface.
+ * The `@` list over a composer: who to mention, with faces, names and handles, or which file. It is on the `/` list's solid
+ * pane, which needs nothing of [hazeState].
  */
 @Composable
 internal fun MentionSuggestions(
     choices: List<MentionChoice>,
-    hazeState: HazeState?,
+    @Suppress("UNUSED_PARAMETER") hazeState: HazeState? = null,
     marked: Int = -1,
     onPick: (MentionChoice) -> Unit,
     /** The desktop's pointer marking the row it's on, so it and the keys share one highlight. */
     onMark: ((Int) -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    val page = Theme[colors][background]
     val faces = LocalBotFaces.current
     val markedRow = remember { BringIntoViewRequester() }
     LaunchedEffect(marked, choices) { if (marked in choices.indices) runCatching { markedRow.bringIntoView() } }
-    val frosted = remember(page) {
-        HazeBlurStyle {
-            blurEnabled(true)
-            blurRadius(20.dp)
-            backgroundColor(page)
-        }
-    }
     Column(
         Modifier
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp)
+            .padding(start = PageCardSide, end = PageCardSide, top = 6.dp)
             .fillMaxWidth()
-            .frostedPanel(
-                shape,
-                Theme[colors][surfaceElevated].copy(alpha = if (hazeState != null) 0.85f else 1f),
-                Theme[colors][strokeStrong],
-                if (hazeState != null) Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = frosted) else Modifier,
-            )
-            // As tall as the `/` list at most, so eight file references still leave the chat in sight.
-            .heightIn(max = 280.dp)
+            .suggestionPane()
+            .heightIn(max = SUGGESTIONS_TALLEST)
             .verticalScrollWithBar()
             .padding(vertical = 6.dp),
     ) {
         choices.forEachIndexed { index, choice ->
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    // The one Enter takes, marked on the desktop, and kept in sight as Up and Down move it.
-                    .then(if (index == marked) Modifier.background(Theme[colors][surface2]).bringIntoViewRequester(markedRow) else Modifier)
-                    .marksOnHover(index, onMark)
-                    .handCursor()
-                    .clickable(
-                        interactionSource = null,
-                        indication = if (onMark != null) null else LocalIndication.current,
-                        onClickLabel = stringResource(Res.string.chat_mention, choice.label),
-                    ) { onPick(choice) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                // The one Enter takes, marked on the desktop, and kept in sight as Up and Down move it.
+                (if (index == marked) Modifier.bringIntoViewRequester(markedRow) else Modifier)
+                    .suggestionRow(index, index == marked, onMark, stringResource(Res.string.chat_mention, choice.label)) { onPick(choice) },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (choice.bot != null) {
-                    BotAvatar(choice.bot, faces.picture(choice.bot), size = 24.dp)
+                    BotAvatar(choice.bot, faces.picture(choice.bot), size = 28.dp)
                 } else {
-                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                        UnstyledIcon(choice.icon ?: Lucide.Users, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(18.dp))
-                    }
+                    TintedIcon(choice.icon ?: Glyphs.Users, Theme[colors][textSecondary], size = TintedIconSize.Medium)
                 }
-                Text(choice.label, style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][textColor], maxLines = 1)
-                Text("@${choice.handle}", style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, modifier = Modifier.weight(1f))
+                Text(
+                    choice.label,
+                    style = Theme[typography][body].copy(fontWeight = FontWeight.Medium),
+                    color = Theme[colors][textColor],
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "@${choice.handle}",
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][textTertiary],
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
-/** A tappable one-line header that opens to show more, as the reply's reasoning does. */
+/**
+ * A tappable one-line header that opens to show more, as the reply's reasoning does. Its icon stands on the text's own
+ * edge and the line keeps the text's rhythm, while a thumb gets a full target: it reaches over the gaps around it.
+ */
 @Composable
 internal fun Disclosure(
     icon: @Composable () -> Unit,
@@ -5249,18 +5377,34 @@ internal fun Disclosure(
     content: (@Composable () -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val reach = (MinTouchTarget - DISCLOSURE_LINE) / 2
+        val shape = RoundedCornerShape(Theme[radii][radiusSmall])
         Row(
-            Modifier.clip(RoundedCornerShape(Theme[radii][radiusMedium])).handCursor().clickable(onClick = onToggle).padding(vertical = 4.dp, horizontal = 2.dp),
+            Modifier
+                .lunaBleedStart(8.dp)
+                .lunaReachOver(reach)
+                .clip(shape)
+                .handCursor()
+                .clickable(interactionSource = null, indication = rememberHoverIndication(Theme[colors][textColor], shape), onClick = onToggle)
+                .padding(horizontal = 8.dp, vertical = reach)
+                .heightIn(min = DISCLOSURE_LINE),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             icon()
-            Text(label, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                label,
+                modifier = Modifier.weight(1f, fill = false),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textSecondary],
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             UnstyledIcon(
                 when {
-                    opensPreview -> Lucide.FileText
-                    expanded -> Lucide.ChevronDown
-                    else -> Lucide.ChevronRight
+                    opensPreview -> Glyphs.FileText
+                    expanded -> Glyphs.ChevronDown
+                    else -> Glyphs.ChevronRight
                 },
                 contentDescription = stringResource(when {
                     opensPreview -> Res.string.chat_show_details
@@ -5271,24 +5415,19 @@ internal fun Disclosure(
                 modifier = Modifier.size(14.dp),
             )
         }
-        if (expanded && content != null) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, Theme[colors][stroke], RoundedCornerShape(Theme[radii][radiusMedium]))
-                    .background(Theme[colors][surface], RoundedCornerShape(Theme[radii][radiusMedium]))
-                    .padding(12.dp),
-            ) { content() }
-        }
+        if (expanded && content != null) Box(Modifier.fillMaxWidth()) { content() }
     }
 }
+
+/** How tall a [Disclosure]'s line stands in the transcript, its target aside. */
+private val DISCLOSURE_LINE = 28.dp
 
 /** The reply's reasoning, folded; live progress is the dock's to show. Opened, it stays open when the activity is made again. */
 @Composable
 internal fun Reasoning(text: String, streaming: Boolean, messageKey: String? = null, seconds: Double? = null, onOpen: (() -> Unit)? = null) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val icon: @Composable () -> Unit = {
-        UnstyledIcon(Lucide.Brain, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
+        UnstyledIcon(Glyphs.Brain, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
     }
     // "Thought for 12s" once a watched block is done (ToolRunText.kt).
     val label = thoughtLabel(seconds, streaming) ?: stringResource(Res.string.chat_usage_reasoning)
@@ -5331,15 +5470,15 @@ internal fun ReasoningBody(text: String, streaming: Boolean) {
 
 /** A tool's kind, as a small icon. */
 internal fun toolIcon(name: String): ImageVector = when {
-    name == "terminal" || name == "process" || name == "execute_code" -> Lucide.SquareTerminal
-    name == "patch" || name == "write_file" -> Lucide.FileDiff
-    name == "read_file" || name == "search_files" -> Lucide.FileText
-    name.startsWith("web_") || name.startsWith("browser_") -> Lucide.Globe
-    name == "image_generate" || name == "vision_analyze" -> Lucide.Image
-    name == "memory" || name == "session_search" -> Lucide.Brain
-    name == "todo" -> Lucide.ListTodo
-    name == "delegate_task" -> Lucide.Users
-    else -> Lucide.Wrench
+    name == "terminal" || name == "process" || name == "execute_code" -> Glyphs.SquareTerminal
+    name == "patch" || name == "write_file" -> Glyphs.FileDiff
+    name == "read_file" || name == "search_files" -> Glyphs.FileText
+    name.startsWith("web_") || name.startsWith("browser_") -> Glyphs.Globe
+    name == "image_generate" || name == "vision_analyze" -> Glyphs.Image
+    name == "memory" || name == "session_search" -> Glyphs.Brain
+    name == "todo" -> Glyphs.ListTodo
+    name == "delegate_task" -> Glyphs.Users
+    else -> Glyphs.Wrench
 }
 
 /** The tool the running turn is in the middle of, if any. Its reply isn't always last: a queued prompt sits after it. */
@@ -5441,54 +5580,79 @@ private fun String.toolVerb(): Words = when (this) {
 
 /** A passing message, like where a file was saved. */
 @Composable
-private fun NoticeLine(text: String) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-        Text(
-            text,
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textColor],
-            modifier = Modifier
-                .background(Theme[colors][surfaceElevated], RoundedCornerShape(Theme[radii][radiusMedium]))
-                .border(1.dp, Theme[colors][strokeStrong], RoundedCornerShape(Theme[radii][radiusMedium]))
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+private fun NoticeLine(text: String) = BannerLine { Text(text, style = Theme[typography][bodySmall], color = Theme[colors][textColor]) }
+
+/** A gateway notice, its level told by its ink; the key at its end hides it. A timed one goes by itself (ChatSession). */
+@Composable
+private fun NoticeBanner(notice: GatewayNotice, onDismiss: (String) -> Unit) = Banner(
+    notice.text,
+    actionLabel = null,
+    onAction = { onDismiss(notice.key) },
+    ink = Theme[colors][when (notice.level) {
+        GatewayNotice.Level.Error -> danger
+        GatewayNotice.Level.Warning -> warning
+        GatewayNotice.Level.Info, GatewayNotice.Level.Success -> textColor
+    }],
+)
+
+/**
+ * What is in the way of the chat, in the danger colour unless it is only a state ([ink]), with the one thing to do about
+ * it ([actionLabel]); without one it can be put away.
+ */
+@Composable
+private fun Banner(message: String, actionLabel: String?, onAction: () -> Unit, ink: Color = Theme[colors][danger]) =
+    BannerLine(act = actionLabel, onAct = onAction) {
+        CopyableOnDesktop { Text(message, style = Theme[typography][bodySmall], color = ink) }
+    }
+
+/**
+ * A line said over the composer or the conversation's top, on the page's margin with nothing round it. [onAct] is the one
+ * thing to do about it: named by [act] it stands at the line's end, or under the words where too little would be left of
+ * the line for them, and without a name it is the key that puts the line away. Null leaves the words alone.
+ */
+@Composable
+internal fun BannerLine(modifier: Modifier = Modifier, act: String? = null, onAct: (() -> Unit)? = null, words: @Composable ColumnScope.() -> Unit) {
+    val line = modifier.bannerGround().heightIn(min = MinTouchTarget)
+    if (act != null && onAct != null) {
+        Beside(
+            start = { Column(Modifier.padding(start = WordKeyAir, top = 8.dp, bottom = 8.dp).sharesLine(BANNER_WORDS), content = words) },
+            end = { WordKey(act, onAct) },
+            modifier = line,
+            gap = 0.dp,
+            onBaseline = false,
         )
+    } else Row(
+        line.fillMaxWidth().padding(start = WordKeyAir, end = if (onAct == null) WordKeyAir else WordKeyAir - keyOverhang(DISMISS_GLYPH)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 8.dp), content = words)
+        if (onAct != null) IconButton(Glyphs.X, stringResource(Res.string.chat_dismiss), onAct, iconSize = DISMISS_GLYPH)
     }
 }
 
-/** A gateway notice, with its level's icon and color; × hides it. A timed one goes by itself (ChatSession). */
+/**
+ * The ground of a line over the composer: the page's own colour, so that it only shows over a wallpaper. It stands as far
+ * from the page's side as lets a [WordKey] at its end finish on the margin.
+ */
 @Composable
-private fun NoticeBanner(notice: GatewayNotice, onDismiss: (String) -> Unit) {
-    val (icon, tint) = when (notice.level) {
-        GatewayNotice.Level.Info -> Lucide.Info to Theme[colors][accentText]
-        GatewayNotice.Level.Warning -> Lucide.TriangleAlert to Theme[colors][warning]
-        GatewayNotice.Level.Error -> Lucide.CircleAlert to Theme[colors][danger]
-        GatewayNotice.Level.Success -> Lucide.CircleCheck to Theme[colors][success]
-    }
-    Banner(notice.text, actionLabel = null, onAction = { onDismiss(notice.key) }, icon = icon, tint = tint)
+private fun Modifier.bannerGround(): Modifier =
+    padding(horizontal = PageGutter - WordKeyAir).background(Theme[colors][background], RoundedCornerShape(Theme[radii][radiusMedium]))
+
+/**
+ * Asks for no more than [most] when nobody has said how wide it may be, so that words which can break share their line with
+ * a key ([Beside]) instead of claiming it for themselves. Given a width, they take what they need of it.
+ */
+private fun Modifier.sharesLine(most: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val width = if (constraints.hasBoundedWidth) placeable.width else minOf(placeable.width, most.roundToPx())
+    layout(width, placeable.height) { placeable.placeRelative(0, 0) }
 }
 
-@Composable
-private fun Banner(message: String, actionLabel: String?, onAction: () -> Unit, icon: ImageVector? = null, tint: Color? = null) {
-    Surface(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
-        Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            // A problem by default; [icon] says it's a state instead.
-            UnstyledIcon(
-                icon ?: Lucide.CircleAlert,
-                contentDescription = null,
-                tint = tint ?: if (icon == null) Theme[colors][danger] else Theme[colors][accentText],
-                modifier = Modifier.size(16.dp),
-            )
-            Box(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                CopyableOnDesktop { Text(message, style = Theme[typography][bodySmall], color = Theme[colors][textColor]) }
-            }
-            if (actionLabel != null) {
-                Button(actionLabel, onClick = onAction, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            } else {
-                IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = onAction)
-            }
-        }
-    }
-}
+/** What a line's words are left at least before its key goes under them: half a dozen words to the line. */
+private val BANNER_WORDS = 180.dp
+
+/** The cross that puts a line away, smaller than the keys that do something. */
+private val DISMISS_GLYPH = 18.dp
 
 /**
  * The composer's editable field: UnstyledTextField and its TextInput, except that the text gets the field's
@@ -5504,11 +5668,12 @@ internal fun ComposerTextInput(
     maxHeightInLines: Int = 8,
     onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)? = null,
     onSend: (() -> Unit)? = null,
+    textStyle: TextStyle = Theme[typography][body],
     placeholder: @Composable () -> Unit,
 ) {
     BasicTextField(
         state = state,
-        textStyle = Theme[typography][body].copy(color = Theme[colors][textColor]),
+        textStyle = textStyle.copy(color = Theme[colors][textColor]),
         cursorBrush = SolidColor(Theme[colors][accent]),
         lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = maxHeightInLines),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -5531,15 +5696,13 @@ internal fun ComposerTextInput(
 }
 
 /**
- * Desktop's composer stood up for a phone: a flat outlined box, the text on top; beneath it +, dictation
- * and voice chat, the model and thinking level as quiet text, and the round send button. While a task runs,
- * Stop is on the live task card above; a message typed mid-task gets a Send that steers, queues or stops and
- * sends as Settings says; holding it picks another way for that message.
+ * The composer: the Moon's own edge come up from the foot of the screen, on it the field with nothing round it, and under
+ * that one row of keys: add, options, what answers, the microphone and the one lit key. That key talks, sends once there is
+ * something to send, and stops Hermes while it works. What goes with the message stands over the field. Reading back up the
+ * chat folds it all to one line ([FoldedComposer]).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Composer(
-    hazeState: HazeState,
     reconnectingInBanner: Boolean,
     actions: ChatActions,
     placeholder: String,
@@ -5564,41 +5727,41 @@ private fun Composer(
     editing: Boolean,
     /** A queued prompt is being edited: Send changes it where it waits, so it goes mid-turn, with no Queue or Steer. */
     editingQueued: Boolean = false,
+    /** The page has a ground of its own here, the Moon's surface under a new chat: no edge is drawn over it. */
+    plain: Boolean = false,
     imagePaste: Modifier,
     /** The desktop's keys in the field before its own: a paste that attaches, a suggestion picked. */
     onKey: (KeyEvent) -> Boolean = { false },
 ) {
     // Attachments or comments alone are sendable: the gateway gets Desktop's image prompt or the file references.
     val hasText = actions.composer.text.isNotBlank() || attachments.isNotEmpty() || comments.isNotEmpty()
-    // On a narrow phone the buttons beyond +, the mic and the orb go into the + sheet (ComposerFoldedTools).
     val composer3Chat = dev.hermeskotlin.ui.composer3.LocalComposer3Chat.current
     val browserDock = dev.hermeskotlin.ui.browser4.LocalBrowserDock.current
     val foldedTools = LocalComposerFoldedTools.current
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val foldTools = foldedTools != null && !isDesktop && windowWidth < FOLD_COMPOSER_TOOLS_BELOW
-    val toolsLabel = stringResource(Res.string.composer3_tools)
+    val density = LocalDensity.current
+    // The composer's own width, less than the window's beside another pane; the window's until it has been laid out.
+    val windowWidth = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
+    var ownWidth by remember { mutableStateOf<Dp?>(null) }
+    val narrow = (ownWidth ?: windowWidth) < FOLD_COMPOSER_TOOLS_BELOW
+    // On a narrow phone the keys its row has no room for go into the + sheet (ComposerFoldedTools).
+    val foldTools = foldedTools != null && !isDesktop && narrow
+    // Once something is written the lit key sends it, and a voice chat starts from a key of its own.
+    val voiceBesideDraft = hasText && hasSpeechPlayback && !state.running
+    val canTalk = connected && !dictation.active
+    val voiceFolds = foldTools && voiceBesideDraft && canTalk
+    val startVoice by rememberUpdatedState(onVoiceChat)
+    val voiceLabel = stringResource(Res.string.chat_start_voice)
     val browserLabel = stringResource(if (browserDock?.open == true) Res.string.browser4_close else Res.string.browser4_open)
-    DisposableEffect(foldedTools, foldTools, composer3Chat, browserDock, toolsLabel, browserLabel) {
-        foldedTools?.tools = if (!foldTools) {
-            emptyList()
-        } else {
-            listOfNotNull(
-                composer3Chat?.let { chat -> ComposerTool(toolsLabel, Lucide.BookMarked) { chat.toolsOpen = true } },
-                browserDock?.let { dock -> ComposerTool(browserLabel, Lucide.Globe) { dock.toggle() } },
-            )
-        }
+    DisposableEffect(foldedTools, foldTools, browserDock, browserLabel, voiceFolds, voiceLabel) {
+        foldedTools?.tools = listOfNotNull(
+            browserDock?.takeIf { foldTools }?.let { dock -> ComposerTool(browserLabel, Glyphs.Globe) { dock.toggle() } },
+            if (voiceFolds) ComposerTool(voiceLabel, Glyphs.AudioLines) { startVoice() } else null,
+        )
         onDispose { foldedTools?.tools = emptyList() }
     }
+    // With no room for another file the + still opens its sheet for the keys that folded into it.
+    val canAdd = attachments.size < OutgoingAttachment.MAX_COUNT || foldTools && (browserDock != null || voiceFolds)
     val runningSend by actions.runningSend.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(Theme[radii][radiusXLarge])
-    val page = Theme[colors][background]
-    val frosted = remember(page) {
-        HazeBlurStyle {
-            blurEnabled(true)
-            blurRadius(20.dp)
-            backgroundColor(page)
-        }
-    }
     var focused by remember { mutableStateOf(false) }
     // Up and Down through this chat's earlier prompts, from the desktop's keyboard.
     val recall = remember(state.storedSessionId) { PromptRecall() }
@@ -5611,7 +5774,7 @@ private fun Composer(
     // Something being written keeps it open: worked out here, where the text is read anyway, not in ChatView,
     // which would then recompose on every keystroke.
     val busyNow by rememberUpdatedState(hasText || dictation.active)
-    val range = with(LocalDensity.current) { FOLD_RANGE.toPx() }
+    val range = with(density) { FOLD_RANGE.toPx() }
     LaunchedEffect(fold, range) {
         snapshotFlow {
             val nearEnd = fold.nearEnd(range)
@@ -5626,163 +5789,160 @@ private fun Composer(
     // The open height while folded, so the dock can report how much it gave back.
     val openHeight = remember { IntArray(1) }
     DisposableEffect(Unit) { onDispose { onShrink(0) } }
-    val edge = if (focused) Theme[colors][dev.hermeskotlin.designsystem.accentStroke] else Theme[colors][stroke]
-    // Nothing typed yet, the gold orb starts a voice chat (the mockup's wave), where there is one; with something to
-    // send it is Send.
-    val voiceOrb = !hasText && hasSpeechPlayback && !state.running && !editing && !editingQueued
-    val modelKnown = ModelSelection.of(state, picker.catalog).model != null
+    val room = composerRoom()
+    val style = fieldStyle()
+    val hint = when {
+        !connected && !reconnectingInBanner -> stringResource(Res.string.chat_composer_reconnecting)
+        comments.isNotEmpty() -> stringResource(Res.string.chat_composer_anything_else)
+        // Mid-task a message joins the running task, by Queue or Steer.
+        state.running -> stringResource(Res.string.chat_composer_add_to_task)
+        else -> dev.hermeskotlin.ui.composer3.composer3Placeholder() ?: placeholder
+    }
     // A tap on a picture draws on it before it goes (files/FilesMarkup.kt).
     val markup = dev.hermeskotlin.ui.files.rememberFilesMarkup(actions)
     // ...after a look full size first: zoom, swipe, Mark up or Remove (chatfinish5/DraftViewer5.kt).
     val draftViewer = dev.hermeskotlin.ui.chatfinish5.rememberChatFinish5DraftViewer(attachments, actions::removeAttachment, markup)
-    Column(Modifier.fillMaxWidth()) {
-        // What goes with the message waits above the capsule, as chips.
-        if (attachments.isNotEmpty()) {
-            Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp)) {
-                ComposerTray(attachments, onRemove = actions::removeAttachment, onOpen = draftViewer, compact = true)
-            }
-        }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .onSizeChanged { ownWidth = with(density) { it.width.toDp() } }
+            .then(if (plain) Modifier else Modifier.horizon())
+            // A tap between two keys stays here, rather than opening what scrolls behind them.
+            .pointerInput(Unit) { }
+            .navigationBarsPadding(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Layout(
             contents = listOf(
                 {
-                    Column(Modifier.padding(4.dp)) {
-                        if (comments.isNotEmpty()) {
+                    Column(Modifier.padding(top = HorizonRise + 4.dp)) {
+                        // What goes with the message stands over the field, the first of it on the page's margin; more of it
+                        // runs out at the page's end, where it scrolls in.
+                        val strip = Modifier.padding(start = PageGutter - TRAY_EDGE)
+                        if (attachments.isNotEmpty()) Box(strip) {
+                            ComposerTray(attachments, onRemove = actions::removeAttachment, onOpen = draftViewer, compact = true)
+                        }
+                        if (comments.isNotEmpty()) Box(strip) {
                             CommentTray(comments, focusComment = focusComment, onFocused = onCommentFocused, onRemove = actions::removeComment)
                         }
-                        VoiceDraftPanel(actions.voiceDraft, onWriteDown = actions::sendVoiceDraft)
-                        DictationClipsStrip(actions.dictationClips)
-                        // A voice memo recording, and memos in the tray to play back (Dictation3MemoViews.kt).
-                        Dictation3MemoPanel(actions)
-                        Dictation3OneWayChip(actions)
-                        TidyChip(actions.tidy, actions.composer, onTidy = actions::tidyDictation)
-                        // A pasted link offered as @url:, a long paste as paste.txt (files/FilesComposerPaste.kt).
-                        dev.hermeskotlin.ui.files.FilesComposerPaste(actions)
-                        // The mode, pinned prompts, the offer to schedule or watch (composer3/Composer3ComposerViews.kt).
-                        dev.hermeskotlin.ui.composer3.Composer3AboveField(actions, emptyChat = state.messages.isEmpty())
-                        // Bold, lists, code and the like, when Markdown in my messages is on (Markdown3Prompts.kt).
-                        Markdown3FormatBar(actions.composer, shown = isDesktop || actions.composer.text.isNotEmpty())
+                        // The rest are panes, or hold their words as far in as a pane does.
+                        Column(Modifier.padding(horizontal = PageCardSide)) {
+                            VoiceDraftPanel(actions.voiceDraft, onWriteDown = actions::sendVoiceDraft)
+                            DictationClipsStrip(actions.dictationClips)
+                            // A voice memo recording, and memos in the tray to play back (Dictation3MemoViews.kt).
+                            Dictation3MemoPanel(actions)
+                            Dictation3OneWayChip(actions)
+                            TidyChip(actions.tidy, actions.composer, onTidy = actions::tidyDictation)
+                            // A pasted link offered as @url:, a long paste as paste.txt (files/FilesComposerPaste.kt).
+                            dev.hermeskotlin.ui.files.FilesComposerPaste(actions)
+                            // The mode, pinned prompts, the offer to schedule or watch (composer3/Composer3ComposerViews.kt).
+                            dev.hermeskotlin.ui.composer3.Composer3AboveField(actions, emptyChat = state.messages.isEmpty())
+                            // Bold, lists, code and the like, when Markdown in my messages is on (Markdown3Prompts.kt).
+                            Markdown3FormatBar(actions.composer, shown = isDesktop || actions.composer.text.isNotEmpty())
+                        }
                         // The same test send() makes: with attachments, slash text goes out as a prompt, not a command.
                         val command = attachments.isEmpty() && SlashCommand.parse(actions.composer.text.toString().trim()) != null
-                        // A steer can't carry files; send() queues those instead, so say that.
-                        val runningMode = sendModeFor(running = true, picked = null, setting = runningSend, withAttachments = attachments.isNotEmpty())!!
-                        // Queue and Steer need the room mid-task: they go on the line under the field.
-                        // A reply thread's turn runs: what's sent here waits for it (PR #678).
-                        val threadRunning = state.hasRunningReplyThread()
-                        val segments = state.running && hasText && !editing && !editingQueued && !command && !threadRunning
-                        // One line, as the mockup's capsule: +, the field, the mic and the gold orb. The buttons keep to
-                        // the bottom as the field grows.
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                            AttachButton(onClick = onAttach, enabled = attachments.size < OutgoingAttachment.MAX_COUNT)
-                            // Saved prompts, the mode, Schedule this and Watch (composer3); in the + sheet when narrow.
-                            if (composer3Chat != null && !foldTools) Snug { dev.hermeskotlin.ui.composer3.Composer3ToolsButton() }
-                            // Hermes's browser beside the chat, where the gateway has a bot's screen (browser4/BrowserDock.kt).
-                            if (browserDock != null && !foldTools) Snug { dev.hermeskotlin.ui.browser4.Browser4Globe() }
-                            Box(Modifier.weight(1f).heightIn(min = MinTouchTarget), contentAlignment = Alignment.CenterStart) {
-                                ComposerTextInput(
-                                    state = actions.composer,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 6.dp, vertical = 10.dp).focusRequester(focus)
-                                        .onFocusChanged { fold.typing = it.hasFocus }
-                                        .then(imagePaste)
-                                        .then(
-                                            if (!enterSends) {
-                                                Modifier
-                                            } else {
-                                                Modifier.onPreviewKeyEvent { event ->
-                                                    onKey(event) ||
-                                                        onComposerKey(composerKey(event) ?: return@onPreviewKeyEvent false, actions, state, recall, connected, editing, attachments, comments)
-                                                }
-                                            },
-                                        ),
-                                    maxHeightInLines = if (isDesktop) 14 else 8,
-                                    onTextLayout = draft4.onTextLayout,
-                                    onSend = {
-                                        onComposerKey(ComposerKey.Send, actions, state, recall, connected, editing, attachments, comments)
-                                    },
-                                    placeholder = {
-                                        Text(
-                                            when {
-                                                !connected && !reconnectingInBanner -> stringResource(Res.string.chat_composer_reconnecting)
-                                                comments.isNotEmpty() -> stringResource(Res.string.chat_composer_anything_else)
-                                                // Mid-task a message joins the running task, by Queue or Steer.
-                                                state.running -> stringResource(Res.string.chat_composer_add_to_task)
-                                                else -> dev.hermeskotlin.ui.composer3.composer3Placeholder() ?: placeholder
-                                            },
-                                            style = Theme[typography][body],
-                                            color = Theme[colors][textTertiary],
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                )
-                            }
-                            if (showMic(dictation)) {
-                                Snug {
-                                    if (actions.micGestures?.collectAsStateWithLifecycle()?.value == true) {
-                                        // Hold to talk, tap and tap, double-tap for a voice chat (Settings › Voice › Mic gestures).
-                                        MicGestureButton(
-                                            dictation,
-                                            enabled = connected,
-                                            onToggle = onDictate,
-                                            onFinish = actions::finishDictation,
-                                            onVoiceChat = onVoiceChat.takeIf { hasSpeechPlayback && !state.running && connected },
-                                            // Held, it slides back to throw the dictation away or up to lock it (Dictation3Slide.kt).
-                                            onCancel = actions.dictation3?.let { d3 -> d3::cancelDictation },
-                                        )
-                                    } else {
-                                        // A long press records a voice message in parts instead (VoiceDraftPanel).
-                                        DictationButton(dictation, onClick = onDictate, enabled = connected, onLongClick = actions.voiceDraft?.let { { actions.openVoiceDraft() } })
-                                    }
+                        // Written mid-task, a message joins the task the setting's way, or one picked for it. An edit, a command
+                        // and what waits for a reply thread's turn have no such choice.
+                        val joins = state.running && hasText && !editing && !editingQueued && !command && !state.hasRunningReplyThread()
+                        var waysOpen by remember(joins) { mutableStateOf(false) }
+                        // A steer can't carry files; send() queues those instead, so say that, and in the menu why.
+                        val way = sendModeFor(running = true, picked = null, setting = runningSend, withAttachments = attachments.isNotEmpty())!!
+                        val whyNot = if (way != runningSend) "${stringResource(runningSend.label)}: ${stringResource(Res.string.chat_send_no_files)}" else null
+                        // In the height the keys leave it: a long draft scrolls in less, over a keyboard, rather than push them out.
+                        Row(Modifier.weight(1f, fill = false).fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                            ComposerTextInput(
+                                state = actions.composer,
+                                modifier = Modifier.weight(1f)
+                                    .padding(start = PageGutter, end = if (draft4.long) 0.dp else PageGutter, top = room.top)
+                                    .focusRequester(focus)
+                                    .onFocusChanged { fold.typing = it.hasFocus }
+                                    .then(imagePaste)
+                                    .then(
+                                        if (!enterSends) {
+                                            Modifier
+                                        } else {
+                                            Modifier.onPreviewKeyEvent { event ->
+                                                onKey(event) ||
+                                                    onComposerKey(composerKey(event) ?: return@onPreviewKeyEvent false, actions, state, recall, connected, editing, attachments, comments)
+                                            }
+                                        },
+                                    ),
+                                maxHeightInLines = if (isDesktop) 14 else 8,
+                                onTextLayout = draft4.onTextLayout,
+                                onSend = {
+                                    onComposerKey(ComposerKey.Send, actions, state, recall, connected, editing, attachments, comments)
+                                },
+                                textStyle = style,
+                                placeholder = {
+                                    Text(hint, style = style, color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                },
+                            )
+                            // Level with the first line, its glyph ending where the words of a shorter draft would.
+                            if (draft4.long) {
+                                Box(Modifier.padding(top = (room.top + (style.lineHeightDp() - MinTouchTarget) / 2).coerceAtLeast(0.dp), end = PageGutter - keyOverhang(18.dp))) {
+                                    dev.hermeskotlin.ui.composer4.Composer4ExpandButton(draft4)
                                 }
                             }
-                            // Stop is on the live task card above; a message typed meanwhile is queued or steers the task.
-                            when {
-                                segments -> Unit
-                                // A command runs at once, even mid-task; there's nothing to choose.
-                                state.running && hasText && !editing && !editingQueued -> Snug { SendButton(SendIcon.Send, onClick = { actions.send() }, enabled = connected) }
-                                // While a task runs this only waits: nothing typed yet, or an edit, which goes once it ends.
-                                // A queued prompt's edit goes at once: it changes the prompt where it waits.
-                                else -> Snug {
+                        }
+                        // Mid-turn, say what becomes of the message.
+                        if (state.running && editing) {
+                            FieldNote(stringResource(Res.string.chat_composer_edit_waits))
+                        } else if (state.running && hasText && command) {
+                            FieldNote(stringResource(Res.string.chat_commands_run_now))
+                        }
+                        ComposerRow(top = room.between, foot = room.foot) {
+                            AddKey(onClick = onAttach, enabled = canAdd)
+                            // Saved prompts, the mode, Schedule this and Watch (composer3).
+                            if (composer3Chat != null) OptionsKey(composer3Chat)
+                            // Hermes's browser beside the chat, where the gateway has a bot's screen (browser4/BrowserDock.kt).
+                            if (browserDock != null && !foldTools) dev.hermeskotlin.ui.browser4.Browser4Globe()
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                                if (joins) {
+                                    RunningSendWords(way, onClick = { waysOpen = true }, enabled = connected)
+                                } else {
+                                    ModelWords(state, picker, onClick = onOpenModels)
+                                }
+                            }
+                            if (voiceBesideDraft && !narrow) ComposerButton(Glyphs.AudioLines, voiceLabel, onClick = onVoiceChat, enabled = canTalk)
+                            if (showMic(dictation)) {
+                                if (actions.micGestures?.collectAsStateWithLifecycle()?.value == true) {
+                                    // Hold to talk, tap and tap, double-tap for a voice chat (Settings › Voice › Mic gestures).
+                                    MicGestureButton(
+                                        dictation,
+                                        enabled = connected,
+                                        onToggle = onDictate,
+                                        onFinish = actions::finishDictation,
+                                        onVoiceChat = onVoiceChat.takeIf { hasSpeechPlayback && !state.running && connected },
+                                        // Held, it slides back to throw the dictation away or up to lock it (Dictation3Slide.kt).
+                                        onCancel = actions.dictation3?.let { d3 -> d3::cancelDictation },
+                                    )
+                                } else {
+                                    // A long press records a voice message in parts instead (VoiceDraftPanel).
+                                    DictationButton(dictation, onClick = onDictate, enabled = connected, onLongClick = actions.voiceDraft?.let { { actions.openVoiceDraft() } })
+                                }
+                            }
+                            LitPlace {
+                                val act = litKeyAct(state.running, words = hasText, held = editing, canTalk = hasSpeechPlayback && !editing && !editingQueued)
+                                when {
+                                    joins -> RunningSendKey(
+                                        way,
+                                        others = otherSends(way, attachments = attachments.isNotEmpty()),
+                                        enabled = connected,
+                                        open = waysOpen,
+                                        onOpenChange = { waysOpen = it },
+                                        onSend = actions::send,
+                                        note = whyNot,
+                                    )
+                                    act == LitKeyAct.Stop -> StopHermesKey(onClick = actions::interrupt, enabled = connected)
                                     // Held, it records a voice memo instead (Dictation3MemoViews.kt).
-                                    Dictation3SendButton(actions, connected && !state.running && !editing) {
-                                        if (voiceOrb) {
-                                            LunaVoiceOrb(onClick = onVoiceChat, enabled = connected && !dictation.active)
+                                    else -> Dictation3SendButton(actions, connected && !state.running && !editing) {
+                                        if (act == LitKeyAct.Talk) {
+                                            LitKey(Glyphs.AudioLines, voiceLabel, onClick = onVoiceChat, enabled = canTalk)
                                         } else {
-                                            SendButton(SendIcon.Send, onClick = { actions.send() }, enabled = connected && hasText && (!state.running || editingQueued))
+                                            SendButton(SendIcon.Send, onClick = { actions.send() }, enabled = connected && hasText)
                                         }
                                     }
-                                }
-                            }
-                        }
-                        // Mid-turn, say what Send will do with the message.
-                        if (state.running && editing) {
-                            Text(
-                                stringResource(Res.string.chat_composer_edit_waits),
-                                style = Theme[typography][caption],
-                                color = Theme[colors][textTertiary],
-                                modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
-                            )
-                        } else if (state.running && hasText && command) {
-                            CommandHint()
-                        }
-                        // The model and how it thinks once writing starts (at rest it's named in the top bar), and mid-task
-                        // the ways to send.
-                        val voiceBesideDraft = hasText && hasSpeechPlayback && !state.running
-                        if (segments || voiceBesideDraft || draft4.long || (modelKnown && (focused || hasText))) {
-                            Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                                    ModelPill(state, picker, onClick = onOpenModels, compact = segments)
-                                }
-                                dev.hermeskotlin.ui.composer4.Composer4ExpandButton(draft4)
-                                if (voiceBesideDraft) {
-                                    BarButton(Lucide.AudioLines, stringResource(Res.string.chat_start_voice), onVoiceChat, enabled = connected && !dictation.active)
-                                }
-                                if (segments) {
-                                    RunningSendSegments(
-                                        mode = runningMode,
-                                        attachments = attachments.isNotEmpty(),
-                                        enabled = connected,
-                                        onSend = actions::send,
-                                    )
                                 }
                             }
                         }
@@ -5790,15 +5950,12 @@ private fun Composer(
                 },
                 {
                     FoldedComposer(
-                        placeholder = when {
-                            !connected && !reconnectingInBanner -> stringResource(Res.string.chat_composer_reconnecting)
-                            state.running -> stringResource(Res.string.chat_composer_add_to_task)
-                            else -> placeholder
-                        },
-                        state = state,
+                        room = room,
+                        placeholder = hint,
+                        running = state.running,
                         connected = connected,
                         dictation = dictation,
-                        canAttach = attachments.size < OutgoingAttachment.MAX_COUNT,
+                        canAdd = canAdd,
                         onOpen = {
                             // Tapping the line means writing: open, and the field (laid out all along) takes focus.
                             fold.heldOpen = true
@@ -5807,19 +5964,16 @@ private fun Composer(
                         onAttach = onAttach,
                         onDictate = onDictate,
                         onVoiceChat = onVoiceChat,
+                        onStop = actions::interrupt,
                     )
                 },
             ),
             modifier = Modifier
+                .widthIn(max = READING_WIDTH)
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp)
                 .onSizeChanged { onShrink((openHeight[0] - it.height).coerceAtLeast(0)) }
-                // A glass capsule floating over the chat on the design's lift.
-                .dropShadow(shape, Shadow(radius = 34.dp, color = Theme[colors][dev.hermeskotlin.designsystem.lift], offset = DpOffset(0.dp, 12.dp)))
-                // The floating chrome's glass: the conversation beneath shows through, blurred.
-                .frostedPanel(shape, Theme[colors][dev.hermeskotlin.designsystem.navGlass], edge, Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = frosted))
-                .lunaTopHighlight(shape)
+                // On its way to one line the field is cut at the horizon, not drawn over the conversation.
+                .graphicsLayer { clip = open.value > 0f && open.value < 1f }
                 .onFocusChanged { focused = it.hasFocus },
         ) { (openMeasurables, lineMeasurables), constraints ->
             val loose = constraints.copy(minHeight = 0)
@@ -5874,46 +6028,43 @@ private fun onComposerKey(
 }
 
 /**
- * The composer folded to one line while reading back, as ChatGPT does: + on the left, the placeholder to tap
- * and start writing, dictation, and voice chat. The model and the field
- * come back with the rest when it opens.
+ * The composer folded to one line while reading back: add, the words of the empty field, which a tap opens to write in, the
+ * microphone and the lit key. Every key stands where the open composer has it, so nothing moves sideways as one fades into
+ * the other.
  */
 @Composable
 private fun FoldedComposer(
+    room: ComposerRoom,
     placeholder: String,
-    state: ChatState,
+    running: Boolean,
     connected: Boolean,
     dictation: DictationState,
-    canAttach: Boolean,
+    canAdd: Boolean,
     onOpen: () -> Unit,
     onAttach: () -> Unit,
     onDictate: () -> Unit,
     onVoiceChat: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    onStop: () -> Unit,
+) = ComposerRow(top = HorizonRise + room.line, foot = room.foot) {
+    val writeLabel = stringResource(Res.string.chat_write_message)
+    AddKey(onClick = onAttach, enabled = canAdd)
+    UnstyledButton(
+        onClick = onOpen,
+        modifier = Modifier.weight(1f).heightIn(min = MinTouchTarget).handCursor().semantics { contentDescription = writeLabel },
+        indication = null,
     ) {
-        AttachButton(onClick = onAttach, enabled = canAttach)
-        val writeLabel = stringResource(Res.string.chat_write_message)
-        UnstyledButton(
-            onClick = onOpen,
-            modifier = Modifier.weight(1f).heightIn(min = MinTouchTarget).handCursor().semantics { contentDescription = writeLabel },
-            indication = null,
-        ) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
-                Text(
-                    placeholder,
-                    style = Theme[typography][body],
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        Box(Modifier.fillMaxWidth().padding(horizontal = ROW_WORDS_AIR), contentAlignment = Alignment.CenterStart) {
+            Text(placeholder, style = fieldStyle(), color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (showMic(dictation)) Snug { DictationButton(dictation, onClick = onDictate, enabled = connected) }
-        // Stop is on the live task card above, so this stays voice chat, which waits for the task to end.
-        if (hasSpeechPlayback) Snug { LunaVoiceOrb(onClick = onVoiceChat, enabled = connected && !dictation.active && !state.running) }
+    }
+    if (showMic(dictation)) DictationButton(dictation, onClick = onDictate, enabled = connected)
+    LitPlace {
+        when {
+            running -> StopHermesKey(onClick = onStop, enabled = connected)
+            hasSpeechPlayback -> LitKey(Glyphs.AudioLines, stringResource(Res.string.chat_start_voice), onClick = onVoiceChat, enabled = connected && !dictation.active)
+            // Folded there is nothing to send: only the key's place is kept.
+            else -> Spacer(Modifier.size(LitKeySize))
+        }
     }
 }
 
@@ -5921,322 +6072,293 @@ private fun FoldedComposer(
 @Composable
 private fun showMic(dictation: DictationState): Boolean = hasVoice && LocalAppSettings.current.dictation || dictation.active
 
-/** Says that a command typed while a task runs goes at once, not into the task. */
+/**
+ * The air a composer keeps on its horizon: [top] over the field, [between] it and the keys, [foot] under them, and [line]
+ * over the row it folds to.
+ */
+internal class ComposerRoom(val top: Dp, val between: Dp, val foot: Dp, val line: Dp)
+
 @Composable
-private fun CommandHint() {
-    Text(
-        stringResource(Res.string.chat_commands_run_now),
-        style = Theme[typography][caption],
-        color = Theme[colors][textTertiary],
-        modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 10.dp),
+internal fun composerRoom(): ComposerRoom {
+    val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    return when {
+        LocalDesktopLayout.current -> ComposerRoom(top = 10.dp, between = 12.dp, foot = 16.dp, line = 6.dp)
+        // A cover screen, or a phone on its side with the keyboard up: what is being written needs the height more.
+        height < LOW_WINDOW -> ComposerRoom(top = 0.dp, between = 6.dp, foot = 2.dp, line = (-4).dp)
+        else -> ComposerRoom(top = 15.dp, between = 16.dp, foot = 6.dp, line = 6.dp)
+    }
+}
+
+private val LOW_WINDOW = 480.dp
+
+/** What the attachments and comments over the field keep free at each end of their own strips. */
+private val TRAY_EDGE = 4.dp
+
+/** What is written, and what the empty field says: a step larger than body under a thumb, as the line on the main pages' bar is. */
+@Composable
+internal fun fieldStyle(): TextStyle = Theme[typography][body].let { if (LocalDesktopLayout.current) it else it.copy(fontSize = 17.sp, lineHeight = 25.sp) }
+
+/** The keys at the foot of a composer: the first one's glyph on the page's margin, the lit key's edge at the other. */
+@Composable
+internal fun ComposerRow(top: Dp, foot: Dp, keys: @Composable RowScope.() -> Unit) {
+    val desktop = LocalDesktopLayout.current
+    Row(
+        Modifier.fillMaxWidth().padding(start = if (desktop) 16.dp else 10.dp, end = if (desktop) PageGutter else 20.dp, top = top, bottom = foot),
+        horizontalArrangement = Arrangement.spacedBy(if (desktop) 4.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = keys,
     )
 }
 
-/** The two ways a message typed mid-task is shown to go: Queue, and Steer or, when that's the setting, Stop & send. */
-internal fun runningSegments(mode: RunningSend): List<RunningSend> =
-    listOf(RunningSend.Queue, if (mode == RunningSend.StopAndSend || mode == RunningSend.Redirect) mode else RunningSend.Steer)
-
-/**
- * Send while a task runs, as a segmented pill: each half sends the message its way, and the one [mode] picks
- * (the setting) is filled. A steer can't carry files, so with [attachments] it's off. Holding either half
- * offers the way that isn't shown.
- */
+/** Holds the lit key a little further from its neighbours than they stand from each other. */
 @Composable
-internal fun RunningSendSegments(
-    mode: RunningSend,
-    attachments: Boolean,
-    enabled: Boolean,
-    allowStopAndSend: Boolean = true,
-    onSend: (RunningSend) -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    var menuOpen by remember { mutableStateOf(false) }
-    val shown = runningSegments(mode)
-    val others = if (!allowStopAndSend) emptyList() else RunningSend.entries.filter { it !in shown && !((it == RunningSend.Steer || it == RunningSend.Redirect) && attachments) }
-    // Read for every mode up front: the semantics below are set outside composition.
-    val labels = RunningSend.entries.associateWith { stringResource(it.label) }
-    val summaries = RunningSend.entries.associateWith { stringResource(it.summary) }
-    val sendLabel = stringResource(Res.string.chat_send)
-    val otherWaysLabel = stringResource(Res.string.chat_send_other_ways)
-    val noFilesState = stringResource(Res.string.chat_send_no_files)
-    DropdownMenu(
-        expanded = menuOpen,
-        onExpandedChange = { menuOpen = it },
-        // The composer sits at the bottom of the screen; the choices open upward, over the chat.
-        above = true,
-        items = {
-            others.forEach { choice ->
-                MenuAction(labels.getValue(choice), choice.icon, onClick = {
-                    menuOpen = false
-                    onSend(choice)
-                })
-            }
-        },
-    ) {
-        // The pill is drawn 38dp tall behind the halves; each half takes taps over the full touch height.
-        val track = Theme[colors][surface3]
-        Row(
-            Modifier
-                .heightIn(min = MinTouchTarget)
-                .height(IntrinsicSize.Min)
-                .alpha(if (enabled) 1f else 0.45f)
-                .drawBehind {
-                    // Grows with large text so the filled half stays inside it.
-                    val h = maxOf(38.dp.toPx(), size.height - 10.dp.toPx())
-                    drawRoundRect(track, topLeft = Offset(0f, (size.height - h) / 2), size = Size(size.width, h), cornerRadius = CornerRadius(h / 2))
-                }
-                .padding(horizontal = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            shown.forEach { way ->
-                val on = way == mode
-                val usable = enabled && !((way == RunningSend.Steer || way == RunningSend.Redirect) && attachments)
-                val tint = Theme[colors][if (on) onUserBubble else textTertiary]
-                val interaction = remember { MutableInteractionSource() }
-                Box(
-                    Modifier
-                        .fillMaxHeight()
-                        .handCursor(usable)
-                        .combinedClickable(
-                            enabled = usable,
-                            onClick = { onSend(way) },
-                            onLongClick = if (others.isEmpty()) null else {
-                                {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    menuOpen = true
-                                }
-                            },
-                            onClickLabel = sendLabel,
-                            onLongClickLabel = otherWaysLabel,
-                            interactionSource = interaction,
-                            indication = null,
-                        )
-                        // A mouse finds the other ways with a right-click, as it can't feel a long press.
-                        .then(if (isDesktop && others.isNotEmpty()) Modifier.onSecondaryPress { menuOpen = true } else Modifier)
-                        .semantics {
-                            contentDescription = "${labels.getValue(way)}: ${summaries.getValue(way)}"
-                            role = Role.Button
-                            // The filled half is the setting's way; a steer can't carry files.
-                            selected = on
-                            if (enabled && !usable) stateDescription = noFilesState
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        Modifier
-                            .clearAndSetSemantics {}
-                            .alpha(if (usable || !enabled) 1f else 0.45f)
-                            .heightIn(min = 32.dp)
-                            .clip(CircleShape)
-                            .then(if (on) Modifier.background(Theme[colors][userBubble], CircleShape) else Modifier)
-                            .indication(interaction, rememberHoverIndication(tint))
-                            .padding(horizontal = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        UnstyledIcon(way.icon, contentDescription = null, tint = tint, modifier = Modifier.size(13.dp))
-                        Text(
-                            labels.getValue(way),
-                            style = Theme[typography][label].copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                            color = tint,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
+internal fun LitPlace(content: @Composable () -> Unit) = Box(Modifier.padding(start = if (LocalDesktopLayout.current) 8.dp else 10.dp)) { content() }
 
-/** The dock's shadow: soft and wide, a little below it, so it floats over the chat. */
-internal val DockShadow =Shadow(radius = 24.dp, color = Color.Black.copy(alpha = 0.18f), offset = DpOffset(0.dp, 8.dp))
+/** A quiet line under the field: what becomes of what is written, when it doesn't simply go. */
+@Composable
+private fun FieldNote(words: String) = Text(
+    words,
+    style = Theme[typography][caption],
+    color = Theme[colors][textTertiary],
+    modifier = Modifier.padding(start = PageGutter, end = PageGutter, top = 6.dp),
+)
 
 /** The composer's +. */
 @Composable
-private fun AttachButton(onClick: () -> Unit, enabled: Boolean) =
-    DiscButton(Lucide.Plus, contentDescription = stringResource(Res.string.chat_add_files), onClick = onClick, enabled = enabled, iconSize = 20.dp)
+private fun AddKey(onClick: () -> Unit, enabled: Boolean) =
+    ComposerButton(Glyphs.Plus, stringResource(Res.string.chat_add_files), onClick, enabled, glyph = if (LocalDesktopLayout.current) 21.dp else 24.dp)
 
-/** A composer button drawn as a 36dp disc, with the full touch target around it. */
+/** Prompts and modes. A mode other than the usual one shows itself here, lit. */
 @Composable
-private fun DiscButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, enabled: Boolean, iconSize: Dp) {
-    val tint = if (enabled) Theme[colors][textSecondary] else Theme[colors][textTertiary].copy(alpha = 0.5f)
-    DiscTarget(onClick = onClick, enabled = enabled, tint = tint, label = contentDescription) {
-        UnstyledIcon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(iconSize))
+private fun OptionsKey(chat: Composer3Chat) {
+    val mode = chat.mode()
+    val usual = mode == Composer3Mode.Agent
+    val size = if (LocalDesktopLayout.current) 20.dp else 22.dp
+    GlyphKey(
+        stringResource(Res.string.composer3_tools),
+        onClick = { chat.toolsOpen = true },
+        tint = Theme[colors][if (usual) textSecondary else accentText],
+    ) { ink ->
+        // The set's faders lie on their side.
+        if (usual) UnstyledIcon(Glyphs.SlidersHorizontal, contentDescription = null, tint = ink, modifier = Modifier.size(size).rotate(90f))
+        else UnstyledIcon(composer3ModeIcon(mode), contentDescription = null, tint = ink, modifier = Modifier.size(size))
     }
 }
 
-/** A grey disc in the full touch target; a press shows on the disc itself, as on Send. [disc] draws over its fill. */
+/** The room beside the words in the middle of a composer's row, inside what their tap lights. */
+internal val ROW_WORDS_AIR = 6.dp
+
+/**
+ * The words in the middle of a composer's row: what holds for the message, and a tap to change it. [spoken] says both. A
+ * [caret] tells of a menu.
+ */
 @Composable
-private fun DiscTarget(
+private fun RowWords(words: String, spoken: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, caret: Boolean = false) {
+    val interaction = remember { MutableInteractionSource() }
+    val ink = Theme[colors][textSecondary]
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    Row(
+        modifier
+            .heightIn(min = MinTouchTarget)
+            .clip(shape)
+            .handCursor(enabled)
+            .navPressTint(interaction, ink)
+            .clickable(interaction, rememberHoverIndication(ink, shape), enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = spoken }
+            .padding(horizontal = ROW_WORDS_AIR),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            words,
+            style = Theme[typography][bodySmall],
+            color = if (enabled) ink else ink.fade(0.45f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {},
+        )
+        if (caret) UnstyledIcon(Glyphs.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
+    }
+}
+
+/** What answers here and how hard it thinks, in words ("Opus 5.5, medium"). A tap opens the model picker. */
+@Composable
+private fun ModelWords(state: ChatState, picker: ModelPickerState, onClick: () -> Unit) {
+    val selection = ModelSelection.of(state, picker.catalog)
+    val model = selection.model ?: return
+    val bounds = LocalModelPillBounds.current
+    // Gone (no model, a question in the composer's place), the picker opens centred rather than over where it was.
+    if (bounds != null) DisposableEffect(bounds) { onDispose { bounds.value = null } }
+    val effort = state.effort(selection.option)?.let { level ->
+        // Within a line it goes on in small letters, and "off" alone would read as the model's own state.
+        if (level == ReasoningEffort.Off) stringResource(Res.string.moon_chat_no_reasoning) else effortLabel(level).replaceFirstChar { it.lowercase() }
+    }
+    val fast = if (state.fastShown(selection.option)) stringResource(Res.string.chat_model_fast_spoken) else null
+    val words = listOfNotNull(displayModelName(model), effort, fast).joinToString(", ")
+    val change = stringResource(Res.string.chat_change_model)
+    Tooltip("$change (${keysLabel("Ctrl+Shift+M")})") {
+        RowWords(
+            words,
+            spoken = stringResource(Res.string.chat_model_pill_spoken, words, change),
+            onClick = onClick,
+            modifier = if (bounds != null) Modifier.onGloballyPositioned { bounds.value = it.boundsInWindow() } else Modifier,
+        )
+    }
+}
+
+/**
+ * The ways a message written mid-task can go beside [mode]. Only what can be done is offered: a steer and a redirect carry
+ * no files ([attachments]), and a reply thread ([inThread]) knows Steer and Queue alone.
+ */
+internal fun otherSends(mode: RunningSend, attachments: Boolean, inThread: Boolean = false): List<RunningSend> = RunningSend.entries.filter { way ->
+    way != mode &&
+        !(attachments && (way == RunningSend.Steer || way == RunningSend.Redirect)) &&
+        (!inThread || way == RunningSend.Steer || way == RunningSend.Queue)
+}
+
+/** Mid-task, with something to send, the row says how it goes ([mode]) in the model's place. A tap offers the other ways. */
+@Composable
+internal fun RunningSendWords(mode: RunningSend, onClick: () -> Unit, enabled: Boolean) {
+    val words = stringResource(mode.label)
+    RowWords(
+        words,
+        spoken = stringResource(Res.string.chat_model_pill_spoken, words, stringResource(Res.string.chat_send_other_ways)),
+        onClick = onClick,
+        enabled = enabled,
+        caret = true,
+    )
+}
+
+/**
+ * The lit key mid-task, with something to send: it sends the message [mode]'s way. Held, or under a right click, it offers the
+ * [others] in a menu, as the words beside it do ([RunningSendWords]), and picking one sends the message that way. [note] says
+ * there what can't be done with this message.
+ */
+@Composable
+internal fun RunningSendKey(
+    mode: RunningSend,
+    others: List<RunningSend>,
+    enabled: Boolean,
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    onSend: (RunningSend) -> Unit,
+    note: String? = null,
+) {
+    val otherWays = stringResource(Res.string.chat_send_other_ways)
+    DropdownMenu(
+        expanded = open,
+        onExpandedChange = onOpenChange,
+        // The composer stands at the foot of the screen: the choices open upward, over the chat.
+        above = true,
+        items = {
+            MenuHeading(otherWays)
+            for (way in others) {
+                MenuAction(stringResource(way.label), way.icon, onClick = {
+                    onOpenChange(false)
+                    onSend(way)
+                })
+            }
+            if (note != null) {
+                Text(
+                    note,
+                    style = Theme[typography][caption],
+                    color = Theme[colors][textTertiary],
+                    modifier = Modifier.padding(horizontal = if (LocalDesktopLayout.current) 13.dp else 17.dp, vertical = 8.dp),
+                )
+            }
+        },
+    ) {
+        LitKey(
+            Glyphs.ArrowUp,
+            "${stringResource(mode.label)}: ${stringResource(mode.summary)}",
+            onClick = { onSend(mode) },
+            enabled = enabled,
+            onClickLabel = stringResource(Res.string.chat_send),
+            onLongClickLabel = otherWays,
+            onLongClick = { onOpenChange(true) },
+        )
+    }
+}
+
+/** The lit key while Hermes works. The task card over the composer stops the task by its name, so this one names Hermes. */
+@Composable
+internal fun StopHermesKey(onClick: () -> Unit, enabled: Boolean) =
+    LitKey(null, stringResource(Res.string.moon_chat_stop), onClick, enabled = enabled, hint = stringResource(Res.string.chat_stop_task_tooltip))
+
+/** A panel's shadow: soft and wide, a little below it, so it floats over the page. */
+internal val DockShadow = Shadow(radius = 24.dp, color = Color.Black.copy(alpha = 0.18f), offset = DpOffset(0.dp, 8.dp))
+
+/** One of the quiet keys of a composer, the chat's or another's: its glyph and nothing round it. */
+@Composable
+internal fun ComposerButton(
+    icon: ImageVector,
+    contentDescription: String,
     onClick: () -> Unit,
     enabled: Boolean,
-    tint: Color,
-    /** Said on hover on the desktop, as the bar's buttons do. */
-    label: String,
-    disc: Modifier = Modifier,
-    /** A long press, where the button has one. */
-    onLongClick: (() -> Unit)? = null,
-    onLongClickLabel: String? = null,
-    content: @Composable () -> Unit,
-) = Tooltip(label) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .size(MinTouchTarget)
-            .handCursor(enabled)
-            .then(
-                if (onLongClick == null) {
-                    Modifier.clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier.combinedClickable(
-                        interaction,
-                        indication = null,
-                        enabled = enabled,
-                        role = Role.Button,
-                        onLongClickLabel = onLongClickLabel,
-                        onLongClick = onLongClick,
-                        onClick = onClick,
-                    )
-                },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(ComposerDisc)
-                .then(disc)
-                .clip(CircleShape)
-                .indication(interaction, rememberHoverIndication(tint)),
-            contentAlignment = Alignment.Center,
-        ) { content() }
-    }
+    glyph: Dp = if (LocalDesktopLayout.current) 20.dp else 22.dp,
+) = GlyphKey(contentDescription, onClick = onClick, enabled = enabled) { ink ->
+    UnstyledIcon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(glyph))
 }
-
-/**
- * The size the composer's round buttons are drawn at: +, the mic, voice chat and Send. Smaller on the desktop, in
- * its smaller touch target, so the discs keep a gap between them.
- */
-private val ComposerDisc: Dp get() = if (isDesktop) 30.dp else 36.dp
-
-/**
- * Sets a round button [SNUG_TRIM] narrower on each side, so neighbouring discs sit 8dp apart instead of 12dp;
- * each still takes taps over its full touch target, which only overlap at their edges.
- */
-@Composable
-private fun Snug(button: @Composable () -> Unit) {
-    Layout(button) { measurables, constraints ->
-        val placeable = measurables.first().measure(constraints)
-        // The desktop's targets are already tight around their discs.
-        val trim = if (isDesktop) 0 else SNUG_TRIM.roundToPx()
-        // In a window too narrow for the button at all, there's nothing to trim.
-        layout((placeable.width - 2 * trim).coerceAtLeast(0), placeable.height) { placeable.place(-trim, 0) }
-    }
-}
-
-private val SNUG_TRIM = 2.dp
-
-/** A round button for another composer, like the assistant's lasso, on the same disc as the chat's. */
-@Composable
-internal fun ComposerButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, enabled: Boolean) =
-    DiscButton(icon, contentDescription = contentDescription, onClick = onClick, enabled = enabled, iconSize = 19.dp)
 
 internal enum class SendIcon { Send, Stop }
 
-/**
- * The round send: an accent disc that glows when there's something to send, a quiet grey one otherwise.
- * The disc is drawn at [ComposerDisc], like +; the button around it takes taps over the full [MinTouchTarget].
- */
+/** The lit key of a composer that only sends, or stops what runs. A mouse is told the key that does it, too. */
 @Composable
-internal fun SendButton(icon: SendIcon, onClick: () -> Unit, enabled: Boolean) {
-    val tint = lunaOrbTint(enabled)
-    val interaction = remember { MutableInteractionSource() }
-    // With its key on the desktop, where Enter sends and Esc stops.
-    Tooltip(
-        stringResource(
-            when (icon) {
-                SendIcon.Send -> Res.string.chat_send_tooltip
-                SendIcon.Stop -> Res.string.chat_stop_task_tooltip
-            },
-        ),
-    ) {
-    Box(
-        Modifier
-            .size(MinTouchTarget)
-            .handCursor(enabled)
-            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        LunaSendDisc(enabled, interaction) {
-            UnstyledIcon(
-                when (icon) {
-                    SendIcon.Send -> Lucide.ArrowUp
-                    SendIcon.Stop -> Lucide.Square
-                },
-                contentDescription = stringResource(
-                    when (icon) {
-                        SendIcon.Send -> Res.string.chat_send
-                        SendIcon.Stop -> Res.string.chat_stop_task
-                    },
-                ),
-                tint = tint,
-                modifier = Modifier.size(if (icon == SendIcon.Stop) 15.dp else 19.dp),
-            )
-        }
-    }
-    }
+internal fun SendButton(icon: SendIcon, onClick: () -> Unit, enabled: Boolean) = when (icon) {
+    SendIcon.Send -> LitKey(Glyphs.ArrowUp, stringResource(Res.string.chat_send), onClick, enabled = enabled, hint = stringResource(Res.string.chat_send_tooltip))
+    SendIcon.Stop -> LitKey(null, stringResource(Res.string.chat_stop_task), onClick, enabled = enabled, hint = stringResource(Res.string.chat_stop_task_tooltip))
 }
 
 /** The composer's microphone: tap to dictate, tap again to finish; the ring follows your voice. */
 @Composable
 internal fun DictationButton(state: DictationState, onClick: () -> Unit, enabled: Boolean, onLongClick: (() -> Unit)? = null) {
     if (state.transcribing) {
-        // The spinner sits on the mic's disc while the words are written down.
-        Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(ComposerDisc).background(Theme[colors][surface3], CircleShape), contentAlignment = Alignment.Center) {
-                Spinner(Modifier.size(16.dp))
-            }
-        }
+        // The words are being written down: there is nothing to press.
+        Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
         return
     }
     val recording = state.recording
-    val tint = when {
-        recording -> Theme[colors][danger]
-        enabled -> Theme[colors][textSecondary]
-        else -> Theme[colors][textTertiary].copy(alpha = 0.5f)
-    }
-    DiscTarget(
+    val size = if (LocalDesktopLayout.current) 21.dp else 23.dp
+    GlyphKey(
+        stringResource(if (recording) Res.string.chat_finish_dictating else Res.string.chat_dictate),
         onClick = onClick,
         enabled = enabled,
-        tint = tint,
-        label = stringResource(if (recording) Res.string.chat_finish_dictating else Res.string.chat_dictate),
-        disc = if (recording) Modifier.border(2.dp, tint.copy(alpha = 0.25f + 0.75f * state.level), CircleShape) else Modifier,
-        // Not mid-dictation: a long press there would leave two microphones open.
-        onLongClick = onLongClick?.takeIf { !recording && !state.transcribing },
+        tint = Theme[colors][if (recording) earthshine else textSecondary],
         onLongClickLabel = stringResource(Res.string.listen_draft_record),
-    ) {
-        UnstyledIcon(
-            if (recording) Lucide.Square else Lucide.Mic,
-            contentDescription = stringResource(if (recording) Res.string.chat_finish_dictating else Res.string.chat_dictate),
-            tint = tint,
-            modifier = Modifier.size(if (recording) 15.dp else 19.dp),
-        )
+        // Not mid-dictation: a long press there would leave two microphones open.
+        onLongClick = onLongClick?.takeIf { !recording },
+    ) { ink ->
+        if (recording) {
+            Box(Modifier.size(34.dp).border(2.dp, ink.fade(0.25f + 0.75f * state.level), CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(12.dp).background(ink, RoundedCornerShape(3.dp)))
+            }
+        } else {
+            UnstyledIcon(Glyphs.Mic, contentDescription = null, tint = ink, modifier = Modifier.size(size))
+        }
     }
 }
 
-private class ResultSession(
+internal class ResultSession(
     private val chat: ChatSession,
     private val scope: CoroutineScope,
     private val lifecycle: Lifecycle,
     val dismissed: MutableSet<PluginResultRef>,
+    current: () -> Boolean,
 ) {
+    val forms = chat.pluginForms { scope.isActive && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && current() }
+
     inner class Entry(tool: ToolActivity) {
         val rows = mutableStateListOf<Any>()
         val gallery = ReplyImageGalleryState()
-        var snapshot by mutableStateOf<PluginResult?>(null)
+        var snapshot by mutableStateOf<PluginResult?>(null, referentialEqualityPolicy())
         val observation = scope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                chat.pluginResults(tool).collect { snapshot = it }
+                try {
+                    chat.pluginResults(tool).collect { snapshot = it }
+                } finally {
+                    // Retained media must never retain a form bound to a stopped observer.
+                    if (snapshot?.form != null) snapshot = null
+                }
             }
         }
     }
@@ -6262,98 +6384,28 @@ private class ResultSession(
     }
 }
 
-private val LocalResultSession = staticCompositionLocalOf<ResultSession?> { null }
+internal val LocalResultSession = staticCompositionLocalOf<ResultSession?> { null }
 
-/** Where the composer's model pill is in the window, for the desktop's model picker to open over. */
+/** Where the composer names the model, in the window: the desktop's model picker opens over it. */
 private val LocalModelPillBounds = staticCompositionLocalOf<MutableState<Rect?>?> { null }
 
-/** "✦ Opus 5.5 | Medium ⌄" in a pill, the model and thinking level; opens the model sheet. */
-@Composable
-private fun ModelPill(
-    state: ChatState,
-    picker: ModelPickerState,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    /** Just the sparkle in a disc, when the row needs the room. */
-    compact: Boolean = false,
-) {
-    val selection = ModelSelection.of(state, picker.catalog)
-    val model = selection.model ?: return
-    val effort = state.effort(selection.option)
-    val fast = state.fastShown(selection.option)
-    val name = displayModelName(model)
-    val interaction = remember { MutableInteractionSource() }
-    val bounds = LocalModelPillBounds.current
-    // Gone (no model, a question in the composer's place), the picker opens centred rather than over where it was.
-    if (bounds != null) DisposableEffect(bounds) { onDispose { bounds.value = null } }
-    val effortName = effort?.let { effortLabel(it) }
-    val changeModel = stringResource(Res.string.chat_change_model)
-    val spoken = stringResource(
-        Res.string.chat_model_pill_spoken,
-        listOfNotNull(name, effortName, stringResource(Res.string.chat_model_fast_spoken).takeIf { fast }).joinToString(", "),
-        changeModel,
-    )
-    // Drawn 36dp tall; the full touch height around it takes the tap.
-    Tooltip("$changeModel (${keysLabel("Ctrl+Shift+M")})", modifier) { Box(
-        Modifier
-            .then(if (bounds != null) Modifier.onGloballyPositioned { bounds.value = it.boundsInWindow() } else Modifier)
-            .heightIn(min = MinTouchTarget)
-            .handCursor()
-            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
-            .semantics {
-                contentDescription = spoken
-            },
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Row(
-            Modifier
-                .clearAndSetSemantics {}
-                // As tall as the discs beside it.
-                .heightIn(min = ComposerDisc)
-                .then(if (compact) Modifier.widthIn(min = ComposerDisc) else Modifier)
-                .clip(CircleShape)
-                .background(Theme[colors][surface3], CircleShape)
-                .indication(interaction, rememberHoverIndication(Theme[colors][textSecondary]))
-                .padding(horizontal = if (compact) 0.dp else 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        ) {
-            // Fast mode takes the sparkle's place.
-            UnstyledIcon(
-                if (fast) Lucide.Zap else Lucide.Sparkles,
-                contentDescription = null,
-                tint = Theme[colors][if (fast) warning else accentText],
-                modifier = Modifier.size(if (compact) 16.dp else 13.dp),
-            )
-            if (compact) return@Row
-            Text(
-                name,
-                style = Theme[typography][caption],
-                color = Theme[colors][textSecondary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (effort != null) {
-                Text("|", style = Theme[typography][caption], color = Theme[colors][textMuted])
-                Text(effortName.orEmpty(), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            UnstyledIcon(Lucide.ChevronDown, contentDescription = null, tint = Theme[colors][textMuted], modifier = Modifier.size(12.dp))
-        }
-    } }
-}
-
 /**
- * Lays the element out [end] and [top] smaller, drawn up and past its end by as much: empty padding inside
- * it stops pushing it away from the edge, while it still takes taps over its whole size.
+ * Lays the element out [top] shorter and draws it up by as much: the empty room over a key's glyph stops pushing it away
+ * from what it stands under, while it still takes taps over its whole height.
  */
-private fun Modifier.trimEndTop(end: Dp, top: Dp) = layout { measurable, constraints ->
+private fun Modifier.trimTop(top: Dp) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     val dy = top.roundToPx()
-    val size = trimmedSize(placeable.width, placeable.height, end.roundToPx(), dy)
-    layout(size.width, size.height) { placeable.placeRelative(0, -dy) }
+    layout(placeable.width, trimmedHeight(placeable.height, dy)) { placeable.placeRelative(0, -dy) }
 }
 
-/** What [trimEndTop] leaves of a [width] by [height] element, never below nothing: the largest text can squeeze one narrower than its trim. */
-internal fun trimmedSize(width: Int, height: Int, end: Int, top: Int): IntSize =
-    IntSize((width - end).coerceAtLeast(0), (height - top).coerceAtLeast(0))
+/** What [trimTop] leaves of a [height], never below nothing, which no layout can be. */
+internal fun trimmedHeight(height: Int, top: Int): Int = (height - top).coerceAtLeast(0)
+
+/** Localize bare attach refusals; a descriptive gateway message should still reach the reader. */
+internal fun attachmentProblemLabel(message: String): StringResource? = when (message) {
+    "not_found" -> Res.string.attach85_missing
+    "permission_denied" -> Res.string.attach85_denied
+    "profile_mismatch" -> Res.string.attach85_profile
+    else -> null
+}

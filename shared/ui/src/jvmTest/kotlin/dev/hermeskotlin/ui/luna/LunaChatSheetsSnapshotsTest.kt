@@ -67,10 +67,10 @@ class LunaChatSheetsSnapshotsTest {
         val errors = mutableListOf<Throwable>()
         val handler = CoroutineExceptionHandler { _, e -> errors += e }
         ImageComposeScene((360 * scale).toInt(), (880 * scale).toInt(), Density(scale), coroutineContext = Dispatchers.Main.immediate + handler) {
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
                 val settings = AppSettings(showPet = false, starredModels = PageSamples.starredModels, recentModels = PageSamples.recentModels)
                 CompositionLocalProvider(
-                    LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold, LocalAppSettings provides settings,
+                    LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Moonlight, LocalAppSettings provides settings,
                     LocalLunaSheetInline provides true,
                 ) {
                     SkyBackground(Modifier.fillMaxSize()) { content() }
@@ -199,7 +199,8 @@ class LunaChatSheetsSnapshotsTest {
                 assertEquals(listOf("receipts", "routes", "fuel-log.csv", "trip-budget.pdf"), state.contents?.entries?.map { it.name })
                 each("folder-browser") {
                     FolderPageFrame {
-                        SubpageHeader("Trip files", onBack = {}, subtitle = relativeTo(root, state.dir))
+                        SubpageHeader("Trip files", onBack = {})
+                        FolderPath(state.dir, state.root, onGo = {})
                         FolderList(state, showFiles = true, onFile = {}, modifier = Modifier.weight(1f).fillMaxWidth())
                     }
                 }
@@ -237,21 +238,16 @@ class LunaChatSheetsSnapshotsTest {
     }
 
     private fun showsTripBudgetPages(image: Image): Boolean {
-        val bitmap = image.toComposeImageBitmap()
-        // Interior crops around the fixture's "Trip budget" and "Fuel log" headings at 2x.
-        // Both must contain dark ink on white paper, so the header and unloaded sheets can't pass.
-        return listOf(190, 1040).all { top ->
-            val pixels = bitmap.toPixelMap(startX = 70, startY = top, width = 190, height = 70)
-            var paper = 0
-            var ink = 0
-            for (y in 0 until pixels.height) {
-                for (x in 0 until pixels.width) {
-                    val pixel = pixels[x, y]
-                    if (minOf(pixel.red, pixel.green, pixel.blue) > 0.95f) paper++
-                    if (maxOf(pixel.red, pixel.green, pixel.blue) < 0.4f) ink++
-                }
-            }
-            paper > pixels.width * pixels.height / 2 && ink > 100
+        val pixels = image.toComposeImageBitmap().toPixelMap()
+        fun paper(y: Int) = pixels[20, y].let { minOf(it.red, it.green, it.blue) > 0.95f }
+        // Down the sheets' left margin, where nothing is printed but the first one's blue band: where white paper begins.
+        val sheets = (1 until pixels.height).filter { y -> paper(y) && !paper(y - 1) }
+        // Right under each the fixture has a heading, "Trip budget" and "Fuel log" at 2x. A sheet that is still to be
+        // drawn is white and has no ink on it.
+        return sheets.size == 2 && sheets.all { top ->
+            (top until minOf(top + 160, pixels.height)).sumOf { y ->
+                (40 until 420).count { x -> pixels[x, y].let { maxOf(it.red, it.green, it.blue) < 0.4f } }
+            } > 100
         }
     }
 

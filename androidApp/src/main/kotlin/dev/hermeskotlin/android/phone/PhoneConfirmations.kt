@@ -17,6 +17,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.hermeskotlin.android.LunaActivity
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.notify.WorldIcons
 import dev.hermeskotlin.core.phone.PhoneTool
 import dev.hermeskotlin.core.phone.PhoneToolException
 import dev.hermeskotlin.core.phone.PhoneToolsBridge
@@ -241,6 +242,8 @@ class PhoneConfirmations(
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
+            // The Moon in eclipse, as for every question that waits for the user (ChatNotifications.postRequest).
+            .setLargeIcon(WorldIcons.eclipse(context))
             .setContentTitle(title)
             .setContentText(what)
             .setStyle(NotificationCompat.BigTextStyle().bigText(what))

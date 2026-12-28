@@ -19,7 +19,7 @@
     <string name="port_accent_brightness">Brightness</string>
     <string name="port_accent_hex">Hex code</string>
     <string name="port_dark_style">Dark style</string>
-    <string name="port_dark_style_detail">The grounds the dark theme is drawn on. Ayu, Gruvbox, Kanagawa, Vesper and Hyperliquid bring their own accent; pure black wins over all of them.</string>
+    <string name="port_dark_style_detail">Moonlight uses AMOLED black. Pick another style for a different background or accent.</string>
     <string name="port_dark_style_graphite">Graphite</string>
     <string name="port_preset_save">Save as preset</string>
     <string name="port_preset_remove">Remove preset</string>

@@ -1,5 +1,7 @@
 package dev.hermeskotlin.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -9,9 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Eraser
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.StickyNote
+import dev.hermeskotlin.designsystem.icons.Eraser
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.StickyNote
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.phone.PhoneTool
@@ -19,7 +21,6 @@ import dev.hermeskotlin.core.phonetools4.AgentBoard
 import dev.hermeskotlin.core.phonetools4.AgentBoardStore
 import dev.hermeskotlin.core.settings.*
 import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
@@ -27,8 +28,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /*
  * Round 4, phonetools4 on the Phone tools page: the agent's board [R4-1-18] and the anti-theft tools [R4-1-27]
- * (AntiTheftSettings.kt). PhoneTools3Settings.kt calls these with one line each (title, detail, icon, the rows under a
- * tool's switch).
+ * (AntiTheftSettings.kt). PhoneTools3Settings.kt calls these with one line each (title, detail, icon, the rows on a
+ * tool's page).
  */
 
 internal fun phoneTools4TitleRes(tool: PhoneTool): StringResource? = when (tool) {
@@ -44,12 +45,12 @@ internal fun phoneTools4DetailRes(tool: PhoneTool): StringResource? = when (tool
 }
 
 internal fun phoneTools4Icon(tool: PhoneTool): ImageVector? = when (tool) {
-    PhoneTool.Board -> Lucide.StickyNote
+    PhoneTool.Board -> Glyphs.StickyNote
     in dev.hermeskotlin.core.phonetools4.THEFT_TOOLS -> theftIcon(tool)
     else -> null
 }
 
-/** Under a phonetools4 tool's switch, once on. */
+/** On a phonetools4 tool's page, once it's on. */
 @Composable
 internal fun PhoneTools4ToolRows(tool: PhoneTool, settings: AppSettings, onSettings: ((AppSettings) -> AppSettings) -> Unit) {
     when (tool) {
@@ -70,24 +71,15 @@ private fun BoardRows() {
 /** Stateless, for previews and snapshots: [onClear] null draws no Clear. */
 @Composable
 internal fun BoardRowsView(board: AgentBoard, onClear: (() -> Unit)?) {
-    Divider()
-    Text(
-        stringResource(Res.string.ptl4_board_widget_note),
-        style = Theme[typography][bodySmall],
-        color = Theme[colors][textSecondary],
-        modifier = Modifier.fillMaxWidth().padding(start = 60.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
-    )
-    if (onClear == null) return
-    Divider()
-    val said = if (board.isEmpty) stringResource(Res.string.ptl4_board_empty_row) else stringResource(Res.string.ptl4_board_lines, board.lines.size)
-    Text(
-        said,
-        style = Theme[typography][bodySmall],
-        color = Theme[colors][textTertiary],
-        modifier = Modifier.fillMaxWidth().padding(start = 60.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
-    )
-    if (!board.isEmpty) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = LunaRowInset, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (onClear != null) {
+            val said = if (board.isEmpty) stringResource(Res.string.ptl4_board_empty_row) else stringResource(Res.string.ptl4_board_lines, board.lines.size)
+            Text(said, style = lunaRowWords, color = Theme[colors][text])
+        }
+        LunaCaption(stringResource(Res.string.ptl4_board_widget_note))
+    }
+    if (onClear != null && !board.isEmpty) {
         Divider()
-        ActionRow(stringResource(Res.string.ptl4_board_clear), Lucide.Eraser) { onClear() }
+        ActionRow(stringResource(Res.string.ptl4_board_clear), Glyphs.Eraser) { onClear() }
     }
 }

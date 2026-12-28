@@ -1,52 +1,19 @@
 package dev.hermeskotlin.ui.settings
 
-import com.composables.icons.lucide.TriangleAlert
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.BatteryWarning
-import com.composables.icons.lucide.Bell
-import com.composables.icons.lucide.BellRing
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
-import com.composables.icons.lucide.EyeOff
-import com.composables.icons.lucide.Forward
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquareReply
-import com.composables.icons.lucide.MessageSquareText
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.Radar
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.SlidersHorizontal
-import com.composables.icons.lucide.Trash2
-import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.messages4.ForwardMode
 import dev.hermeskotlin.core.messages4.ForwardStats
 import dev.hermeskotlin.core.messages4.Messages4Numbers
@@ -56,10 +23,20 @@ import dev.hermeskotlin.core.messages4.WatchRule
 import dev.hermeskotlin.core.messages4.WatchRules
 import dev.hermeskotlin.core.phone.PhoneTool
 import dev.hermeskotlin.core.settings.*
-import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.BatteryWarning
+import dev.hermeskotlin.designsystem.icons.Bell
+import dev.hermeskotlin.designsystem.icons.BellRing
+import dev.hermeskotlin.designsystem.icons.CalendarDays
+import dev.hermeskotlin.designsystem.icons.Forward
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Hourglass
+import dev.hermeskotlin.designsystem.icons.KeyRound
+import dev.hermeskotlin.designsystem.icons.MessageSquareText
+import dev.hermeskotlin.designsystem.icons.MessagesSquare
+import dev.hermeskotlin.designsystem.icons.Radar
+import dev.hermeskotlin.designsystem.icons.SlidersHorizontal
 import dev.hermeskotlin.ui.PlatformBackHandler
-import dev.hermeskotlin.ui.components.ScreenScaffold
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.FlowPreview
@@ -67,6 +44,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Whether Settings › Phone › Messages and notifications is open; the settings page draws it over itself. */
@@ -90,7 +68,7 @@ internal fun Messages4SettingsEntry(settings: AppSettings) {
     NavRow(
         title = stringResource(Res.string.m4ui_title),
         detail = if (on == 0) stringResource(Res.string.m4ui_entry_detail) else stringResource(Res.string.m4ui_entry_detail_on, on),
-        icon = Lucide.MessagesSquare,
+        icon = Glyphs.MessagesSquare,
         onClick = { Messages4Nav.open = true },
     )
 }
@@ -117,10 +95,14 @@ internal fun Messages4SettingsOverlay(settings: AppSettings, onUpdate: ((AppSett
     )
 }
 
+/** The parts that read other apps' notifications, for which Android has one access of its own. */
+private enum class Listening { Read, Replies, Forward, Watch }
+
 /**
  * Settings › Phone › Messages and notifications: what Hermes may read of the phone's texts and other apps'
- * notifications, and what it does with them. Every part is off until turned on, says what it shares and with whom, and
- * asks Android for its permission only then. Stateless, so previews can draw it ([phone] null draws no permission rows).
+ * notifications, what is kept from it, and what it does with the rest. Every part is off until turned on, says what it
+ * shares and with whom, and asks Android for its permission only then. Stateless, so previews can draw it ([phone] null
+ * draws no permission rows).
  */
 @Composable
 internal fun Messages4SettingsView(
@@ -134,313 +116,278 @@ internal fun Messages4SettingsView(
 ) {
     val own = settings.messages4
     val tools = settings.phoneToolsOn.toSet()
-    ScreenScaffold(title = stringResource(Res.string.m4ui_title), onBack = onBack, titleMaxLines = 2) {
-        LunaSettingsLook(target = null) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Surface(Modifier.fillMaxWidth()) { M4Note(stringResource(Res.string.m4ui_note)) }
+    val on = messages4OnCount(own)
+    // Notification access is one thing for all of them: said once, with the first part on the page that needs it.
+    val waiting = when {
+        phone == null || phone.listenerOn -> null
+        own.readApps.isNotEmpty() -> Listening.Read
+        own.replies -> Listening.Replies
+        own.forward -> Listening.Forward
+        PhoneTool.Watch.id in tools -> Listening.Watch
+        else -> null
+    }
+    val apps: (suspend () -> List<Pair<String, String>>)? = if (phone == null) null else phone::apps
+    val none = stringResource(Res.string.p6_pc4_apps_none)
+    DevicePage(
+        stringResource(Res.string.m4ui_title),
+        onBack,
+        state = if (on == 0) stringResource(Res.string.moon_device_messages_off) else pluralStringResource(Res.plurals.moon_device_messages_on, on, on),
+    ) {
+        DeviceTwoSides(stringResource(Res.string.moon_device_messages_does), stringResource(Res.string.moon_device_messages_stops))
 
-                // ---- Privacy for all of it ----
-                LunaGroup(stringResource(Res.string.m4ui_section_privacy)) {
-                    SwitchRow(
-                        title = stringResource(Res.string.m4ui_private),
-                        detail = stringResource(Res.string.m4ui_private_detail),
-                        checked = own.textPrivate,
-                        onCheckedChange = { on -> onUpdate.m4 { it.copy(textPrivate = on) } },
-                        icon = Lucide.EyeOff,
-                    )
-                    Divider()
-                    M4Note(stringResource(Res.string.m4ui_codes_note))
-                    Divider()
-                    SwitchRow(
-                        title = stringResource(Res.string.m4ui_reveal),
-                        detail = stringResource(Res.string.m4ui_reveal_detail),
-                        checked = own.otpReveal,
-                        onCheckedChange = { on -> onUpdate.m4 { it.copy(otpReveal = on) } },
-                        icon = Lucide.KeyRound,
-                    )
-                    if (own.otpReveal && PhoneTool.OtpReveal.id !in tools) M4Note(stringResource(Res.string.m4ui_tool_off, stringResource(Res.string.m4ui_tool_reveal)))
-                    Divider()
-                    M4WordsField(own.blockWords) { words -> onUpdate.m4 { it.copy(blockWords = words) } }
-                }
+        // [R3-18-6] Notifications Hermes may read
+        LunaGroup(stringResource(Res.string.m4ui_section_read)) {
+            DeviceApps(stringResource(Res.string.m4ui_read_apps), none, own.readApps, apps, onPick = { app, pick ->
+                onUpdate.m4 { it.copy(readApps = if (pick) (it.readApps + app).distinct() else it.readApps - app) }
+            })
+            if (own.readApps.isNotEmpty()) ToolOff(PhoneTool.Notifications, tools, Res.string.m4ui_tool_notices)
+            if (waiting == Listening.Read) ListenerNeed(phone)
+            DeviceNote(stringResource(Res.string.moon_device_read_short), stringResource(Res.string.m4ui_read_note))
+        }
 
-                // ---- Notification access, which most of the page needs ----
-                if (phone != null && (own.replies || own.forward || own.readApps.isNotEmpty() || PhoneTool.Watch.id in tools) && !phone.listenerOn) {
-                    LunaGroup(null) {
-                        M4Note(stringResource(Res.string.m4ui_listener_note))
-                        ActionRow(stringResource(Res.string.m4ui_listener_open), Lucide.Bell, phone::openListenerSettings)
-                    }
-                }
+        // [161] Texts
+        LunaGroup(stringResource(Res.string.m4ui_section_texts)) {
+            val off = stringResource(Res.string.m4ui_off)
+            val days = (Messages4Settings.SMS_DAY_CHOICES + own.smsDays).associateWith { stringResource(Res.string.m4ui_days, it) }
+            DeviceChoice(
+                title = stringResource(Res.string.m4ui_sms_days),
+                detail = stringResource(Res.string.m4ui_sms_days_detail),
+                full = stringResource(Res.string.m4ui_sms_days_detail) + " " + stringResource(Res.string.m4ui_texts_note),
+                options = Messages4Settings.SMS_DAY_CHOICES,
+                picked = own.smsDays,
+                name = { days.getValue(it) },
+                icon = Glyphs.CalendarDays,
+                onPick = { d -> onUpdate.m4 { it.copy(smsDays = d) } },
+            )
+            Divider()
+            val keep = (Messages4Settings.SMS_KEEP_CHOICES + own.smsKeepDays).associateWith { if (it == 0) off else stringResource(Res.string.m4ui_days, it) }
+            DeviceChoice(
+                title = stringResource(Res.string.m4ui_sms_keep),
+                detail = stringResource(Res.string.moon_device_sms_keep_short),
+                full = stringResource(Res.string.m4ui_sms_keep_detail),
+                options = Messages4Settings.SMS_KEEP_CHOICES,
+                picked = own.smsKeepDays,
+                name = { keep.getValue(it) },
+                icon = Glyphs.Hourglass,
+                onPick = { d -> onUpdate.m4 { it.copy(smsKeepDays = d) } },
+            )
+            Divider()
+            DeviceChoice(
+                title = stringResource(Res.string.m4ui_sms_limit),
+                detail = stringResource(Res.string.m4ui_sms_limit_detail),
+                options = Messages4Settings.SMS_LIMIT_CHOICES,
+                picked = own.smsDailyLimit,
+                name = { it.toString() },
+                icon = Glyphs.MessageSquareText,
+                onPick = { n -> onUpdate.m4 { it.copy(smsDailyLimit = n) } },
+            )
+            Divider()
+            DeviceNote(stringResource(Res.string.moon_device_texts_android), stringResource(Res.string.m4ui_android_note))
+        }
 
-                // ---- [R3-18-6] Notifications Hermes may read ----
-                LunaGroup(stringResource(Res.string.m4ui_section_read)) {
-                    M4Note(stringResource(Res.string.m4ui_read_note))
-                    M4AppPicker(stringResource(Res.string.m4ui_read_apps), Lucide.Bell, own.readApps.toSet(), phone) { app, on ->
-                        onUpdate.m4 { it.copy(readApps = if (on) (it.readApps + app).distinct() else it.readApps - app) }
-                    }
-                    if (own.readApps.isNotEmpty() && PhoneTool.Notifications.id !in tools) M4Note(stringResource(Res.string.m4ui_tool_off, stringResource(Res.string.m4ui_tool_notices)))
-                }
+        LunaGroup(stringResource(Res.string.m4ui_section_privacy)) {
+            DeviceSwitch(
+                title = stringResource(Res.string.m4ui_private),
+                short = stringResource(Res.string.moon_device_private_short),
+                full = stringResource(Res.string.m4ui_private_detail),
+                checked = own.textPrivate,
+                onCheckedChange = { private -> onUpdate.m4 { it.copy(textPrivate = private) } },
+            )
+            Divider()
+            DeviceSwitch(
+                title = stringResource(Res.string.m4ui_reveal),
+                short = stringResource(Res.string.moon_device_reveal_short),
+                full = stringResource(Res.string.m4ui_codes_note) + " " + stringResource(Res.string.m4ui_reveal_detail),
+                checked = own.otpReveal,
+                onCheckedChange = { reveal -> onUpdate.m4 { it.copy(otpReveal = reveal) } },
+            )
+            if (own.otpReveal) ToolOff(PhoneTool.OtpReveal, tools, Res.string.m4ui_tool_reveal)
+            Divider()
+            WordsField(own.blockWords) { words -> onUpdate.m4 { it.copy(blockWords = words) } }
+        }
 
-                // ---- [B5] Suggested replies ----
-                LunaGroup(stringResource(Res.string.m4ui_section_replies)) {
-                    SwitchRow(
-                        title = stringResource(Res.string.m4ui_replies),
-                        detail = stringResource(Res.string.m4ui_replies_detail),
-                        checked = own.replies,
-                        onCheckedChange = { on -> onUpdate.m4 { it.copy(replies = on) } },
-                        icon = Lucide.MessageSquareReply,
-                    )
-                    if (own.replies) {
-                        if (own.textPrivate) M4Note(stringResource(Res.string.m4ui_replies_private))
-                        Divider()
-                        M4AppPicker(stringResource(Res.string.m4ui_replies_apps), Lucide.MessageSquareReply, own.replyApps.toSet(), phone) { app, on ->
-                            onUpdate.m4 { it.copy(replyApps = if (on) (it.replyApps + app).distinct() else it.replyApps - app) }
-                        }
-                    }
-                }
-
-                // ---- [C10] Forward to Hermes ----
-                LunaGroup(stringResource(Res.string.m4ui_section_forward)) {
-                    SwitchRow(
-                        title = stringResource(Res.string.m4ui_forward),
-                        detail = stringResource(Res.string.m4ui_forward_detail),
-                        checked = own.forward,
-                        onCheckedChange = { on -> onUpdate.m4 { it.copy(forward = on) } },
-                        icon = Lucide.Forward,
-                    )
-                    if (own.forward) {
-                        Divider()
-                        M4AppPicker(stringResource(Res.string.m4ui_forward_apps), Lucide.Forward, own.forwardApps.keys, phone) { app, on ->
-                            onUpdate.m4 { it.copy(forwardApps = if (on) it.forwardApps + (app to (it.forwardApps[app] ?: ForwardMode.Metadata.wire)) else it.forwardApps - app) }
-                        }
-                        val whoLabel = stringResource(Res.string.m4ui_mode_meta)
-                        val titleLabel = stringResource(Res.string.m4ui_mode_title)
-                        val fullLabel = stringResource(Res.string.m4ui_mode_full)
-                        own.forwardApps.keys.sortedBy { phone?.label(it)?.lowercase() ?: it }.forEach { app ->
-                            Divider()
-                            Field(phone?.label(app) ?: app, stringResource(Res.string.m4ui_forward_mode)) {
-                                SegmentedControl(
-                                    options = ForwardMode.entries,
-                                    selected = own.forwardMode(app) ?: ForwardMode.Metadata,
-                                    onSelect = { mode -> onUpdate.m4 { it.copy(forwardApps = it.forwardApps + (app to mode.wire)) } },
-                                    optionLabel = { when (it) { ForwardMode.Metadata -> whoLabel; ForwardMode.Title -> titleLabel; ForwardMode.Full -> fullLabel } },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                        Divider()
-                        val minutes = Messages4Settings.FORWARD_KEEP_CHOICES.associateWith { stringResource(Res.string.m4ui_minutes, it) }
-                        Field(stringResource(Res.string.m4ui_forward_keep), stringResource(Res.string.m4ui_forward_keep_detail)) {
-                            SegmentedControl(
-                                options = Messages4Settings.FORWARD_KEEP_CHOICES,
-                                selected = own.forwardKeepMinutes,
-                                onSelect = { m -> onUpdate.m4 { it.copy(forwardKeepMinutes = m) } },
-                                optionLabel = { minutes.getValue(it) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        if (stats != null && (stats.sent + stats.expired + stats.overflowed + stats.waiting) > 0) {
-                            Divider()
-                            M4Note(stringResource(Res.string.m4ui_forward_stats, stats.sent, stats.waiting, stats.expired, stats.overflowed))
-                        }
-                    }
-                }
-
-                // ---- [R3-32-4] Watch rules ----
-                LunaGroup(stringResource(Res.string.m4ui_section_watch)) {
-                    M4Note(stringResource(Res.string.m4ui_watch_note))
-                    if (PhoneTool.Watch.id !in tools) M4Note(stringResource(Res.string.m4ui_tool_off, stringResource(Res.string.m4ui_tool_watch)))
-                    SwitchRow(
-                        title = stringResource(Res.string.m4ui_watch_tell),
-                        detail = stringResource(Res.string.m4ui_watch_tell_detail),
-                        checked = own.watchTellAgent,
-                        onCheckedChange = { on -> onUpdate.m4 { it.copy(watchTellAgent = on) } },
-                        icon = Lucide.Radar,
-                    )
-                    if (PhoneTool.Watch.id in tools && phone != null && phone.missing(Messages4Need.ReceiveSms)) {
-                        Divider()
-                        ActionRow(stringResource(Res.string.m4ui_watch_allow_sms), Lucide.ShieldCheck) { phone.request(Messages4Need.ReceiveSms) }
-                    }
-                    rules.forEach { rule ->
-                        Divider()
-                        M4RuleRow(rule, onRemove = { onRemoveRule(rule.id) })
-                    }
-                }
-
-                // ---- [161] Texts ----
-                LunaGroup(stringResource(Res.string.m4ui_section_texts)) {
-                    M4Note(stringResource(Res.string.m4ui_texts_note))
-                    val days = Messages4Settings.SMS_DAY_CHOICES.associateWith { stringResource(Res.string.m4ui_days, it) }
-                    Field(stringResource(Res.string.m4ui_sms_days), stringResource(Res.string.m4ui_sms_days_detail)) {
-                        SegmentedControl(
-                            options = Messages4Settings.SMS_DAY_CHOICES,
-                            selected = own.smsDays,
-                            onSelect = { d -> onUpdate.m4 { it.copy(smsDays = d) } },
-                            optionLabel = { days.getValue(it) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    Divider()
-                    val off = stringResource(Res.string.m4ui_off)
-                    val keep = Messages4Settings.SMS_KEEP_CHOICES.associateWith { if (it == 0) off else stringResource(Res.string.m4ui_days, it) }
-                    Field(stringResource(Res.string.m4ui_sms_keep), stringResource(Res.string.m4ui_sms_keep_detail)) {
-                        SegmentedControl(
-                            options = Messages4Settings.SMS_KEEP_CHOICES,
-                            selected = own.smsKeepDays,
-                            onSelect = { d -> onUpdate.m4 { it.copy(smsKeepDays = d) } },
-                            optionLabel = { keep.getValue(it) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    Divider()
-                    val limits = Messages4Settings.SMS_LIMIT_CHOICES.associateWith { it.toString() }
-                    Field(stringResource(Res.string.m4ui_sms_limit), stringResource(Res.string.m4ui_sms_limit_detail)) {
-                        SegmentedControl(
-                            options = Messages4Settings.SMS_LIMIT_CHOICES,
-                            selected = own.smsDailyLimit,
-                            onSelect = { n -> onUpdate.m4 { it.copy(smsDailyLimit = n) } },
-                            optionLabel = { limits.getValue(it) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    Divider()
-                    M4Note(stringResource(Res.string.m4ui_android_note))
-                }
-
-                // ---- [R3-33-7] Text Hermes from your number ----
-                LunaGroup(stringResource(Res.string.m4ui_section_relay)) {
-                    SwitchRow(
-                        title = stringResource(Res.string.m4ui_relay),
-                        detail = stringResource(Res.string.m4ui_relay_detail),
-                        checked = own.relay,
-                        onCheckedChange = { on ->
-                            onUpdate.m4 { it.copy(relay = on) }
-                            // Asked for only now, when the user chose it.
-                            if (on && phone != null) {
-                                if (phone.missing(Messages4Need.ReceiveSms)) phone.request(Messages4Need.ReceiveSms)
-                                else if (phone.missing(Messages4Need.SendSms)) phone.request(Messages4Need.SendSms)
-                            }
-                        },
-                        icon = Lucide.MessageSquareText,
-                    )
-                    if (own.relay) {
-                        Divider()
-                        M4Warning(stringResource(Res.string.m4ui_relay_spoof))
-                        Divider()
-                        M4NumberField(own.relayNumber) { number -> onUpdate.m4 { it.copy(relayNumber = number) } }
-                        if (own.relayNumber.isNotBlank() && !Messages4Numbers.valid(own.relayNumber)) M4Note(stringResource(Res.string.m4ui_relay_number_bad))
-                        Divider()
-                        SwitchRow(
-                            title = stringResource(Res.string.m4ui_relay_ask),
-                            detail = stringResource(Res.string.m4ui_relay_ask_detail),
-                            checked = own.relayAskFirst,
-                            onCheckedChange = { on -> onUpdate.m4 { it.copy(relayAskFirst = on) } },
-                        )
-                        if (phone != null) {
-                            for (need in listOf(Messages4Need.ReceiveSms, Messages4Need.SendSms)) {
-                                if (!phone.missing(need)) continue
-                                Divider()
-                                ActionRow(
-                                    stringResource(if (need == Messages4Need.ReceiveSms) Res.string.m4ui_allow_receive else Res.string.m4ui_allow_send),
-                                    Lucide.ShieldCheck,
-                                ) { phone.request(need) }
-                            }
-                        }
-                    }
-                }
-                Text(
-                    stringResource(Res.string.m4ui_footer),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textTertiary],
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                )
+        // [B5] Suggested replies
+        LunaGroup(stringResource(Res.string.m4ui_section_replies)) {
+            DeviceSwitch(
+                title = stringResource(Res.string.m4ui_replies),
+                short = stringResource(Res.string.moon_device_replies_short),
+                full = stringResource(Res.string.m4ui_replies_detail),
+                checked = own.replies,
+                onCheckedChange = { draft -> onUpdate.m4 { it.copy(replies = draft) } },
+                cost = stringResource(Res.string.moon_device_replies_cost),
+            )
+            if (own.replies) {
+                if (waiting == Listening.Replies) ListenerNeed(phone)
+                if (own.textPrivate) DeviceState(Status.Neutral, stringResource(Res.string.m4ui_replies_private))
+                Divider()
+                DeviceApps(stringResource(Res.string.m4ui_replies_apps), none, own.replyApps, apps, onPick = { app, pick ->
+                    onUpdate.m4 { it.copy(replyApps = if (pick) (it.replyApps + app).distinct() else it.replyApps - app) }
+                })
             }
+        }
+
+        // [C10] Forward to Hermes
+        LunaGroup(stringResource(Res.string.m4ui_section_forward)) {
+            DeviceSwitch(
+                title = stringResource(Res.string.m4ui_forward),
+                short = stringResource(Res.string.moon_device_forward_short),
+                full = stringResource(Res.string.m4ui_forward_detail),
+                checked = own.forward,
+                onCheckedChange = { forward -> onUpdate.m4 { it.copy(forward = forward) } },
+            )
+            if (own.forward) {
+                if (waiting == Listening.Forward) ListenerNeed(phone)
+                ForwardRows(own, onUpdate, phone, apps, none, stats)
+            }
+        }
+
+        // [R3-32-4] Watch rules
+        LunaGroup(stringResource(Res.string.m4ui_section_watch)) {
+            DeviceNote(stringResource(Res.string.moon_device_watch_short), stringResource(Res.string.m4ui_watch_note))
+            for (rule in rules) RuleRow(rule, onRemove = { onRemoveRule(rule.id) })
+            ToolOff(PhoneTool.Watch, tools, Res.string.m4ui_tool_watch)
+            if (waiting == Listening.Watch) ListenerNeed(phone)
+            if (PhoneTool.Watch.id in tools && phone != null && phone.missing(Messages4Need.ReceiveSms)) {
+                DeviceNeed(stringResource(Res.string.moon_device_needs_android), stringResource(Res.string.m4ui_watch_allow_sms), onClick = { phone.request(Messages4Need.ReceiveSms) })
+            }
+            Divider()
+            DeviceSwitch(
+                title = stringResource(Res.string.m4ui_watch_tell),
+                short = stringResource(Res.string.moon_device_watch_tell_short),
+                full = stringResource(Res.string.m4ui_watch_tell_detail),
+                checked = own.watchTellAgent,
+                onCheckedChange = { tell -> onUpdate.m4 { it.copy(watchTellAgent = tell) } },
+            )
+        }
+
+        // [R3-33-7] Text Hermes from your number
+        LunaGroup(stringResource(Res.string.m4ui_section_relay)) {
+            DeviceSwitch(
+                title = stringResource(Res.string.m4ui_relay),
+                short = stringResource(Res.string.moon_device_relay_short),
+                full = stringResource(Res.string.m4ui_relay_detail) + " " + stringResource(Res.string.m4ui_relay_spoof),
+                checked = own.relay,
+                onCheckedChange = { relay ->
+                    onUpdate.m4 { it.copy(relay = relay) }
+                    // Asked for only now, when the user chose it.
+                    if (relay && phone != null) {
+                        if (phone.missing(Messages4Need.ReceiveSms)) phone.request(Messages4Need.ReceiveSms)
+                        else if (phone.missing(Messages4Need.SendSms)) phone.request(Messages4Need.SendSms)
+                    }
+                },
+                // Said before it's on, and never folded away.
+                cost = stringResource(Res.string.moon_device_relay_risk),
+            )
+            if (own.relay) RelayRows(own, onUpdate, phone)
         }
     }
 }
 
+/** That [tool], named [name], is still off under Phone tools, where that keeps the row over it from working. */
 @Composable
-private fun M4Note(said: String) {
-    Text(
-        said,
-        style = Theme[typography][bodySmall],
-        color = Theme[colors][textSecondary],
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+private fun ToolOff(tool: PhoneTool, tools: Set<String>, name: StringResource) {
+    if (tool.id !in tools) DeviceNeed(stringResource(Res.string.m4ui_tool_off, stringResource(name)))
+}
+
+@Composable
+private fun ListenerNeed(phone: Messages4Phone?) {
+    if (phone != null) DeviceNeed(stringResource(Res.string.m4ui_listener_note), stringResource(Res.string.m4ui_listener_open), phone::openListenerSettings)
+}
+
+/** Which apps' notifications go to Hermes, how much of each, how long they wait for the gateway, and what came of it. */
+@Composable
+private fun ForwardRows(
+    own: Messages4Settings,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+    phone: Messages4Phone?,
+    apps: (suspend () -> List<Pair<String, String>>)?,
+    none: String,
+    stats: ForwardStats?,
+) {
+    Divider()
+    DeviceApps(stringResource(Res.string.m4ui_forward_apps), none, own.forwardApps.keys, apps, onPick = { app, pick ->
+        onUpdate.m4 { it.copy(forwardApps = if (pick) it.forwardApps + (app to (it.forwardApps[app] ?: ForwardMode.Metadata.wire)) else it.forwardApps - app) }
+    })
+    val modes = mapOf(
+        ForwardMode.Metadata to stringResource(Res.string.m4ui_mode_meta),
+        ForwardMode.Title to stringResource(Res.string.m4ui_mode_title),
+        ForwardMode.Full to stringResource(Res.string.m4ui_mode_full),
+    )
+    for (app in own.forwardApps.keys.sortedBy { phone?.label(it)?.lowercase() ?: it }) {
+        Divider()
+        DeviceChoice(
+            title = phone?.label(app) ?: app,
+            detail = stringResource(Res.string.m4ui_forward_mode),
+            options = ForwardMode.entries,
+            picked = own.forwardMode(app) ?: ForwardMode.Metadata,
+            name = { modes.getValue(it) },
+            icon = Glyphs.Forward,
+            onPick = { mode -> onUpdate.m4 { it.copy(forwardApps = it.forwardApps + (app to mode.wire)) } },
+        )
+    }
+    Divider()
+    val minutes = (Messages4Settings.FORWARD_KEEP_CHOICES + own.forwardKeepMinutes).associateWith { stringResource(Res.string.m4ui_minutes, it) }
+    DeviceChoice(
+        title = stringResource(Res.string.m4ui_forward_keep),
+        detail = stringResource(Res.string.m4ui_forward_keep_detail),
+        options = Messages4Settings.FORWARD_KEEP_CHOICES,
+        picked = own.forwardKeepMinutes,
+        name = { minutes.getValue(it) },
+        icon = Glyphs.Hourglass,
+        onPick = { m -> onUpdate.m4 { it.copy(forwardKeepMinutes = m) } },
+    )
+    if (stats != null && (stats.sent + stats.expired + stats.overflowed + stats.waiting) > 0) {
+        Divider()
+        DeviceNote(stringResource(Res.string.moon_device_forward_stats, stats.sent, stats.waiting, stats.expired, stats.overflowed))
+    }
+}
+
+/** The one number that may text Hermes, whether each answer asks, and what Android still keeps from it. */
+@Composable
+private fun RelayRows(own: Messages4Settings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Messages4Phone?) {
+    if (phone != null) {
+        for (need in listOf(Messages4Need.ReceiveSms, Messages4Need.SendSms)) {
+            if (!phone.missing(need)) continue
+            DeviceNeed(
+                stringResource(Res.string.moon_device_needs_android),
+                stringResource(if (need == Messages4Need.ReceiveSms) Res.string.m4ui_allow_receive else Res.string.m4ui_allow_send),
+                onClick = { phone.request(need) },
+            )
+        }
+    }
+    Divider()
+    NumberField(own.relayNumber) { number -> onUpdate.m4 { it.copy(relayNumber = number) } }
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.m4ui_relay_ask),
+        short = stringResource(Res.string.moon_device_relay_ask_short),
+        full = stringResource(Res.string.m4ui_relay_ask_detail),
+        checked = own.relayAskFirst,
+        onCheckedChange = { ask -> onUpdate.m4 { it.copy(relayAskFirst = ask) } },
     )
 }
 
-/** A caution the user should read before going on: the design system's warning colours, an icon, the words in full. */
+/** One watch rule: what it looks for, whom it tells and how often it did, with Remove. */
 @Composable
-private fun M4Warning(said: String) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .clip(shape)
-            .background(Theme[colors][warningSoft], shape)
-            .border(1.dp, Theme[colors][warning].fade(0.35f), shape)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        UnstyledIcon(Lucide.TriangleAlert, contentDescription = null, tint = Theme[colors][warning], modifier = Modifier.padding(top = 1.dp).size(18.dp))
-        Text(said, style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.weight(1f))
-    }
-}
-
-/** One watch rule, with Remove. */
-@Composable
-private fun M4RuleRow(rule: WatchRule, onRemove: () -> Unit) {
+private fun RuleRow(rule: WatchRule, onRemove: () -> Unit) {
     val icon = when (rule.kind) {
-        WatchRule.Kind.BatteryBelow -> Lucide.BatteryWarning
-        WatchRule.Kind.Notification -> Lucide.BellRing
-        WatchRule.Kind.Sms -> Lucide.MessageSquareText
+        WatchRule.Kind.BatteryBelow -> Glyphs.BatteryWarning
+        WatchRule.Kind.Notification -> Glyphs.BellRing
+        WatchRule.Kind.Sms -> Glyphs.MessageSquareText
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        IconTile(icon)
-        Column(Modifier.weight(1f)) {
-            Text(rule.describe(), style = Theme[typography][body], color = Theme[colors][text])
-            val detail = listOfNotNull(
-                rule.chatTitle?.takeIf { rule.tellAgent }?.let { stringResource(Res.string.m4ui_rule_tells, it) },
-                rule.fireCount.takeIf { it > 0 }?.let { stringResource(Res.string.m4ui_rule_fired, it) },
-            ).joinToString(" · ")
-            if (detail.isNotEmpty()) Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        }
-        Button(stringResource(Res.string.m4ui_rule_remove), onClick = onRemove, variant = ButtonVariant.Ghost, size = ButtonSize.Small, leadingIcon = Lucide.Trash2)
-    }
-}
-
-/** A list of apps to pick, folded under a row that says how many are picked. */
-@Composable
-private fun M4AppPicker(title: String, icon: ImageVector, chosen: Set<String>, phone: Messages4Phone?, onToggle: (String, Boolean) -> Unit) {
-    if (!settingShown(title)) return
-    var open by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        IconTile(icon)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Theme[typography][body], color = Theme[colors][text])
-            Text(stringResource(Res.string.m4ui_apps_count, chosen.size), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        }
-        UnstyledIcon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-    }
-    if (!open) return
-    val apps by produceState(chosen.map { it to it }, phone) { value = phone?.apps() ?: chosen.map { it to it } }
-    // The ones picked first, then the rest by name.
-    apps.sortedBy { (id, _) -> id !in chosen }.forEach { (id, label) ->
-        Divider()
-        SwitchRow(title = label, detail = null, checked = id in chosen, onCheckedChange = { on -> onToggle(id, on) })
+    val detail = listOfNotNull(
+        rule.chatTitle?.takeIf { rule.tellAgent }?.let { stringResource(Res.string.m4ui_rule_tells, it) },
+        rule.fireCount.takeIf { it > 0 }?.let { stringResource(Res.string.m4ui_rule_fired, it) },
+    ).joinToString(", ")
+    DeviceThing(icon, rule.describe(), detail.ifEmpty { null }) {
+        Button(stringResource(Res.string.m4ui_rule_remove), onClick = onRemove, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
     }
 }
 
 /** The user's own words that keep a notification from Hermes, comma-separated, saved a moment after typing stops. */
 @OptIn(FlowPreview::class)
 @Composable
-private fun M4WordsField(saved: List<String>, onSave: (List<String>) -> Unit) {
-    val title = stringResource(Res.string.m4ui_block_words)
-    if (!settingShown(title)) return
+private fun WordsField(saved: List<String>, onSave: (List<String>) -> Unit) {
     val state = rememberTextFieldState(saved.joinToString(", "))
     val current by rememberUpdatedState(saved)
     val save by rememberUpdatedState(onSave)
@@ -450,9 +397,7 @@ private fun M4WordsField(saved: List<String>, onSave: (List<String>) -> Unit) {
             if (words != current) save(words)
         }
     }
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = Theme[typography][body], color = Theme[colors][text])
-        Text(stringResource(Res.string.m4ui_block_words_detail), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+    DeviceField(stringResource(Res.string.m4ui_block_words), stringResource(Res.string.m4ui_block_words_detail)) {
         TextField(state, Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.m4ui_block_words_hint))
     }
 }
@@ -460,19 +405,18 @@ private fun M4WordsField(saved: List<String>, onSave: (List<String>) -> Unit) {
 /** The trusted number, saved a moment after typing stops. */
 @OptIn(FlowPreview::class)
 @Composable
-private fun M4NumberField(saved: String, onSave: (String) -> Unit) {
-    val title = stringResource(Res.string.m4ui_relay_number)
-    if (!settingShown(title)) return
+private fun NumberField(saved: String, onSave: (String) -> Unit) {
     val state = rememberTextFieldState(saved)
     val current by rememberUpdatedState(saved)
     val save by rememberUpdatedState(onSave)
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString().trim() }.distinctUntilChanged().debounce(600).collect { typed -> if (typed != current) save(typed) }
     }
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = Theme[typography][body], color = Theme[colors][text])
-        Text(stringResource(Res.string.m4ui_relay_number_detail), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        TextField(state, Modifier.fillMaxWidth(), placeholder = "+44 7700 900000")
+    DeviceField(stringResource(Res.string.m4ui_relay_number), stringResource(Res.string.m4ui_relay_number_detail)) {
+        TextField(
+            state, Modifier.fillMaxWidth(), placeholder = "+44 7700 900000",
+            error = if (saved.isNotBlank() && !Messages4Numbers.valid(saved)) stringResource(Res.string.m4ui_relay_number_bad) else null,
+        )
     }
 }
 
@@ -495,10 +439,10 @@ internal fun messages4DetailRes(tool: PhoneTool): StringResource? = when (tool) 
 }
 
 internal fun messages4Icon(tool: PhoneTool): ImageVector? = when (tool) {
-    PhoneTool.Messages -> Lucide.MessageSquareText
-    PhoneTool.Notifications -> Lucide.Bell
-    PhoneTool.Watch -> Lucide.Radar
-    PhoneTool.OtpReveal -> Lucide.KeyRound
+    PhoneTool.Messages -> Glyphs.MessageSquareText
+    PhoneTool.Notifications -> Glyphs.Bell
+    PhoneTool.Watch -> Glyphs.Radar
+    PhoneTool.OtpReveal -> Glyphs.KeyRound
     else -> null
 }
 
@@ -510,10 +454,10 @@ internal fun messages4ApprovalTitle(tool: PhoneTool): StringResource? = when (to
     else -> null
 }
 
-/** Under a round-4 tool's switch, once on: the way to the page where its reach is chosen. */
+/** On a round-4 tool's own page, once it's on: the way to the page where its reach is chosen. */
 @Composable
 internal fun Messages4ToolRows(tool: PhoneTool) {
     if (messages4TitleRes(tool) == null) return
     Divider()
-    ActionRow(stringResource(Res.string.m4ui_tool_choose), Lucide.SlidersHorizontal) { Messages4Nav.open = true }
+    ActionRow(stringResource(Res.string.m4ui_tool_choose), Glyphs.SlidersHorizontal) { Messages4Nav.open = true }
 }

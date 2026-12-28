@@ -17,7 +17,7 @@ internal object ToolDetails {
     /** The call's arguments: a lone text argument (a command, a query, a path) as itself, else indented JSON. */
     fun input(args: JsonElement?, argsText: String? = null): String? {
         argsText?.trim()?.takeIf { it.isNotEmpty() }?.let { return clip(it) }
-        val obj = args as? JsonObject ?: return (args as? JsonPrimitive)?.contentOrNull?.let { fromJsonText(it) { parsed -> input(parsed) } }
+        val obj = args as? JsonObject ?: return (args as? JsonPrimitive)?.contentOrNull?.let { fromJsonText(it, ::clip) { parsed -> input(parsed) } }
         if (obj.isEmpty()) return null
         val single = obj.values.singleOrNull() as? JsonPrimitive
         if (single != null && single.isString) return clip(single.content)
@@ -28,17 +28,25 @@ internal object ToolDetails {
      * The result: the terminal's output or a result's main text when there is one, else indented JSON.
      * A stored tool row is JSON text, so text is parsed first.
      */
-    fun output(result: JsonElement?, resultText: String? = null): String? {
+    fun output(result: JsonElement?, resultText: String? = null): String? = formattedOutput(result, resultText)?.preview
+
+    class Output(private val text: String, val exit: Int? = null) {
+        val clipped get() = text.length > MAX_CHARS
+        val preview get() = clipOutput(text, exit)
+        val full get() = text + exitSuffix(text, exit)
+    }
+
+    fun formattedOutput(result: JsonElement?, resultText: String? = null): Output? {
         val exit = ((result as? JsonObject)?.get("exit_code") as? JsonPrimitive)?.intOrNull
-        resultText?.trim()?.takeIf { it.isNotEmpty() }?.let { return clipOutput(unwrapUntrusted(it), exit) }
+        resultText?.trim()?.takeIf { it.isNotEmpty() }?.let { return Output(unwrapUntrusted(it), exit) }
         return when (result) {
             null, JsonNull -> null
-            is JsonPrimitive -> result.contentOrNull?.let { fromJsonText(unwrapUntrusted(it)) { parsed -> output(parsed) } }
+            is JsonPrimitive -> result.contentOrNull?.let { fromJsonText(unwrapUntrusted(it), { text -> Output(text) }) { parsed -> formattedOutput(parsed) } }
             is JsonObject -> MAIN_TEXT
                 .firstNotNullOfOrNull { key -> (result[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.takeIf { it.isNotEmpty() } }
-                ?.let { text -> clipOutput(text, exit) }
-                ?: clip(pretty.encodeToString(JsonElement.serializer(), result))
-            else -> clip(pretty.encodeToString(JsonElement.serializer(), result))
+                ?.let { text -> Output(text, exit) }
+                ?: Output(pretty.encodeToString(JsonElement.serializer(), result), exit)
+            else -> Output(pretty.encodeToString(JsonElement.serializer(), result))
         }
     }
 
@@ -56,14 +64,14 @@ internal object ToolDetails {
     }
 
     /** JSON text through [format]; anything else as it is. */
-    private fun fromJsonText(text: String, format: (JsonElement) -> String?): String? {
+    private fun <T> fromJsonText(text: String, plain: (String) -> T, format: (JsonElement) -> T?): T? {
         val trimmed = text.trim().takeIf { it.isNotEmpty() } ?: return null
         if (trimmed.first() == '{' || trimmed.first() == '[') {
             runCatching { Json.parseToJsonElement(trimmed) }.getOrNull()?.let { parsed ->
                 if (parsed !is JsonPrimitive) return format(parsed)
             }
         }
-        return clip(trimmed)
+        return plain(trimmed)
     }
 
     /**
@@ -74,10 +82,13 @@ internal object ToolDetails {
 
     private val UNTRUSTED_FRAME = Regex("""^<untrusted_tool_result source="[^"]*">\n[^\n]*\n\n([\s\S]*)\n</untrusted_tool_result>$""")
 
+    private fun exitSuffix(text: String, exit: Int?) =
+        if (exit == null || exit == 0 || text.endsWith("\nExit code $exit")) "" else "\n\nExit code $exit"
+
     /** Command results need both ends: the command context, then the diagnostic and its exit code. */
     private fun clipOutput(text: String, exit: Int?): String {
         if (exit == null) return clip(text)
-        val suffix = if (exit == 0 || text.endsWith("\nExit code $exit")) "" else "\n\nExit code $exit"
+        val suffix = exitSuffix(text, exit)
         if (text.length <= MAX_CHARS) return text + suffix
         val head = text.safeCut(MAX_CHARS / 2)
         val tail = text.safeCut(text.length - MAX_CHARS / 2)

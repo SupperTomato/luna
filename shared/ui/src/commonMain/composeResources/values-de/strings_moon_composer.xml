@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round the writing line: waiting prompts, receipts, tools, watchers, replays, voice memos. -->
+<resources>
+    <plurals name="moon_composer_outbox_unsure">
+        <item quantity="one">%1$d Nachricht ist vielleicht nicht angekommen</item>
+        <item quantity="other">%1$d Nachrichten sind vielleicht nicht angekommen</item>
+    </plurals>
+    <string name="moon_composer_outbox_review">Luna sendet sie nicht von selbst. Wähle eine aus, um sie zurück ins Eingabefeld zu holen.</string>
+    <string name="moon_composer_receipt_here">Antworten in diesem Chat</string>
+    <string name="moon_composer_receipt_in">Antworten in %1$s</string>
+    <string name="moon_composer_receipt_kept">Antworten bleiben auf dem Gateway</string>
+    <string name="moon_composer_receipt_for">für %1$s</string>
+    <string name="moon_composer_receipt_waits">wartet auf %1$s</string>
+    <string name="moon_composer_receipt_waits_task">wartet auf eine andere Aufgabe</string>
+    <string name="moon_composer_tools_schedule">Läuft von selbst, einmal oder immer wieder</string>
+    <string name="moon_composer_tools_watch">Prüft etwas nach Plan und zeigt, was sich geändert hat</string>
+    <string name="moon_composer_tools_transfer">Bringt deinen Entwurf auf ein anderes Gerät</string>
+    <string name="moon_composer_watchers_none">Noch wird nichts beobachtet</string>
+    <string name="moon_composer_watchers_none_detail">Ein Watcher fragt Hermes nach Plan immer wieder dasselbe und zeigt, was sich geändert hat. Leg hier einen an oder in einem Chat unter „Prompts und Modi“.</string>
+    <string name="moon_composer_watcher_paused">%1$s, pausiert</string>
+    <string name="moon_composer_forme_done">Erledigt</string>
+    <string name="moon_composer_replay_format">Format</string>
+    <string name="moon_composer_replay_page">Öffnet sich in jedem Browser</string>
+    <string name="moon_composer_replay_picture">Das Bild oben</string>
+    <string name="moon_composer_replay_markdown">Text für Notizen und Dokumente</string>
+    <string name="moon_composer_replay_json">Zum Einlesen in ein anderes Programm</string>
+    <string name="moon_composer_replay_counts">Prompts %1$d, Antworten %2$d, Tool-Aufrufe %3$d</string>
+    <plurals name="moon_composer_replay_replaced">
+        <item quantity="one">Sicher teilen hat %1$d Stelle ersetzt.</item>
+        <item quantity="other">Sicher teilen hat %1$d Stellen ersetzt.</item>
+    </plurals>
+    <string name="moon_composer_video_facts">%1$s lang, %2$s MB</string>
+    <plurals name="moon_composer_reply_memories">
+        <item quantity="one">%1$d Erinnerung</item>
+        <item quantity="other">%1$d Erinnerungen</item>
+    </plurals>
+    <string name="moon_composer_reply_memory">aus dem Gedächtnis</string>
+    <string name="moon_composer_reply_tools">mit %1$s</string>
+    <string name="moon_composer_reply_tools_more">mit %1$s und %2$d weiteren</string>
+    <string name="moon_composer_tile_calendar">In den Kalender eintragen</string>
+    <string name="moon_composer_memo">Sprachnotiz</string>
+    <string name="moon_composer_memo_let_go">Loslassen zum Anhängen</string>
+    <string name="moon_composer_memo_let_go_send">Loslassen zum Senden</string>
+    <string name="moon_composer_oneway_on">Einseitig: keine Rückfragen, Freigaben abgelehnt</string>
+</resources>

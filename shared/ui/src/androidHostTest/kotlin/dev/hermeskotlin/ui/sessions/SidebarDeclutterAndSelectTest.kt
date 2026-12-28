@@ -67,14 +67,14 @@ class SidebarDeclutterAndSelectTest {
     fun bottomDockSwitchesToHubAndShowsGroupedPages() {
         show()
         // Chats tab does not crowd the list with nav tiles.
-        composeRule.onNodeWithText("ACTIVITY").assertDoesNotExist()
+        composeRule.onNodeWithText("Activity").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Hub, 2").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("ACTIVITY").assertIsDisplayed()
+        composeRule.onNodeWithText("Activity").assertIsDisplayed()
         composeRule.onNodeWithText("Inbox").assertIsDisplayed()
         composeRule.onNodeWithText("Scheduled").assertIsDisplayed()
-        composeRule.onNodeWithText("AGENT").assertIsDisplayed()
+        composeRule.onNodeWithText("Agent").assertIsDisplayed()
         composeRule.onNodeWithText("Capabilities").assertIsDisplayed()
     }
 

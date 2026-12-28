@@ -8,32 +8,29 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import com.composables.icons.lucide.BatteryMedium
-import com.composables.icons.lucide.Inbox
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquareReply
-import com.composables.icons.lucide.Server
 import dev.hermeskotlin.core.push.NtfyClient
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.normalizedPushServer
 import dev.hermeskotlin.core.settings.pushServerOrDefault
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
 import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Server
+import dev.hermeskotlin.ui.admin.LunaHermesActions
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.resetTo
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Notifications anywhere rows this area adds below its switch: keep running in Battery Saver (phone), the ntfy
- * server, a UnifiedPush distributor (phone), and suggested replies in reply notifications (phone).
+ * The phone's switches under Notifications anywhere: keep running in Battery Saver, while it's on, and suggested replies
+ * in a reply's notification.
  */
 @Composable
 internal fun ConnectNotifyPushRows(
@@ -41,36 +38,41 @@ internal fun ConnectNotifyPushRows(
     pushAvailable: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
 ) {
-    if (!pushAvailable) return
-    var serverOpen by remember { mutableStateOf(false) }
-    if (!isDesktop && settings.pushAnywhere) {
+    if (!pushAvailable || isDesktop) return
+    if (settings.pushAnywhere) {
         Divider()
         SwitchRow(
             title = stringResource(Res.string.settings_push_battery_saver),
             detail = stringResource(Res.string.settings_push_battery_saver_detail),
             checked = settings.pushInBatterySaver,
             onCheckedChange = { on -> onUpdate { it.copy(pushInBatterySaver = on) } },
-            icon = Lucide.BatteryMedium,
         )
     }
     Divider()
+    SwitchRow(
+        title = stringResource(Res.string.settings_notify_suggested_replies),
+        detail = stringResource(Res.string.settings_notify_suggested_replies_detail),
+        checked = settings.notifySuggestedReplies,
+        onCheckedChange = { on -> onUpdate { it.copy(notifySuggestedReplies = on) } },
+    )
+}
+
+/** What Notifications anywhere goes through: the ntfy server and, on a phone that has one, a UnifiedPush distributor. */
+@Composable
+internal fun ConnectNotifyServerRows(
+    settings: AppSettings,
+    pushAvailable: Boolean,
+    onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    if (!pushAvailable) return
+    var serverOpen by remember { mutableStateOf(false) }
     NavRow(
         title = stringResource(Res.string.settings_push_server),
         detail = settings.pushServerOrDefault().substringAfter("://"),
-        icon = Lucide.Server,
+        icon = Glyphs.Server,
         onClick = { serverOpen = true },
     )
     PushDistributorRow(settings, onUpdate)
-    if (!isDesktop) {
-        Divider()
-        SwitchRow(
-            title = stringResource(Res.string.settings_notify_suggested_replies),
-            detail = stringResource(Res.string.settings_notify_suggested_replies_detail),
-            checked = settings.notifySuggestedReplies,
-            onCheckedChange = { on -> onUpdate { it.copy(notifySuggestedReplies = on) } },
-            icon = Lucide.MessageSquareReply,
-        )
-    }
     PushServerDialog(
         visible = serverOpen,
         current = settings.pushServer,
@@ -88,7 +90,6 @@ internal fun ConnectNotifyChatRows(settings: AppSettings, onUpdate: ((AppSetting
         detail = stringResource(Res.string.settings_offline_outbox_detail),
         checked = settings.offlineOutbox,
         onCheckedChange = { on -> onUpdate { it.copy(offlineOutbox = on) } },
-        icon = Lucide.Inbox,
     )
     Divider()
     SwitchRow(
@@ -96,7 +97,6 @@ internal fun ConnectNotifyChatRows(settings: AppSettings, onUpdate: ((AppSetting
         detail = stringResource(Res.string.settings_background_work_detail),
         checked = settings.backgroundWorkIndicators,
         onCheckedChange = { on -> onUpdate { it.copy(backgroundWorkIndicators = on) } },
-        icon = Lucide.SquareTerminal,
     )
 }
 
@@ -126,8 +126,10 @@ private fun PushServerDialog(visible: Boolean, current: String, onDismiss: () ->
         title = stringResource(Res.string.settings_push_server),
         message = stringResource(Res.string.settings_push_server_detail),
         actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.app_save), onClick = submit, size = ButtonSize.Small)
+            LunaHermesActions(alignment = Alignment.End) {
+                Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
+                Button(stringResource(Res.string.app_save), onClick = submit)
+            }
         },
     ) {
         TextField(

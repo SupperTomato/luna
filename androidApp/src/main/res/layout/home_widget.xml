@@ -1,154 +1,151 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The home-screen widget (HomeWidget): the saved gateways to switch to, shown with more than one saved, over
-    New chat, Dictate and Call Hermes on the gateway in use. Plain views only, as RemoteViews allows. HomeWidget
-    shows as much of it as the widget's height has room for (widgetFit): a row of gateways or both, and the actions'
-    labels. An action is an image over its label, not one TextView with a drawable, so that the label can go on its
-    own (hence the ignore). The icons are in the XML for the widget picker's preview to have them.
+    The home-screen widget (HomeWidget): the app's ask line on the home screen. Its keys stand on a horizon at the foot, Talk
+    as the one lit one; over them, where the height has room (widgetFit), the saved gateways to switch to, with more than
+    one saved, and what the pane says, "Ask Hermes", at the foot of a sky with tonight's Moon. On a short widget the same
+    words stand on the line itself, or a pencil does when that is narrow too. Plain views only, as RemoteViews allows.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:padding="10dp"
-    tools:ignore="UseCompoundDrawables">
+    style="@style/WidgetPane">
 
-    <LinearLayout
-        android:id="@+id/widget_gateways"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
-        android:orientation="horizontal"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/widget_gateway_0"
-            style="@style/HomeWidgetGateway" />
-
-        <TextView
-            android:id="@+id/widget_gateway_1"
-            style="@style/HomeWidgetGateway"
-            android:layout_marginStart="6dp" />
-
-        <TextView
-            android:id="@+id/widget_gateway_2"
-            style="@style/HomeWidgetGateway"
-            android:layout_marginStart="6dp" />
-    </LinearLayout>
-
-    <!-- A second row, with more than three gateways saved. -->
-    <LinearLayout
-        android:id="@+id/widget_gateways_more"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
-        android:orientation="horizontal"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/widget_gateway_3"
-            style="@style/HomeWidgetGateway" />
-
-        <TextView
-            android:id="@+id/widget_gateway_4"
-            style="@style/HomeWidgetGateway"
-            android:layout_marginStart="6dp" />
-
-        <TextView
-            android:id="@+id/widget_gateway_5"
-            style="@style/HomeWidgetGateway"
-            android:layout_marginStart="6dp" />
-    </LinearLayout>
+    <include layout="@layout/widget_sky" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:gravity="bottom"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_new_chat_label"
+            style="@style/WidgetSays"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="30sp"
+            android:autoSizeMinTextSize="17sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:background="@drawable/widget_action"
+            android:gravity="bottom|start"
+            android:maxLines="1"
+            android:paddingStart="@dimen/home_widget_side"
+            android:paddingEnd="@dimen/widget_moon_room"
+            android:text="@string/port2_automation_selection_label" />
 
         <LinearLayout
-            android:id="@+id/widget_new_chat"
-            style="@style/HomeWidgetAction"
-            android:contentDescription="@string/shortcut_new_chat">
-
-            <ImageView
-                style="@style/HomeWidgetActionIcon"
-                android:contentDescription="@null"
-                android:src="@drawable/widget_ic_new_chat" />
+            android:id="@+id/widget_gateways"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:visibility="gone">
 
             <TextView
-                android:id="@+id/widget_new_chat_label"
-                style="@style/HomeWidgetActionLabel"
-                android:text="@string/shortcut_new_chat" />
+                android:id="@+id/widget_gateway_0"
+                style="@style/HomeWidgetGateway" />
+
+            <TextView
+                android:id="@+id/widget_gateway_1"
+                style="@style/HomeWidgetGateway" />
+
+            <TextView
+                android:id="@+id/widget_gateway_2"
+                style="@style/HomeWidgetGateway" />
+        </LinearLayout>
+
+        <!-- A second row, with more than three gateways saved. -->
+        <LinearLayout
+            android:id="@+id/widget_gateways_more"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/widget_gateway_3"
+                style="@style/HomeWidgetGateway" />
+
+            <TextView
+                android:id="@+id/widget_gateway_4"
+                style="@style/HomeWidgetGateway" />
+
+            <TextView
+                android:id="@+id/widget_gateway_5"
+                style="@style/HomeWidgetGateway" />
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/widget_dictate"
-            style="@style/HomeWidgetAction"
-            android:contentDescription="@string/shortcut_voice">
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:background="@drawable/widget_horizon"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="6dp">
 
             <ImageView
-                style="@style/HomeWidgetActionIcon"
-                android:contentDescription="@null"
+                android:id="@+id/widget_new_chat"
+                style="@style/HomeWidgetKey"
+                android:contentDescription="@string/shortcut_new_chat"
+                android:src="@drawable/widget_ic_new_chat"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/widget_ask"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1000"
+                android:background="@drawable/widget_action"
+                android:ellipsize="end"
+                android:gravity="center_vertical|start"
+                android:maxLines="1"
+                android:paddingStart="16dp"
+                android:paddingEnd="4dp"
+                android:text="@string/port2_automation_selection_label"
+                android:textColor="@color/widget_text"
+                android:textSize="16sp"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/widget_dictate"
+                style="@style/HomeWidgetKey"
+                android:contentDescription="@string/shortcut_voice"
                 android:src="@drawable/widget_ic_voice" />
 
-            <TextView
-                android:id="@+id/widget_dictate_label"
-                style="@style/HomeWidgetActionLabel"
-                android:text="@string/shortcut_voice_short" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/widget_call"
-            style="@style/HomeWidgetAction"
-            android:contentDescription="@string/shortcut_voice_chat">
-
+            <!-- Camera and Photos straight into a new chat (entry3/Entry3WidgetButtons.kt); hidden when turned off. -->
             <ImageView
-                style="@style/HomeWidgetActionIcon"
-                android:contentDescription="@null"
-                android:src="@drawable/widget_ic_call" />
-
-            <TextView
-                android:id="@+id/widget_call_label"
-                style="@style/HomeWidgetActionLabel"
-                android:text="@string/shortcut_voice_chat" />
-        </LinearLayout>
-
-        <!-- Camera and Photos straight into a new chat (entry3/Entry3WidgetButtons.kt); hidden when turned off. -->
-        <LinearLayout
-            android:id="@+id/ea3_widget_camera"
-            style="@style/HomeWidgetAction"
-            android:contentDescription="@string/ea3_widget_camera_label">
-
-            <ImageView
-                style="@style/HomeWidgetActionIcon"
-                android:contentDescription="@null"
+                android:id="@+id/ea3_widget_camera"
+                style="@style/HomeWidgetKey"
+                android:contentDescription="@string/ea3_widget_camera_label"
                 android:src="@drawable/ea3_widget_ic_camera" />
 
-            <TextView
-                android:id="@+id/ea3_widget_camera_label"
-                style="@style/HomeWidgetActionLabel"
-                android:text="@string/ea3_widget_camera_label" />
-        </LinearLayout>
-
-        <!-- Camera and Photos straight into a new chat (entry3/Entry3WidgetButtons.kt); hidden when turned off. -->
-        <LinearLayout
-            android:id="@+id/ea3_widget_photos"
-            style="@style/HomeWidgetAction"
-            android:contentDescription="@string/ea3_widget_photos_label">
-
             <ImageView
-                style="@style/HomeWidgetActionIcon"
-                android:contentDescription="@null"
+                android:id="@+id/ea3_widget_photos"
+                style="@style/HomeWidgetKey"
+                android:contentDescription="@string/ea3_widget_photos_label"
                 android:src="@drawable/ea3_widget_ic_photos" />
 
-            <TextView
-                android:id="@+id/ea3_widget_photos_label"
-                style="@style/HomeWidgetActionLabel"
-                android:text="@string/ea3_widget_photos_label" />
+            <!-- The air between the quiet keys and Talk; gone on a widget too narrow for any. -->
+            <FrameLayout
+                android:id="@+id/widget_slack"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1000" />
+
+            <ImageView
+                android:id="@+id/widget_call"
+                android:layout_width="62dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/shortcut_voice_chat"
+                android:src="@drawable/widget_ic_call" />
         </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

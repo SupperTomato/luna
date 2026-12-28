@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An eclipsed Moon, 10dp of copper: it waits for the user (the design system's PhaseMark for plain views). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <size
+        android:width="10dp"
+        android:height="10dp" />
+    <solid android:color="@color/proactive_widget_warning" />
+</shape>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moon_desktop_tray_ask">Gyors kérdés</string>
+
+    <string name="moon_desktop_window_minimize">Kis méret</string>
+    <string name="moon_desktop_window_maximize">Teljes méret</string>
+    <string name="moon_desktop_window_restore">Előző méret</string>
+    <string name="moon_desktop_window_close">Ablak bezárása</string>
+
+    <string name="moon_desktop_quick_open">megnyitás</string>
+
+    <string name="moon_desktop_about_free">Szabad és nyílt forráskódú. A Hold a NASA térképei alapján készült.</string>
+
+    <string name="moon_desktop_web_opening">Az oldal megnyitása folyamatban</string>
+    <string name="moon_desktop_web_failed_title">Ez az oldal nem nyílt meg</string>
+    <string name="moon_desktop_web_failed_body">Lehet, hogy a Gateway nem érhető el, a bővítmény már nincs meg, vagy ki vagy jelentkezve.</string>
+
+    <string name="moon_desktop_startup_not_allowed">Az asztali környezet nem engedélyezte.</string>
+    <string name="moon_desktop_startup_unchanged">Az asztali környezet nem változtatott rajta.</string>
+    <string name="moon_desktop_startup_shows_window">A Luna bejelentkezéskor megnyitja az ablakát.</string>
+    <string name="moon_desktop_startup_not_saved">Be van állítva, de a Luna nem tudta elmenteni a választást.</string>
+    <string name="moon_desktop_startup_incomplete">Ez nem sikerült. Próbáld újra.</string>
+    <string name="moon_desktop_startup_no_answer">Az asztali környezet nem válaszolt. Próbáld újra.</string>
+</resources>

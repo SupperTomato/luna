@@ -87,7 +87,7 @@ class LunaContrastTest {
 
     @Test
     fun statusColoursReadAsLargeTextAndIcons() {
-        for ((mode, colors) in moonlight(AccentPalette.Gold)) {
+        for ((mode, colors) in moonlight(AccentPalette.Moonlight)) {
             for (status in listOf(danger, success, warning)) {
                 for ((where, ground) in grounds(colors)) {
                     val ratio = contrast(colors.getValue(status), ground)
@@ -98,15 +98,24 @@ class LunaContrastTest {
     }
 
     @Test
-    fun goldIsTheDesignsOwnValues() {
-        val night = moonlightNightColors(AccentPalette.Gold.night)
-        assertEquals(Color(0xFFF2CE86), night.getValue(accent))
-        assertEquals(Color(0xFFF6DBA5), night.getValue(accentText))
-        assertEquals(Color(0xFF060912), night.getValue(background))
-        val dawn = moonlightDawnColors(AccentPalette.Gold.dawn)
-        assertEquals(Color(0xFFDDA746), dawn.getValue(accent))
-        assertEquals(Color(0xFF6B4706), dawn.getValue(accentText))
-        assertEquals(Color(0xFFF7F2EA), dawn.getValue(background))
+    fun theMoonsLightIsTheDesignsOwnValues() {
+        val night = moonlightNightColors(AccentPalette.Moonlight.night)
+        assertEquals(Color(0xFFF5EAD3), night.getValue(accent))
+        assertEquals(Color(0xFFF8E9CB), night.getValue(accentText))
+        assertEquals(Color.Black, night.getValue(background))
+        // By day the one lit key is ink.
+        val dawn = moonlightDawnColors(AccentPalette.Moonlight.dawn)
+        assertEquals(Color(0xFF1B1C20), dawn.getValue(accent))
+        assertEquals(Color(0xFF1B1C20), dawn.getValue(accentText))
+        assertEquals(Color.White, dawn.getValue(onAccent))
+    }
+
+    @Test
+    fun whatWaitsForTheUserReadsWhereverItStands() {
+        for ((mode, colors) in moonlight(AccentPalette.Moonlight)) for ((where, ground) in grounds(colors)) {
+            val ratio = contrast(colors.getValue(eclipse), ground)
+            assertTrue(ratio >= 4.5f, "$mode: ${eclipse.name} on $where is $ratio:1")
+        }
     }
 
     // Every colour token in Tokens.kt: a scheme without one crashes when a component reads it.
@@ -115,8 +124,9 @@ class LunaContrastTest {
         userBubble, userBubbleStroke, onUserBubble, text, textSecondary, textTertiary, textMuted,
         accent, onAccent, accentText, accentSoft, inverse, onInverse, stroke, strokeStrong,
         danger, success, warning, dangerSoft, successSoft, warningSoft,
-        accentHigh, accentLow, accentStroke, accentGlow, navGlass, scrim, moonShade, highlight, cardShadow, lift,
-        skyTop, skyMid, skyBottom, skyGlow, skyWash, skyWash2, switchTrackOff, switchThumbOff, switchThumbOn,
+        accentHigh, accentLow, accentStroke, accentGlow, navGlass, scrim, moonDark, highlight, sheen, cardShadow, lift,
+        horizonHigh, horizonMid, horizonLow, limb, eclipse, earthshine,
+        skyTop, skyMid, skyBottom, skyGlow, switchTrackOff, switchThumbOff, switchThumbOn,
         tintPeriwinkle, tintLilac, tintMint, tintRose, tintAmber, tintSky, tintSilver,
     )
 
@@ -136,7 +146,7 @@ class LunaContrastTest {
 
     @Test
     fun aLookWithItsOwnBackgroundHasNoSkyAndItsOwnAccentGetsItsOwnHighlights() {
-        val base = moonlightNightColors(AccentPalette.Gold.night)
+        val base = moonlightNightColors(AccentPalette.Moonlight.night)
         val look = lookColors(base, mapOf(background.name to Color.Black, accent.name to Color(0xFF00FF88)))
         assertEquals(Color.Black, look.getValue(skyTop))
         assertEquals(0f, look.getValue(skyGlow).alpha)
@@ -153,6 +163,6 @@ class LunaContrastTest {
         assertEquals(MoonlightNight, DarkStyle.Moonlight.scheme)
         assertEquals(MoonlightDawn, DarkStyle.Moonlight.lightScheme)
         assertEquals(com.composeunstyled.theme.ColorScheme.Light, DarkStyle.Ayu.lightScheme)
-        assertEquals(AccentPalette.Gold, AccentPalette.all.first())
+        assertEquals(AccentPalette.Moonlight, AccentPalette.all.first())
     }
 }

@@ -3,11 +3,14 @@ package dev.hermeskotlin.ui.desktop4
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,33 +24,27 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import com.composables.icons.lucide.ArrowLeft
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.text as textColor
-import dev.hermeskotlin.designsystem.heading
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ClipboardPaste
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Waypoints
+import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.SavedGateway
+import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.VerticalScrollbar
 import dev.hermeskotlin.designsystem.components.skyBackground
+import dev.hermeskotlin.designsystem.icons.ClipboardPaste
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Waypoints
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
-import dev.hermeskotlin.ui.settings.Divider
 import dev.hermeskotlin.ui.settings.LunaGroup
 import dev.hermeskotlin.ui.settings.NavRow
+import dev.hermeskotlin.ui.windowControlsHeight
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -89,30 +86,30 @@ fun Desktop4Overlay() {
     }
 }
 
-/** Settings › Account: the gateway PC's clipboard and the notes vault on it. */
+/** Settings › Account: the ways to the gateway PC's clipboard and to the notes vault on it. */
 @Composable
 fun Desktop4GatewaySection(gateway: SavedGateway?) {
     gateway ?: return
-    LunaGroup(stringResource(Res.string.d4_section)) {
+    LunaGroup(stringResource(Res.string.d4_section), flat = true) {
         NavRow(
             stringResource(Res.string.d4_clip_title),
             stringResource(Res.string.d4_clip_row_detail),
-            Lucide.ClipboardPaste,
+            Glyphs.ClipboardPaste,
             onClick = { Desktop4Pages.show(Desktop4Page.Clipboard(gateway.url)) },
         )
-        Divider()
         NavRow(
             stringResource(Res.string.d4_vault_title),
             stringResource(Res.string.d4_vault_row_detail),
-            Lucide.Waypoints,
+            Glyphs.Waypoints,
             onClick = { Desktop4Pages.show(Desktop4Page.Vault(gateway.url)) },
         )
     }
 }
 
 /**
- * A page of this area: its title, Back, and its content (scrolling unless [scroll] is off). On a short window (the
- * cover screen) Back, the title and the actions share one line, leaving the page's own rows the room.
+ * A page of this area: its title, Back (which closes the page unless [onBack] says otherwise), and its content, scrolling
+ * unless [scroll] is off. A short window (the cover screen) leaves out the [subtitle], for the page's own rows to have the
+ * room. It is drawn over the app, which neither shows through it nor takes its clicks.
  */
 @Composable
 internal fun Desktop4Scaffold(
@@ -120,45 +117,39 @@ internal fun Desktop4Scaffold(
     subtitle: String? = null,
     maxWidth: Dp = 640.dp,
     scroll: Boolean = true,
-    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    onBack: () -> Unit = Desktop4Pages::close,
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val short = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+    val state = rememberScrollState()
     Box(
-        Modifier.fillMaxSize().skyBackground().windowInsetsPadding(WindowInsets.safeDrawing),
+        Modifier.fillMaxSize()
+            // The ground first: a scheme without a sky (pure black, graphite) paints none of its own.
+            .background(Theme[colors][background])
+            .skyBackground()
+            // Stops presses beside the column from reaching the app under it. They aren't consumed, as the desktop's
+            // window is still dragged by the ones along its top.
+            .pointerInput(Unit) {}
+            .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = maxWidth).fillMaxSize()) {
-            if (short) Desktop4ShortHeader(title, actions) else SubpageHeader(title, onBack = Desktop4Pages::close, subtitle = subtitle, actions = actions)
+            LunaPageHead(title, onBack, subtitle = subtitle.takeUnless { short }, maxLines = 3, actions = actions)
             Column(
                 Modifier.fillMaxWidth().weight(1f)
-                    .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                    .padding(start = 12.dp, end = 12.dp, bottom = if (scroll) (if (short) 16.dp else 32.dp) else 12.dp),
-                verticalArrangement = Arrangement.spacedBy(if (short) 12.dp else 16.dp),
+                    .then(if (scroll) Modifier.verticalScroll(state) else Modifier)
+                    .padding(start = PageCardSide, end = PageCardSide, bottom = if (scroll && !short) 32.dp else if (short) 8.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 16.dp),
                 content = content,
             )
         }
-    }
-}
-
-/** The cover screen's header: Back, the title at the heading size, and the page's actions, on one line. */
-@Composable
-private fun Desktop4ShortHeader(title: String, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 2.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(Lucide.ArrowLeft, contentDescription = stringResource(Res.string.common_back), onClick = Desktop4Pages::close, tint = Theme[colors][textSecondary])
-        Text(
-            title,
-            // The heading size, so the whole title fits beside four actions on the cover screen.
-            style = Theme[typography][heading],
-            color = Theme[colors][textColor],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+        // The desktop's scrollbar at the window's edge, below its buttons; a phone's thin thumb while it scrolls.
+        if (scroll) {
+            VerticalScrollbar(
+                state,
+                Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(top = windowControlsHeight() + 4.dp, bottom = 4.dp, end = 2.dp),
+            )
+        }
     }
 }

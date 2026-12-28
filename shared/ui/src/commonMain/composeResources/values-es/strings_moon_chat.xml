@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The conversation: its head and More, a chat not begun, the line under a reply, the composer and the reply threads. -->
+<resources>
+    <!-- The quiet line under a chat's title. -->
+    <string name="moon_chat_waiting">Te está esperando</string>
+    <string name="moon_chat_working_step">Trabajando, paso %1$d de %2$d</string>
+    <plurals name="moon_chat_working_subagents">
+        <item quantity="one">Trabajando, %1$d subagente</item>
+        <item quantity="other">Trabajando, %1$d subagentes</item>
+    </plurals>
+
+    <!-- What More holds. -->
+    <string name="moon_chat_approval">Cuándo pregunta Hermes antes</string>
+    <string name="moon_chat_here">En este chat</string>
+    <string name="moon_chat_threads_new">Hilos de respuestas, respuestas nuevas</string>
+
+    <!-- A chat not begun: the question, and where it will run. The pieces are joined by commas: "On homelab, work profile, no project". -->
+    <string name="moon_chat_question">¿En qué trabajamos?</string>
+    <string name="moon_chat_place">En %1$s</string>
+    <string name="moon_chat_profile">perfil %1$s</string>
+    <string name="moon_chat_in_project">proyecto %1$s</string>
+    <string name="moon_chat_no_project">sin proyecto</string>
+    <string name="moon_chat_talk">Hablarlo</string>
+
+    <!-- The conversation. -->
+    <string name="moon_chat_saved_copy_stale">%1$s, no se pudo cargar lo último</string>
+    <string name="moon_chat_queued">En cola, se envía después de esta tarea</string>
+    <!-- Facts under a reply, joined by commas; the first of them starts with a capital. -->
+    <string name="moon_chat_took">tardó %1$s</string>
+    <string name="moon_chat_first_word">primera palabra tras %1$s</string>
+    <!-- The providers that answered, one after another. -->
+    <string name="moon_chat_then">%1$s, luego %2$s</string>
+
+    <!-- The composer. -->
+    <string name="moon_chat_stop">Detener a Hermes</string>
+    <string name="moon_chat_no_reasoning">sin razonamiento</string>
+
+    <!-- The line under the head that tells how full the chat is: "71% full, 142k of 200k". -->
+    <string name="moon_chat_context">%1$s lleno, %2$s de %3$s</string>
+    <string name="moon_chat_never_asks">nunca pregunta antes</string>
+    <string name="moon_chat_cache_live">Caché activa, quedan %1$s</string>
+
+    <!-- Reply threads. -->
+    <string name="moon_chat_answer_in_chat">Responder en el chat</string>
+    <string name="moon_chat_threads_none">Aún no hay hilos de respuestas</string>
+    <string name="moon_chat_threads_how">Usa Responder en el hilo en un mensaje para iniciar uno.</string>
+    <string name="moon_chat_threads_none_loaded">No hay hilos de respuestas en los últimos mensajes</string>
+</resources>

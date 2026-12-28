@@ -39,8 +39,8 @@ fun Modifier.glow(shape: Shape, shadow: Shadow): Modifier {
 
 /**
  * A [shadow] drawn only outside the element's [shape], as CSS's box-shadow is. Compose's own drop shadow fills the
- * shape's inside too, and that shows through glass: Dawn's warm card shadow greyed the white cards, the lift darkened
- * a toast, a gold glow turned the user's bubble khaki. Opaque elements look the same either way.
+ * shape's inside too, and that shows through glass: the day's card shadow greyed the white cards, the lift darkened a
+ * toast. Opaque elements look the same either way.
  *
  * Like [glow], an element too large for the shadow's bitmap ([glowFits]) draws none.
  */

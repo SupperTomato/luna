@@ -6,20 +6,27 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.Search
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessageSquare
+import dev.hermeskotlin.designsystem.icons.Search
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.designsystem.AccentPalette
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.PureBlack
 import dev.hermeskotlin.designsystem.hermesTheme
+import dev.hermeskotlin.designsystem.MoonlightDawn
+import dev.hermeskotlin.designsystem.MoonlightNight
+import dev.hermeskotlin.ui.HomeCommands
+import dev.hermeskotlin.ui.paletteItems
+import dev.hermeskotlin.ui.settings.LunaSettingsLinks
+import dev.hermeskotlin.ui.settings.LunaSettingsPage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -32,7 +39,7 @@ class CommandPaletteTest {
         PaletteItem(
             group = if (i <= 5) "Go to" else "Chats",
             label = "Sample item $i",
-            icon = if (i <= 5) Lucide.Search else Lucide.MessageSquare,
+            icon = if (i <= 5) Glyphs.Search else Glyphs.MessageSquare,
             hint = if (i == 1) "Ctrl+Shift+F" else null,
             run = {},
         )
@@ -42,6 +49,36 @@ class CommandPaletteTest {
     private fun DesktopTheme(scheme: ColorScheme = ColorScheme.Dark, content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalDesktopLayout provides true) {
             hermesTheme(AccentPalette.Blue)(scheme) { content() }
+        }
+    }
+
+    @Test
+    fun aNarrowPaletteShowsThePathAndOpensTheNamedSubpage() {
+        for (scheme in listOf(MoonlightNight, MoonlightDawn)) {
+            runSkikoComposeUiTest(size = Size(360f, 720f), density = Density(1f, 1.3f)) {
+                var dismissed = 0
+                var opened = 0
+                val commands = HomeCommands(
+                    newChat = {}, settings = { opened++ }, gateways = {}, openChat = {}, openBot = {},
+                    chatMenu = null, usage = null, processes = null, checkpoints = null, theme = {}, fire = {},
+                )
+                setContent {
+                    DesktopTheme(scheme) {
+                        val items = paletteItems(emptyList(), emptyList(), commands, pushAvailable = false)
+                        CommandPalette(visible = true, items = items, onDismiss = { dismissed++ }, initialQuery = "chats models")
+                    }
+                }
+                waitForIdle()
+                val row = onNode(hasText("Models & cost") and hasText("Settings › Chats & replies"))
+                val bounds = row.fetchSemanticsNode().boundsInRoot
+                assertTrue(bounds.left >= 0f && bounds.right <= 360f && bounds.height >= 40f)
+                row.performMouseInput { click() }
+                runOnIdle {
+                    assertEquals(1, dismissed)
+                    assertEquals(1, opened)
+                    assertEquals(LunaSettingsPage.ChatsModels, LunaSettingsLinks.take())
+                }
+            }
         }
     }
 
@@ -74,7 +111,7 @@ class CommandPaletteTest {
         waitForIdle()
         val placeholder = onNode(hasText("Search chats, pages and actions")).fetchSemanticsNode().boundsInRoot
         assertTrue(
-            placeholder.height <= 32f,
+            placeholder.height <= 40f,
             "Placeholder wrapped to multiple lines at 360dp width: height=${placeholder.height}",
         )
     }

@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -42,7 +43,7 @@ class UsageSheetLayoutTest {
     }
 
     @Test
-    fun modelCallsBadgeDoesNotClipLocalizedOrScaledLabels() {
+    fun modelCallsAreNotClippedInLocalizedOrScaledSentences() {
         val cases = listOf(
             Triple("pt-BR", "chamadas ao modelo", 1.0f),
             Triple("es", "llamadas al modelo", 1.0f),
@@ -62,16 +63,14 @@ class UsageSheetLayoutTest {
                         }
                     }
                 }
-                waitUntil { onAllNodes(hasText(expected), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-                val layout = textLayoutOf(onNode(hasText(expected), useUnmergedTree = true))
-                assertNotClipped(layout, "'$expected' ($tag at ${scale}x) in model calls badge")
+                assertNotClipped(sentenceWith(expected), "'$expected' ($tag at ${scale}x)")
             }
         }
     }
 
     @Test
-    fun statTileLabelsDoNotClipOnWidePhoneDesktopOrLargeFontScale() {
-        val fiveStats = UsageSheetState(
+    fun cacheTokensAreNotClippedOnWidePhoneDesktopOrLargeFontScale() {
+        val everyKind = UsageSheetState(
             totals = SessionTotals(
                 inputTokens = 184_200,
                 outputTokens = 6_120,
@@ -84,70 +83,54 @@ class UsageSheetLayoutTest {
             ),
         )
 
-        // 448 dp wide phone (408 dp content width) in Hungarian: cache tiles stay single-line and distinguishable.
+        // 448 dp wide phone in Hungarian: what came from the cache and what went to it are both there to tell apart.
         runSkikoComposeUiTest(size = Size(448f, 800f), density = Density(1f, 1f)) {
             setContent {
                 ProvideAppLanguage("hu") {
                     CompositionLocalProvider(LocalDesktopLayout provides false) {
                         HermesTheme(ColorScheme.Dark) {
                             Box(Modifier.size(448.dp, 800.dp)) {
-                                UsageSheetView(visible = true, state = fiveStats, live = null, onDismiss = {})
+                                UsageSheetView(visible = true, state = everyKind, live = null, onDismiss = {})
                             }
                         }
                     }
                 }
             }
-            waitUntil { onAllNodes(hasText("Gyorsítótárból"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-            val fromCache = textLayoutOf(onNode(hasText("Gyorsítótárból"), useUnmergedTree = true))
-            val toCache = textLayoutOf(onNode(hasText("Gyorsítótárba"), useUnmergedTree = true))
-            assertNotClipped(fromCache, "Hungarian 'From cache' on 448 dp phone")
-            assertNotClipped(toCache, "Hungarian 'To cache' on 448 dp phone")
-            assertEquals(1, fromCache.lineCount)
-            assertEquals(1, toCache.lineCount)
+            assertNotClipped(sentenceWith("512k gyorsítótárból"), "Hungarian 'from cache' on 448 dp phone")
+            assertNotClipped(sentenceWith("12.5k gyorsítótárba"), "Hungarian 'to cache' on 448 dp phone")
         }
 
-        // Desktop 1280 dp at 1.3x font scale in German: "Aus dem Cache" must not clip.
+        // Desktop 1280 dp at 1.3x font scale in German.
         runSkikoComposeUiTest(size = Size(1280f, 800f), density = Density(1f, 1.3f)) {
             setContent {
                 ProvideAppLanguage("de") {
                     CompositionLocalProvider(LocalDesktopLayout provides true, LocalDensity provides Density(1f, 1.3f)) {
                         HermesTheme(ColorScheme.Dark) {
                             Box(Modifier.size(1280.dp, 800.dp)) {
-                                UsageSheetView(visible = true, state = fiveStats, live = null, onDismiss = {})
+                                UsageSheetView(visible = true, state = everyKind, live = null, onDismiss = {})
                             }
                         }
                     }
                 }
             }
-            waitUntil { onAllNodes(hasText("Aus dem Cache"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-            assertNotClipped(
-                textLayoutOf(onNode(hasText("Aus dem Cache"), useUnmergedTree = true)),
-                "German 'Aus dem Cache' at 1.3x font scale on desktop",
-            )
+            assertNotClipped(sentenceWith("512k aus dem Cache"), "German 'from cache' at 1.3x font scale on desktop")
         }
 
-        // 360 dp phone at 1.8x accessibility font scale in Hungarian: cache labels wrap rather than clipping.
+        // 360 dp phone at 1.8x accessibility font scale in Hungarian: the sentence takes more lines rather than clipping.
         runSkikoComposeUiTest(size = Size(360f, 800f), density = Density(1f, 1.8f)) {
             setContent {
                 ProvideAppLanguage("hu") {
                     CompositionLocalProvider(LocalDesktopLayout provides false, LocalDensity provides Density(1f, 1.8f)) {
                         HermesTheme(ColorScheme.Light) {
                             Box(Modifier.size(360.dp, 800.dp)) {
-                                UsageSheetView(visible = true, state = fiveStats, live = null, onDismiss = {})
+                                UsageSheetView(visible = true, state = everyKind, live = null, onDismiss = {})
                             }
                         }
                     }
                 }
             }
-            waitUntil { onAllNodes(hasText("Gyorsítótárból"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-            assertNotClipped(
-                textLayoutOf(onNode(hasText("Gyorsítótárból"), useUnmergedTree = true)),
-                "Hungarian 'From cache' at 1.8x font scale on 360 dp phone",
-            )
-            assertNotClipped(
-                textLayoutOf(onNode(hasText("Gyorsítótárba"), useUnmergedTree = true)),
-                "Hungarian 'To cache' at 1.8x font scale on 360 dp phone",
-            )
+            assertNotClipped(sentenceWith("512k gyorsítótárból"), "Hungarian 'from cache' at 1.8x font scale on 360 dp phone")
+            assertNotClipped(sentenceWith("12.5k gyorsítótárba"), "Hungarian 'to cache' at 1.8x font scale on 360 dp phone")
         }
     }
 
@@ -214,48 +197,36 @@ class UsageSheetLayoutTest {
     }
 
     @Test
-    fun statGridUsesTwoColumnsOn360DpPhoneAndFourColumnsOnDesktop() {
-        runSkikoComposeUiTest(size = Size(360f, 800f), density = Density(1f, 1f)) {
-            setContent {
-                ProvideAppLanguage("en") {
-                    CompositionLocalProvider(LocalDesktopLayout provides false) {
-                        HermesTheme(ColorScheme.Dark) {
-                            Box(Modifier.size(360.dp, 800.dp)) {
-                                UsageSheetView(visible = true, state = PageSamples.usage, live = PageSamples.liveUsage, onDismiss = {})
+    fun theTokensAreOneSentenceUnderTheCostOnAPhoneAndOnADesktop() {
+        for ((width, desktop) in listOf(360 to false, 1280 to true)) {
+            runSkikoComposeUiTest(size = Size(width.toFloat(), 800f), density = Density(1f, 1f)) {
+                setContent {
+                    ProvideAppLanguage("en") {
+                        CompositionLocalProvider(LocalDesktopLayout provides desktop) {
+                            HermesTheme(ColorScheme.Dark) {
+                                Box(Modifier.size(width.dp, 800.dp)) {
+                                    UsageSheetView(visible = true, state = PageSamples.usage, live = PageSamples.liveUsage, onDismiss = {})
+                                }
                             }
                         }
                     }
                 }
+                val said = "184k tokens in, 6.1k out, 2.4k for reasoning, 512k from cache, in 14 model calls"
+                assertNotClipped(sentenceWith(said), "the tokens at $width dp")
+                val cost = onNode(hasText("$0.86"), useUnmergedTree = true)
+                assertNotClipped(textLayoutOf(cost), "the cost at $width dp")
+                val sentence = onNode(hasText(said), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val figure = cost.fetchSemanticsNode().boundsInRoot
+                assertTrue(figure.bottom <= sentence.top, "Expected the sentence under the cost at $width dp")
+                assertEquals(figure.left, sentence.left, "Expected both on one margin at $width dp")
             }
-            waitUntil { onAllNodes(hasText("From cache"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-            val inputTop = onNode(hasText("Input"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
-            val outputTop = onNode(hasText("Output"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
-            val reasoningTop = onNode(hasText("Reasoning"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
-            val fromCacheTop = onNode(hasText("From cache"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
-            assertEquals(inputTop, outputTop)
-            assertEquals(reasoningTop, fromCacheTop)
-            assertTrue(reasoningTop > inputTop, "Expected 2-column layout on 360 dp phone")
-            assertEquals(1, textLayoutOf(onNode(hasText("From cache"), useUnmergedTree = true)).lineCount)
-            assertEquals(1, textLayoutOf(onNode(hasText("Reasoning"), useUnmergedTree = true)).lineCount)
         }
+    }
 
-        runSkikoComposeUiTest(size = Size(1280f, 800f), density = Density(1f, 1f)) {
-            setContent {
-                ProvideAppLanguage("en") {
-                    CompositionLocalProvider(LocalDesktopLayout provides true) {
-                        HermesTheme(ColorScheme.Light) {
-                            Box(Modifier.size(1280.dp, 800.dp)) {
-                                UsageSheetView(visible = true, state = PageSamples.usage, live = PageSamples.liveUsage, onDismiss = {})
-                            }
-                        }
-                    }
-                }
-            }
-            waitUntil { onAllNodes(hasText("From cache"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-            val inputTop = onNode(hasText("Input"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
-            val fromCacheTop = onNode(hasText("From cache"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
-            assertEquals(inputTop, fromCacheTop, "Expected single 4-column row on 1280 dp desktop")
-        }
+    /** The sentence that says [words], once it is there. */
+    private fun SkikoComposeUiTest.sentenceWith(words: String): TextLayoutResult {
+        waitUntil { onAllNodes(hasText(words, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        return textLayoutOf(onNode(hasText(words, substring = true), useUnmergedTree = true))
     }
 
     private fun assertNotClipped(layout: TextLayoutResult, label: String) {

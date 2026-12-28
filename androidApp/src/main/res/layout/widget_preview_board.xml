@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Hermes board (ptl4_board_widget.xml) as the launcher's list of widgets shows it, with invented lines. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetPane">
+
+    <include layout="@layout/widget_sky" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="16dp">
+
+        <TextView
+            style="@style/WidgetSays"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="bottom|start"
+            android:maxLines="1"
+            android:paddingStart="@dimen/widget_side"
+            android:paddingEnd="@dimen/widget_side"
+            android:text="@string/moon_widgets_sample_board" />
+
+        <TextView
+            style="@style/WidgetBoardLine"
+            android:text="@string/moon_widgets_sample_board_line"
+            android:visibility="visible" />
+
+        <TextView
+            style="@style/WidgetBoardLine"
+            android:text="@string/moon_widgets_sample_board_next"
+            android:visibility="visible" />
+    </LinearLayout>
+</FrameLayout>

@@ -41,7 +41,7 @@ import kotlin.math.sqrt
 class WatchCall(context: Context) {
     private val appContext = context.applicationContext
 
-    /** Why a call couldn't go on, in the watch's language: it shows under the orb. */
+    /** Why a call couldn't go on, in the watch's language: the talk page says it. */
     private fun say(id: Int): String = appContext.getString(id)
     private val audioManager = appContext.getSystemService(AudioManager::class.java)
     private val connectivity = appContext.getSystemService(ConnectivityManager::class.java)

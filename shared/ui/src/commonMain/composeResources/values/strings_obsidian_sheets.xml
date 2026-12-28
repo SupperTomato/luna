@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Headings over groups of actions in the chat's sheets and menus. None repeats an action's own words. -->
+
+    <!-- The + sheet: what can be attached, then what else can be done with the message being written -->
+    <string name="obsidian_sheets_attach_media">Photos and files</string>
+    <string name="obsidian_sheets_attach_tools">Tools for this message</string>
+
+    <!-- The More menu under a reply -->
+    <string name="obsidian_sheets_reply_react">React</string>
+    <!-- Over Reply, Comment, Regenerate, Branch from here -->
+    <string name="obsidian_sheets_reply_respond">Respond or retry</string>
+    <!-- Over Read aloud, Compare messages, Links, Code blocks -->
+    <string name="obsidian_sheets_reply_read">Read and compare</string>
+    <!-- Over Save message, Pin in chat, Forward, Remind me -->
+    <string name="obsidian_sheets_reply_keep">Keep and share</string>
+    <!-- Over Save as PDF, Save as Word, Open in canvas -->
+    <string name="obsidian_sheets_reply_export">Export and edit</string>
+
+    <!-- Automatic model routing: over the kinds of message, each with the model chosen for it -->
+    <string name="obsidian_sheets_route_rules">Choose a model for</string>
+
+    <!-- Device transfers: over what waits on the gateway for another device -->
+    <string name="obsidian_sheets_transfer_gateway">On your gateway</string>
+</resources>

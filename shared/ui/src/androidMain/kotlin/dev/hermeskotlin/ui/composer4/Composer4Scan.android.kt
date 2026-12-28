@@ -157,7 +157,7 @@ fun rememberComposer4DocumentScan(
     Composer4ScanPagesDialog(
         pages = taken?.takeIf { it.isNotEmpty() }?.map { thumbs[it] },
         busy = busy,
-        onAddPage = ::cameraPage,
+        onAddPage = { cameraPage() },
         onAttach = {
             val pages = taken.orEmpty().map(::File)
             busy = true
@@ -170,7 +170,7 @@ fun rememberComposer4DocumentScan(
                 }.onFailure { failed(getString(Res.string.composer4_scan_failed)) }
             }
         },
-        onDiscard = ::discard,
+        onDiscard = { discard() },
     )
     return remember { Composer4DocumentScan(::start) }
 }

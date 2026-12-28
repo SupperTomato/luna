@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Time and money: Scheduled, a job and its form, Insights, subscriptions, the year, a day's replay and the journey. -->
+<resources>
+    <plurals name="moon_pages_routines_count">
+        <item quantity="other">%1$d 个例行任务，都以 %2$s 的身份运行</item>
+    </plurals>
+    <plurals name="moon_pages_next_minutes">
+        <item quantity="other">接下来，%1$d 分钟后</item>
+    </plurals>
+    <plurals name="moon_pages_next_hours">
+        <item quantity="other">接下来，%1$d 小时后</item>
+    </plurals>
+    <plurals name="moon_pages_next_days">
+        <item quantity="other">接下来，%1$d 天后</item>
+    </plurals>
+    <string name="moon_pages_next_now">现在到期</string>
+    <string name="moon_pages_tomorrow">明天</string>
+    <string name="moon_pages_today_at">今天 %1$s</string>
+    <string name="moon_pages_tomorrow_at">明天 %1$s</string>
+    <string name="moon_pages_yesterday_at">昨天 %1$s</string>
+    <string name="moon_pages_day_at">%1$s %2$s</string>
+    <string name="moon_pages_when_to">%1$s，发送到%2$s</string>
+    <string name="moon_pages_when_saved">%1$s，保存在网关上</string>
+    <string name="moon_pages_two_sentences">%1$s。%2$s。</string>
+    <plurals name="moon_pages_every_minutes">
+        <item quantity="other">每 %1$d 分钟</item>
+    </plurals>
+    <plurals name="moon_pages_every_hours">
+        <item quantity="other">每 %1$d 小时</item>
+    </plurals>
+    <plurals name="moon_pages_every_days">
+        <item quantity="other">每 %1$d 天</item>
+    </plurals>
+    <string name="moon_pages_pace_often">全天多次</string>
+    <string name="moon_pages_pace_daily">每天</string>
+    <string name="moon_pages_pace_sometimes">偶尔</string>
+    <string name="moon_pages_week_day">%1$s：%2$s</string>
+    <string name="moon_pages_week_nothing">无</string>
+    <string name="moon_pages_job_running">正在运行</string>
+    <string name="moon_pages_job_paused">已暂停</string>
+    <string name="moon_pages_job_paused_failed">已暂停，上次运行失败</string>
+    <string name="moon_pages_job_stopped">已停止，需要你处理</string>
+    <string name="moon_pages_job_missed">错过了上次运行</string>
+    <string name="moon_pages_job_undelivered">上次结果未送达</string>
+    <string name="moon_pages_job_failed">上次运行失败</string>
+    <string name="moon_pages_job_finished">已结束</string>
+    <string name="moon_pages_job_options">任务选项</string>
+    <string name="moon_pages_said_last">上次说了什么</string>
+    <string name="moon_pages_before_that">在那之前</string>
+    <plurals name="moon_pages_all_runs">
+        <item quantity="other">显示最近 %1$d 次运行</item>
+    </plurals>
+    <plurals name="moon_pages_messages">
+        <item quantity="other">%1$d 条消息</item>
+    </plurals>
+    <string name="moon_pages_edit_own">或用自己的话</string>
+    <string name="moon_pages_edit_where">回答发送到哪里</string>
+    <string name="moon_pages_runs_next">接下来的运行</string>
+    <string name="moon_pages_runs_once">只运行一次</string>
+    <string name="moon_pages_next_kept">沿用现有的时间安排。</string>
+    <string name="moon_pages_next_unread">保存时由 Hermes 计算时间。</string>
+    <string name="moon_pages_next_never">这样就不会再运行了。</string>
+    <plurals name="moon_pages_tokens_in_chats">
+        <item quantity="other">%2$d 个对话，共 %1$s token</item>
+    </plurals>
+    <string name="moon_pages_cost_billed">按提供商的实际计费</string>
+    <string name="moon_pages_cost_estimated">按标价估算</string>
+    <string name="moon_pages_moons_busiest">月亮越圆，当天用得越多。用得最多的是%1$s，共 %2$s token。</string>
+    <string name="moon_pages_days_used">%2$d 天中有 %1$d 天在使用</string>
+    <string name="moon_pages_days_used_run">%2$d 天中有 %1$d 天在使用，最多连续 %3$d 天</string>
+    <string name="moon_pages_from_cache">%1$s 的提示词来自缓存</string>
+    <string name="moon_pages_hours_most">今天 %1$s token，%2$s 用得最多</string>
+    <string name="moon_pages_of">%1$s / %2$s</string>
+    <string name="moon_pages_no_budget">未设预算</string>
+    <string name="moon_pages_look_back">回顾</string>
+    <string name="moon_pages_take_away">带走</string>
+    <string name="moon_pages_card_detail">把这些数字做成可分享的图片</string>
+    <string name="moon_pages_csv_detail">该时段的每一天，保存为文件并复制</string>
+    <string name="moon_pages_with_calls">共 %1$s 次模型调用和 %2$s 次工具调用</string>
+    <string name="moon_pages_year_tokens">token，在你与 Hermes 之间</string>
+    <plurals name="moon_pages_year_in_chats">
+        <item quantity="other">在 %1$s 个对话中，共 %2$s 次模型调用和 %3$s 次工具调用</item>
+    </plurals>
+    <plurals name="moon_pages_year_days">
+        <item quantity="other">天有 Hermes 相伴，共 %1$d 天</item>
+    </plurals>
+    <string name="moon_pages_year_run">最多连续 %1$d 天</string>
+    <string name="moon_pages_year_model">用得最多的模型</string>
+    <string name="moon_pages_year_tool">用得最多的工具</string>
+    <string name="moon_pages_year_skill">用得最多的技能</string>
+    <string name="moon_pages_year_of_tokens">%1$s token，占全年的 %2$s</string>
+    <string name="moon_pages_year_of_uses">使用 %1$s 次，占全部的 %2$s</string>
+    <string name="moon_pages_year_picture">把这一年做成一张图</string>
+    <plurals name="moon_pages_day_chats">
+        <item quantity="other">%1$d 个对话，其中 %2$d 个新的</item>
+    </plurals>
+    <plurals name="moon_pages_day_runs">
+        <item quantity="other">%1$d 次计划运行</item>
+    </plurals>
+    <string name="moon_pages_day_and">%1$s，以及 %2$s</string>
+    <string name="moon_pages_day_nothing">这 24 小时内什么都没有发生</string>
+    <plurals name="moon_pages_day_failed">
+        <item quantity="other">%1$d 个任务失败</item>
+    </plurals>
+    <string name="moon_pages_day_tokens">今天 %1$s token</string>
+    <plurals name="moon_pages_day_cards">
+        <item quantity="other">看板上 %1$d 张卡片已完成，%2$d 张进行中</item>
+    </plurals>
+    <string name="moon_pages_day_started">对话开始</string>
+    <string name="moon_pages_day_active">最后活跃</string>
+    <string name="moon_pages_day_ran">计划任务已运行</string>
+    <string name="moon_pages_day_failure">计划任务失败</string>
+    <string name="moon_pages_left">剩余 %1$s</string>
+    <string name="moon_pages_journey_moon">%1$s的月亮</string>
+    <string name="moon_pages_journey_pinned">已置顶</string>
+</resources>

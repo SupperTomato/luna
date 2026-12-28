@@ -30,7 +30,7 @@ class SpeechOut(private val context: Context) {
 
     /**
      * A reply is sounding right now: a clip's player started and not yet done, or the watch's own voice between its
-     * start and end. Unlike [speaking], not while a clip is on its way or preparing (the orb moves only meanwhile).
+     * start and end. Unlike [speaking], not while a clip is on its way or preparing (the light moves only while it sounds).
      */
     val sounding: StateFlow<Boolean> = _sounding.asStateFlow()
 

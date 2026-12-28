@@ -1,11 +1,12 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
@@ -26,6 +28,7 @@ import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -60,29 +63,33 @@ internal fun GevDelegationControls() {
     }
     if (unsupported) return
     val now = status ?: return
-    Column(
-        Modifier.fillMaxWidth()
-            .padding(vertical = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(shape)
+            .handCursor(!busy)
+            .toggleable(
+                value = now.paused, interactionSource = null, indication = rememberHoverIndication(Theme[colors][textColor], shape),
+                enabled = !busy, role = Role.Switch,
+            ) { asking = !now.paused }
+            .heightIn(min = 58.dp)
+            .padding(horizontal = LunaSheetRowEdge, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.fillMaxWidth()
-                .clickable(enabled = !busy, role = Role.Switch) { asking = !now.paused }
-                .padding(horizontal = 4.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(Res.string.gev_delegation_pause), style = Theme[typography][body], color = Theme[colors][textColor])
-                Text(
-                    if (now.paused) stringResource(Res.string.gev_delegation_paused_detail)
-                    else stringResource(Res.string.gev_delegation_limits, now.maxConcurrentChildren ?: 0, now.maxSpawnDepth ?: 0, now.active.size),
-                    style = Theme[typography][bodySmall],
-                    color = if (now.paused) Theme[colors][warning] else Theme[colors][textTertiary],
-                )
-                failure?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
-            }
-            Switch(checked = now.paused)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(Res.string.gev_delegation_pause), style = lunaRowWords, color = Theme[colors][textColor])
+            Text(
+                if (now.paused) stringResource(Res.string.gev_delegation_paused_detail)
+                else stringResource(Res.string.moon_work_delegation_limits, now.maxConcurrentChildren ?: 0, now.maxSpawnDepth ?: 0, now.active.size),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][if (now.paused) textSecondary else textTertiary],
+            )
+            failure?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
         }
+        Switch(checked = now.paused)
     }
     val pausing = asking
     Dialog(

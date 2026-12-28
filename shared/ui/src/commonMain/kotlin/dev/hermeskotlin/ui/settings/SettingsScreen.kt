@@ -1,290 +1,175 @@
 package dev.hermeskotlin.ui.settings
 
-import dev.hermeskotlin.ui.approvals3.rememberApprovals3Danger
-import dev.hermeskotlin.ui.approvals3.Approvals3SettingsEntry
-import dev.hermeskotlin.ui.approvals3.Approvals3SettingsOverlay
-import dev.hermeskotlin.designsystem.components.Tooltip
-import dev.hermeskotlin.designsystem.components.handCursor
-
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalWindowInfo
-import com.composables.icons.lucide.Monitor
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalFocusManager
-import kotlinx.coroutines.flow.drop
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import dev.hermeskotlin.designsystem.accent
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Activity
-import com.composables.icons.lucide.EllipsisVertical
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Star
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.BellRing
-import com.composables.icons.lucide.PanelLeft
-import com.composables.icons.lucide.PanelTop
-import com.composables.icons.lucide.Vibrate
-import com.composables.icons.lucide.ArrowLeftRight
-import com.composables.icons.lucide.Brain
-import com.composables.icons.lucide.Cat
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Gauge
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.Image
-import com.composables.icons.lucide.CloudDownload
-import com.composables.icons.lucide.CloudUpload
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Undo2
-import com.composables.icons.lucide.Upload
-import com.composables.icons.lucide.LayoutGrid
-import com.composables.icons.lucide.Languages
-import androidx.compose.runtime.saveable.rememberSaveable
-import dev.hermeskotlin.designsystem.components.DropdownMenu
-import dev.hermeskotlin.designsystem.components.MenuAction
-import dev.hermeskotlin.ui.gateways.ClientCertDialog
-import dev.hermeskotlin.ui.gateways.RemoveGatewayDialog
-import dev.hermeskotlin.ui.gateways.RenameGatewayDialog
-import dev.hermeskotlin.ui.gateways.savedLabel
-import dev.hermeskotlin.ui.LanguagePageReturn
-import dev.hermeskotlin.ui.rememberLanguageChoice
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Lightbulb
-import com.composables.icons.lucide.Lock
-import com.composables.icons.lucide.LogOut
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.MessageSquarePlus
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.Moon
-import com.composables.icons.lucide.Phone
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Send
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.Smartphone
-import com.composables.icons.lucide.Sun
-import com.composables.icons.lucide.Watch
-import com.composables.icons.lucide.WrapText
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Wrench
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import dev.hermeskotlin.core.gateway.HermesVersion
-import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.backup.TurnBackOn
 import dev.hermeskotlin.core.bots.Bot
+import dev.hermeskotlin.core.bots.SidebarMode
+import dev.hermeskotlin.core.gateway.CheckStage
+import dev.hermeskotlin.core.gateway.SavedGateway
+import dev.hermeskotlin.core.gateway.StageResult
+import dev.hermeskotlin.core.phone.PhoneTool
+import dev.hermeskotlin.core.phone.PhoneToolsBridge
+import dev.hermeskotlin.core.phone.PhoneToolsStatus.State
 import dev.hermeskotlin.core.phone.enabledPhoneTools
 import dev.hermeskotlin.core.plugins.NextPromptApi
 import dev.hermeskotlin.core.push.PushStatus
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.CallTarget
+import dev.hermeskotlin.core.settings.DictationEngine
 import dev.hermeskotlin.core.settings.RunningSend
 import dev.hermeskotlin.core.settings.TextSize
 import dev.hermeskotlin.core.settings.ThemeMode
-import dev.hermeskotlin.core.settings.DictationEngine
 import dev.hermeskotlin.core.settings.WallpaperStrength
-import dev.hermeskotlin.designsystem.AccentPalette
+import dev.hermeskotlin.core.voice.DictationLanguage
+import dev.hermeskotlin.core.voice.DictationLanguages
 import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.BottomSheet
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.DropdownMenu
-import dev.hermeskotlin.designsystem.components.MenuChoice
-import dev.hermeskotlin.core.voice.DictationLanguage
-import dev.hermeskotlin.core.voice.DictationLanguages
-import dev.hermeskotlin.core.voice.dictationLanguageFor
-import com.composables.icons.lucide.ChevronDown
-import dev.hermeskotlin.designsystem.components.VerticalScrollbar
-import androidx.compose.foundation.layout.fillMaxHeight
 import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.DropdownMenu
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.MenuAction
+import dev.hermeskotlin.designsystem.components.MenuChoice
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.SegmentedControl
-import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.MoonPhase
+import dev.hermeskotlin.designsystem.components.RealMoon
+import dev.hermeskotlin.designsystem.components.SheetGutter
+import dev.hermeskotlin.designsystem.components.SheetHeader
 import dev.hermeskotlin.designsystem.components.Surface
 import dev.hermeskotlin.designsystem.components.Switch
-import dev.hermeskotlin.designsystem.components.halo
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.inverse
-import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.onInverse
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.heading as headingType
+import dev.hermeskotlin.designsystem.icons.AppWindow
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.Ellipsis
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Languages
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.Phone
+import dev.hermeskotlin.designsystem.icons.ShieldCheck
+import dev.hermeskotlin.designsystem.icons.Smartphone
+import dev.hermeskotlin.designsystem.icons.Star
+import dev.hermeskotlin.designsystem.icons.Trash2
 import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surface3
+import dev.hermeskotlin.designsystem.strokeStrong
 import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textMuted
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.title
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.LanguagePageReturn
+import dev.hermeskotlin.ui.PageRowHeight
+import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.QuickEntryHotkey
+import dev.hermeskotlin.ui.SidebarPage
+import dev.hermeskotlin.ui.admin.GatewayAdminOverlays
+import dev.hermeskotlin.ui.admin.GatewayAdminSettingsRows
+import dev.hermeskotlin.ui.admin.rememberGatewayAdminPages
+import dev.hermeskotlin.ui.approvals3.Approvals3SettingsOverlay
+import dev.hermeskotlin.ui.approvals3.rememberApprovals3Danger
 import dev.hermeskotlin.ui.backup.BackupPages
 import dev.hermeskotlin.ui.backup.BackupStep
 import dev.hermeskotlin.ui.backup.BackupTarget
 import dev.hermeskotlin.ui.backup.BackupViewModel
 import dev.hermeskotlin.ui.backup.rememberBackupFilePicker
 import dev.hermeskotlin.ui.backup.turnedBackOn
-import dev.hermeskotlin.ui.bots.BotFaces
 import dev.hermeskotlin.ui.bots.BotAvatar
-import dev.hermeskotlin.ui.LocalAppVersion
-import dev.hermeskotlin.ui.admin.GatewayAdminOverlays
-import dev.hermeskotlin.ui.admin.GatewayAdminSettingsRows
-import dev.hermeskotlin.ui.admin.rememberGatewayAdminPages
-import dev.hermeskotlin.ui.PlatformBackHandler
-import dev.hermeskotlin.ui.hasVoice
-import dev.hermeskotlin.ui.windowControlsHeight
-import dev.hermeskotlin.ui.CopyableOnDesktop
-import dev.hermeskotlin.ui.isDesktop
-import dev.hermeskotlin.ui.macKeys
-import dev.hermeskotlin.ui.systemTraySupported
-import dev.hermeskotlin.ui.PageRowHeight
-import dev.hermeskotlin.ui.keysLabel
-import dev.hermeskotlin.ui.QuickEntryHotkey
-import dev.hermeskotlin.ui.Shortcut
-import dev.hermeskotlin.ui.zoomAfter
-import com.composables.icons.lucide.AppWindow
-import com.composables.icons.lucide.Keyboard
-import dev.hermeskotlin.ui.chat.AppMark
-import dev.hermeskotlin.ui.chat.label
-import dev.hermeskotlin.ui.chat.summary
-import dev.hermeskotlin.core.gateway.CheckStage
-import dev.hermeskotlin.core.gateway.StageResult
-import dev.hermeskotlin.ui.connect.ConnectionChecklist
-import dev.hermeskotlin.ui.sessions.SubpageHeader
-import dev.hermeskotlin.ui.sessions.navIcon
-import dev.hermeskotlin.ui.sessions.navLabel
-import dev.hermeskotlin.ui.SidebarPage
-import dev.hermeskotlin.core.bots.SidebarMode
-import com.composables.icons.lucide.LayoutList
-import dev.hermeskotlin.ui.update.UpdateBanner
-import dev.hermeskotlin.core.phone.PhoneTool
-import dev.hermeskotlin.core.phone.PhoneToolsBridge
-import dev.hermeskotlin.core.phone.PhoneToolsStatus.State
+import dev.hermeskotlin.ui.bots.BotFaces
 import dev.hermeskotlin.ui.chat.agentScreenRendererAvailable
-import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
-import kotlin.math.roundToInt
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.input.ImeAction
-import com.composables.icons.lucide.Search
-import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.ui.connect.ConnectionChecklist
+import dev.hermeskotlin.ui.gateways.ClientCertDialog
+import dev.hermeskotlin.ui.gateways.RemoveGatewayDialog
+import dev.hermeskotlin.ui.gateways.RenameGatewayDialog
+import dev.hermeskotlin.ui.gateways.savedLabel
+import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.keysLabel
+import dev.hermeskotlin.ui.macKeys
+import dev.hermeskotlin.ui.rememberLanguageChoice
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.systemTraySupported
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 /** App preferences, the signed-in account and version info, as one page over the home screen. */
 @Composable
@@ -428,7 +313,7 @@ fun SettingsScreen(
         )
     }
     if (connectedDevicesOpen) {
-        ConnectedDevicesScreen(settings, onUpdate = viewModel::update, onBack = { connectedDevicesOpen = false })
+        ConnectedDevicesScreen(settings, onUpdate = viewModel::update, onOpenPhoneTools = { phoneToolsOpen = true }, onBack = { connectedDevicesOpen = false })
     }
     if (appIconOpen) AppIconScreen(onBack = { appIconOpen = false })
     if (sidebarPagesOpen) SidebarPagesScreen(settings, viewModel::update, onBack = { sidebarPagesOpen = false })
@@ -480,7 +365,7 @@ fun SettingsScreen(
     }
 }
 
-/** "Check connection": each stage on a line down the sheet, then Check again. */
+/** "Check connection": each stage on a line down the sheet, then Check again at its foot, whatever the list above it scrolls to. */
 @Composable
 internal fun ConnectionCheckSheet(
     visible: Boolean,
@@ -492,36 +377,20 @@ internal fun ConnectionCheckSheet(
     addresses: List<AddressAnswer> = emptyList(),
 ) {
     BottomSheet(visible = visible, onDismiss = onDismiss) {
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(Res.string.common_check_connection), style = Theme[typography][title], color = Theme[colors][text], modifier = Modifier.semantics { heading() })
-                Text(stringResource(Res.string.settings_check_sheet_detail), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            }
-            ConnectionChecklist(results, running = running, addresses = addresses)
-            InversePillButton(if (running) stringResource(Res.string.common_checking) else stringResource(Res.string.common_check_again), Lucide.RefreshCw, onCheckAgain, loading = running)
-        }
-    }
-}
-
-/** A full-width pill in the inverse colour: the one action that ends a sheet. */
-@Composable
-private fun InversePillButton(text: String, icon: ImageVector, onClick: () -> Unit, loading: Boolean = false) {
-    val interaction = remember { MutableInteractionSource() }
-    val on = Theme[colors][onInverse]
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = MinTouchTarget)
-            .clip(CircleShape)
-            .background(Theme[colors][inverse], CircleShape)
-            .handCursor(!loading)
-            .clickable(interaction, rememberHoverIndication(on), enabled = !loading, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (loading) Spinner(Modifier.size(15.dp), color = on) else UnstyledIcon(icon, contentDescription = null, tint = on, modifier = Modifier.size(15.dp))
-        Text(text, style = Theme[typography][body].copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold), color = on)
+        SheetHeader(stringResource(Res.string.common_check_connection), stringResource(Res.string.settings_check_sheet_detail))
+        ConnectionChecklist(
+            results,
+            running = running,
+            modifier = Modifier.weight(1f, fill = false).verticalScrollWithBar().padding(horizontal = SheetGutter, vertical = 8.dp),
+            addresses = addresses,
+        )
+        Button(
+            stringResource(if (running) Res.string.common_checking else Res.string.common_check_again),
+            onClick = onCheckAgain,
+            modifier = Modifier.fillMaxWidth().padding(start = SheetGutter, end = SheetGutter, top = 12.dp, bottom = 4.dp),
+            size = ButtonSize.Large,
+            loading = running,
+        )
     }
 }
 
@@ -557,10 +426,9 @@ private fun DesktopAgentCardsSetting(settings: AppSettings, onUpdate: ((AppSetti
                 )
             }
         },
-        icon = Lucide.AppWindow,
     )
     if (enabled && status.state == State.NotInstalled) {
-        ActionRow(stringResource(Res.string.phone_set_up), Lucide.AppWindow) { installAsked = true }
+        ActionRow(stringResource(Res.string.phone_set_up), Glyphs.AppWindow) { installAsked = true }
     }
     if (enabled) status.update?.let { PluginUpdateRow(it, bridge::updatePlugin) }
     Divider()
@@ -689,9 +557,6 @@ internal class BackupRows(
     val onUndo: () -> Unit = {},
 )
 
-/** The Luna community server; the invite never expires. */
-internal const val DISCORD_INVITE = "https://discord.gg/wCtyvQ3KcM"
-
 /** The sidebar page each side of the Chats / Bots switch is, for its name and icon. */
 internal val SidebarMode.page: SidebarPage
     get() = when (this) {
@@ -785,13 +650,15 @@ internal fun pushDetail(on: Boolean, push: PushStatus): String {
     }
 }
 
-/** The gateway in use and who is signed in, with Check, on top of the page. */
+/**
+ * The gateway in use as the head of the Account & gateways page: its world, its name, who is signed in and where it is,
+ * with what can be done to the gateway itself in the menu at its end.
+ */
 @Composable
-internal fun AccountCard(
+internal fun AccountRow(
     gatewayName: String,
     gatewayUrl: String,
     userLabel: String?,
-    onCheck: () -> Unit,
     gateway: SavedGateway? = null,
     primary: Boolean = true,
     onSetPrimary: (SavedGateway) -> Unit = {},
@@ -799,119 +666,52 @@ internal fun AccountCard(
     onSetClientCert: (SavedGateway, String?) -> Unit = { _, _ -> },
     onRemove: (SavedGateway) -> Unit = {},
 ) {
-    val shape = RoundedCornerShape(20.dp)
     var menuOpen by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<SavedGateway?>(null) }
     var certTarget by remember { mutableStateOf<SavedGateway?>(null) }
     var removeTarget by remember { mutableStateOf<SavedGateway?>(null) }
-    val moreFor = stringResource(Res.string.gateways_more_for, gatewayName)
-    // The address gets a line of its own under the row: beside a Check pill and a menu at 360dp there is room
-    // for about 20 characters, and a host like fields.siren-smelt.ts.net has nowhere to wrap.
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Theme[colors][surface], shape)
-            .border(1.dp, Theme[colors][stroke], shape),
+    // The menu's button brings a margin of its own: with this much less of the row's, its dots end where the page's words do.
+    val end = if (gateway != null) (LunaRowInset + 11.dp - MinTouchTarget / 2).coerceAtLeast(0.dp) else LunaRowInset
+    Row(
+        Modifier.fillMaxWidth().padding(start = LunaRowInset, end = end, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppMark(40.dp, glow = false)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    gatewayName,
-                    style = Theme[typography][body].copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
-                    color = Theme[colors][text],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    userLabel ?: stringResource(Res.string.settings_signed_in),
-                    style = Theme[typography][code].copy(fontSize = 11.5.sp),
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            // Check and its menu share one gap; the pill's own margin beside half a 48dp touch box read as two.
-            Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
-                PillButton(stringResource(Res.string.common_check), Lucide.Activity, onCheck, description = stringResource(Res.string.common_check_connection))
-                if (gateway != null) {
-                    DropdownMenu(
-                        expanded = menuOpen,
-                        onExpandedChange = { menuOpen = it },
-                        // Under its button: this card heads the Account & gateways page, and opened above it the menu
-                        // was pushed against the top of the screen, over its own button and the page title (seen on an
-                        // emulator).
-                        items = {
-                            if (!primary) MenuAction(stringResource(Res.string.gateways_make_primary), Lucide.Star, onClick = { menuOpen = false; onSetPrimary(gateway) })
-                            MenuAction(stringResource(Res.string.gateways_rename), Lucide.Pencil, onClick = { menuOpen = false; renameTarget = gateway })
-                            if (!isDesktop || gateway.url.startsWith("https://")) MenuAction(stringResource(Res.string.gateways_client_cert), Lucide.ShieldCheck, onClick = { menuOpen = false; certTarget = gateway })
-                            MenuAction(stringResource(Res.string.common_remove), Lucide.Trash2, onClick = { menuOpen = false; removeTarget = gateway })
-                        },
-                    ) {
-                        // 30dp rather than IconButton's 48dp box: most of what read as a gap after Check, taken
-                        // from the address beside it.
-                        Box(
-                            Modifier.size(30.dp).clip(CircleShape).handCursor().clickable { menuOpen = true }
-                                .semantics { contentDescription = moreFor },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            UnstyledIcon(Lucide.EllipsisVertical, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-            }
-        }
-        val address = gatewayUrl.substringAfter("://").trimEnd('/').takeIf { it != gatewayName.trimEnd('/') }
-        if (address != null) {
+        World(gatewayName, size = 64.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(gatewayName, style = Theme[typography][headingType], color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                address,
-                style = Theme[typography][code].copy(fontSize = 11.5.sp),
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
+                if (userLabel != null) stringResource(Res.string.moon_settings_signed_in_as, userLabel) else stringResource(Res.string.settings_signed_in),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textSecondary],
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(start = 62.dp, end = 12.dp, top = 2.dp, bottom = 9.dp),
             )
+            val address = gatewayUrl.substringAfter("://").trimEnd('/').takeIf { it != gatewayName.trimEnd('/') }
+            // Two lines: a long host has nowhere to wrap but mid-name, and one line would cut it short.
+            if (address != null) Text(address, style = Theme[typography][code], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (gateway != null) {
+            DropdownMenu(
+                expanded = menuOpen,
+                onExpandedChange = { menuOpen = it },
+                // Under its button: this row heads the Account & gateways page, and opened above it the menu was pushed
+                // against the top of the screen, over its own button and the page title (seen on an emulator).
+                items = {
+                    if (!primary) MenuAction(stringResource(Res.string.gateways_make_primary), Glyphs.Star, onClick = { menuOpen = false; onSetPrimary(gateway) })
+                    MenuAction(stringResource(Res.string.gateways_rename), Glyphs.Pencil, onClick = { menuOpen = false; renameTarget = gateway })
+                    if (!isDesktop || gateway.url.startsWith("https://")) MenuAction(stringResource(Res.string.gateways_client_cert), Glyphs.ShieldCheck, onClick = { menuOpen = false; certTarget = gateway })
+                    MenuAction(stringResource(Res.string.common_remove), Glyphs.Trash2, onClick = { menuOpen = false; removeTarget = gateway })
+                },
+            ) {
+                IconButton(Glyphs.Ellipsis, stringResource(Res.string.gateways_more_for, gatewayName), onClick = { menuOpen = true })
+            }
         }
     }
 
     RenameGatewayDialog(renameTarget, onDismiss = { renameTarget = null }, onRename = onRename)
     RemoveGatewayDialog(removeTarget, onDismiss = { removeTarget = null }, onRemove = onRemove)
     ClientCertDialog(certTarget, onDismiss = { certTarget = null }, onSet = { g, alias -> certTarget = null; onSetClientCert(g, alias) })
-}
-
-/** A small surface-3 pill with an accent icon, drawn 32dp inside a full touch target. */
-@Composable
-private fun PillButton(caption: String, icon: ImageVector, onClick: () -> Unit, description: String = caption) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .heightIn(min = MinTouchTarget)
-            .handCursor()
-            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description }
-            .padding(horizontal = 4.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .heightIn(min = 32.dp)
-                .clip(CircleShape)
-                .background(Theme[colors][surface3], CircleShape)
-                .indication(interaction, rememberHoverIndication(Theme[colors][text]))
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-                .clearAndSetSemantics { },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(13.dp))
-            Text(caption, style = Theme[typography][label].copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium), color = Theme[colors][text])
-        }
-    }
 }
 
 /** Where each [Section] of a page starts in its scroll, for the desktop's list of sections beside the page. */
@@ -956,6 +756,7 @@ internal fun settingMatches(query: String, vararg texts: String?): Boolean {
     return words.isEmpty() || texts.any { it?.replace('’', '\'')?.contains(words, ignoreCase = true) == true }
 }
 
+/** A named group of a page's rows on one pane, which the settings search can narrow or leave out. */
 @Composable
 internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     if (LocalLunaSettingsRecorder.current != null) {
@@ -985,19 +786,10 @@ internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit)
                 if (hidden) layout(placeable.width, 0) {} else layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             }
             // Searching, the page sets no gap between sections, as hidden ones would leave theirs.
-            .padding(bottom = if (searching) 22.dp else 0.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(bottom = if (searching) 28.dp else 0.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            title.uppercase(),
-            style = Theme[typography][eyebrow],
-            color = Theme[colors][textTertiary],
-            // Spoken as written, not spelled out in capitals.
-            modifier = Modifier.padding(start = 6.dp).semantics {
-                heading()
-                contentDescription = title
-            },
-        )
+        LunaGroupLabel(title)
         Surface(Modifier.fillMaxWidth()) {
             CompositionLocalProvider(LocalSettingsQuery provides if (whole) "" else query) {
                 Column(Modifier.onSizeChanged { empty = it.height == 0 }, content = content)
@@ -1010,7 +802,7 @@ internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit)
 internal fun Divider() {
     // Searching, the rows that are left stand alone; a rule would mark where hidden ones were.
     if (LocalSettingsQuery.current.isNotBlank() || LocalLunaSettingsRecorder.current != null) return
-    Box(Modifier.lunaDivider().padding(horizontal = 14.dp).fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
+    Box(Modifier.lunaDivider().padding(horizontal = LunaRowInset).fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
 }
 
 /** The whole row opens the picker; a bot keeps its face, either session choice uses the phone. */
@@ -1026,17 +818,15 @@ internal fun CallTargetRow(target: CallTarget, faces: BotFaces, onClick: () -> U
         LunaValueRow(title, detail, label, onClick, Modifier.lunaSettingTarget(title))
         return
     }
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = LunaRowInset, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         if (bot != null) BotAvatar(bot, faces.picture(bot), size = 32.dp)
-        else Box(Modifier.size(32.dp).background(Theme[colors][accent], RoundedCornerShape(Theme[radii][radiusSmall])), contentAlignment = Alignment.Center) {
-            UnstyledIcon(Lucide.Phone, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-        }
+        else LunaIconTile(Glyphs.Phone)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Theme[typography][body], color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = lunaRowWords, color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(label, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
         }
-        UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
+        UnstyledIcon(Glyphs.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(13.dp))
     }
 }
 
@@ -1045,17 +835,17 @@ internal fun CallTargetRow(target: CallTarget, faces: BotFaces, onClick: () -> U
 internal fun Field(title: String, detail: String? = null, value: String? = null, control: @Composable () -> Unit) {
     if (!settingRowShown(title, detail, value)) return
     val luna = LocalLunaSettingsLook.current
-    Column(Modifier.fillMaxWidth().lunaSettingTarget(title).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().lunaSettingTarget(title).padding(horizontal = LunaRowInset, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (luna) {
                 // A slider's value sits at the end of its title.
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     LunaRowTitle(title, Theme[colors][text], Modifier.weight(1f))
-                    if (value != null) Text(value, style = Theme[typography][body], color = Theme[colors][textSecondary])
+                    if (value != null) Text(value, style = Theme[typography][bodySmall].copy(fontFeatureSettings = "tnum"), color = Theme[colors][textSecondary])
                 }
                 if (detail != null) LunaCaption(detail)
             } else {
-                Text(title, style = Theme[typography][body], color = Theme[colors][text])
+                Text(title, style = lunaRowWords, color = Theme[colors][text])
                 if (detail != null) Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
             }
         }
@@ -1063,7 +853,7 @@ internal fun Field(title: String, detail: String? = null, value: String? = null,
     }
 }
 
-/** A setting that's on or off: the whole row toggles. An [icon] sits on a small tile before the title. */
+/** A setting that's on or off: the whole row toggles. An [icon] stands before the title, but in Settings, where a switch has none. */
 @Composable
 internal fun SwitchRow(title: String, detail: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit, icon: ImageVector? = null, enabled: Boolean = true, titleColor: Color? = null) {
     if (!settingRowShown(title, detail)) return
@@ -1072,11 +862,12 @@ internal fun SwitchRow(title: String, detail: String?, checked: Boolean, onCheck
         Modifier
             .fillMaxWidth()
             .lunaSettingTarget(title)
-            .handCursor()
+            .heightIn(min = PageRowHeight)
+            .handCursor(enabled)
             .alpha(if (enabled) 1f else 0.45f)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = LunaRowInset, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // A switch has no icon in Settings, so every row's words start at one edge.
@@ -1086,7 +877,7 @@ internal fun SwitchRow(title: String, detail: String?, checked: Boolean, onCheck
                 LunaRowTitle(title, titleColor ?: Theme[colors][text])
                 if (detail != null) LunaCaption(detail)
             } else {
-                Text(title, style = Theme[typography][body], color = titleColor ?: Theme[colors][text])
+                Text(title, style = lunaRowWords, color = titleColor ?: Theme[colors][text])
                 if (detail != null) Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
             }
         }
@@ -1094,66 +885,16 @@ internal fun SwitchRow(title: String, detail: String?, checked: Boolean, onCheck
     }
 }
 
+/** The mark a row starts with, the same on every page ([LunaIconTile]). */
 @Composable
-internal fun IconTile(icon: ImageVector) {
-    if (LocalLunaSettingsLook.current) {
-        LunaRoundIcon(icon, size = 34.dp)
-        return
-    }
-    Box(
-        Modifier.size(32.dp).background(Theme[colors][surface2], RoundedCornerShape(Theme[radii][radiusSmall])),
-        contentAlignment = Alignment.Center,
-    ) {
-        UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(15.dp))
-    }
-}
+internal fun IconTile(icon: ImageVector) = LunaIconTile(icon)
 
 /**
- * One 30dp swatch per accent preset, drawn in the accent the current light or dark scheme would use, the
- * picked one ringed in its own colour. Each is a 48dp touch target; on a narrow phone or with a large display
- * size the row wraps.
+ * The text sizes as stops on a thin line between a small A and a large one, a full moon standing at the one in use. Tap
+ * or drag to a stop; screen readers adjust it like any slider.
  */
 @Composable
-internal fun AccentPicker(selected: AccentPalette, onSelect: (AccentPalette) -> Unit) {
-    val dark = Theme[colors][background].luminance() < 0.5f
-    FlowRow(Modifier.selectableGroup()) {
-        // Olympus, the gold from before Luna's rebrand, is Luna's Gold to the eye (#8A5F00 by #855A08): side by
-        // side they read as one colour listed twice (seen on an emulator). It stays for a phone that has it chosen.
-        AccentPalette.all.filter { it != AccentPalette.Olympus || it == selected }.forEach { palette ->
-            val isSelected = palette == selected
-            val color = if (dark) palette.dark.accent else palette.light.accent
-            // A colour's name, tooltip and all, in the app's language.
-            val name = accentName(palette)
-            // A colour's name, for a pointer that rests on it.
-            Tooltip(name) {
-                Box(
-                    Modifier
-                        .size(MinTouchTarget)
-                        .clip(CircleShape)
-                        .handCursor()
-                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(palette) })
-                        .semantics { contentDescription = name },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        Modifier
-                            .size(38.dp)
-                            .border(2.dp, if (isSelected) color else Color.Transparent, CircleShape)
-                            .padding(4.dp)
-                            .background(color, CircleShape),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * The text sizes as stops on a track, small "A" to large "A", the current one named underneath. Tap or drag
- * to a stop; screen readers adjust it like any slider.
- */
-@Composable
-internal fun TextSizeSlider(selected: TextSize, onSelect: (TextSize) -> Unit) {
+internal fun TextSizeSlider(selected: TextSize, onSelect: (TextSize) -> Unit, modifier: Modifier = Modifier) {
     val sizes = TextSize.entries
     val index = sizes.indexOf(selected)
     val last = sizes.lastIndex
@@ -1165,6 +906,10 @@ internal fun TextSizeSlider(selected: TextSize, onSelect: (TextSize) -> Unit) {
     val fontScale = LocalDensity.current.fontScale
     val textSizeA11y = stringResource(Res.string.settings_text_size)
     val sizeName = textSizeLabel(selected)
+    // Right to left, the small "A" is on the right: the finger and the arrow keys go by what's on screen.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val smallerKey = if (rtl) Key.DirectionRight else Key.DirectionLeft
+    val largerKey = if (rtl) Key.DirectionLeft else Key.DirectionRight
     // A keyboard reaches it with Tab and steps it with the arrows, Home and End, as a desktop's sliders go.
     var keyFocused by remember { mutableStateOf(false) }
     val keys = if (!isDesktop) Modifier else Modifier
@@ -1173,8 +918,8 @@ internal fun TextSizeSlider(selected: TextSize, onSelect: (TextSize) -> Unit) {
         .onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
             val to = when (event.key) {
-                Key.DirectionLeft, Key.DirectionDown -> current - 1
-                Key.DirectionRight, Key.DirectionUp -> current + 1
+                smallerKey, Key.DirectionDown -> current - 1
+                largerKey, Key.DirectionUp -> current + 1
                 Key.MoveHome -> 0
                 Key.MoveEnd -> last
                 else -> return@onKeyEvent false
@@ -1182,80 +927,69 @@ internal fun TextSizeSlider(selected: TextSize, onSelect: (TextSize) -> Unit) {
             pick(to.coerceIn(0, last))
             true
         }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(20.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-                Text("A", style = Theme[typography][label].copy(fontSize = (12 / fontScale).sp), color = Theme[colors][textTertiary])
-            }
-            BoxWithConstraints(
-                Modifier
-                    .weight(1f)
-                    .height(MinTouchTarget)
-                    .handCursor()
-                    .then(keys)
-                    .semantics {
-                        contentDescription = textSizeA11y
-                        stateDescription = sizeName
-                        progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..last.toFloat(), steps = last - 1)
-                        setProgress { target ->
-                            pick(target.roundToInt().coerceIn(0, last))
-                            true
-                        }
-                    }
-                    .pointerInput(last) {
-                        // Stops sit half a thumb in from each end, where the thumb's centre can reach.
-                        val inset = (SLIDER_THUMB / 2).toPx()
-                        fun at(x: Float) = ((x - inset) / (size.width - inset * 2) * last).roundToInt().coerceIn(0, last)
-                        detectTapGestures { pick(at(it.x)) }
-                    }
-                    .pointerInput(last) {
-                        val inset = (SLIDER_THUMB / 2).toPx()
-                        fun at(x: Float) = ((x - inset) / (size.width - inset * 2) * last).roundToInt().coerceIn(0, last)
-                        detectHorizontalDragGestures { change, _ -> pick(at(change.position.x)) }
-                    },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                val fraction = index.toFloat() / last
-                val inset = SLIDER_THUMB / 2
-                val track = Modifier.padding(horizontal = inset - 3.dp)
-                Box(track.fillMaxWidth().height(4.dp).background(Theme[colors][surface3], CircleShape))
-                Box(
-                    track
-                        .width(6.dp + (maxWidth - SLIDER_THUMB) * fraction)
-                        .height(4.dp)
-                        .background(Theme[colors][accent], CircleShape),
-                )
-                // The stops, each a dot centred where the thumb's centre lands; the passed ones in the accent.
-                Row(track.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    sizes.forEachIndexed { i, _ ->
-                        Box(Modifier.size(6.dp).background(if (i <= index) Theme[colors][accent] else Theme[colors][textMuted], CircleShape))
+    val ahead = Theme[colors][strokeStrong]
+    val passed = Theme[colors][accentText]
+    val ring = Theme[colors][accent]
+    val letter = Theme[typography][headingType]
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("A", style = letter.copy(fontSize = (17 / fontScale).sp), color = Theme[colors][textSecondary], modifier = Modifier.clearAndSetSemantics { })
+        Box(
+            Modifier
+                .weight(1f)
+                .height(MinTouchTarget)
+                .handCursor()
+                .then(keys)
+                .semantics {
+                    contentDescription = textSizeA11y
+                    stateDescription = sizeName
+                    progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..last.toFloat(), steps = last - 1)
+                    setProgress { target ->
+                        pick(target.roundToInt().coerceIn(0, last))
+                        true
                     }
                 }
-                Box(
-                    Modifier
-                        .offset { IntOffset(((maxWidth - SLIDER_THUMB) * fraction).roundToPx(), 0) }
-                        .size(SLIDER_THUMB)
-                        .dropShadow(CircleShape, Shadow(radius = 8.dp, color = Color.Black.copy(alpha = 0.35f), offset = DpOffset(0.dp, 2.dp)))
-                        .background(Color.White, CircleShape)
-                        // The keyboard's focus shows as a ring in the accent, as a button's does.
-                        .then(if (keyFocused) Modifier.border(2.dp, Theme[colors][accent], CircleShape) else Modifier),
-                )
-            }
-            Box(Modifier.width(20.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-                Text("A", style = Theme[typography][label].copy(fontSize = (18 / fontScale).sp), color = Theme[colors][textTertiary])
-            }
+                .pointerInput(last, rtl) {
+                    val inset = (SLIDER_THUMB / 2).toPx()
+                    detectTapGestures { pick(sliderStopAt(it.x, size.width.toFloat(), inset, last, rtl)) }
+                }
+                .pointerInput(last, rtl) {
+                    val inset = (SLIDER_THUMB / 2).toPx()
+                    detectHorizontalDragGestures { change, _ -> pick(sliderStopAt(change.position.x, size.width.toFloat(), inset, last, rtl)) }
+                }
+                .drawBehind {
+                    val inset = (SLIDER_THUMB / 2).toPx()
+                    val line = 2.dp.toPx()
+                    // Where the moon's centre stands at each stop, from the small A to the large one.
+                    val stops = List(sizes.size) { i ->
+                        val along = inset + (size.width - inset * 2) * i / last
+                        Offset(if (rtl) size.width - along else along, size.height / 2)
+                    }
+                    drawLine(ahead, stops.first(), stops.last(), line, StrokeCap.Round)
+                    drawLine(passed, stops.first(), stops[index], line, StrokeCap.Round)
+                    stops.forEachIndexed { i, stop -> drawCircle(if (i <= index) passed else ahead, radius = 3.dp.toPx(), center = stop) }
+                    // The keyboard's focus shows as a ring in the page's light, as a button's does.
+                    if (keyFocused) drawCircle(ring, radius = inset + 3.dp.toPx(), center = stops[index], style = Stroke(line))
+                },
+        ) {
+            RealMoon(SLIDER_THUMB, Modifier.align(BiasAlignment(2f * index / last - 1f, 0f)), phase = MoonPhase.Full)
         }
-        if (!LocalLunaSettingsLook.current) Text(
-            sizeName,
-            style = Theme[typography][label].copy(fontSize = 12.sp),
-            color = Theme[colors][accentText],
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
-        )
+        Text("A", style = letter.copy(fontSize = (28 / fontScale).sp, lineHeight = 32.sp), color = Theme[colors][textSecondary], modifier = Modifier.clearAndSetSemantics { })
     }
 }
 
-private val SLIDER_THUMB = 22.dp
+/** The moon that stands at the text size in use. */
+private val SLIDER_THUMB = 24.dp
+
+/**
+ * Which stop of a slider, 0 to [last], a finger at [x] is nearest. The stops run between [inset] in from either end of
+ * its [width], where the thumb's centre can reach, and from the right when it reads right to left ([rtl]).
+ */
+internal fun sliderStopAt(x: Float, width: Float, inset: Float, last: Int, rtl: Boolean): Int {
+    val along = (if (rtl) width - x else x) - inset
+    // Before its first layout, or squeezed to nothing, it has no track to share out.
+    val track = (width - inset * 2).coerceAtLeast(1f)
+    return (along / track * last).roundToInt().coerceIn(0, last)
+}
 
 /** The theme modes as the Theme control names them. */
 @Composable
@@ -1305,9 +1039,9 @@ internal fun DictationLanguageRow(selected: DictationLanguage?, onSelect: (Dicta
         onExpandedChange = { open = it },
         maxHeight = 420.dp,
         items = {
-            MenuChoice(system, Lucide.Smartphone, selected = selected == null, onClick = { onSelect(null) })
+            MenuChoice(system, Glyphs.Smartphone, selected = selected == null, onClick = { onSelect(null) })
             for (language in DictationLanguages) {
-                MenuChoice(language.endonym, Lucide.Languages, selected = language == selected, onClick = { onSelect(language) })
+                MenuChoice(language.endonym, Glyphs.Languages, selected = language == selected, onClick = { onSelect(language) })
             }
         },
     ) {
@@ -1320,12 +1054,12 @@ internal fun DictationLanguageRow(selected: DictationLanguage?, onSelect: (Dicta
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconTile(Lucide.Languages)
+            IconTile(Glyphs.Languages)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(title, style = Theme[typography][body], color = Theme[colors][text])
                 Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
             }
-            UnstyledIcon(Lucide.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
+            UnstyledIcon(Glyphs.ChevronDown, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -1361,41 +1095,25 @@ internal fun runningSendSummary(mode: RunningSend): String = stringResource(
     },
 )
 
-/** An accent swatch's name for screen readers and tooltips; a palette the catalogue doesn't know keeps its name. */
-@Composable
-private fun accentName(palette: AccentPalette): String {
-    // The palette's own name is the stored setting and stays English, so it's matched on the palette.
-    val key = when (palette) {
-        AccentPalette.Blue -> Res.string.accent_blue
-        AccentPalette.Violet -> Res.string.accent_violet
-        AccentPalette.Green -> Res.string.accent_green
-        AccentPalette.Orange -> Res.string.accent_orange
-        AccentPalette.Pink -> Res.string.accent_pink
-        AccentPalette.Teal -> Res.string.accent_teal
-        else -> null
-    }
-    return if (key != null) stringResource(key) else palette.name
-}
-
-
 /** A setting that only shows a [value]; [alert], when set, says under it what needs doing. */
 @Composable
 internal fun InfoRow(title: String, value: String, alert: String? = null) {
     if (!settingRowShown(title, value)) return
-    Column(Modifier.fillMaxWidth().lunaSettingTarget(title).padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.fillMaxWidth().lunaSettingTarget(title).padding(horizontal = LunaRowInset, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         LunaRowTitle(title, Theme[colors][text])
         // A desktop's mouse can select and copy it (a version, an address), as a desktop's About panel allows.
         CopyableOnDesktop { Text(value, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis) }
-        if (alert != null) CopyableOnDesktop { Text(alert, style = Theme[typography][bodySmall], color = Theme[colors][warning]) }
+        if (alert != null) CopyableOnDesktop { Text(alert, style = Theme[typography][bodySmall], color = Theme[colors][eclipse]) }
     }
 }
 
+/** A row that does something at once: its mark and what it does. */
 @Composable
 internal fun ActionRow(title: String, icon: ImageVector, onClick: () -> Unit) {
     if (!settingRowShown(title)) return
     Row(
-        Modifier.fillMaxWidth().heightIn(min = PageRowHeight).lunaSettingTarget(title).handCursor().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = if (isDesktop) 6.dp else 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().heightIn(min = PageRowHeight).lunaSettingTarget(title).handCursor().clickable(role = Role.Button, onClick = onClick).padding(horizontal = LunaRowInset, vertical = if (isDesktop) 6.dp else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(icon)

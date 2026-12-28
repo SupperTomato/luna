@@ -5,6 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -32,7 +35,7 @@ class MoveToProjectSheetTest {
     )
 
     @Test
-    fun onlyProjectsTheChatCouldMoveToAreOffered() = runComposeUiTest {
+    fun theChatsOwnProjectIsMarkedAndOnlyTheOthersCanBePicked() = runComposeUiTest {
         setContent {
             HermesTheme(ColorScheme.Dark) {
                 MoveToProjectSheet(session = chat, projects = projects, onMove = { _, _ -> }, onDismiss = {})
@@ -40,9 +43,23 @@ class MoveToProjectSheetTest {
         }
 
         onNodeWithText("Move to project").assertExists()
-        onNodeWithText("site").assertExists()
-        onNodeWithText("luna").assertDoesNotExist()
+        onNodeWithText("site").assertHasClickAction()
+        onNodeWithText("luna").assertHasNoClickAction()
+        onNodeWithText("Here now").assertExists()
         onNodeWithText("Home").assertDoesNotExist()
+    }
+
+    @Test
+    fun aChatInNoProjectHasNoneMarked() = runComposeUiTest {
+        setContent {
+            HermesTheme(ColorScheme.Dark) {
+                MoveToProjectSheet(session = SessionSummary(id = "s9", title = "Loose"), projects = projects, onMove = { _, _ -> }, onDismiss = {})
+            }
+        }
+
+        onNodeWithText("luna").assertHasClickAction()
+        onNodeWithText("site").assertHasClickAction()
+        onNodeWithText("Here now").assertDoesNotExist()
     }
 
     @Test
@@ -104,8 +121,7 @@ class MoveToProjectSheetTest {
             }
         }
 
-        onNodeWithText("site").assertExists()
-        onNodeWithText("luna").assertDoesNotExist()
+        onNodeWithText("luna").assertIsNotEnabled()
         onNodeWithText("site").performClick()
 
         assertEquals("s1" to "p_site", moved)
@@ -136,7 +152,7 @@ class MoveToProjectSheetTest {
         var shownProjects by mutableStateOf(projects)
         setContent {
             HermesTheme(ColorScheme.Dark) {
-                SessionActionsSheet(
+                ChatActionsSheet(
                     session = shownSession,
                     onDismiss = {},
                     onTogglePinned = {},

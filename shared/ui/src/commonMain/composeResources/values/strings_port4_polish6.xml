@@ -49,7 +49,7 @@
     <string name="p6_at_risk_audio">Records sound</string>
     <string name="p6_at_risk_trail">Tracks over time</string>
     <string name="p6_at_risk_response">Several at once</string>
-    <string name="p6_at_ask_title">Ask first can block it</string>
+    <string name="p6_at_ask_title">Asks first</string>
     <string name="p6_at_ask_open">Open Phone tools</string>
     <string name="p6_at_trail_always">Needs location all the time</string>
 </resources>

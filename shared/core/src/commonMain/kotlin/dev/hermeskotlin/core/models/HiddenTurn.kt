@@ -3,6 +3,7 @@ package dev.hermeskotlin.core.models
 import dev.hermeskotlin.core.chat.string
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
+import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.rpc.GatewayEvent
 import dev.hermeskotlin.core.rpc.JsonRpcClient
 import dev.hermeskotlin.core.rpc.RpcException
@@ -42,6 +43,8 @@ data class HiddenTurnResult(
     val dropped: Boolean = false,
     /** No end came within the time allowed. */
     val timedOut: Boolean = false,
+    val comparisonIssue: ComparisonIssue? = null,
+    val provider: String? = null,
 )
 
 /** The two things a hidden turn needs of the socket, apart from it so tests can fake them. */
@@ -51,7 +54,7 @@ interface HiddenTurnWire {
     val sessionAuthority: Boolean get() = false
 }
 
-private class ClientWire(private val client: JsonRpcClient) : HiddenTurnWire {
+internal class ClientWire(private val client: JsonRpcClient) : HiddenTurnWire {
     override val events: Flow<GatewayEvent> get() = client.events
     override suspend fun request(method: String, params: JsonObject): JsonElement? = client.request(method, params, timeoutMs = 30_000)
     override val sessionAuthority: Boolean get() = client.sessionAuthority
@@ -65,6 +68,9 @@ private class ClientWire(private val client: JsonRpcClient) : HiddenTurnWire {
  */
 class HiddenTurnRunner(private val connection: GatewayConnection) {
 
+    fun connectionFor(gateway: GatewayUrl): ConnectionState.Connected? =
+        (connection.state.value as? ConnectionState.Connected)?.takeIf { it.gateway == gateway }
+
     suspend fun run(
         profile: String?,
         model: String?,
@@ -72,9 +78,11 @@ class HiddenTurnRunner(private val connection: GatewayConnection) {
         prompt: String,
         seed: List<Pair<String, String>> = emptyList(),
         timeoutMs: Long = HIDDEN_TURN_TIMEOUT_MS,
+        expectedConnection: ConnectionState.Connected? = null,
         onText: (String) -> Unit = {},
     ): HiddenTurnResult {
-        val client = (connection.state.value as? ConnectionState.Connected)?.client
+        val client = (connection.state.value as? ConnectionState.Connected)
+            ?.takeIf { expectedConnection == null || it === expectedConnection }?.client
             ?: return HiddenTurnResult(dropped = true)
         return runHiddenTurn(ClientWire(client), profile, model, provider, prompt, seed, timeoutMs, onText)
     }
@@ -90,14 +98,26 @@ internal suspend fun runHiddenTurn(
     seed: List<Pair<String, String>>,
     timeoutMs: Long,
     onText: (String) -> Unit = {},
+    comparison: ComparisonTurns? = null,
     now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ): HiddenTurnResult = coroutineScope {
-    val inbox = Channel<GatewayEvent>(Channel.UNLIMITED)
-    // Listening before the session exists: its first events may come before session.create answers.
-    val listener = launch(start = CoroutineStart.UNDISPATCHED) { wire.events.collect { inbox.trySend(it) } }
+    val inbox = Channel<GatewayEvent>(if (comparison == null) Channel.UNLIMITED else 256)
     val started = now()
     var runtime: String? = null
     var stored: String? = null
+    var subscription: String? = null
+    val submission = Uuid.random().toString()
+    var admission: String? = null
+    var submitted = false
+    var completed = false
+    // Comparisons only consume events for their verified session from submit onwards, including pre-ack deltas.
+    val listener = launch(start = CoroutineStart.UNDISPATCHED) {
+        wire.events.collect {
+            if (comparison == null || (submitted && it.sessionId == runtime)) {
+                if (inbox.trySend(it).isFailure) inbox.close()
+            }
+        }
+    }
     try {
         val created = try {
             wire.request(
@@ -107,6 +127,10 @@ internal suspend fun runHiddenTurn(
                     put("source", HIDDEN_TURN_SOURCE)
                     put("hidden", true)
                     put("close_on_disconnect", true)
+                    if (comparison != null && wire.sessionAuthority) {
+                        putJsonArray("toolsets") {}
+                        put("max_turns", 1)
+                    }
                     if (model != null && provider != null) {
                         put("model", model)
                         put("provider", provider)
@@ -128,18 +152,33 @@ internal suspend fun runHiddenTurn(
         } catch (e: Exception) {
             return@coroutineScope HiddenTurnResult(dropped = true, latencyMs = now() - started)
         }
+        if (comparison != null && (created == null || !comparison.claim(created, model, provider))) {
+            return@coroutineScope HiddenTurnResult(comparisonIssue = ComparisonIssue.Unverified)
+        }
         val sessionId = created.string("session_id") ?: return@coroutineScope HiddenTurnResult(error = "session.create returned no session")
         runtime = sessionId
         stored = created.string("stored_session_id")
+        subscription = created.string("subscription_id")
         try {
-            wire.request(
+            if (comparison != null && !comparison.active()) return@coroutineScope HiddenTurnResult(dropped = true)
+            submitted = true
+            val receipt = wire.request(
                 "prompt.submit",
                 buildJsonObject {
                     put("session_id", sessionId)
-                    put("submission_id", Uuid.random().toString())
+                    if (comparison != null && profile != null) put("profile", profile)
+                    // Legacy comparison requests use only the fields in PromptSubmitParams.
+                    if (comparison == null || wire.sessionAuthority) put("submission_id", submission)
                     put("text", prompt)
                 },
-            )
+            ) as? JsonObject
+            if (comparison != null) {
+                admission = receipt.string("admission_id")?.takeIf { it.isNotBlank() }
+                val accepted = if (wire.sessionAuthority) {
+                    admission != null && receipt.string("status") in setOf("started", "queued", "terminal")
+                } else receipt.string("status") == "streaming"
+                if (!accepted) return@coroutineScope HiddenTurnResult(status = "error")
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: RpcException) {
@@ -148,12 +187,30 @@ internal suspend fun runHiddenTurn(
             return@coroutineScope HiddenTurnResult(dropped = true, latencyMs = now() - started)
         }
         val text = StringBuilder()
+        var issue: ComparisonIssue? = null
         val end = withTimeoutOrNull(timeoutMs) {
             for (event in inbox) {
                 if (event.sessionId != sessionId) continue
                 val payload = event.payload as? JsonObject
+                if (comparison != null) {
+                    // Same rule as a talk receipt: both stamps, when present, must name this exact turn.
+                    if (event.admissionId != null && event.admissionId != admission) continue
+                    if (wire.sessionAuthority && (event.type == "message.complete" || event.type == "message.delta")) {
+                        val named = payload.string("admission_id")
+                        if ((event.admissionId ?: named) != admission || (named != null && named != admission)) continue
+                    }
+                    if (event.type in COMPARISON_STOPS) {
+                        issue = ComparisonIssue.Blocked
+                        break
+                    }
+                }
                 when (event.type) {
                     "message.delta" -> payload.string("text")?.let {
+                        if (comparison != null && it.length > ComparisonTurns.MAX_ANSWER - text.length) {
+                            text.append(it.take(ComparisonTurns.MAX_ANSWER - text.length))
+                            issue = ComparisonIssue.TooLarge
+                            return@withTimeoutOrNull null
+                        }
                         text.append(it)
                         onText(text.toString())
                     }
@@ -165,9 +222,14 @@ internal suspend fun runHiddenTurn(
             null
         }
         val latency = now() - started
-        if (end == null) return@coroutineScope HiddenTurnResult(text = text.toString(), timedOut = true, latencyMs = latency)
+        if (end == null) return@coroutineScope HiddenTurnResult(text = text.toString(), timedOut = issue == null,
+            latencyMs = latency, comparisonIssue = issue)
+        completed = true
         val surface = end["error_surface"] as? JsonObject
         val finalText = end.string("text")?.takeIf { it.isNotBlank() } ?: text.toString()
+        if (comparison != null && finalText.length > ComparisonTurns.MAX_ANSWER) {
+            return@coroutineScope HiddenTurnResult(text = finalText.take(ComparisonTurns.MAX_ANSWER), comparisonIssue = ComparisonIssue.TooLarge)
+        }
         if (finalText != text.toString()) onText(finalText)
         HiddenTurnResult(
             text = finalText,
@@ -175,12 +237,17 @@ internal suspend fun runHiddenTurn(
             error = end.string("error") ?: end.string("failure_reason"),
             errorCode = surface.string("code"),
             model = (end["usage"] as? JsonObject).string("model")?.takeIf { it.isNotBlank() },
+            provider = (end["usage"] as? JsonObject).string("provider")?.takeIf { it.isNotBlank() },
             latencyMs = latency,
         )
     } finally {
         listener.cancel()
         val id = runtime
         if (id != null) withContext(NonCancellable) {
+            if (comparison != null) {
+                comparison.finish(wire, id, checkNotNull(stored), subscription, submitted && !completed, submission, admission)
+                return@withContext
+            }
             runCatching { wire.request("session.interrupt", buildJsonObject { put("session_id", id) }) }
             runCatching { wire.request("session.close", buildJsonObject { put("session_id", id) }) }
             runCatching {

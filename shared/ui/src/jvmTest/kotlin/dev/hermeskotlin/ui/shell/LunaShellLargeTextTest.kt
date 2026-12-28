@@ -66,30 +66,30 @@ class LunaShellLargeTextTest {
     }
 
     @Test
-    fun homeKeepsTheRaisedTalkTargetInsideItsReserveAtLargeText() {
+    fun homeKeepsTalkAndItsPlacesInsideTheBarAtLargeText() {
         for ((scheme, contrast) in appearances()) runSkikoComposeUiTest(size = phone) {
             setContent {
                 LunaShellTestTheme(scheme, contrast, "de") { LunaHomeSample(chats) }
             }
-            onNodeWithText("Orbit notes").assertIsDisplayed()
+            onNodeWithText("Garden notes").assertIsDisplayed()
             val talk = onNodeWithContentDescription("Mit Hermes sprechen").assertIsDisplayed()
             val menu = onNodeWithContentDescription("Menü").assertIsDisplayed().getUnclippedBoundsInRoot()
             val bounds = talk.getUnclippedBoundsInRoot()
-            assertEquals(60.dp, bounds.right - bounds.left)
-            assertEquals(60.dp, bounds.bottom - bounds.top)
-            assertEquals(14.dp, menu.top - 7.dp - bounds.top)
-            assertEquals(22.dp, phone.height.dp - menu.bottom - 7.dp)
-            assertTrue(bounds.top > phone.height.dp - LunaDockReserve)
+            assertEquals(56.dp, bounds.right - bounds.left)
+            assertEquals(56.dp, bounds.bottom - bounds.top)
+            assertTrue(bounds.top > phone.height.dp - LunaDockReserve, "Talk starts at ${bounds.top}, over the bar")
+            assertTrue(menu.top >= bounds.bottom, "Menu starts at ${menu.top}, Talk ends at ${bounds.bottom}")
+            assertTrue(menu.bottom <= phone.height.dp, "Menu ends at ${menu.bottom}")
         }
     }
 
     @Test
-    fun dockTalkRespondsToTouchAboveThePillAndToKeyboardFocus() = runSkikoComposeUiTest(size = phone) {
+    fun talkRespondsToTouchAtItsEdgeAndToKeyboardFocus() = runSkikoComposeUiTest(size = phone) {
         var calls = 0
         setContent {
             LunaShellTestTheme(MoonlightNight, Appearance3HighContrast.Cobalt, "de") {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    LunaHomeDock(LunaDockPlace.Chats, true, {}, { calls++ }, {})
+                    LunaHomeDock(LunaDockPlace.Chats, 2, {}, {}, { calls++ }, {})
                 }
             }
         }
@@ -144,7 +144,7 @@ class LunaShellLargeTextTest {
             setContent {
                 LunaShellTestTheme(scheme, contrast, "de") {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        LunaHomeDock(LunaDockPlace.Chats, true, {}, {}, { menu = true })
+                        LunaHomeDock(LunaDockPlace.Chats, 2, {}, {}, {}, { menu = true })
                     }
                     LunaMenuSheet(menu, lunaMenuShown(edited), "Sample", true, 2, { picked += it }, {}, {}, { edit = true }, { menu = false })
                     LunaMenuEditSheet(edit, edited, { edited = it(edited) }, { edit = false })
@@ -158,7 +158,9 @@ class LunaShellLargeTextTest {
             runOnIdle { assertEquals(listOf(LunaDestination.InsightsUsage), picked) }
 
             menuButton.performTouchInput { click() }
-            onNodeWithText("Einstellungen").performScrollTo().assertIsDisplayed()
+            // Settings and the way out stay in view, wherever the pages have scrolled to.
+            onNodeWithText("Einstellungen").assertIsDisplayed()
+            onNodeWithContentDescription("Menü schließen").assertIsDisplayed()
             onNodeWithText("Menü bearbeiten").performScrollTo().assertIsDisplayed().performTouchInput { click() }
             onNodeWithContentDescription("Plugins einblenden").performScrollTo().assertIsDisplayed().performTouchInput { click() }
             runOnIdle { assertFalse(LunaDestination.Plugins.name in edited.lunaMenuHidden) }
@@ -189,7 +191,7 @@ internal fun LunaShellTestTheme(
     content: @Composable () -> Unit,
 ) {
     val appearance = rememberAppearance3Theme(
-        AppSettings(appearance3 = Appearance3Settings(highContrast = contrast?.key.orEmpty())), AccentPalette.Gold,
+        AppSettings(appearance3 = Appearance3Settings(highContrast = contrast?.key.orEmpty())), AccentPalette.Moonlight,
     )
     val density = Density(LocalDensity.current.density, fontScale = fontScale)
     ProvideAppLanguage(language) {

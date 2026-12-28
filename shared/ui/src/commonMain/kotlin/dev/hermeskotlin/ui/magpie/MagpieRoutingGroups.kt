@@ -1,381 +1,355 @@
 package dev.hermeskotlin.ui.magpie
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.GitMerge
-import com.composables.icons.lucide.ListOrdered
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Puzzle
-import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.core.magpie.RoutingFilter
 import dev.hermeskotlin.core.magpie.RoutingGroup
 import dev.hermeskotlin.core.magpie.RoutingGroupsReply
 import dev.hermeskotlin.core.magpie.RoutingMember
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.body
-import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.code
+import dev.hermeskotlin.core.magpie.RoutingScope
+import dev.hermeskotlin.core.magpie.RoutingSort
+import dev.hermeskotlin.core.magpie.routingFilterCounts
+import dev.hermeskotlin.core.magpie.routingGroupList
+import dev.hermeskotlin.core.magpie.routingRoleSummary
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.plainTextClipEntry
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.Status
+import dev.hermeskotlin.designsystem.components.StatusDot
 import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.ui.admin.LunaHermesFind
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.resources.*
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// One routing group as a card: its state, model id, how it routes, what Hermes and every app sent it, which member
-// answered, its members and, opened, the rest of its members and its details.
+// The routing groups: each a model that apps ask for by the group's name and that one of its members answers. In the
+// list a group is its rule, read as a sentence; on its page the members stand in their order, joined by a hairline.
 
-private const val MEMBERS_SHOWN = 4
+/** How many groups the list opens with, and how many more a tap brings. */
+private const val GROUPS_FIRST = 12
+private const val GROUPS_NEXT = 24
 
-private val OTHER: Color
-    @Composable get() = Theme[colors][textTertiary]
+/** How many members a rule names before it counts the rest. */
+private const val RULE_NAMES = 3
 
-@OptIn(ExperimentalFoundationApi::class)
+/** Every group, to search, narrow and order. Ordered by Hermes's use, the groups it uses stand in a part of their own. */
 @Composable
-internal fun MagpieRoutingGroupCard(
-    group: RoutingGroup,
-    reply: RoutingGroupsReply,
-    open: Boolean,
-    onToggle: () -> Unit,
-    flash: Boolean,
-    requester: BringIntoViewRequester,
-    onOpenDash: (String) -> Unit,
-) {
-    val mode = reply.modeOf(group)
-    val stay = reply.stayOf(group)
+internal fun RoutingGroups(reply: RoutingGroupsReply, onOpen: (String) -> Unit) {
+    var filter by rememberSaveable { mutableStateOf(RoutingFilter.Used) }
+    var sort by rememberSaveable { mutableStateOf(RoutingSort.Hermes) }
+    val search = rememberTextFieldState()
+    val needle = search.text.toString()
+    // Another filter or another search starts at the top again.
+    var shown by remember(filter, needle) { mutableIntStateOf(GROUPS_FIRST) }
+    val counts = remember(reply.groups) { routingFilterCounts(reply.groups) }
+    val list = remember(reply.groups, reply.names, filter, sort, needle) { routingGroupList(reply.groups, filter, sort, needle, reply.names) }
+    val total = remember(reply.groups) { reply.groups.sumOf { it.hermesCalls } }
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LunaHermesFind(search, stringResource(Res.string.magpie_routing_search))
+        MagpieChoices(RoutingFilter.entries, filter, { filter = it }, { "${filterLabel(it)} ${counts[it] ?: 0}" })
+    }
+    val order: @Composable () -> Unit = { HandbookOrder(RoutingSort.entries, sort, { sort = it }, { sortLabel(it) }) }
+    val rows: @Composable (List<RoutingGroup>) -> Unit = { groups ->
+        TrafficGrid(groups, minWidth = 340.dp, maxPerRow = 2, rowSpacing = 0.dp) { g, each -> RoutingGroupRow(g, reply, sort, total, each) { onOpen(g.id) } }
+    }
+    Column {
+        if (list.isEmpty()) {
+            HandbookWords(
+                when {
+                    needle.isNotBlank() -> stringResource(Res.string.magpie_routing_empty_search, needle.trim())
+                    filter == RoutingFilter.Attention -> stringResource(Res.string.magpie_routing_empty_attention)
+                    filter == RoutingFilter.Hermes -> stringResource(Res.string.magpie_routing_hermes_empty)
+                    else -> stringResource(Res.string.magpie_routing_empty_used)
+                },
+            )
+        } else if (sort == RoutingSort.Hermes) {
+            // This order has them first already.
+            val (hers, others) = list.take(shown).partition { it.hermes != null }
+            val own = list.count { it.hermes != null }
+            if (hers.isNotEmpty()) {
+                HandbookPart(stringResource(Res.string.magpie_routing_hermes_title), count = own, line = routingScope(reply.scope), end = order) { rows(hers) }
+            }
+            if (others.isNotEmpty()) {
+                HandbookPart(
+                    stringResource(if (own > 0) Res.string.moon_magpieb_other_groups else Res.string.magpie_routing_section_groups),
+                    count = list.size - own,
+                    end = if (own > 0) null else order,
+                ) { rows(others) }
+            }
+        } else {
+            HandbookPart(stringResource(Res.string.magpie_routing_section_groups), count = list.size, end = order) { rows(list.take(shown)) }
+        }
+        HandbookNext(minOf(shown, list.size), list.size, GROUPS_NEXT) { shown += GROUPS_NEXT }
+        val c = reply.counts
+        val facts = listOfNotNull(
+            if (c.groups > 0) pluralStringResource(Res.plurals.moon_magpieb_groups_ready, c.groups, c.ready, c.groups) else null,
+            if (c.found > 0) pluralStringResource(Res.plurals.moon_magpieb_groups_found, c.found, c.found) else null,
+        )
+        if (facts.isNotEmpty()) HandbookWords(facts.joinToString(" "), ink = Theme[colors][textTertiary])
+    }
+}
+
+/** Whose requests Hermes's numbers are counted from, and how many. */
+@Composable
+private fun routingScope(scope: RoutingScope): String {
+    val who = when {
+        scope.kind == "hermes" && scope.exact -> stringResource(Res.string.magpie_routing_who_own)
+        scope.kind == "hermes" -> stringResource(Res.string.magpie_routing_who_shared)
+        scope.kind == "hermes-before" -> stringResource(Res.string.magpie_routing_who_before)
+        else -> stringResource(Res.string.magpie_routing_who_view)
+    }.replaceFirstChar { it.uppercase() }
+    return if (scope.capped) {
+        stringResource(Res.string.moon_magpieb_scope_capped, who, magpieCount(scope.rows), magpieCount(scope.rowsTotal))
+    } else {
+        pluralStringResource(Res.plurals.moon_magpieb_scope_rows, handbookMany(scope.rows), who, magpieCount(scope.rows))
+    }
+}
+
+/** The members of [group] as its rule names them: by their [provider], and by the model too where one provider answers with several. */
+internal fun routingNames(group: RoutingGroup, provider: (String) -> String): List<String> {
+    val names = group.members.map { provider(it.providerId).ifBlank { it.id } }
+    return group.members.mapIndexed { i, m -> if (names.count { it == names[i] } > 1) "${names[i]} ${m.modelName}" else names[i] }
+}
+
+/** A group's rule as a sentence: "Goes to Acme, then Beta" where the members have an order, "Goes to Acme, Beta or Delta" where one of them is picked each time. */
+@Composable
+internal fun routingRule(group: RoutingGroup, reply: RoutingGroupsReply): String {
+    val names = remember(group, reply.names) { routingNames(group, reply::providerName).take(RULE_NAMES) }
+    if (names.isEmpty()) return stringResource(Res.string.moon_magpieb_goes_nowhere)
+    val more = group.memberCount - names.size
+    var said = names.first()
+    names.drop(1).forEachIndexed { i, name ->
+        said = when {
+            group.ordered -> stringResource(Res.string.moon_magpieb_then, said, name)
+            more <= 0 && i == names.size - 2 -> stringResource(Res.string.moon_magpieb_or, said, name)
+            else -> "$said, $name"
+        }
+    }
+    if (more > 0) said = pluralStringResource(Res.plurals.moon_magpieb_and_more, more, said, more)
+    return stringResource(Res.string.moon_magpieb_goes_to, said)
+}
+
+/** What else sets a group apart from the others: that Hermes used it without naming it, that apps don't see it, that Magpie found it itself. */
+@Composable
+private fun routingAsides(group: RoutingGroup): List<String> = listOfNotNull(
+    if (group.hermes != null && !group.namedByHermes) stringResource(Res.string.moon_magpieb_not_in_settings) else null,
+    if (group.hidden) stringResource(Res.string.magpie_routing_badge_hidden) else null,
+    if (group.auto) stringResource(Res.string.magpie_routing_found_by_magpie) else null,
+)
+
+/** A group's line: how it stands on its moon, its rule, what Hermes uses it for, and at the end how much it has of what the list is in the order of. */
+@Composable
+private fun RoutingGroupRow(group: RoutingGroup, reply: RoutingGroupsReply, sort: RoutingSort, total: Long, modifier: Modifier, onClick: () -> Unit) {
     val h = group.hermes
     val u = group.gateway
-    val total = h?.calls ?: 0
-    val used = group.usedMembers
-    val former = h?.otherMembers.orEmpty()
-    val colorOf = used.mapIndexed { i, m -> m.id to magpieSeriesColor(i) }.toMap()
-    val shown = if (open) group.members else group.members.take(MEMBERS_SHOWN)
-    val hidden = group.memberCount - shown.size
-    val viewLabel = if (reply.scope.isHermes) stringResource(Res.string.magpie_routing_stat_hermes) else stringResource(Res.string.magpie_routing_stat_view)
-    val details = buildList {
-        if (group.context > 0) add(stringResource(Res.string.magpie_routing_detail_context) to stringResource(Res.string.magpie_routing_context_tokens, magpieCount(group.context)))
-        if (group.levels.isNotEmpty()) add(stringResource(Res.string.magpie_routing_detail_levels) to group.levels.joinToString(" · "))
-        if (group.patterns > 0) add(stringResource(Res.string.magpie_routing_detail_patterns) to pluralStringResource(Res.plurals.magpie_routing_patterns, group.patterns, group.patterns))
-        if (group.former.isNotEmpty()) add(stringResource(Res.string.magpie_routing_detail_former) to group.former.joinToString(", "))
-    }
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    val ring = when {
-        flash -> Theme[colors][accent]
-        group.down -> Theme[colors][danger].copy(alpha = 0.5f)
-        group.namedByHermes -> Theme[colors][accent].copy(alpha = 0.5f)
-        else -> Theme[colors][stroke]
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .bringIntoViewRequester(requester)
-            .glass(shape)
-            .border(if (flash) 2.dp else 1.dp, ring, shape)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // Head: state, name, badges, model id.
-        val ready = group.readyMembers
-        val stateWords = if (group.down) {
-            stringResource(Res.string.magpie_routing_down_desc)
-        } else {
-            stringResource(Res.string.magpie_routing_members_ready, ready, group.members.size)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-            MagpieDot(
-                when {
-                    group.down -> MagpieTone.Bad
-                    ready < group.members.size -> MagpieTone.Warn
-                    else -> MagpieTone.Good
-                },
-                Modifier.padding(top = 6.dp).semantics { contentDescription = stateWords },
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        group.name.ifBlank { group.id },
-                        style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
-                        color = Theme[colors][text],
-                    )
-                    when {
-                        group.namedByHermes -> MagpiePill(stringResource(Res.string.magpie_routing_badge_hermes), MagpieTone.Accent)
-                        h != null -> MagpiePill(stringResource(Res.string.magpie_routing_badge_lately))
-                    }
-                    if (group.hidden) MagpiePill(stringResource(Res.string.magpie_routing_badge_hidden))
-                    if (group.auto) MagpiePill(stringResource(Res.string.magpie_routing_badge_found))
-                }
-                RoutingCopyRef(group.modelRef)
-            }
-        }
-        // How it routes.
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                RoutingModePill(mode.label.ifBlank { group.routing }, if (mode.plugin) RoutingModeIcon.Plugin else if (group.ordered) RoutingModeIcon.Ordered else RoutingModeIcon.Merge)
-                if (stay.label.isNotBlank()) MagpiePill(stringResource(Res.string.magpie_routing_stays, stay.label))
-                if (group.firstTokenS > 0) MagpiePill(stringResource(Res.string.magpie_routing_next_after, magpieFixed(group.firstTokenS, if (group.firstTokenS % 1.0 == 0.0) 0 else 1)))
-                if (group.rules > 0) MagpiePill(pluralStringResource(Res.plurals.magpie_routing_rules, group.rules, group.rules))
-                if (u.saved >= 0.01) MagpiePill(stringResource(Res.string.magpie_routing_saved_pill, magpieUsd(u.saved)), MagpieTone.Good)
-            }
-            if (open && mode.line.isNotBlank()) {
-                Text(mode.line, style = Theme[typography][caption], color = Theme[colors][textSecondary])
-            }
-        }
-        // Use: Hermes (this view), every app, tokens over 14 days.
-        MagpieDivider()
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RoutingMiniStat(
-                viewLabel,
-                magpieCount(total),
-                if (total > 0) {
-                    listOfNotNull(
-                        magpieUsd(h?.cost ?: 0.0),
-                        h?.errors?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.magpie_routing_errors, it.toInt(), it.toInt()) },
-                    ).joinToString(" · ")
-                } else {
-                    stringResource(Res.string.magpie_routing_no_requests)
-                },
-                Modifier.weight(1f),
-                quiet = total == 0L,
-            )
-            RoutingMiniStat(
-                stringResource(Res.string.magpie_routing_stat_all_apps),
-                magpieCount(u.calls),
-                if (u.calls > 0) magpieUsd(u.cost) else stringResource(Res.string.magpie_routing_no_requests),
-                Modifier.weight(1f),
-                quiet = u.calls == 0L,
-            )
-            val tokens = u.tokensDays.takeIf { it.isNotEmpty() }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                RoutingLabel(stringResource(Res.string.magpie_routing_stat_14d))
-                MagpieSparkline(
-                    (tokens ?: listOf(0L, 0L)).map { it.toDouble() },
-                    height = 20.dp,
-                    color = if (h != null) Theme[colors][accent] else Theme[colors][textTertiary],
-                )
-                Text(
-                    if (tokens != null) stringResource(Res.string.magpie_routing_tokens_n, gatewayCount(tokens.sum())) else stringResource(Res.string.magpie_routing_no_tokens),
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
-                )
-            }
-        }
-        MagpieDivider()
-        // Which member answered.
-        if (used.size + former.size > 1) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                MagpieShareBar(
-                    used.map { (it.used?.calls ?: 0).toDouble() } + former.map { it.calls.toDouble() },
-                    used.map { colorOf[it.id] ?: Theme[colors][accent] } + former.map { OTHER },
-                    height = 8.dp,
-                )
-                if (former.isNotEmpty() && total > 0) {
-                    Text(
-                        stringResource(Res.string.magpie_routing_former_share, magpiePercent(former.sumOf { it.calls }.toDouble() / total)),
-                        style = Theme[typography][caption],
-                        color = Theme[colors][textTertiary],
-                    )
-                }
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            shown.forEachIndexed { i, m ->
-                RoutingMemberRow(m, i, reply.providerName(m.providerId), colorOf[m.id], total, group.ordered)
-            }
-            if (open && group.membersTotal > group.members.size && reply.dashboardUrl.isNotBlank()) {
-                RoutingLink(stringResource(Res.string.magpie_routing_more_in_magpie, group.membersTotal - group.members.size), Lucide.ExternalLink) { onOpenDash("groups") }
-            }
-            if (hidden > 0 || open) {
-                RoutingMoreButton(
-                    when {
-                        open -> stringResource(Res.string.magpie_routing_less)
-                        details.isNotEmpty() -> stringResource(Res.string.magpie_routing_and_details, pluralStringResource(Res.plurals.magpie_routing_more_members, hidden, hidden))
-                        else -> pluralStringResource(Res.plurals.magpie_routing_more_members, hidden, hidden)
-                    },
-                    open = open,
-                    onClick = onToggle,
-                )
-            } else if (details.isNotEmpty()) {
-                RoutingMoreButton(stringResource(Res.string.magpie_routing_details), open = false, onClick = onToggle)
-            }
-        }
-        if (open && details.isNotEmpty()) {
-            Column(
-                Modifier.fillMaxWidth().background(Theme[colors][well], RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                details.forEach { (k, v) -> MagpieKeyValue(k, v) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RoutingMiniStat(label: String, value: String, detail: String, modifier: Modifier = Modifier, quiet: Boolean = false) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        RoutingLabel(label)
-        Text(
-            value,
-            style = Theme[typography][body].copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-            color = if (quiet) Theme[colors][textTertiary] else Theme[colors][text],
-            maxLines = 1,
+    val calls = group.hermesCalls
+    val roles = remember(group.roles) { routingRoleSummary(group.roles) }
+    val out = group.members.filter { it.off.isNotBlank() }
+    val outWords = out.take(2).map { "${reply.providerName(it.providerId).ifBlank { it.id }}: ${it.off}" } + listOfNotNull(if (out.size > 2) "+${out.size - 2}" else null)
+    val facts = roles.roles +
+        listOfNotNull(if (roles.helpers > 1) stringResource(Res.string.magpie_routing_helper_tasks, roles.helpers) else null) +
+        routingAsides(group) +
+        listOfNotNull(
+            if (h != null && calls > 0) magpieUsd(h.cost) else null,
+            if (h != null && h.last.isNotBlank()) magpieAgo(h.last) else null,
+            if (h != null && h.errors > 0) pluralStringResource(Res.plurals.magpie_routing_errors, handbookMany(h.errors), handbookMany(h.errors)) else null,
         )
-        Text(detail, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-private enum class RoutingModeIcon { Plugin, Ordered, Merge }
-
-@Composable
-private fun RoutingModePill(label: String, icon: RoutingModeIcon) {
-    val tint = Theme[colors][accent]
-    Row(
-        Modifier.background(MagpieTone.Accent.soft(), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        UnstyledIcon(
-            when (icon) {
-                RoutingModeIcon.Plugin -> Lucide.Puzzle
-                RoutingModeIcon.Ordered -> Lucide.ListOrdered
-                RoutingModeIcon.Merge -> Lucide.GitMerge
-            },
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(11.dp),
-        )
-        Text(label, style = Theme[typography][caption].copy(fontSize = 12.sp, fontWeight = FontWeight.Medium), color = tint, maxLines = 1)
-    }
-}
-
-/** The model id an app sends for the group; a tap copies it. */
-@Composable
-private fun RoutingCopyRef(ref: String) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    var copied by remember { mutableStateOf(false) }
-    val copyWords = stringResource(Res.string.magpie_routing_copy_ref)
-    Row(
-        Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .clickable {
-                scope.launch {
-                    runCatching { clipboard.setClipEntry(plainTextClipEntry(ref)) }
-                    copied = true
-                    delay(1500)
-                    copied = false
-                }
+    HandbookRow(
+        group.name.ifBlank { group.id },
+        modifier,
+        line = listOf(routingRule(group, reply), facts.joinToString(", ")).filter { it.isNotEmpty() }.joinToString("\n"),
+        lines = 6,
+        figure = when (sort) {
+            RoutingSort.Hermes -> if (h != null) magpieCount(calls) else null
+            RoutingSort.Gateway -> magpieCount(u.calls)
+            RoutingSort.Saved -> magpieUsd(u.saved)
+            RoutingSort.Members -> pluralStringResource(Res.plurals.moon_magpieb_members, group.memberCount, group.memberCount)
+            RoutingSort.Name -> null
+        },
+        under = when (sort) {
+            RoutingSort.Hermes -> if (total > 0 && calls > 0) gatewayShare(calls.toDouble() / total, 0) else null
+            RoutingSort.Gateway -> if (u.calls > 0) magpieUsd(u.cost) else null
+            else -> null
+        },
+        // Nobody asks for a hidden group by its name, so nothing of it waits for the user.
+        trouble = when {
+            group.hidden -> null
+            group.down -> stringResource(Res.string.magpie_routing_down_desc)
+            else -> outWords.joinToString("\n").ifEmpty { null }
+        },
+        waits = !group.down,
+        dim = group.hidden,
+        onClick = onClick,
+        mark = {
+            when {
+                group.hidden -> HandbookMoon(0f, PhaseTone.Quiet)
+                group.down -> HandbookMoon(1f, PhaseTone.NeedsYou)
+                out.isNotEmpty() -> HandbookMoon(0.5f, PhaseTone.NeedsYou)
+                else -> HandbookMoon(1f)
             }
-            .semantics { contentDescription = "$copyWords: $ref" }
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Text(ref, style = Theme[typography][code].copy(fontSize = 12.sp), color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        UnstyledIcon(if (copied) Lucide.Check else Lucide.Copy, contentDescription = null, tint = if (copied) Theme[colors][success] else Theme[colors][textTertiary], modifier = Modifier.size(11.dp))
-        if (copied) Text(stringResource(Res.string.magpie_routing_copied), style = Theme[typography][caption], color = Theme[colors][success])
+        },
+    )
+}
+
+// One group's page.
+
+/** A group's page: its rule and how it picks, its members, what went through it, and what it is set to. */
+@Composable
+internal fun MagpieRoutingGroupPage(group: RoutingGroup, reply: RoutingGroupsReply) {
+    val mode = reply.modeOf(group)
+    val roles = group.roles.joinToString(", ") { it.replace(" · ", ": ") }
+    val ready = stringResource(Res.string.magpie_routing_members_ready, group.readyMembers, group.members.size)
+    Column(Modifier.fillMaxWidth()) {
+        LunaSheetTitle(group.name.ifBlank { group.id }, subtitle = (listOf(ready) + routingAsides(group)).joinToString(", "))
+        HandbookLeaf {
+            if (group.down) StatusDot(Status.Error, stringResource(Res.string.magpie_routing_down_desc), Modifier.padding(horizontal = HandbookInset).padding(bottom = 8.dp))
+            HandbookSays(routingRule(group, reply))
+            HandbookWords(listOf(mode.label.ifBlank { group.routing }, mode.line).filter { it.isNotBlank() }.joinToString(": "))
+            if (roles.isNotEmpty()) HandbookWords(stringResource(Res.string.moon_magpieb_hermes_uses_as, roles))
+            RoutingMembers(group, reply)
+            RoutingUse(group, reply)
+            RoutingDetails(group, reply)
+            HandbookOut(reply.dashboardUrl, "groups", Modifier.padding(top = 6.dp))
+        }
     }
 }
 
+/** The members one under another, each on a moon that is dark while it can't answer. Where they're tried in order a hairline joins them. */
 @Composable
-private fun RoutingMemberRow(m: RoutingMember, index: Int, provider: String, color: Color?, total: Long, ordered: Boolean) {
+private fun RoutingMembers(group: RoutingGroup, reply: RoutingGroupsReply) {
+    val more = group.memberCount - group.members.size
+    HandbookPart(stringResource(Res.string.roomsbots_members), count = group.memberCount) {
+        Column(Modifier.padding(horizontal = HandbookInset)) {
+            group.members.forEachIndexed { i, m ->
+                val off = m.off.isNotBlank()
+                HandbookStep(
+                    if (off) 0f else 1f,
+                    tone = if (off) PhaseTone.Quiet else PhaseTone.Lit,
+                    before = group.ordered && i > 0,
+                    after = group.ordered && i < group.members.lastIndex,
+                ) { RoutingMemberWords(m, reply.providerName(m.providerId), group.hermesCalls) }
+            }
+        }
+        if (more > 0) HandbookOut(reply.dashboardUrl, "groups", words = stringResource(Res.string.magpie_routing_more_in_magpie, more))
+        HandbookWords(stringResource(Res.string.moon_magpieb_order_in_magpie), ink = Theme[colors][textTertiary])
+    }
+}
+
+/** A member: whose model it is and which, how it's paid for, and how much of Hermes's requests to the group it answered. */
+@Composable
+private fun RoutingMemberWords(m: RoutingMember, provider: String, total: Long) {
     val use = m.used?.takeIf { it.calls > 0 }
     val off = m.off.isNotBlank()
-    val name = provider.ifBlank { m.id }
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.alpha(if (off) 0.6f else 1f)) {
-            RoutingRank(if (ordered) "${index + 1}" else name.take(1).uppercase(), fill = if (use != null && color != null) color.copy(alpha = 0.25f) else null)
-        }
-        Column(Modifier.weight(1f).alpha(if (off) 0.6f else 1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text])
-                if (off) MagpiePill(m.off, MagpieTone.Warn)
-                if (!off && m.accounts > 1) RoutingTag(stringResource(Res.string.magpie_routing_accounts_n, m.accounts))
-                if (!off && m.billing.isNotBlank() && m.billing != "plan") {
-                    RoutingTag(if (m.payAsYouGo) stringResource(Res.string.magpie_routing_payg) else m.billing)
-                }
-            }
-            Text(m.modelName, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = 44.dp)) {
-            if (use != null) {
-                Text(magpiePercent(if (total > 0) use.calls.toDouble() / total else null), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-                Text(
-                    listOfNotNull(magpieCount(use.calls), use.cost.takeIf { it > 0 }?.let { magpieUsd(it) }).joinToString(" · "),
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
-                )
-            } else if (total > 0) {
-                Text("0%", style = Theme[typography][caption], color = Theme[colors][textTertiary])
-            }
+    HandbookStepWords(
+        provider.ifBlank { m.id },
+        line = listOfNotNull(
+            m.modelName,
+            if (m.accounts > 1) stringResource(Res.string.magpie_routing_accounts_n, m.accounts) else null,
+            when {
+                m.payAsYouGo -> stringResource(Res.string.magpie_routing_payg)
+                m.billing.isNotBlank() && m.billing != "plan" -> m.billing
+                else -> null
+            },
+            if (use != null) handbookRequests(use.calls) else null,
+            if (use != null && use.cost > 0) magpieUsd(use.cost) else null,
+        ).joinToString(", "),
+        figure = if (total > 0) magpiePercent((use?.calls ?: 0L).toDouble() / total) else null,
+        trouble = m.off,
+        dim = off,
+    )
+}
+
+/** What went through a group in the period: Hermes's requests, every app's, and the tokens of the last two weeks. */
+@Composable
+private fun RoutingUse(group: RoutingGroup, reply: RoutingGroupsReply) {
+    val h = group.hermes
+    val u = group.gateway
+    val calls = group.hermesCalls
+    val former = h?.otherMembers.orEmpty().sumOf { it.calls }
+    val none = stringResource(Res.string.magpie_routing_no_requests)
+    HandbookPart(stringResource(Res.string.moon_magpieb_use_head)) {
+        HandbookRow(
+            stringResource(if (reply.scope.isHermes) Res.string.magpie_routing_stat_hermes else Res.string.magpie_routing_stat_view),
+            figure = magpieCount(calls),
+            line = if (h == null || calls <= 0) none else listOfNotNull(
+                magpieUsd(h.cost),
+                if (h.last.isNotBlank()) magpieAgo(h.last) else null,
+            ).joinToString(", "),
+            trouble = if (h != null && h.errors > 0) pluralStringResource(Res.plurals.magpie_routing_errors, handbookMany(h.errors), handbookMany(h.errors)) else null,
+        )
+        HandbookRow(
+            stringResource(Res.string.magpie_routing_stat_all_apps),
+            figure = magpieCount(u.calls),
+            line = if (u.calls <= 0) none else listOfNotNull(
+                magpieUsd(u.cost),
+                if (u.saved >= 0.01) stringResource(Res.string.magpie_routing_saved_pill, magpieUsd(u.saved)) else null,
+            ).joinToString(", "),
+        )
+        if (former > 0 && calls > 0) HandbookWords(stringResource(Res.string.moon_magpieb_former_share, magpiePercent(former.toDouble() / calls)))
+        if (u.tokensDays.any { it > 0 }) RoutingTokens(u.tokensDays)
+    }
+}
+
+/** The tokens of the last days as moons, the newest last. */
+@Composable
+private fun RoutingTokens(tokens: List<Long>) {
+    var day by remember(tokens) { mutableStateOf<Int?>(null) }
+    val says: @Composable (Int) -> String = { i ->
+        stringResource(
+            Res.string.magpie_models_day_requests,
+            handbookBack(tokens.lastIndex - i),
+            stringResource(Res.string.magpie_routing_tokens_n, gatewayCount(tokens[i])),
+        )
+    }
+    HandbookMoons(remember(tokens) { tokens.map { it.toDouble() } }, day, { day = it }, says)
+    HandbookWords(day?.let { says(it) } ?: pluralStringResource(Res.plurals.moon_magpieb_moons_lately, tokens.size, gatewayCount(tokens.sum()), tokens.size))
+}
+
+/** What a group is set to, a line each, then the model id that apps ask for it by. */
+@Composable
+private fun RoutingDetails(group: RoutingGroup, reply: RoutingGroupsReply) {
+    val stay = reply.stayOf(group).label
+    val wait = group.firstTokenS
+    HandbookPart(stringResource(Res.string.magpie_routing_details)) {
+        Column(Modifier.padding(horizontal = HandbookInset)) {
+            HandbookCode(stringResource(Res.string.moon_magpieb_model_id), group.modelRef, copy = stringResource(Res.string.magpie_routing_copy_ref))
+            if (stay.isNotBlank()) MagpieKeyValue(stringResource(Res.string.moon_magpieb_detail_stays), stay)
+            if (wait > 0) MagpieKeyValue(stringResource(Res.string.moon_magpieb_detail_next), magpieFixed(wait, if (wait % 1.0 == 0.0) 0 else 1) + " s")
+            if (group.rules > 0) MagpieKeyValue(stringResource(Res.string.moon_magpieb_detail_rules), "${group.rules}")
+            if (group.context > 0) MagpieKeyValue(stringResource(Res.string.magpie_routing_detail_context), stringResource(Res.string.magpie_routing_context_tokens, magpieCount(group.context)))
+            if (group.levels.isNotEmpty()) MagpieKeyValue(stringResource(Res.string.magpie_routing_detail_levels), group.levels.joinToString(", "))
+            if (group.patterns > 0) MagpieKeyValue(stringResource(Res.string.magpie_routing_detail_patterns), pluralStringResource(Res.plurals.magpie_routing_patterns, group.patterns, group.patterns))
+            if (group.former.isNotEmpty()) MagpieKeyValue(stringResource(Res.string.magpie_routing_detail_former), group.former.joinToString(", "))
         }
     }
 }
 
 @Composable
-private fun RoutingTag(label: String) {
-    Text(
-        label,
-        style = Theme[typography][caption].copy(fontSize = 12.sp),
-        color = Theme[colors][textSecondary],
-        maxLines = 1,
-        modifier = Modifier.border(1.dp, Theme[colors][stroke], RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
-    )
+private fun filterLabel(filter: RoutingFilter): String = when (filter) {
+    RoutingFilter.Hermes -> stringResource(Res.string.magpie_routing_filter_hermes)
+    RoutingFilter.Used -> stringResource(Res.string.magpie_routing_filter_used)
+    RoutingFilter.Attention -> stringResource(Res.string.magpie_routing_filter_attention)
+    RoutingFilter.All -> stringResource(Res.string.magpie_routing_filter_all)
+}
+
+@Composable
+private fun sortLabel(sort: RoutingSort): String = when (sort) {
+    RoutingSort.Hermes -> stringResource(Res.string.magpie_routing_sort_hermes)
+    RoutingSort.Gateway -> stringResource(Res.string.magpie_routing_sort_gateway)
+    RoutingSort.Saved -> stringResource(Res.string.magpie_routing_sort_saved)
+    RoutingSort.Members -> stringResource(Res.string.magpie_routing_sort_members)
+    RoutingSort.Name -> stringResource(Res.string.magpie_routing_sort_name)
 }

@@ -84,8 +84,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             // The app's identity: the deb's package name (luna), /opt/luna, the launcher (bin/luna, lib/app/luna.cfg), its
-            // desktop id (luna-luna) and the Windows install folder. Luna installs beside the app it was based on, never
-            // over it. Menus show "Luna": localize-deb-description.py names the Linux entry, menuGroup the Windows one.
+            // desktop id (luna-luna) and the Windows install folder. Menus show "Luna": localize-deb-description.py names the Linux entry, menuGroup the Windows one.
             packageName = "luna"
             packageVersion = appVersion
             description = "Luna for Hermes Agent"
@@ -98,8 +97,7 @@ compose.desktop {
             if (System.getProperty("os.name").startsWith("Linux")) modules("jdk.security.auth")
             windows {
                 menuGroup = "Luna"
-                // Keeps upgrades in place: one Luna in Programs and Features, whatever the version. Luna's own, so it never
-                // replaces the app it was based on.
+                // Keeps upgrades in place: one Luna in Programs and Features, whatever the version. Luna's own.
                 upgradeUuid = "839e0dfc-22be-4585-8883-f58ce1d861f7"
                 iconFile.set(project.file("icons/luna.ico"))
                 // Luna keeps its data in the user's profile, so it installs there too, with no admin prompt.

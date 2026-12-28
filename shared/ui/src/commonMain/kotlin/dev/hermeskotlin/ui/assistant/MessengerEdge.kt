@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.hermeskotlin.designsystem.AccentPalette
 import dev.hermeskotlin.designsystem.LocalAccentPalette
 import dev.hermeskotlin.designsystem.components.LocalGlow
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
 import dev.hermeskotlin.core.chat.ChatState
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -65,7 +66,8 @@ internal fun trailIntensity(t: Float, heads: List<Float>, tail: Float): Float {
 /**
  * Luna's answer to the assistant glow: light in the accent color running round the screen's edge. It strolls
  * while the panel waits, swells with your voice while listening, races while Hermes works, and settles
- * to a still rim once the answer is in. Drawn over the app behind; it takes no touches.
+ * to a still rim once the answer is in. With motion off it holds still and only its strength tells. Drawn over the app
+ * behind; it takes no touches.
  */
 @Composable
 internal fun MessengerEdge(model: AssistantPanelModel, modifier: Modifier = Modifier) {
@@ -108,7 +110,11 @@ internal fun AssistantEdge(mood: EdgeMood, level: Float, modifier: Modifier = Mo
 
     val phase = remember { mutableFloatStateOf(0f) }
     val currentSpeed by rememberUpdatedState(speed)
-    LaunchedEffect(Unit) {
+    // Still whenever the moon is (animations off, battery saver), and then no frame is asked for either: the light's
+    // strength and the rim go on telling the mood.
+    val moving = lunaMotionAllowed()
+    LaunchedEffect(moving) {
+        if (!moving) return@LaunchedEffect
         val motionScale = coroutineContext[MotionDurationScale]
         var last = withFrameNanos { it }
         while (true) {

@@ -8,9 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sparkles
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotsApi
 import dev.hermeskotlin.core.chat.ChatState
@@ -24,8 +23,10 @@ import dev.hermeskotlin.ui.chat.ModelSheet
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
 import dev.hermeskotlin.ui.settings.Field
-import dev.hermeskotlin.ui.settings.NavRow
+import dev.hermeskotlin.ui.settings.LunaValueRow
 import dev.hermeskotlin.ui.settings.SwitchRow
+import dev.hermeskotlin.ui.settings.lunaSettingTarget
+import dev.hermeskotlin.ui.settings.settingRowShown
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -47,7 +48,7 @@ internal fun ProactiveSettingsRows(settings: AppSettings, onUpdate: ((AppSetting
         }
     }
     Field(stringResource(Res.string.proactive_settings_recap), stringResource(Res.string.proactive_settings_recap_detail)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((hours, name) in choices) Chip(name, selected = own.recapAfterHours == hours, onClick = { change { it.copy(recapAfterHours = hours) } })
         }
     }
@@ -67,13 +68,11 @@ internal fun ProactiveSettingsRows(settings: AppSettings, onUpdate: ((AppSetting
         onCheckedChange = { on -> change { it.copy(overview = on) } },
     )
     if (own.overview) {
+        val gaps = OVERVIEW_GAPS.associateWith { minutes ->
+            if (minutes < 60) stringResource(Res.string.proactive_minutes, minutes) else stringResource(Res.string.proactive_hours, minutes / 60)
+        }
         Field(stringResource(Res.string.proactive_settings_overview_gap)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (minutes in listOf(30, 60, 180, 360)) {
-                    val name = if (minutes < 60) stringResource(Res.string.proactive_minutes, minutes) else stringResource(Res.string.proactive_hours, minutes / 60)
-                    Chip(name, selected = own.overviewGapMinutes == minutes, onClick = { change { it.copy(overviewGapMinutes = minutes) } })
-                }
-            }
+            SegmentedControl(OVERVIEW_GAPS, own.overviewGapMinutes, { minutes -> change { it.copy(overviewGapMinutes = minutes) } }, optionLabel = { gaps.getValue(it) })
         }
         OverviewBotsField(own.overviewBots) { bots -> change { it.copy(overviewBots = bots) } }
         SwitchRow(
@@ -99,6 +98,9 @@ internal fun ProactiveSettingsRows(settings: AppSettings, onUpdate: ((AppSetting
     )
 }
 
+/** How long the summary across bots waits at least before it is written again, in minutes. */
+private val OVERVIEW_GAPS = listOf(30, 60, 180, 360)
+
 /** Which bots the summary reads: chips from the gateway's roster; none picked reads every bot. Hidden without one. */
 @Composable
 private fun OverviewBotsField(chosen: List<String>, onChange: (List<String>) -> Unit) {
@@ -107,7 +109,7 @@ private fun OverviewBotsField(chosen: List<String>, onChange: (List<String>) -> 
     LaunchedEffect(Unit) { roster = runCatching { api.roster().bots }.getOrNull().orEmpty() }
     if (roster.size < 2) return
     Field(stringResource(Res.string.proactive_settings_overview_bots), stringResource(Res.string.proactive_settings_overview_bots_detail)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(stringResource(Res.string.proactive_all_bots), selected = chosen.isEmpty(), onClick = { onChange(emptyList()) })
             for (bot in roster) {
                 val on = bot.name in chosen
@@ -134,14 +136,12 @@ private fun SummaryModelRow(settings: AppSettings, onUpdate: ((AppSettings) -> A
         picker = runCatching { models.options() }.fold({ ModelPickerState(catalog = it) }, { ModelPickerState(error = it.message.orEmpty()) })
     }
     val panel = settings.assistantModel?.model
-    NavRow(
-        title = stringResource(Res.string.proactive_settings_model),
-        detail = own.summaryModel
-            ?: panel?.let { stringResource(Res.string.proactive_settings_model_panel, it) }
-            ?: stringResource(Res.string.proactive_settings_model_bot),
-        icon = Lucide.Sparkles,
-        onClick = { open = true },
-    )
+    val title = stringResource(Res.string.proactive_settings_model)
+    // A model has a name of any length: it stands under the title, as the other rows' words do.
+    val detail = own.summaryModel
+        ?: panel?.let { stringResource(Res.string.proactive_settings_model_panel, it) }
+        ?: stringResource(Res.string.proactive_settings_model_bot)
+    if (settingRowShown(title, detail)) LunaValueRow(title, detail, value = "", onClick = { open = true }, Modifier.lunaSettingTarget(title))
     if (own.summaryModel != null) {
         SwitchRow(
             title = stringResource(Res.string.proactive_settings_model_use_panel),

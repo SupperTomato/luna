@@ -141,7 +141,7 @@ class LunaSettingsRegistryTest {
             Res.string.settings_notifications_anywhere,
             // Privacy, Backup, About
             Res.string.settings_vault, Res.string.backup_export_file, Res.string.backup_from_gateway,
-            Res.string.settings_app_version, Res.string.settings_check_updates, Res.string.settings_join_discord,
+            Res.string.settings_app_version, Res.string.settings_check_updates,
             Res.string.settings_support_star, Res.string.settings_gateway,
             // Pages of their own
             Res.string.notify3_automations,

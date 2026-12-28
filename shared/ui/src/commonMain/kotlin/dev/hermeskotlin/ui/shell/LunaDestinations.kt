@@ -1,36 +1,33 @@
 package dev.hermeskotlin.ui.shell
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.composables.icons.lucide.Braces
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.ChartColumn
-import com.composables.icons.lucide.Feather
-import com.composables.icons.lucide.Inbox
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.Package
-import com.composables.icons.lucide.SlidersHorizontal
-import com.composables.icons.lucide.Sun
-import com.composables.icons.lucide.Users
-import com.composables.icons.lucide.Wrench
-import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.designsystem.icons.Braces
+import dev.hermeskotlin.designsystem.icons.CalendarClock
+import dev.hermeskotlin.designsystem.icons.ChartColumn
+import dev.hermeskotlin.designsystem.icons.Feather
+import dev.hermeskotlin.designsystem.icons.Inbox
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessagesSquare
+import dev.hermeskotlin.designsystem.icons.Package
+import dev.hermeskotlin.designsystem.icons.SlidersHorizontal
+import dev.hermeskotlin.designsystem.icons.Sun
+import dev.hermeskotlin.designsystem.icons.Users
+import dev.hermeskotlin.designsystem.icons.Wrench
 import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.tintAmber
-import dev.hermeskotlin.designsystem.tintLilac
-import dev.hermeskotlin.designsystem.tintMint
-import dev.hermeskotlin.designsystem.tintPeriwinkle
-import dev.hermeskotlin.designsystem.tintRose
-import dev.hermeskotlin.designsystem.tintSilver
-import dev.hermeskotlin.designsystem.tintSky
 import dev.hermeskotlin.ui.SidebarPage
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 
 /** Where a [LunaDestination] sits in the menu: the everyday places, the Hermes group, then Settings on its own. */
 enum class LunaMenuGroup { Main, Hermes, End }
+
+/** The heading over the group's pages; Settings, always in a place of its own, stands under none. */
+internal val LunaMenuGroup.words: StringResource?
+    get() = when (this) {
+        LunaMenuGroup.Main -> Res.string.obsidian_nav_group_everyday
+        LunaMenuGroup.Hermes -> Res.string.obsidian_nav_group_manage
+        LunaMenuGroup.End -> null
+    }
 
 /**
  * A place the menu sheet (phones) and the wide sidebar's page rows open. [pages] are the old sidebar pages it stands
@@ -62,17 +59,17 @@ enum class LunaDestination(val group: LunaMenuGroup, val pages: List<SidebarPage
 /** The destination's icon, on its tile and its row. */
 val LunaDestination.icon: ImageVector
     get() = when (this) {
-        LunaDestination.Today -> Lucide.Sun
-        LunaDestination.Chats -> Lucide.MessagesSquare
-        LunaDestination.BotsRooms -> Lucide.Users
-        LunaDestination.Inbox -> Lucide.Inbox
-        LunaDestination.Scheduled -> Lucide.CalendarClock
-        LunaDestination.SkillsTools -> Lucide.Wrench
-        LunaDestination.Plugins -> Lucide.Package
-        LunaDestination.Config -> Lucide.Braces
-        LunaDestination.InsightsUsage -> Lucide.ChartColumn
-        LunaDestination.Magpie -> Lucide.Feather
-        LunaDestination.Settings -> Lucide.SlidersHorizontal
+        LunaDestination.Today -> Glyphs.Sun
+        LunaDestination.Chats -> Glyphs.MessagesSquare
+        LunaDestination.BotsRooms -> Glyphs.Users
+        LunaDestination.Inbox -> Glyphs.Inbox
+        LunaDestination.Scheduled -> Glyphs.CalendarClock
+        LunaDestination.SkillsTools -> Glyphs.Wrench
+        LunaDestination.Plugins -> Glyphs.Package
+        LunaDestination.Config -> Glyphs.Braces
+        LunaDestination.InsightsUsage -> Glyphs.ChartColumn
+        LunaDestination.Magpie -> Glyphs.Feather
+        LunaDestination.Settings -> Glyphs.SlidersHorizontal
     }
 
 /** The destination's name. */
@@ -90,24 +87,6 @@ val LunaDestination.label: StringResource
         LunaDestination.Magpie -> Res.string.luna_shell_dest_magpie
         LunaDestination.Settings -> Res.string.luna_shell_dest_settings
     }
-
-/** The destination's tint, one of the theme's seven: its circle on the menu and the wide sidebar. */
-@Composable
-fun LunaDestination.tint(): Color = Theme[colors][
-    when (this) {
-        LunaDestination.Today -> tintAmber
-        LunaDestination.Chats -> tintPeriwinkle
-        LunaDestination.BotsRooms -> tintLilac
-        LunaDestination.Inbox -> tintSky
-        LunaDestination.Scheduled -> tintRose
-        LunaDestination.SkillsTools -> tintMint
-        LunaDestination.Plugins -> tintAmber
-        LunaDestination.Config -> tintPeriwinkle
-        LunaDestination.InsightsUsage -> tintSky
-        LunaDestination.Magpie -> tintLilac
-        LunaDestination.Settings -> tintSilver
-    },
-]
 
 /**
  * Every destination in the order Edit this menu left them ([order], by name; ones it doesn't name keep their usual
@@ -138,6 +117,10 @@ fun lunaMenuShown(settings: AppSettings?, available: (LunaDestination) -> Boolea
     lunaMenuOrder(settings?.lunaMenuOrder.orEmpty()).filter { dest ->
         available(dest) && (settings == null || !lunaMenuHides(dest, settings.lunaMenuHidden, settings.sidebarNavHidden))
     }
+
+/** [places] by the group whose heading they stand under, in the order they come; a group with none isn't there. */
+internal fun lunaMenuSections(places: List<LunaDestination>): Map<LunaMenuGroup, List<LunaDestination>> =
+    places.filter { it.group.words != null }.groupBy { it.group }
 
 /** [destination] moved one place up ([up]) or down within its group, as the full order to save. */
 fun lunaMenuMoved(order: List<String>, destination: LunaDestination, up: Boolean): List<String> {

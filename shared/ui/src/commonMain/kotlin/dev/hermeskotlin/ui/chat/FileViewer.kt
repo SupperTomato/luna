@@ -1,52 +1,39 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.components.TintedIcon
-import dev.hermeskotlin.designsystem.components.TintedIconSize
-import dev.hermeskotlin.designsystem.tintAmber
-import dev.hermeskotlin.designsystem.tintLilac
-import dev.hermeskotlin.designsystem.tintMint
-import dev.hermeskotlin.designsystem.tintPeriwinkle
-import dev.hermeskotlin.designsystem.tintRose
-import dev.hermeskotlin.designsystem.tintSilver
-import dev.hermeskotlin.designsystem.tintSky
-import androidx.compose.ui.unit.sp
-import dev.hermeskotlin.ui.PlatformBackHandler
-import dev.hermeskotlin.ui.isDesktop
-import dev.hermeskotlin.ui.clearOfWindowControls
-import dev.hermeskotlin.ui.fullScreenDialogProperties
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.DisableSelection
-import dev.hermeskotlin.designsystem.components.HorizontalScrollbar
-import dev.hermeskotlin.designsystem.components.VerticalScrollbar
-import dev.hermeskotlin.ui.CopyableOnDesktop
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -60,46 +47,36 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.graphics.ImageBitmap
-import kotlinx.coroutines.CoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.Braces
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.File
-import com.composables.icons.lucide.FileAudio
-import com.composables.icons.lucide.FileCode
-import com.composables.icons.lucide.FileImage
-import com.composables.icons.lucide.FileSpreadsheet
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.FileVideo
-import com.composables.icons.lucide.FileWarning
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.Lucide
-import dev.hermeskotlin.ui.shareIcon
-import com.composables.icons.lucide.WrapText
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.media.DelimitedTable
 import dev.hermeskotlin.core.media.FileText
@@ -107,50 +84,83 @@ import dev.hermeskotlin.core.media.GatewayFile
 import dev.hermeskotlin.core.media.GatewayFileKind
 import dev.hermeskotlin.core.media.parseDelimited
 import dev.hermeskotlin.core.media.prettyJson
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.LocalDesignWords
 import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.Chip
 import dev.hermeskotlin.designsystem.components.CodeView
+import dev.hermeskotlin.designsystem.components.HorizontalScrollbar
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.LocalFileLinks
 import dev.hermeskotlin.designsystem.components.LocalMarkdownPictures
 import dev.hermeskotlin.designsystem.components.MarkdownPicture
 import dev.hermeskotlin.designsystem.components.MarkdownText
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.SegmentedControl
+import dev.hermeskotlin.designsystem.components.Skeleton
 import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.VerticalScrollbar
+import dev.hermeskotlin.designsystem.components.fadeWhereMore
+import dev.hermeskotlin.designsystem.components.horizon
 import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.dangerSoft
+import dev.hermeskotlin.designsystem.icons.BookOpen
+import dev.hermeskotlin.designsystem.icons.Braces
+import dev.hermeskotlin.designsystem.icons.Check
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Download
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.File
+import dev.hermeskotlin.designsystem.icons.FileAudio
+import dev.hermeskotlin.designsystem.icons.FileCode
+import dev.hermeskotlin.designsystem.icons.FileImage
+import dev.hermeskotlin.designsystem.icons.FileSpreadsheet
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.FileVideo
+import dev.hermeskotlin.designsystem.icons.FileWarning
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.WrapText
+import dev.hermeskotlin.designsystem.icons.X
 import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.successSoft
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface2
+import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textMuted
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.tintAmber
+import dev.hermeskotlin.designsystem.tintLilac
+import dev.hermeskotlin.designsystem.tintMint
+import dev.hermeskotlin.designsystem.tintPeriwinkle
+import dev.hermeskotlin.designsystem.tintRose
+import dev.hermeskotlin.designsystem.tintSilver
+import dev.hermeskotlin.designsystem.tintSky
 import dev.hermeskotlin.designsystem.title
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.warningSoft
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.clearOfWindowControls
+import dev.hermeskotlin.ui.components.EmptyState
+import dev.hermeskotlin.ui.components.PageBack
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
+import dev.hermeskotlin.ui.components.PageTitle
+import dev.hermeskotlin.ui.fullScreenDialogProperties
+import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.shareIcon
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
@@ -295,7 +305,7 @@ internal fun FileViewer(
         pages.SaveableStateProvider(pageKey(stack.lastIndex)) {
             FileViewerPage(
                 top,
-                onDismiss = ::back,
+                onDismiss = { back() },
                 load = { linked -> load(linked).also { if (it is FileLoad.Ready) loaded[linked] = it } },
                 download = download,
                 preset = loaded[top],
@@ -319,7 +329,7 @@ internal fun FileViewer(
     // Docked, Esc steps back as the dialog's Back does: to the file below, then the rail closes.
     // On the back stack, so a rail opened after a sidebar page closes before it.
     PlatformBackHandler(enabled = docked) { back() }
-    if (docked) page() else Dialog(onDismissRequest = ::back, properties = fullScreenDialogProperties()) { page() }
+    if (docked) page() else Dialog(onDismissRequest = { back() }, properties = fullScreenDialogProperties()) { page() }
     picture?.let { ImageViewer(it, onDismiss = { picture = null }) }
 }
 
@@ -447,64 +457,106 @@ internal fun FileViewerPage(
     }
 
     val drawn = kind == GatewayFileKind.Markdown || kind == GatewayFileKind.Table || kind == GatewayFileKind.Html || kind == GatewayFileKind.Svg
+    // A file with two sides to it: drawn (or indented, for JSON) and as written.
+    val twoSided = drawn || kind == GatewayFileKind.Json
     val textual = ready != null && !drawn || ready != null && raw
 
-    Column(Modifier.fillMaxSize().background(Theme[colors][background]).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(
-            // Full screen on the desktop it's in the title bar's row: Back and Open in app stay clear of its buttons.
-            Modifier.fillMaxWidth().clearOfWindowControls().padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            IconButton(Lucide.ArrowLeft, contentDescription = stringResource(if (canGoBack) Res.string.common_back else Res.string.chat_close), onClick = { editor.leave(onDismiss) }, tint = Theme[colors][textColor])
-            KindTile(kind)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    file.name,
-                    // A viewer's calm chrome: the name in the top bar's Sora heading, not a page title.
-                    style = Theme[typography][dev.hermeskotlin.designsystem.heading],
-                    color = Theme[colors][textColor],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    subtitle ?: listOfNotNull(
-                        file.folder.ifEmpty { "/" },
-                        (ready?.byteSize ?: fetched?.size?.toLong())?.let(::formatBytes),
-                        pdf?.pages?.aspects?.size?.let { pluralStringResource(Res.plurals.chat_pdf_pages, it, it) },
-                        file.line?.let { stringResource(Res.string.chat_file_line, it) },
-                    ).joinToString(" · "),
-                    style = Theme[typography][caption].copy(fontSize = 12.5.sp),
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
-                    overflow = TextOverflow.MiddleEllipsis,
-                )
-            }
-            if (busy || fetching) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
-            } else {
-                if (onOpenExternal != null) {
-                    IconButton(Lucide.ExternalLink, contentDescription = stringResource(Res.string.chat_open_in_app), onClick = onOpenExternal)
+    // The page goes from edge to edge; each part of it keeps its words clear of the window's bars by itself.
+    val bars = WindowInsets.safeDrawing
+    Column(Modifier.fillMaxSize().background(Theme[colors][background])) {
+        Column(Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(bottom = 8.dp)) {
+            Row(
+                // Full screen on the desktop it's in the title bar's row: Back and Open in app stay clear of its buttons.
+                Modifier.fillMaxWidth().clearOfWindowControls().padding(start = 4.dp, end = 8.dp, top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (canGoBack) PageBack { editor.leave(onDismiss) }
+                else IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_close), onClick = { editor.leave(onDismiss) })
+                PageTitle(file.name, Theme[typography][title], maxLines = 2, Modifier.weight(1f).padding(horizontal = 4.dp))
+                if (busy || fetching) {
+                    // As wide as the two buttons it stands in for, so the name beside it keeps still.
+                    Box(Modifier.size(MinTouchTarget * 2, MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
                 } else {
-                    IconButton(Lucide.Download, contentDescription = stringResource(Res.string.chat_save_named, file.name), onClick = ::save)
+                    if (onOpenExternal != null) {
+                        IconButton(Glyphs.ExternalLink, contentDescription = stringResource(Res.string.chat_open_in_app), onClick = onOpenExternal)
+                    } else {
+                        IconButton(Glyphs.Download, contentDescription = stringResource(Res.string.chat_save_named, file.name), onClick = { save() })
+                    }
+                    IconButton(shareIcon, contentDescription = shareNamed(file.name), onClick = { share() })
                 }
-                IconButton(shareIcon, contentDescription = shareNamed(file.name), onClick = ::share)
+            }
+            Text(
+                subtitle ?: listOfNotNull(
+                    fileFacts(file.name, ready?.byteSize ?: fetched?.size?.toLong()),
+                    pdf?.pages?.aspects?.size?.let { pluralStringResource(Res.plurals.chat_pdf_pages, it, it) },
+                    file.line?.let { stringResource(Res.string.chat_file_line, it) },
+                    file.folder.ifEmpty { "/" },
+                ).joinToString(", "),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textSecondary],
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = PageGutter, end = PageGutter, top = 2.dp),
+            )
+            htmlFailure?.let { NoticeLine(Notice(it, error = true)) }
+            notice?.let { NoticeLine(it) }
+            if (ready?.truncated == true) {
+                val shownBytes = remember(ready) { ready.text.encodeToByteArray().size.toLong() }
+                NoticeLine(Notice(stringResource(Res.string.chat_file_showing_first, formatBytes(shownBytes), formatBytes(ready.byteSize))))
             }
         }
 
-        // A toolbar for what the text can do: view as rendered or source, wrap, copy.
-        if (ready != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (editor.editing) {
-                    FileEditToolbar(editor)
-                } else {
+        // The foot takes the window's lower bar with it; without one the page itself keeps clear of that bar.
+        val sides = if (ready != null) WindowInsetsSides.Horizontal else WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+        Box(Modifier.fillMaxWidth().weight(1f).windowInsetsPadding(bars.only(sides))) {
+            AnimatedContent(result, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it?.let { r -> r::class } }) { state ->
+                when {
+                    state == FileLoad.Loading -> LinesSkeleton()
+                    state is FileLoad.Pdf -> PdfDocumentView(state.pages, Modifier.fillMaxSize())
+                    // A PDF that came but won't open (a password, damage) can still go to an app that reads it.
+                    state is FileLoad.Failed -> {
+                        // Over the page's own 2 MiB cap the file is still whole on the gateway: Save and Share fetch it.
+                        val overLimit = htmlPreview != null && state.problem == FileProblem.TooLargeToPreview
+                        Unavailable(
+                            file,
+                            kind,
+                            if (overLimit) stringResource(Res.string.chat_html_limit) else fileProblemText(state.problem),
+                            onSave = { save() },
+                            onShare = ({ share() }).takeIf { fetched != null || overLimit },
+                        )
+                    }
+                    ready == null -> Unavailable(file, kind, null, onSave = { save() }, onShare = { share() })
+                    html && !raw && !editor.editing -> WidgetWebView(
+                        ready.text, rememberWidgetTheme(), file.name, Modifier.fillMaxSize(),
+                        onReport = {}, onFailure = { htmlFailure = it },
+                    )
+                    else -> {
+                        val shown = rememberLinkedPictures(file, pictures, download, onOpenPicture)
+                        val onLink by rememberUpdatedState(onOpenFile)
+                        val links = remember(file) { { link: String -> file.resolve(link)?.let { onLink(it) }; Unit } }
+                        CompositionLocalProvider(
+                            LocalFileLinks provides links,
+                            LocalMarkdownPictures provides shown,
+                        ) {
+                            if (editor.editing) FileEditorField(editor, file.name) else FileBody(file, kind, ready, raw = raw, wrap = wrap)
+                        }
+                    }
+                }
+            }
+        }
+
+        // What the text can do stands at the foot, in reach of a thumb: seen as drawn or as written, wrapped, copied, edited.
+        if (ready != null) Row(
+            Modifier.fillMaxWidth().horizon(rise = FootRise)
+                .windowInsetsPadding(bars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .padding(start = PageCardSide, end = if (editor.editing) PageCardSide else 8.dp, top = FootRise + 4.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (editor.editing) {
+                FileEditToolbar(editor)
+            } else {
                 // The switch takes the room the buttons leave: it fills its width and would push them off screen.
-                if (kind == GatewayFileKind.Markdown || kind == GatewayFileKind.Table || kind == GatewayFileKind.Json || kind == GatewayFileKind.Html || kind == GatewayFileKind.Svg) {
+                if (twoSided) {
                     val source = stringResource(Res.string.chat_file_source)
                     // One word for the drawn side of every file that has this switch, against Source.
                     val shown = stringResource(Res.string.chat_file_preview)
@@ -513,23 +565,24 @@ internal fun FileViewerPage(
                         selected = raw,
                         onSelect = { raw = it },
                         optionLabel = { if (it) source else shown },
-                        modifier = Modifier.weight(1f),
-                        optionIcon = { if (it) Lucide.FileCode else kindIcon(kind) },
+                        modifier = Modifier.weight(1f).padding(end = 4.dp),
                     )
                 } else {
+                    // With no switch there's room to say it in words.
+                    Chip(stringResource(Res.string.chat_file_wrap), selected = wrap, onClick = { wrap = !wrap }, neutral = true)
                     Spacer(Modifier.weight(1f))
                 }
-                if (textual) {
+                if (textual && twoSided) {
                     IconButton(
-                        Lucide.WrapText,
+                        Glyphs.WrapText,
                         contentDescription = stringResource(if (wrap) Res.string.chat_file_no_wrap else Res.string.chat_file_wrap),
                         onClick = { wrap = !wrap },
-                        tint = if (wrap) Theme[colors][accentText] else Theme[colors][textSecondary],
-                        containerColor = if (wrap) Theme[colors][accentSoft] else Color.Transparent,
+                        tint = Theme[colors][if (wrap) textColor else textSecondary],
+                        containerColor = if (wrap) Theme[colors][surface3] else Color.Transparent,
                     )
                 }
                 IconButton(
-                    if (copied) Lucide.Check else Lucide.Copy,
+                    if (copied) Glyphs.Check else Glyphs.Copy,
                     contentDescription = stringResource(Res.string.chat_file_copy_text),
                     onClick = {
                         scope.launch {
@@ -549,63 +602,33 @@ internal fun FileViewerPage(
                             copied = false
                         }
                     },
-                    tint = if (copied) Theme[colors][success] else Theme[colors][textSecondary],
+                    tint = Theme[colors][if (copied) textColor else textSecondary],
                 )
                 FileEditButton(editor, ready)
-                }
-            }
-        }
-
-        htmlFailure?.let { NoticeLine(Notice(it, error = true)) }
-        notice?.let { NoticeLine(it) }
-        if (ready?.truncated == true) {
-            val shownBytes = remember(ready) { ready.text.encodeToByteArray().size.toLong() }
-            Banner(
-                stringResource(Res.string.chat_file_showing_first, formatBytes(shownBytes), formatBytes(ready.byteSize)),
-                tint = Theme[colors][warning],
-                background = Theme[colors][warningSoft],
-            )
-        }
-
-        Box(Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
-            AnimatedContent(result, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it?.let { r -> r::class } }) { state ->
-                when {
-                    state == FileLoad.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Spinner() }
-                    state is FileLoad.Pdf -> PdfDocumentView(state.pages, Modifier.fillMaxSize())
-                    // A PDF that came but won't open (a password, damage) can still go to an app that reads it.
-                    state is FileLoad.Failed -> {
-                        // Over the page's own 2 MiB cap the file is still whole on the gateway: Save and Share fetch it.
-                        val overLimit = htmlPreview != null && state.problem == FileProblem.TooLargeToPreview
-                        Unavailable(
-                            file,
-                            kind,
-                            if (overLimit) stringResource(Res.string.chat_html_limit) else fileProblemText(state.problem),
-                            onSave = ::save,
-                            onShare = (::share).takeIf { fetched != null || overLimit },
-                        )
-                    }
-                    ready == null -> Unavailable(file, kind, null, onSave = ::save, onShare = ::share)
-                    html && !raw && !editor.editing -> WidgetWebView(
-                        ready.text, rememberWidgetTheme(), file.name, Modifier.fillMaxSize(),
-                        onReport = {}, onFailure = { htmlFailure = it },
-                    )
-                    else -> {
-                        val shown = rememberLinkedPictures(file, pictures, download, onOpenPicture)
-                        val onLink by rememberUpdatedState(onOpenFile)
-                        val links = remember(file) { { link: String -> file.resolve(link)?.let { onLink(it) }; Unit } }
-                        CompositionLocalProvider(
-                            LocalFileLinks provides links,
-                            LocalMarkdownPictures provides shown,
-                        ) {
-                            if (editor.editing) FileEditorField(editor, file.name) else FileBody(file, kind, ready, raw = raw, wrap = wrap)
-                        }
-                    }
-                }
             }
         }
     }
     FileEditDialogs(editor, file.name)
 }
+
+/** The horizon over a row of tools is flatter than a sheet's: the row is low, and the page above it needs the room. */
+internal val FootRise = 10.dp
+
+/** A page of text on its way: a few lines of uneven length, fainter as they go. */
+@Composable
+internal fun LinesSkeleton() {
+    val loading = LocalDesignWords.current.loading
+    Column(
+        Modifier.fillMaxSize().clipToBounds().padding(horizontal = PageGutter, vertical = 14.dp).semantics(mergeDescendants = true) { contentDescription = loading },
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        LINES_ON_THEIR_WAY.forEachIndexed { at, length ->
+            Skeleton(Modifier.fillMaxWidth(length).height(11.dp).alpha(1f - at * 0.08f), CircleShape)
+        }
+    }
+}
+
+private val LINES_ON_THEIR_WAY = listOf(0.62f, 0.94f, 0.88f, 0.97f, 0.41f, 0.9f, 0.83f, 0.95f, 0.56f)
 
 /**
  * The pictures a viewer's Markdown files show, fetched and decoded once while it's open: the library asks for
@@ -681,27 +704,27 @@ private const val PICTURE_EDGE = 1600
 
 @Composable
 private fun FileBody(file: GatewayFile, kind: GatewayFileKind, text: FileText, raw: Boolean, wrap: Boolean) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    val framed = Modifier.fillMaxSize().clip(shape).background(Theme[colors][well]).border(1.dp, Theme[colors][stroke], shape)
     // A drawing is drawn as an image on white, in the same script-less, offline browser as a page.
     if (kind == GatewayFileKind.Svg && !raw) {
         val drawing = remember(text.text) { svgDocument(text.text) }
-        if (HtmlBody(drawing, rememberWidgetTheme(), framed.background(androidx.compose.ui.graphics.Color.White))) return
+        if (HtmlBody(drawing, rememberWidgetTheme(), Modifier.fillMaxSize().background(Color.White))) return
     }
     // An HTML file is a page. Where the platform has no browser to draw it with, it keeps its source.
     if (kind == GatewayFileKind.Html && !raw) {
         if (HtmlBody(text.text, rememberWidgetTheme(), Modifier.fillMaxSize())) return
     }
     when {
-        // Rendered Markdown reads as a page of its own, not a box on one.
+        // Rendered Markdown reads as a page of a book: on the page's margins, its lines no longer than a reply's.
         kind == GatewayFileKind.Markdown && !raw ->
-            Column(Modifier.fillMaxSize().verticalScrollWithBar().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                SelectionContainer { MarkdownText(text.text) }
+            Column(Modifier.fillMaxSize().verticalScrollWithBar(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.widthIn(max = READING_WIDTH).fillMaxWidth().padding(start = PageGutter, end = PageGutter, top = 6.dp, bottom = 28.dp)) {
+                    SelectionContainer { MarkdownText(text.text) }
+                }
             }
         kind == GatewayFileKind.Table && !raw -> {
             val delimiter = if (file.extension == "tsv") '\t' else ','
             val table = remember(text) { parseDelimited(text.text, delimiter, truncated = text.truncated) }
-            DataTable(table, framed)
+            DataTable(table, Modifier.fillMaxSize())
         }
         else -> {
             // Indented off the main thread: parsing the whole 512 KB preview would stall a frame or more.
@@ -714,7 +737,7 @@ private fun FileBody(file: GatewayFile, kind: GatewayFileKind, text: FileText, r
             CodeView(
                 shown,
                 language = text.language ?: languageOf(file),
-                modifier = framed.padding(vertical = 10.dp),
+                modifier = Modifier.fillMaxSize(),
                 focusLine = file.line.takeIf { shown === text.text },
                 wrap = wrap,
             )
@@ -722,156 +745,145 @@ private fun FileBody(file: GatewayFile, kind: GatewayFileKind, text: FileText, r
     }
 }
 
-/** A CSV or TSV file as a grid: the first row as the header, columns as wide as their cells (within reason). */
+/**
+ * A CSV or TSV file as a book sets a table: the first row's names over a rule, the rows under it with air and no lines, and
+ * a column of figures level at its right. Columns are as wide as their cells (within reason); where they don't all fit, the
+ * side that has more goes dark.
+ */
 @Composable
 private fun DataTable(table: DelimitedTable, modifier: Modifier) {
     if (table.rows.isEmpty()) {
-        Box(modifier, contentAlignment = Alignment.Center) {
-            Text(stringResource(Res.string.chat_file_empty), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        }
+        Text(
+            stringResource(Res.string.chat_file_empty),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textTertiary],
+            modifier = modifier.padding(horizontal = PageGutter, vertical = 14.dp),
+        )
         return
     }
-    val style = Theme[typography][bodySmall].copy(color = Theme[colors][textColor])
-    val headerStyle = style.copy(fontWeight = FontWeight.SemiBold)
+    val style = Theme[typography][bodySmall].copy(color = Theme[colors][textColor], fontFeatureSettings = "tnum")
+    val headerStyle = Theme[typography][label].copy(color = Theme[colors][textSecondary])
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val charWidth = remember(style, density) { with(density) { measurer.measure("Ab0-.Mw1 x", style).size.width.toDp() / 10 } }
     val widths: List<Dp> = remember(table, charWidth) {
         (0 until table.columns).map { column ->
             val longest = table.rows.take(200).maxOf { it.getOrNull(column)?.length ?: 0 }
-            charWidth * longest.coerceIn(3, 32) * 1.2f + 32.dp
+            charWidth * longest.coerceIn(3, 32) * 1.2f + 24.dp
         }
     }
-    val numberWidth = charWidth * table.rows.size.toString().length + 20.dp
-    val lineColor = Theme[colors][stroke]
+    val figures = remember(table) { figureColumns(table) }
+    val numberWidth = charWidth * table.rows.size.toString().length + 28.dp
     val sideways = rememberScrollState()
     val list = rememberLazyListState()
     Column(modifier) {
         // On the desktop: bars down the right and along the bottom to move about a big file by, and cells to
         // select and copy, the row numbers left out.
         Box(Modifier.weight(1f)) {
-        Box(Modifier.fillMaxSize().horizontalScroll(sideways)) {
-            CopyableOnDesktop {
-            LazyColumn(Modifier.width(numberWidth + widths.fold(0.dp) { sum, w -> sum + w }), state = list) {
-                itemsIndexed(table.rows) { index, row ->
-                    val header = index == 0
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(if (header) Theme[colors][surface2] else if (index % 2 == 0) Theme[colors][surface] else Color.Transparent),
-                    ) {
-                        DisableSelection {
-                            Text(
-                                if (header) "" else index.toString(),
-                                style = Theme[typography][caption],
-                                color = Theme[colors][textTertiary],
-                                modifier = Modifier.width(numberWidth).padding(horizontal = 10.dp, vertical = 8.dp),
-                            )
-                        }
-                        widths.forEachIndexed { column, width ->
-                            Text(
-                                row.getOrNull(column).orEmpty(),
-                                style = if (header) headerStyle else style,
-                                maxLines = if (header) 2 else 3,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.width(width).padding(horizontal = 12.dp, vertical = 8.dp),
-                            )
+            Box(Modifier.fillMaxSize().fadeWhereMore(sideways, sideways = true).horizontalScroll(sideways)) {
+                CopyableOnDesktop {
+                    // The column names stay above the rows that scroll, and move sideways with them.
+                    Column(Modifier.width(numberWidth + widths.fold(0.dp) { sum, w -> sum + w } + PageCardSide)) {
+                        DataRow(table.rows.first(), number = "", numberWidth, widths, figures, headerStyle, lines = 2)
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
+                        LazyColumn(Modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(vertical = 4.dp)) {
+                            items(table.rows.size - 1) { at ->
+                                val index = at + 1
+                                DataRow(table.rows[index], number = index.toString(), numberWidth, widths, figures, style, lines = 3)
+                            }
                         }
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(lineColor))
                 }
             }
+            if (isDesktop) {
+                VerticalScrollbar(list, Modifier.align(Alignment.TopEnd).fillMaxHeight())
+                HorizontalScrollbar(sideways, Modifier.align(Alignment.BottomStart).fillMaxWidth())
             }
-        }
-        if (isDesktop) {
-            VerticalScrollbar(list, Modifier.align(Alignment.TopEnd).fillMaxHeight())
-            HorizontalScrollbar(sideways, Modifier.align(Alignment.BottomStart).fillMaxWidth())
-        }
         }
         Text(
             listOfNotNull(
                 pluralStringResource(Res.plurals.chat_table_rows, table.rows.size - 1, table.rows.size - 1),
                 pluralStringResource(Res.plurals.chat_table_columns, table.columns, table.columns),
                 if (table.more) stringResource(Res.string.chat_table_more) else null,
-            ).joinToString(" · "),
-            style = Theme[typography][caption],
+            ).joinToString(", "),
+            style = Theme[typography][bodySmall],
             color = Theme[colors][textTertiary],
-            modifier = Modifier.fillMaxWidth().background(Theme[colors][surface2]).padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = PageGutter, vertical = 8.dp),
         )
     }
 }
 
-/** No preview: why, and Save / Share so the file can still be had. */
+/** One line of the table: its [number], out of a selection's way, then its cells at their columns' [widths]. */
 @Composable
-private fun Unavailable(file: GatewayFile, kind: GatewayFileKind, error: String?, onSave: () -> Unit, onShare: (() -> Unit)? = null) {
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        TintedIcon(
-            if (error != null) Lucide.FileWarning else kindIcon(kind),
-            if (error != null) Theme[colors][danger] else kindTint(kind),
-            size = TintedIconSize.Tile,
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            when {
-                error != null -> stringResource(Res.string.chat_file_open_failed, file.name)
-                file.extension.isEmpty() -> stringResource(Res.string.chat_file_no_preview)
-                else -> stringResource(Res.string.chat_file_no_preview_type, file.extension.uppercase())
-            },
-            style = Theme[typography][dev.hermeskotlin.designsystem.heading].copy(fontSize = 16.sp, lineHeight = 21.sp),
-            color = Theme[colors][textColor],
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            error ?: stringResource(if (isDesktop) Res.string.chat_file_save_hint_desktop else Res.string.chat_file_save_hint),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textTertiary],
-            textAlign = TextAlign.Center,
-        )
-        if (onShare != null) {
-            Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(stringResource(Res.string.chat_save), onClick = onSave, leadingIcon = Lucide.Download, size = ButtonSize.Small)
-                Button(shareText(), onClick = onShare, leadingIcon = shareIcon, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
-            }
+private fun DataRow(cells: List<String>, number: String, numberWidth: Dp, widths: List<Dp>, figures: Set<Int>, style: TextStyle, lines: Int) {
+    // Names of one line and of two stand on the rule under them alike.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = if (number.isEmpty()) Alignment.Bottom else Alignment.Top) {
+        DisableSelection {
+            Text(
+                number,
+                style = Theme[typography][caption].copy(textAlign = TextAlign.End),
+                color = Theme[colors][textMuted],
+                modifier = Modifier.width(numberWidth).padding(start = 12.dp, end = 8.dp, top = 9.dp, bottom = 8.dp),
+            )
+        }
+        widths.forEachIndexed { column, width ->
+            Text(
+                cells.getOrNull(column).orEmpty(),
+                style = if (column in figures) style.copy(textAlign = TextAlign.End) else style,
+                maxLines = lines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(width).padding(horizontal = 10.dp, vertical = 8.dp),
+            )
         }
     }
 }
 
-private class Notice(val text: String, val error: Boolean = false)
+/** The columns of [table] that hold nothing but figures under their name, by their place: they are set level at the right. */
+internal fun figureColumns(table: DelimitedTable): Set<Int> = (0 until table.columns).filterTo(mutableSetOf()) { column ->
+    val cells = table.rows.drop(1).take(200).mapNotNull { row -> row.getOrNull(column)?.trim()?.takeIf { it.isNotEmpty() } }
+    cells.isNotEmpty() && cells.all(FIGURE::matches)
+}
 
-@Composable
-private fun NoticeLine(notice: Notice) = Banner(
-    notice.text,
-    tint = if (notice.error) Theme[colors][danger] else Theme[colors][success],
-    background = if (notice.error) Theme[colors][dangerSoft] else Theme[colors][successSoft],
-)
+/** A number as people write them: a sign, a currency before it or a unit of up to three letters after, any grouping. */
+private val FIGURE = Regex("""[-+−]?\s?[€£¥$]?\s?[-+−]?\d[\d\s.,'’]*([%‰°€£¥$]|[A-Za-z]{1,3})?""")
 
+/** No preview: why, and Save / Share so the file can still be had. It scrolls where a short window can't hold it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Banner(text: String, tint: Color, background: Color) {
-    Text(
-        text,
-        style = Theme[typography][caption],
-        color = tint,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
-            .background(background, RoundedCornerShape(Theme[radii][radiusMedium]))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+private fun Unavailable(file: GatewayFile, kind: GatewayFileKind, error: String?, onSave: () -> Unit, onShare: (() -> Unit)? = null) {
+    val actions: (@Composable () -> Unit)? = onShare?.let { share ->
+        @Composable {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(stringResource(Res.string.chat_save), onClick = onSave, leadingIcon = Glyphs.Download)
+                Button(shareText(), onClick = share, leadingIcon = shareIcon, variant = ButtonVariant.Secondary)
+            }
+        }
+    }
+    EmptyState(
+        icon = if (error != null) Glyphs.FileWarning else kindIcon(kind),
+        title = when {
+            error != null -> stringResource(Res.string.chat_file_open_failed, file.name)
+            file.extension.isEmpty() -> stringResource(Res.string.chat_file_no_preview)
+            else -> stringResource(Res.string.chat_file_no_preview_type, file.extension.uppercase())
+        },
+        body = error ?: stringResource(if (isDesktop) Res.string.chat_file_save_hint_desktop else Res.string.chat_file_save_hint),
+        error = error != null,
+        action = actions,
     )
 }
 
-/** The file's type on a tinted tile, the way the viewer's header names it at a glance. */
-@Composable
-private fun KindTile(kind: GatewayFileKind) {
-    TintedIcon(kindIcon(kind), kindTint(kind), size = TintedIconSize.Row, contentDescription = kindLabel(kind))
-}
+private class Notice(val text: String, val error: Boolean = false)
 
-/** A kind of file's category tint, for its round icon: text periwinkle, code mint, tables sky, PDFs rose and so on. */
+/** What came of the last thing done with the file, or what isn't shown of it: a line of words under what the file is. */
+@Composable
+private fun NoticeLine(notice: Notice) = Text(
+    notice.text,
+    style = Theme[typography][bodySmall],
+    color = Theme[colors][if (notice.error) danger else textColor],
+    modifier = Modifier.padding(start = PageGutter, end = PageGutter, top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+)
+
+/** A kind of file's category tint, for its icon: text periwinkle, code mint, tables sky, PDFs rose and so on. */
 @Composable
 internal fun kindTint(kind: GatewayFileKind): Color = Theme[colors][
     when (kind) {
@@ -886,17 +898,17 @@ internal fun kindTint(kind: GatewayFileKind): Color = Theme[colors][
 ]
 
 internal fun kindIcon(kind: GatewayFileKind): ImageVector = when (kind) {
-    GatewayFileKind.Markdown, GatewayFileKind.Text -> Lucide.FileText
-    GatewayFileKind.Json -> Lucide.Braces
-    GatewayFileKind.Table -> Lucide.FileSpreadsheet
-    GatewayFileKind.Code -> Lucide.FileCode
-    GatewayFileKind.Html -> Lucide.Globe
-    GatewayFileKind.Svg -> Lucide.FileImage
-    GatewayFileKind.Image -> Lucide.FileImage
-    GatewayFileKind.Pdf -> Lucide.BookOpen
-    GatewayFileKind.Audio -> Lucide.FileAudio
-    GatewayFileKind.Video -> Lucide.FileVideo
-    GatewayFileKind.Other -> Lucide.File
+    GatewayFileKind.Markdown, GatewayFileKind.Text -> Glyphs.FileText
+    GatewayFileKind.Json -> Glyphs.Braces
+    GatewayFileKind.Table -> Glyphs.FileSpreadsheet
+    GatewayFileKind.Code -> Glyphs.FileCode
+    GatewayFileKind.Html -> Glyphs.Globe
+    GatewayFileKind.Svg -> Glyphs.FileImage
+    GatewayFileKind.Image -> Glyphs.FileImage
+    GatewayFileKind.Pdf -> Glyphs.BookOpen
+    GatewayFileKind.Audio -> Glyphs.FileAudio
+    GatewayFileKind.Video -> Glyphs.FileVideo
+    GatewayFileKind.Other -> Glyphs.File
 }
 
 /** The highlighter's name for a file the gateway gave no language for. */
@@ -932,7 +944,7 @@ internal fun shareText(): String = stringResource(if (isDesktop) Res.string.chat
 internal fun shareNamed(name: String): String =
     stringResource(if (isDesktop) Res.string.chat_open_in_app_named else Res.string.chat_share_named, name)
 
-/** A file kind's name, for screen readers. */
+/** A file kind's name. */
 @Composable
 internal fun kindLabel(kind: GatewayFileKind): String = stringResource(
     when (kind) {
@@ -950,6 +962,18 @@ internal fun kindLabel(kind: GatewayFileKind): String = stringResource(
         GatewayFileKind.Other -> Res.string.chat_kind_file
     },
 )
+
+/**
+ * What the file called [name] is, in a word, and, when [bytes] says so, how big: the quiet line under its name. A file of
+ * no kind the app knows goes by its own ending ("DOCX").
+ */
+@Composable
+internal fun fileFacts(name: String, bytes: Long? = null): String {
+    val kind = GatewayFileKind.of(name)
+    val ending = name.substringAfterLast('.', "")
+    val what = if (kind == GatewayFileKind.Other && ending.length in 1..5) ending.uppercase() else kindLabel(kind)
+    return listOfNotNull(what, bytes?.let(::formatBytes)).joinToString(", ")
+}
 
 /**
  * The preview's text for the clipboard, cut to [max] characters: Android hands a clip to the system in

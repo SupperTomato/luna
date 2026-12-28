@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Hermes does while it answers: the steps of a reply, the plan, subagents and background work. -->
+<resources>
+    <!-- One step while it runs. -->
+    <string name="moon_work_running">Futtatás: %1$s</string>
+    <string name="moon_work_reading">Olvasás: %1$s</string>
+    <string name="moon_work_editing">Szerkesztés: %1$s</string>
+    <string name="moon_work_searching">Keresi: %1$s</string>
+    <string name="moon_work_opening">Megnyitás: %1$s</string>
+    <string name="moon_work_using_browser">A böngészőt használja</string>
+    <string name="moon_work_looking">Megnéz egy képet</string>
+    <string name="moon_work_making_picture">Képet készít</string>
+    <string name="moon_work_planning">Frissíti a tervet</string>
+    <string name="moon_work_remembering">Frissíti a memóriáját</string>
+
+    <!-- One step once it's done, when nothing says what it was done to. -->
+    <string name="moon_work_ran">Parancs lefuttatva</string>
+    <string name="moon_work_read_file">Fájl elolvasva</string>
+    <string name="moon_work_edited">Fájl szerkesztve</string>
+    <string name="moon_work_searched">Keresés elvégezve</string>
+    <string name="moon_work_read_page">Oldal elolvasva</string>
+    <string name="moon_work_opened_page">Oldal megnyitva</string>
+    <string name="moon_work_used_browser">Böngésző használva</string>
+    <string name="moon_work_looked">Kép megnézve</string>
+    <string name="moon_work_made_picture">Kép elkészítve</string>
+    <string name="moon_work_planned">Terv frissítve</string>
+    <string name="moon_work_remembered">Memória frissítve</string>
+
+    <!-- A run that raised no alert. -->
+    <plurals name="moon_work_silent_run">
+        <item quantity="one">Nincs riasztás, %1$d eszközhívás</item>
+        <item quantity="other">Nincs riasztás, %1$d eszközhívás</item>
+    </plurals>
+    <plurals name="moon_work_routine_ran">
+        <item quantity="one">Lefutott a(z) „%1$s” rutin, nincs riasztás, %2$d eszköz</item>
+        <item quantity="other">Lefutott a(z) „%1$s” rutin, nincs riasztás, %2$d eszköz</item>
+    </plurals>
+
+    <!-- The plan once its turn is over. -->
+    <string name="moon_work_last_plan">Legutóbbi terv, %1$d / %2$d kész</string>
+
+    <!-- What the machinery wrote into the chat, and the messages between bots. -->
+    <string name="moon_work_system_messages">Rendszerüzenetek, %1$d</string>
+    <string name="moon_work_still_waiting">Még vár erre: %1$s. Ne küldd újra.</string>
+    <string name="moon_work_unreachable">Nem érhető el: %1$s (%2$s)</string>
+    <string name="moon_work_to_bot">Címzett: %1$s</string>
+    <string name="moon_work_reply_to_bot">Válasz neki: %1$s</string>
+    <string name="moon_work_sending_to_bot">Küldés neki: %1$s</string>
+    <string name="moon_work_not_sent_to_bot">Nincs elküldve neki: %1$s</string>
+
+    <!-- Work that goes on in the background. -->
+    <string name="moon_work_running_for">%1$s óta fut</string>
+    <string name="moon_work_nothing_running">Semmi sem fut.</string>
+    <string name="moon_work_nothing_running_body">Az ügynök által a háttérben indított fejlesztői szerverek, buildek és figyelők itt jelennek meg.</string>
+    <string name="moon_work_delegation_limits">Egyszerre legfeljebb %1$d, %2$d szint mélyen, %3$d fut</string>
+
+    <!-- What goes with the Nous account, where the plan or the amount isn't known. -->
+    <string name="moon_work_lost_plan">a csomagod</string>
+    <string name="moon_work_lost_credits">a megmaradt kreditek</string>
+
+    <!-- Whose memory an entry is from: a bot's name, and which of its two lists. -->
+    <string name="moon_work_kept_in_mind">%1$s, megjegyzett</string>
+    <string name="moon_work_about_you">%1$s, rólad</string>
+
+    <!-- What was done to a skill. -->
+    <string name="moon_work_skill_created">Létrehozva</string>
+    <string name="moon_work_skill_changed">Módosítva</string>
+    <string name="moon_work_skill_file">Fájl írva</string>
+    <string name="moon_work_skill_archived">Archiválva</string>
+    <string name="moon_work_skill_deleted">Törölve</string>
+    <string name="moon_work_skill_restored">Visszaállítva</string>
+</resources>

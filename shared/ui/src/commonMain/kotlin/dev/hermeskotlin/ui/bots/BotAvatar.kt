@@ -2,6 +2,7 @@ package dev.hermeskotlin.ui.bots
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -21,17 +22,21 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotShape
 import dev.hermeskotlin.core.bots.botLook
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.stroke
 import dev.hermeskotlin.ui.chat.rememberImageBitmap
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * A bot's face: its picture when it has one, else Desktop's stock look, a colored shape with two eyes
- * picked from the profile name (or what the user chose on Desktop).
+ * A bot's face: its picture when it has one, else the look the user picked for it, a colored shape with two eyes; with
+ * neither, one of Luna's worlds, told by the profile name.
  */
 @Composable
 fun BotAvatar(bot: Bot, picture: ByteArray?, modifier: Modifier = Modifier, size: Dp = 36.dp) =
@@ -41,11 +46,13 @@ fun BotAvatar(bot: Bot, picture: ByteArray?, modifier: Modifier = Modifier, size
 @Composable
 fun DecodedBotAvatar(bot: Bot, bitmap: ImageBitmap?, modifier: Modifier = Modifier, size: Dp = 36.dp) {
     if (bitmap != null) {
+        val shape = RoundedCornerShape(size * 0.3f)
         Image(
             bitmap,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.3f)),
+            // A hairline over its edge, so a picture as dark (or as light) as the page keeps its outline on it.
+            modifier = modifier.size(size).clip(shape).border(1.dp, Theme[colors][stroke], shape),
         )
         return
     }
@@ -58,6 +65,8 @@ fun DecodedBotAvatar(bot: Bot, bitmap: ImageBitmap?, modifier: Modifier = Modifi
             return
         }
     }
+    // Until a look is picked for it (here or on Desktop) a bot is a world of its own, always the same one.
+    if (!bot.meta.custom) return World(bot.name, modifier, size)
     val look = remember(bot.name, bot.uiMeta) { botLook(bot) }
     val fill = Color(0xFF000000 or look.color.toLong())
     Box(modifier.size(size)) {

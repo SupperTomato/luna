@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home's list tools: the filters that don't fit the line, and the options that unfold under headings. -->
+<resources>
+    <string name="obsidian_home_more_filters">Weitere Filter</string>
+    <string name="obsidian_home_tools_show">Weitere Listenoptionen zeigen</string>
+    <string name="obsidian_home_tools_hide">Weitere Listenoptionen ausblenden</string>
+    <string name="obsidian_home_projects">Projekte</string>
+    <string name="obsidian_home_group_source">Herkunft</string>
+    <string name="obsidian_home_group_folders">Ordner</string>
+    <string name="obsidian_home_group_tags">Tags</string>
+    <string name="obsidian_home_group_views">Weitere Ansichten</string>
+    <string name="obsidian_home_show_all">Alle Chats zeigen</string>
+</resources>

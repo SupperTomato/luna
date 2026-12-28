@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round the writing line: waiting prompts, receipts, tools, watchers, replays, voice memos. -->
+<resources>
+    <plurals name="moon_composer_outbox_unsure">
+        <item quantity="other">%1$d 条消息可能未送达</item>
+    </plurals>
+    <string name="moon_composer_outbox_review">Luna 不会自动发送这些消息。选择一条即可放回输入框。</string>
+    <string name="moon_composer_receipt_here">回复到此对话</string>
+    <string name="moon_composer_receipt_in">回复到 %1$s</string>
+    <string name="moon_composer_receipt_kept">回复保留在网关上</string>
+    <string name="moon_composer_receipt_for">负责人 %1$s</string>
+    <string name="moon_composer_receipt_waits">等待 %1$s</string>
+    <string name="moon_composer_receipt_waits_task">等待另一项任务</string>
+    <string name="moon_composer_tools_schedule">自动运行一次，或定期运行</string>
+    <string name="moon_composer_tools_watch">按计划检查某项内容，并显示变化</string>
+    <string name="moon_composer_tools_transfer">把正在写的内容转到另一台设备</string>
+    <string name="moon_composer_watchers_none">尚未监视任何内容</string>
+    <string name="moon_composer_watchers_none_detail">监视会按计划向 Hermes 询问同一件事，并显示变化。可在此处创建，也可在对话的“提示词和模式”中创建。</string>
+    <string name="moon_composer_watcher_paused">%1$s，已暂停</string>
+    <string name="moon_composer_forme_done">已完成</string>
+    <string name="moon_composer_replay_format">格式</string>
+    <string name="moon_composer_replay_page">可在任何浏览器中打开</string>
+    <string name="moon_composer_replay_picture">上方的图片</string>
+    <string name="moon_composer_replay_markdown">适合笔记和文档的文本</string>
+    <string name="moon_composer_replay_json">供其他程序读取</string>
+    <string name="moon_composer_replay_counts">提问 %1$d，回复 %2$d，工具调用 %3$d</string>
+    <plurals name="moon_composer_replay_replaced">
+        <item quantity="other">安全分享替换了 %1$d 项。</item>
+    </plurals>
+    <string name="moon_composer_video_facts">时长 %1$s，%2$s MB</string>
+    <plurals name="moon_composer_reply_memories">
+        <item quantity="other">%1$d 条记忆</item>
+    </plurals>
+    <string name="moon_composer_reply_memory">来自记忆</string>
+    <string name="moon_composer_reply_tools">使用 %1$s</string>
+    <string name="moon_composer_reply_tools_more">使用 %1$s，另有 %2$d 个</string>
+    <string name="moon_composer_tile_calendar">添加到日历</string>
+    <string name="moon_composer_memo">语音备忘</string>
+    <string name="moon_composer_memo_let_go">松开以附加</string>
+    <string name="moon_composer_memo_let_go_send">松开以发送</string>
+    <string name="moon_composer_oneway_on">单向：不追问，审批一律拒绝</string>
+</resources>

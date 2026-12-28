@@ -23,7 +23,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.util.Size
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.OrientationEventListener
 import android.view.Surface
@@ -31,10 +30,17 @@ import android.view.TextureView
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.atNight
+import dev.hermeskotlin.android.blackToTheEdges
+import dev.hermeskotlin.android.clearOfBars
+import dev.hermeskotlin.android.horizon
+import dev.hermeskotlin.android.key
+import dev.hermeskotlin.android.light
+import dev.hermeskotlin.android.quiet
+import dev.hermeskotlin.android.serif
 import kotlinx.coroutines.CompletableDeferred
 import java.util.concurrent.ConcurrentHashMap
 
@@ -48,9 +54,9 @@ internal sealed interface CameraOutcome {
 }
 
 /**
- * The capture screen `phone_camera` opens: what the camera sees, a countdown in large numbers and Cancel, then a photo
- * or a video of a few seconds (with its own Stop), saved to the gallery. Camera2 only, no library. Closing it, Back, or
- * leaving it cancels whatever hasn't been taken yet.
+ * The capture screen `phone_camera` opens: what the camera sees, a countdown in large numbers, and on a horizon at the foot
+ * what is about to happen and Cancel; then a photo or a video of a few seconds (with its own Stop, the lit key), saved to the
+ * gallery. Camera2 only, no library. Closing it, Back, or leaving it cancels whatever hasn't been taken yet.
  */
 class PhoneCameraActivity : Activity() {
 
@@ -117,36 +123,21 @@ class PhoneCameraActivity : Activity() {
     }
 
     private fun buildViews() {
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        preview = TextureView(this)
+        // Black by day as well: the light on this page is what the camera sees.
+        val night = atNight()
+        blackToTheEdges()
+        val root = FrameLayout(night)
+        preview = TextureView(night)
         root.addView(preview, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-        count = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 96f)
-            setShadowLayer(12f, 0f, 0f, Color.BLACK)
+        count = night.serif("", 168f).apply {
+            setShadowLayer(24f, 0f, 0f, Color.BLACK)
             gravity = Gravity.CENTER
         }
         root.addView(count, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        val bottom = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            val pad = (24 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad, pad, pad * 2)
-        }
-        note = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setShadowLayer(8f, 0f, 0f, Color.BLACK)
-            gravity = Gravity.CENTER
-            text = getString(if (video) R.string.pt2_camera_note_video else R.string.pt2_camera_note_photo)
-        }
-        bottom.addView(note)
-        cancel = Button(this).apply {
-            text = getString(R.string.pt2_camera_cancel)
-            setOnClickListener { onCancel() }
-        }
-        bottom.addView(cancel)
-        root.addView(bottom, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        note = night.quiet(getString(if (video) R.string.pt2_camera_note_video else R.string.pt2_camera_note_photo)).apply { gravity = Gravity.CENTER }
+        cancel = night.key(getString(R.string.pt2_camera_cancel), lit = false, onPress = ::onCancel)
+        val foot = night.horizon(note, cancel).apply { clearOfBars(top = false) }
+        root.addView(foot, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         setContentView(root)
     }
 
@@ -267,6 +258,7 @@ class PhoneCameraActivity : Activity() {
         val reader = reader ?: return
         val session = session ?: return
         cancel.isEnabled = false
+        cancel.alpha = 0.4f
         note.text = getString(R.string.pt2_camera_taking)
         reader.setOnImageAvailableListener({ r ->
             val image = runCatching { r.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
@@ -347,6 +339,7 @@ class PhoneCameraActivity : Activity() {
                 }
                 recordingStarted = System.currentTimeMillis()
                 cancel.text = getString(R.string.pt2_camera_stop)
+                cancel.light(true)
                 tick(videoSeconds)
             }
         }

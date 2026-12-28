@@ -28,6 +28,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Native window controls are simulated in pixels, as the desktop provides them to the shared viewer. */
@@ -91,16 +92,19 @@ class ImageViewerWindowControlsTest {
             }
         }
         waitForIdle()
-        val windowWidth = onNodeWithTag("window").fetchSemanticsNode().boundsInRoot.width
+        val window = onNodeWithTag("window").fetchSemanticsNode().boundsInRoot
         val close = onNodeWithContentDescription("Close").fetchSemanticsNode().boundsInRoot
         val title = onNodeWithText(name).fetchSemanticsNode().boundsInRoot
         val save = onNodeWithContentDescription("Save").fetchSemanticsNode().boundsInRoot
         val open = onNodeWithContentDescription("Open in app").fetchSemanticsNode().boundsInRoot
         val image = onNodeWithContentDescription(name).fetchSemanticsNode().boundsInRoot
-        assertTrue(close.top >= image.bottom && open.top >= image.bottom, "Actions must sit below the image")
-        assertTrue(close.left < 16 * zoom, "The bottom bar should start near the left edge")
+        assertEquals(window, image, "The picture has the whole window, whatever lies over it")
+        listOf(close, save, open).forEach {
+            assertTrue(it.top > window.center.y && it.bottom <= window.bottom, "The key $it belongs at the foot of $window, clear of the window's controls")
+        }
+        assertTrue(close.left < 16 * zoom, "The keys should start near the left edge")
         assertTrue(title.left >= close.right && title.right <= save.left, "Filename must fit between the actions")
-        assertTrue(open.right <= windowWidth, "Open $open extends past the right edge of $windowWidth")
+        assertTrue(open.right <= window.width, "Open $open extends past the right edge of $window")
         assertTrue(save.width > 0 && title.width > 0, "The toolbar must keep space for its actions and filename")
         onNodeWithContentDescription("Close").performMouseInput { click() }
         onNodeWithText(name).assertDoesNotExist()

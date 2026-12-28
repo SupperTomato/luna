@@ -12,7 +12,7 @@ class Wear3WatchPrefs private constructor(context: Context) {
 
     private val _phoneMic = MutableStateFlow(prefs.getBoolean(PHONE_MIC, false))
 
-    /** The talk screen shows a Phone mic button: the watch presses Talk on the phone, whose microphone listens. Off. */
+    /** The home and the talk page have a Phone mic button: the watch presses Talk on the phone, whose microphone listens. Off. */
     val phoneMic: StateFlow<Boolean> = _phoneMic.asStateFlow()
 
     private val _haptics = MutableStateFlow(prefs.getBoolean(HAPTICS, true))

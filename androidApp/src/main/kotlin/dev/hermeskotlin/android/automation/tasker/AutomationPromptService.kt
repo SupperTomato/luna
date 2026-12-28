@@ -185,6 +185,7 @@ class AutomationPromptService : Service() {
             }
             return NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
+                .setColor(ContextCompat.getColor(context, R.color.notification_accent))
                 .setContentTitle(context.getString(R.string.port2_automation_running))
                 .setOngoing(true)
                 .setSilent(true)

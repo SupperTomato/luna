@@ -2,8 +2,8 @@ package dev.hermeskotlin.ui.sessions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
-import com.composables.icons.lucide.FileJson
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.FileJson
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.chat.SaveOutcome
@@ -31,7 +31,7 @@ internal fun HermesJsonExportAction(
     val id = sessionId ?: return
     val media = rememberMediaActions()
     val scope = rememberCoroutineScope()
-    SheetAction(stringResource(Res.string.port2_export_hermes_json), Lucide.FileJson, {
+    SheetAction(stringResource(Res.string.port2_export_hermes_json), Glyphs.FileJson, {
         dismiss()
         scope.launch {
             when (val result = viewModel.exportHermesJson(id)) {

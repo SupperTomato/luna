@@ -14,26 +14,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.composables.icons.lucide.Layers
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PawPrint
-import com.composables.icons.lucide.Wallpaper
 import dev.hermeskotlin.core.settings.AppSettings
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Layers
+import dev.hermeskotlin.designsystem.icons.Wallpaper
 import dev.hermeskotlin.ui.bots.BOT_PHOTO_EDGE
 import dev.hermeskotlin.ui.bots.centreSquare
 import dev.hermeskotlin.ui.chat.decodeUpright
 import dev.hermeskotlin.ui.overlay.OverlayPermission
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
+import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaStack
 import dev.hermeskotlin.ui.settings.NavRow
 import dev.hermeskotlin.ui.settings.SwitchRow
+import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 /** Where a picked Galaxy font is kept: one file per package, so switching back needs no copy. */
 private fun galaxyFolder(context: Context) = File(context.filesDir, "fonts/galaxy")
@@ -52,7 +54,7 @@ internal actual fun rememberAppearance3Galaxy(): Appearance3Galaxy? {
     return remember(context) { AndroidGalaxyFonts(context) }
 }
 
-/** hermes-next-android's HermesFonts: the packages named `com.monotype.android.font.*` and the font in their assets. */
+/** The packages named `com.monotype.android.font.*`, each with a font in its assets. */
 private class AndroidGalaxyFonts(private val context: Context) : Appearance3Galaxy {
     private val previews = mutableMapOf<String, FontFamily?>()
 
@@ -110,34 +112,38 @@ internal actual fun Appearance3PhoneRows(settings: AppSettings, onUpdate: ((AppS
     var resumed by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumed++ }
     val on = settings.appearance3Device.petOverlay
-    Divider()
-    SwitchRow(
-        title = stringResource(Res.string.a3_pet_overlay),
-        detail = stringResource(Res.string.a3_pet_overlay_detail),
-        checked = on,
-        onCheckedChange = { wanted ->
-            onUpdate { it.copy(appearance3Device = it.appearance3Device.copy(petOverlay = wanted)) }
-            // Asked for only now, when it's turned on.
-            if (wanted && !OverlayPermission.granted(context)) OverlayPermission.ask(context)
-        },
-        icon = Lucide.PawPrint,
-    )
     val granted = remember(resumed, on) { OverlayPermission.granted(context) }
-    if (on && !granted) {
-        NavRow(
-            title = stringResource(Res.string.a3_overlay_permission),
-            detail = stringResource(Res.string.a3_overlay_permission_detail),
-            icon = Lucide.Layers,
-            onClick = { OverlayPermission.ask(context) },
-        )
+    LunaStack(spacing = 10.dp) {
+        LunaGroup(stringResource(Res.string.luna_settings_group_phone)) {
+            SwitchRow(
+                title = stringResource(Res.string.a3_pet_overlay),
+                detail = stringResource(Res.string.a3_pet_overlay_detail),
+                checked = on,
+                onCheckedChange = { wanted ->
+                    onUpdate { it.copy(appearance3Device = it.appearance3Device.copy(petOverlay = wanted)) }
+                    // Asked for only now, when it's turned on.
+                    if (wanted && !OverlayPermission.granted(context)) OverlayPermission.ask(context)
+                },
+            )
+            if (on && !granted) {
+                Divider()
+                NavRow(
+                    title = stringResource(Res.string.a3_overlay_permission),
+                    detail = stringResource(Res.string.a3_overlay_permission_detail),
+                    icon = Glyphs.Layers,
+                    onClick = { OverlayPermission.ask(context) },
+                )
+            }
+        }
+        LunaGroup(null, flat = true) {
+            NavRow(
+                title = stringResource(Res.string.a3_wallpaper),
+                detail = stringResource(Res.string.a3_wallpaper_detail),
+                icon = Glyphs.Wallpaper,
+                onClick = { openWallpaperPicker(context) },
+            )
+        }
     }
-    Divider()
-    NavRow(
-        title = stringResource(Res.string.a3_wallpaper),
-        detail = stringResource(Res.string.a3_wallpaper_detail),
-        icon = Lucide.Wallpaper,
-        onClick = { openWallpaperPicker(context) },
-    )
 }
 
 /** The system's live wallpaper preview with Luna's set in it; the wallpaper list where that isn't offered. */

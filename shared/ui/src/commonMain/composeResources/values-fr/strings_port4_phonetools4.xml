@@ -38,7 +38,7 @@
     <string name="ptl4_at_arm_needs_code">Définis d’abord un code antivol.</string>
     <string name="ptl4_at_section_tools">Outils</string>
     <string name="ptl4_at_tools_master_off">Les outils du téléphone sont désactivés : active-les dans Réglages › Outils du téléphone pour qu’ils parviennent à l’agent.</string>
-    <string name="ptl4_at_ask_note">Tant que Demander d’abord est activé pour un outil (Réglages › Outils du téléphone), chaque usage demande sur le téléphone avant d’agir. Quelqu’un qui tient un téléphone verrouillé ne peut rien autoriser : pour un téléphone perdu ou volé, désactive Demander d’abord pour les outils qui doivent agir tout de suite.</string>
+    <string name="ptl4_at_ask_note">Ces outils ne peuvent pas encore agir sans demander. Sur un téléphone perdu, leurs questions restent sans réponse.</string>
     <string name="ptl4_at_section_allow">Ce qu’Android doit autoriser</string>
     <string name="ptl4_at_allow_camera">Autoriser la caméra</string>
     <string name="ptl4_at_allow_mic">Autoriser le micro</string>

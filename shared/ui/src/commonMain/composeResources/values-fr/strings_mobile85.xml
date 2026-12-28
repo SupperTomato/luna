@@ -1,0 +1,8 @@
+<resources>
+    <string name="mobile85_outbox_edit_all">Tout modifier</string>
+    <string name="mobile85_outbox_hint">Choisissez un message à remettre dans la zone de saisie. Les autres restent en attente.</string>
+    <string name="mobile85_outbox_changed">Certains messages ne sont plus en attente.</string>
+    <string name="mobile85_mark_shown_read">Marquer les rapports affichés comme lus</string>
+    <string name="mobile85_read_sync_failed">Impossible de synchroniser l’état de lecture de certains rapports. Réessayez.</string>
+    <string name="mobile85_read_local_only">Hors ligne. État de lecture enregistré uniquement sur cet appareil.</string>
+</resources>

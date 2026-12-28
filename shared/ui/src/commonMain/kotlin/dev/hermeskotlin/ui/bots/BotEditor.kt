@@ -1,130 +1,128 @@
 package dev.hermeskotlin.ui.bots
 
-import dev.hermeskotlin.designsystem.components.Tooltip
-import dev.hermeskotlin.designsystem.components.handCursor
-
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Blocks
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Cpu
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SlidersHorizontal
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.core.bots.BOT_SWATCHES
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotDetails
 import dev.hermeskotlin.core.bots.BotDraft
 import dev.hermeskotlin.core.bots.BotMeta
-import dev.hermeskotlin.core.bots.BotShape
 import dev.hermeskotlin.core.bots.botIdentity
 import dev.hermeskotlin.core.bots.botLook
 import dev.hermeskotlin.core.bots.cssHex
 import dev.hermeskotlin.core.bots.displayNameFor
+import dev.hermeskotlin.core.chat.ChatLinks
 import dev.hermeskotlin.core.models.displayModelName
 import dev.hermeskotlin.core.models.displayProviderName
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.SectionLabel
-import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.components.HorizonBarVeil
+import dev.hermeskotlin.designsystem.components.HorizonRise
+import dev.hermeskotlin.designsystem.components.Tooltip
 import dev.hermeskotlin.designsystem.components.VerticalScrollbar
+import dev.hermeskotlin.designsystem.components.fadeWhereMore
+import dev.hermeskotlin.designsystem.components.horizon
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
+import dev.hermeskotlin.designsystem.components.skyBackground
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.icons.Blocks
+import dev.hermeskotlin.designsystem.icons.BookOpen
+import dev.hermeskotlin.designsystem.icons.CalendarClock
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.SlidersHorizontal
 import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.CopyableOnDesktop
 import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.Shortcut
 import dev.hermeskotlin.ui.ShortcutHandler
+import dev.hermeskotlin.ui.admin.LunaHermesDivider
+import dev.hermeskotlin.ui.admin.LunaHermesFittedRow
+import dev.hermeskotlin.ui.appearance3.Appearance3BotPictureButton
+import dev.hermeskotlin.ui.appearance3.rememberAppearance3UploadConfirm
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
+import dev.hermeskotlin.ui.coverPointer
 import dev.hermeskotlin.ui.inbox.Words
 import dev.hermeskotlin.ui.inbox.text
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.keysLabel
+import dev.hermeskotlin.ui.memorybots.BotExportRow
+import dev.hermeskotlin.ui.memorybots.BotImportEntry
+import dev.hermeskotlin.ui.memorybots.BotMemorySection
+import dev.hermeskotlin.ui.memorybots.PersonaTools
+import dev.hermeskotlin.ui.memorybots.SoulReviewDialog
+import dev.hermeskotlin.ui.memorybots.rememberSoulReview
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
+import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaLinkRow
+import dev.hermeskotlin.ui.settings.LunaRowInset
+import dev.hermeskotlin.ui.settings.LunaStack
+import dev.hermeskotlin.ui.settings.LunaValueRow
+import kotlin.time.Clock
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.jetbrains.compose.resources.stringResource
-import dev.hermeskotlin.designsystem.components.glass
-import dev.hermeskotlin.designsystem.components.skyBackground
-import dev.hermeskotlin.ui.coverPointer
+import org.koin.mp.KoinPlatform
 
 /**
- * Making a bot or changing one, as a page over the app: its face (a picture, or a shape and colour), name,
- * role, what it's for, and optionally the persona it runs with. A new bot's name becomes its profile id; an
- * edit sends only what changed, so a change made on Desktop meanwhile isn't undone.
+ * A bot's own page, over the app: its world and its name with Talk ([BotHero]), then who it is, what it may do, how it works
+ * and sounds, and what it remembers. A bot is made on the same page, name first; what has a good default is folded away and
+ * says it in words.
+ *
+ * A new bot's name becomes its profile id. An edit sends only what changed, so a change made on Desktop meanwhile isn't
+ * undone; Save comes up at the foot once there is something to save. The model, the skills, the voices and the memory are
+ * each saved by themselves, at once.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BotEditor(
     /** The bot to change, or null to make a new one. */
@@ -152,6 +150,10 @@ fun BotEditor(
     keysEnabled: Boolean = true,
     /** A bot was made from an archive instead (memorybots/BotTransfer.kt); its name. */
     onImported: (String) -> Unit = {},
+    /** Opens the bot's routines; null where they can't be reached from this page. */
+    onRoutines: (() -> Unit)? = null,
+    /** Deletes the bot for good, once the user has said yes here; null where it can't be deleted from this page. */
+    onDelete: (() -> Unit)? = null,
 ) {
     PlatformBackHandler(enabled = busy == null, onBack = onBack)
     val meta = bot?.meta ?: BotMeta()
@@ -160,11 +162,13 @@ fun BotEditor(
     val description = rememberTextFieldState()
     val soul = rememberTextFieldState()
     var details by remember { mutableStateOf<BotDetails?>(null) }
-    val soulReview = dev.hermeskotlin.ui.memorybots.rememberSoulReview(bot, loadDetails)
-    // The look the bot has now, so picking what it already wears changes nothing.
-    val current = remember(bot) { bot?.let(::botLook) }
-    var shape by remember { mutableStateOf(current?.shape) }
-    var color by remember { mutableStateOf(current?.color) }
+    var reading by remember { mutableStateOf(bot != null) }
+    var readings by remember { mutableIntStateOf(0) }
+    val soulReview = rememberSoulReview(bot, loadDetails)
+    // The look it was given, so picking what it already wears changes nothing; null while it is the world of its name.
+    val given = remember(bot) { bot?.takeIf { it.meta.custom }?.let(::botLook) }
+    var shape by remember { mutableStateOf(given?.shape) }
+    var color by remember { mutableStateOf(given?.color) }
     // A picture picked here, or taken away, kept apart from the shape until Save.
     var photo by remember { mutableStateOf<PhotoEdit>(PhotoEdit.Unchanged) }
     var photoProblem by remember { mutableStateOf<String?>(null) }
@@ -181,37 +185,55 @@ fun BotEditor(
     var typedTitle by remember { mutableStateOf(meta.title.orEmpty()) }
     LaunchedEffect(name) { snapshotFlow { name.text.toString() }.collect { typedName = it } }
     LaunchedEffect(title) { snapshotFlow { title.text.toString() }.collect { typedTitle = it } }
-    LaunchedEffect(bot) {
+    LaunchedEffect(bot, readings) {
         if (bot == null) return@LaunchedEffect
+        reading = true
         loadDetails()?.let { loaded ->
             details = loaded
             description.setTextAndPlaceCursorAtEnd(loaded.description)
             soul.setTextAndPlaceCursorAtEnd(loaded.soul)
         }
+        reading = false
     }
     val (slug, autoTitle) = remember(typedName) { botIdentity(typedName, "") }
     val profile = bot?.name ?: slug
     val problem = if (bot == null && typedName.isNotBlank()) BotDraft(slug).problem(taken) else null
-    val preview = remember(profile, shape, color) {
-        Bot(
-            name = profile.ifEmpty { "agent" },
-            uiMeta = JsonObject(
-                mapOf(
-                    BotMeta.KEY to JsonObject(
-                        buildMap {
-                            shape?.let { put("shape", JsonPrimitive(it.name.lowercase())) }
-                            color?.let { put("color", JsonPrimitive(cssHex(it))) }
-                            put("custom", JsonPrimitive(shape != null || color != null))
-                        },
-                    ),
-                ),
-            ),
+    val worn = remember(bot, profile, shape, color, photo) {
+        // Taking a picture away leaves the shape it covered, which is then the bot's own.
+        botWearing(bot ?: Bot(profile.ifEmpty { "agent" }), shape, color, own = shape != null || color != null || photo == PhotoEdit.Removed)
+    }
+
+    fun changes(): BotChanges {
+        val newTitle = title.text.toString().trim()
+        val turned = shape != given?.shape || color != given?.color
+        val loaded = details
+        return BotChanges(
+            description = description.text.toString().trim().takeIf { loaded != null && it != loaded.description.trim() },
+            soul = soul.text.toString().trim().takeIf { loaded != null && it.isNotEmpty() && it != loaded.soul.trim() },
+            look = buildMap {
+                if (newTitle != meta.title.orEmpty()) put("title", JsonPrimitive(newTitle))
+                if (shape != given?.shape) shape?.let { put("shape", JsonPrimitive(it.name.lowercase())) }
+                if (color != given?.color) color?.let { put("color", JsonPrimitive(cssHex(it))) }
+                // Desktop reads imageKind to know whether to draw the picture or the shape.
+                val kind = when {
+                    photo is PhotoEdit.Picked -> "photo"
+                    photo == PhotoEdit.Removed || turned -> "shape"
+                    else -> null
+                }
+                kind?.let {
+                    put("custom", JsonPrimitive(true))
+                    put("imageKind", JsonPrimitive(it))
+                }
+            },
+            photo = photo,
         )
     }
 
-    val canSubmit = if (bot == null) busy == null && typedName.isNotBlank() && problem == null else busy == null
+    val changed by remember(bot) { derivedStateOf { bot != null && !changes().none } }
+    var choosingTemplate by remember { mutableStateOf(false) }
+    val canSubmit = if (bot == null) !choosingTemplate && busy == null && typedName.isNotBlank() && problem == null else busy == null
     // A new picture goes to the gateway only once the user agrees (appearance3/Appearance3BotPicture.kt).
-    val askUpload = dev.hermeskotlin.ui.appearance3.rememberAppearance3UploadConfirm()
+    val askUpload = rememberAppearance3UploadConfirm()
     val submit: () -> Unit = {
         if (bot == null) {
             onCreate(
@@ -225,342 +247,296 @@ fun BotEditor(
                 ),
             )
         } else {
-            val look = buildMap<String, JsonElement?> {
-                val newTitle = title.text.toString().trim()
-                if (newTitle != meta.title.orEmpty()) put("title", JsonPrimitive(newTitle))
-                if (shape != current?.shape) shape?.let { put("shape", JsonPrimitive(it.name.lowercase())) }
-                if (color != current?.color) color?.let { put("color", JsonPrimitive(cssHex(it))) }
-                // Desktop reads imageKind to know whether to draw the picture or the shape.
-                val kind = when {
-                    photo is PhotoEdit.Picked -> "photo"
-                    photo == PhotoEdit.Removed || shape != current?.shape || color != current?.color -> "shape"
-                    else -> null
-                }
-                kind?.let {
-                    put("custom", JsonPrimitive(true))
-                    put("imageKind", JsonPrimitive(it))
-                }
-            }
+            val sent = changes()
             val loaded = details
-            val newSoul = soul.text.toString().trim().takeIf { loaded != null && it.isNotEmpty() && it != loaded.soul.trim() }
-            val save = {
-                onSave(
-                    description.text.toString().trim().takeIf { loaded != null && it != loaded.description.trim() },
-                    newSoul,
-                    look,
-                    photo,
-                )
-            }
+            val save = { onSave(sent.description, sent.soul, sent.look, sent.photo) }
             // A changed SOUL goes after a review of its diff, refused when it changed meanwhile (memorybots/PersonaTools.kt).
-            val go = { if (newSoul == null || loaded == null || !soulReview.review(loaded.soul, newSoul, save)) save() }
-            if (photo is PhotoEdit.Picked) askUpload(go) else go()
+            val go = { if (sent.soul == null || loaded == null || !soulReview.review(loaded.soul, sent.soul, save)) save() }
+            if (sent.photo is PhotoEdit.Picked) askUpload(go) else go()
         }
     }
     ShortcutHandler(enabled = keysEnabled && canSubmit) { (it == Shortcut.Save).also { save -> if (save) submit() } }
 
-    val scroll = rememberScrollState()
-    val desktopLayout = LocalDesktopLayout.current
-    val previewTitle = botPreviewTitle(
-        bot = bot,
-        slug = slug,
-        autoTitle = autoTitle,
-        typedTitle = typedTitle,
-        emptyFallback = stringResource(Res.string.bots_new_bot),
-    )
-    val actionLabel = stringResource(if (bot == null) Res.string.bots_make else Res.string.bots_save)
-    val statusNote = busy?.text() ?: saveError?.text() ?: if (bot != null && details == null) {
-        stringResource(Res.string.bots_reading_details, bot.label)
-    } else {
-        null
-    }
-    BoxWithConstraints(
-        // Its own ground and every press: it's drawn over the screen it was opened from (App.kt), which showed through
-        // it once the restyle took its background off (seen on an emulator); its empty parts let taps through too.
-        Modifier.fillMaxSize().background(Theme[colors][background]).skyBackground().coverPointer()
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-    ) {
-        // Keep the action bar pinned unless a very short viewport (such as phone landscape with the IME up)
-        // needs the full height for the form fields.
-        val pinFooter = maxHeight >= 340.dp
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                SubpageHeader(
-                    if (bot == null) stringResource(Res.string.bots_new_bot) else stringResource(Res.string.bots_edit_named, bot.label),
-                    onBack = { if (busy == null) onBack() },
-                )
-            }
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    // The world of its name, as long as neither a look nor a picture has taken its place for good.
+    val hasWorld = given == null && picture == null
+    // Takes the picture off, back to what it covers.
+    val uncover: () -> Unit = { if (shownPicture != null) photo = if (picture == null) PhotoEdit.Unchanged else PhotoEdit.Removed }
+    val links = remember { KoinPlatform.getKoinOrNull()?.getOrNull<ChatLinks>() }
+    // Save has nothing to do until something changed, and leaves the light to Talk.
+    val saves = bot == null || changed || busy != null || saveError != null || links == null
+    val status = busy?.text() ?: saveError?.text() ?: if (bot != null && details == null && reading) stringResource(Res.string.bots_reading_details, bot.label) else null
+    val leave = { if (busy == null) onBack() }
+    var opened by remember { mutableStateOf(emptySet<FormPart>()) }
+    var deleting by remember { mutableStateOf(false) }
+
+    EditorSurface {
+        val pageWidth = maxWidth
+        // A window as low as a phone's on its side with the keyboard up keeps its height for the form: Save ends it then.
+        val pinned = maxHeight >= 340.dp
+        val scroll = rememberScrollState()
+        var typing by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 Column(
-                    Modifier
-                        .widthIn(max = 640.dp)
-                        .fillMaxWidth()
-                        .verticalScroll(scroll)
-                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    Modifier.fillMaxSize().onFocusChanged { typing = it.hasFocus }.fadeWhereMore(scroll).verticalScroll(scroll),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val cardShape = RoundedCornerShape(Theme[radii][radiusLarge])
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(cardShape)
-                            .glass(cardShape),
-                    ) {
-                        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
-                            // Keep title and @handle roomy across locales: only place photo buttons inline when
-                            // there is enough width for the avatar, readable identity text, and the visible actions.
-                            val inlinePhotoButtons = maxWidth >= if (shownPicture != null) 500.dp else 400.dp
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    BotAvatar(preview, picture = shownPicture, size = 56.dp)
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(
-                                            previewTitle,
-                                            style = Theme[typography][body].copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-                                            color = Theme[colors][text],
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (profile.isNotEmpty()) {
-                                            Text(
-                                                "@$profile",
-                                                style = Theme[typography][code].copy(fontSize = 12.sp),
-                                                color = Theme[colors][textTertiary],
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
-                                    // A picture is saved with the bot, so a new one gets it once it's made.
-                                    if (bot != null && inlinePhotoButtons) {
-                                        PhotoButtons(
-                                            hasPhoto = shownPicture != null,
-                                            enabled = busy == null,
-                                            onPick = pickPhoto,
-                                            onRemove = { photo = if (picture == null) PhotoEdit.Unchanged else PhotoEdit.Removed },
-                                        )
-                                    }
-                                }
-                                if (bot != null && !inlinePhotoButtons) {
-                                    PhotoButtons(
-                                        hasPhoto = shownPicture != null,
-                                        enabled = busy == null,
-                                        onPick = pickPhoto,
-                                        onRemove = { photo = if (picture == null) PhotoEdit.Unchanged else PhotoEdit.Removed },
-                                    )
-                                }
-                                photoProblem?.let { Text(it, style = Theme[typography][caption], color = Theme[colors][danger]) }
-                                // A picture drawn by the gateway's image model, on a tap (appearance3/Appearance3BotPicture.kt).
-                                if (bot != null) dev.hermeskotlin.ui.appearance3.Appearance3BotPictureButton(enabled = busy == null) { photo = PhotoEdit.Picked(it); photoProblem = null }
-                            }
-                        }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-                        val minTarget = MinTouchTarget
-                        val tileGap = if (desktopLayout) 6.dp else 4.dp
-                        BoxWithConstraints(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = if (desktopLayout) 14.dp else 10.dp, vertical = 12.dp)
-                                .alpha(if (shownPicture != null) 0.55f else 1f),
-                        ) {
-                            val shapeCols = if (maxWidth >= minTarget * BotShape.entries.size + tileGap * (BotShape.entries.size - 1)) {
-                                BotShape.entries.size
-                            } else {
-                                4
-                            }
-                            val shapeHeight = if (desktopLayout) 42.dp else minTarget
-                            val shapeAvatarSize = if (desktopLayout) 26.dp else 24.dp
-                            val swatchCols = when {
-                                maxWidth >= minTarget * BOT_SWATCHES.size + tileGap * (BOT_SWATCHES.size - 1) -> BOT_SWATCHES.size
-                                maxWidth >= minTarget * 6 + tileGap * 5 -> 6
-                                else -> 4
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(tileGap)) {
-                                    BotShape.entries.chunked(shapeCols).forEach { row ->
-                                        Row(
-                                            Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(tileGap),
-                                        ) {
-                                            row.forEach { option ->
-                                                val look = Bot(
-                                                    name = profile.ifEmpty { "agent" },
-                                                    uiMeta = JsonObject(
-                                                        mapOf(
-                                                            BotMeta.KEY to JsonObject(
-                                                                mapOf(
-                                                                    "shape" to JsonPrimitive(option.name.lowercase()),
-                                                                    "custom" to JsonPrimitive(true),
-                                                                ) + (color?.let { mapOf("color" to JsonPrimitive(cssHex(it))) } ?: emptyMap()),
-                                                            ),
-                                                        ),
-                                                    ),
-                                                )
-                                                Choice(
-                                                    selected = shownPicture == null && option == (shape ?: botLook(preview).shape),
-                                                    label = shapeName(option),
-                                                    onClick = {
-                                                        shape = option
-                                                        if (shownPicture != null) photo = if (picture == null) PhotoEdit.Unchanged else PhotoEdit.Removed
-                                                    },
-                                                    modifier = Modifier.weight(1f).height(shapeHeight),
-                                                ) {
-                                                    BotAvatar(look, picture = null, size = shapeAvatarSize)
-                                                }
-                                            }
-                                            repeat(shapeCols - row.size) { Spacer(Modifier.weight(1f)) }
-                                        }
-                                    }
-                                }
-                                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(tileGap)) {
-                                    BOT_SWATCHES.chunked(swatchCols).forEach { row ->
-                                        Row(
-                                            Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(tileGap),
-                                        ) {
-                                            row.forEach { swatch ->
-                                                Choice(
-                                                    selected = shownPicture == null && color == swatch,
-                                                    label = cssHex(swatch),
-                                                    onClick = {
-                                                        color = swatch
-                                                        if (shownPicture != null) photo = if (picture == null) PhotoEdit.Unchanged else PhotoEdit.Removed
-                                                    },
-                                                    modifier = Modifier.weight(1f).height(minTarget),
-                                                ) {
-                                                    Box(Modifier.size(20.dp).background(Color(0xFF000000 or swatch.toLong()), CircleShape))
-                                                }
-                                            }
-                                            repeat(swatchCols - row.size) { Spacer(Modifier.weight(1f)) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    // Or a bot from a file exported here or by Desktop (memorybots/BotTransfer.kt).
-                    if (bot == null) dev.hermeskotlin.ui.memorybots.BotImportEntry(taken, onImported)
                     if (bot == null) {
-                        // With a keyboard, a new bot's page opens ready for its name to be typed.
-                        val nameFocus = remember { FocusRequester() }
-                        if (isDesktop) LaunchedEffect(Unit) { nameFocus.requestFocus() }
-                        TextField(
-                            name,
-                            focusRequester = nameFocus,
-                            label = stringResource(Res.string.bots_name),
-                            placeholder = stringResource(Res.string.bots_name_example),
-                            supportingText = when {
-                                typedName.isBlank() -> stringResource(Res.string.bots_name_detail)
-                                problem == null -> stringResource(Res.string.bots_profile_named, slug)
-                                else -> null
-                            },
-                            error = problem,
+                        LunaPageHead(
+                            botPreviewTitle(null, slug, autoTitle, typedTitle, emptyFallback = stringResource(Res.string.bots_new_bot)),
+                            onBack = leave,
+                            Modifier.widthIn(max = BotPageWidth),
+                            subtitle = if (slug.isEmpty()) stringResource(Res.string.moon_people_new_intro) else "@$slug",
+                        )
+                    } else {
+                        val listed = live ?: bot
+                        BotHero(
+                            now = remember(listed, shownPicture) { BotNow(listed, shownPicture, working = listed.isWorking(Clock.System.now().toEpochMilliseconds() / 1000.0)) },
+                            worn = worn,
+                            picture = shownPicture,
+                            name = botPreviewTitle(bot, slug, autoTitle, typedTitle, emptyFallback = ""),
+                            pageWidth = pageWidth,
+                            onBack = leave,
+                            onTalk = if (links == null) null else ({
+                                links.openBot(bot.name, bot.label, listed.canonicalSession?.openId)
+                                onBack()
+                            }),
+                            talkReady = busy == null && !changed,
                         )
                     }
-                    val titleExample = stringResource(Res.string.bots_title_example)
-                    TextField(title, label = stringResource(Res.string.bots_title), placeholder = autoTitle.ifEmpty { titleExample })
-                    TextField(
-                        description,
-                        label = stringResource(Res.string.bots_description),
-                        enabled = bot == null || details != null,
-                        placeholder = stringResource(Res.string.bots_description_placeholder),
-                        singleLine = false,
-                        maxLines = 5,
-                    )
-                    TextField(
-                        soul,
-                        label = stringResource(Res.string.bots_persona),
-                        enabled = bot == null || details != null,
-                        placeholder = if (bot == null) stringResource(Res.string.bots_persona_placeholder) else null,
-                        supportingText = stringResource(Res.string.bots_persona_detail),
-                        singleLine = false,
-                        maxLines = 12,
-                    )
-                    // SOUL history, presets, the persona catalog and the unsaved draft (memorybots/PersonaTools.kt).
-                    if (bot != null) dev.hermeskotlin.ui.memorybots.PersonaTools(bot, soul, details?.soul)
-                    // What it runs and can do: each saved as soon as it's picked, apart from the form.
-                    if (bot != null) {
-                        val now = live ?: bot
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SectionLabel(stringResource(Res.string.bots_how_it_works))
-                            // The settings on one ringed card, split by hairlines.
-                            Column(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clip(cardShape)
-                                    .glass(cardShape),
-                            ) {
-                                SettingRow(
-                                    Lucide.Cpu,
-                                    stringResource(Res.string.bots_model),
-                                    now.model?.takeIf { it.isNotBlank() }?.let { model ->
-                                        listOfNotNull(displayModelName(model), now.provider?.takeIf { it.isNotBlank() }?.let { displayProviderName(it) })
-                                            .joinToString(" · ")
-                                    } ?: stringResource(Res.string.bots_model_default),
-                                    onClick = onPickModel,
+                    LunaStack(Modifier.widthIn(max = BotPageWidth).fillMaxWidth().padding(start = PageCardSide, end = PageCardSide, top = if (bot == null) 8.dp else 28.dp)) {
+                        LunaGroup(if (bot == null) null else stringResource(Res.string.moon_people_who)) {
+                            // What can't be read can't be changed either: the description and the persona wait for their text.
+                            val known = bot == null || details != null
+                            val onTheWay = !known && reading
+                            val inset = Modifier.padding(horizontal = LunaRowInset)
+                            val faceLabel = stringResource(if (shownPicture != null) Res.string.bots_photo_change else Res.string.moon_people_look_another)
+                            val turn: () -> Unit = {
+                                if (shownPicture != null) pickPhoto() else {
+                                    shape = nextShape(shape, hasWorld)
+                                    if (shape == null) color = null
+                                }
+                            }
+                            if (bot == null) {
+                                NameRow(
+                                    name,
+                                    label = stringResource(Res.string.bots_name),
+                                    placeholder = stringResource(Res.string.bots_name_example),
+                                    worn, shownPicture, faceLabel, turn,
+                                    note = if (typedName.isBlank()) stringResource(Res.string.bots_name_detail) else stringResource(Res.string.bots_profile_named, slug),
+                                    error = problem,
+                                    // With a keyboard, a new bot's page opens ready for its name to be typed.
+                                    autofocus = isDesktop,
                                 )
-                                // Test the model with one real turn, after a yes (BotModelCheck.kt).
-                                BotModelCheckRow(bot.name, now.model, now.provider)
-                                Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-                                SettingRow(
-                                    Lucide.Blocks,
+                            } else {
+                                NameRow(
+                                    title,
+                                    label = stringResource(Res.string.bots_title),
+                                    placeholder = botPreviewTitle(bot, slug, autoTitle, typedTitle = "", emptyFallback = ""),
+                                    worn, shownPicture, faceLabel, turn,
+                                )
+                            }
+                            LunaHermesDivider()
+                            PlainField(
+                                description,
+                                stringResource(Res.string.bots_description),
+                                inset,
+                                placeholder = if (known) stringResource(Res.string.bots_description_placeholder) else null,
+                                maxLines = 5,
+                                enabled = known,
+                                reading = onTheWay,
+                            )
+                            if (!known && !reading) {
+                                LunaHermesDivider()
+                                LunaHermesFittedRow(inset.padding(vertical = 10.dp), controls = {
+                                    Button(stringResource(Res.string.app_try_again), onClick = { readings++ }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
+                                }) {
+                                    Text(stringResource(Res.string.moon_people_unread), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+                                }
+                            }
+                            if (bot == null) {
+                                LunaHermesDivider()
+                                if (FormPart.Title in opened) {
+                                    PlainField(
+                                        title,
+                                        stringResource(Res.string.bots_title),
+                                        inset,
+                                        placeholder = autoTitle.ifEmpty { stringResource(Res.string.bots_title_example) },
+                                        singleLine = true,
+                                        autofocus = true,
+                                    )
+                                } else {
+                                    FoldedRow(stringResource(Res.string.bots_title), typedTitle.trim().ifEmpty { stringResource(Res.string.moon_people_title_default) }) { opened += FormPart.Title }
+                                }
+                            }
+                            LunaHermesDivider()
+                            if (FormPart.Persona in opened) {
+                                PlainField(
+                                    soul,
+                                    stringResource(Res.string.bots_persona),
+                                    inset,
+                                    placeholder = if (bot == null) stringResource(Res.string.bots_persona_placeholder) else null,
+                                    note = stringResource(Res.string.bots_persona_detail),
+                                    maxLines = 12,
+                                    enabled = known,
+                                    reading = onTheWay,
+                                )
+                            } else {
+                                val gist = personaGist(soul.text.toString())
+                                FoldedRow(
+                                    stringResource(Res.string.bots_persona),
+                                    when {
+                                        gist.isNotEmpty() -> gist
+                                        bot == null -> stringResource(Res.string.moon_people_persona_default)
+                                        known -> stringResource(Res.string.moon_people_persona_none)
+                                        reading -> stringResource(Res.string.bots_reading_details, bot.label)
+                                        else -> stringResource(Res.string.journey_unreadable)
+                                    },
+                                ) { opened += FormPart.Persona }
+                            }
+                            // Its earlier versions, presets, the catalog and the unsaved draft, which opens the persona to be offered.
+                            if (bot != null) PersonaTools(bot, soul, details?.soul, shown = FormPart.Persona in opened, onDraft = { opened += FormPart.Persona })
+                            LunaHermesDivider()
+                            if (FormPart.Look in opened) {
+                                Column(inset.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    FieldName(stringResource(Res.string.moon_people_look), lit = false)
+                                    LookPicker(
+                                        worn, shape, color, hasWorld, covered = shownPicture != null,
+                                        onShape = { shape = it; if (it == null) color = null; uncover() },
+                                        onColor = { color = it; uncover() },
+                                    )
+                                    if (bot == null) {
+                                        FieldNote(stringResource(Res.string.moon_people_photo_later), wrong = false)
+                                    } else {
+                                        PhotoKeys(hasPhoto = shownPicture != null, enabled = busy == null, onPick = pickPhoto, onRemove = uncover, onDrawn = { photo = PhotoEdit.Picked(it); photoProblem = null })
+                                        photoProblem?.let { FieldNote(it, wrong = true) }
+                                    }
+                                }
+                            } else {
+                                val look = when {
+                                    shownPicture != null -> Res.string.moon_people_look_photo
+                                    !wearsWorld(worn, picture = null) -> Res.string.moon_people_look_own
+                                    worn.isHermes -> Res.string.moon_people_look_moon
+                                    else -> Res.string.moon_people_look_world
+                                }
+                                FoldedRow(stringResource(Res.string.moon_people_look), stringResource(look)) { opened += FormPart.Look }
+                                photoProblem?.let { FieldNote(it, wrong = true, inset) }
+                            }
+                        }
+                        if (bot == null) {
+                            LunaGroup(stringResource(Res.string.moon_people_start_from), flat = true) {
+                                LunaLinkRow(
+                                    stringResource(Res.string.mbots_persona_catalog),
+                                    stringResource(Res.string.moon_people_catalog_detail),
+                                    Glyphs.BookOpen,
+                                    onClick = { if (busy == null) choosingTemplate = true },
+                                )
+                                // Or a bot from a file exported here or by Desktop (memorybots/BotTransfer.kt).
+                                BotImportEntry(taken, onImported)
+                            }
+                        } else {
+                            LunaGroup(stringResource(Res.string.moon_people_may), flat = true) {
+                                LunaLinkRow(
                                     stringResource(Res.string.bots_capabilities),
                                     stringResource(Res.string.bots_capabilities_detail, bot.label),
+                                    Glyphs.Blocks,
                                     onClick = onCapabilities,
                                 )
-                                Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-                                SettingRow(
-                                    Lucide.SlidersHorizontal,
+                                if (onRoutines != null) {
+                                    LunaLinkRow(stringResource(Res.string.bots_routines), stringResource(Res.string.moon_people_routines_detail), Glyphs.CalendarClock, onClick = onRoutines)
+                                }
+                                LunaLinkRow(
                                     stringResource(Res.string.bots_config),
                                     stringResource(Res.string.bots_config_detail, bot.label),
+                                    Glyphs.SlidersHorizontal,
                                     onClick = onConfig,
                                 )
-                                // Its voices: Hermes's with samples, and the phone's (VoiceOutput3BotVoices.kt).
-                                VoiceOutput3BotVoiceRows(bot.name, bot.label)
-                                // Export to a file for another Hermes (memorybots/BotTransfer.kt).
-                                dev.hermeskotlin.ui.memorybots.BotExportRow(bot)
+                            }
+                            LunaGroup(stringResource(Res.string.bots_how_it_works)) {
+                                val listed = live ?: bot
+                                val model = listed.model?.takeIf { it.isNotBlank() }
+                                LunaValueRow(
+                                    stringResource(Res.string.bots_model),
+                                    detail = listed.provider?.takeIf { model != null && it.isNotBlank() }?.let { displayProviderName(it) },
+                                    value = model?.let { displayModelName(it) } ?: stringResource(Res.string.bots_model_default),
+                                    onClick = onPickModel,
+                                )
+                                // One real turn to test the model with, after a yes (BotModelCheck.kt).
+                                BotModelCheckRow(bot.name, listed.model, listed.provider)
+                            }
+                            // Hermes's voices, with samples, and the phone's (VoiceOutput3BotVoices.kt).
+                            LunaGroup(stringResource(Res.string.moon_people_sound)) { VoiceOutput3BotVoiceRows(bot.name, bot.label) }
+                            BotMemorySection(bot)
+                            LunaGroup(title = null, flat = true) {
+                                // To a file, for another Hermes (memorybots/BotTransfer.kt).
+                                BotExportRow(bot)
+                                // The gateway keeps its primary profile.
+                                if (onDelete != null && bot.name != Bot.DEFAULT) DeleteRow(stringResource(Res.string.bots_delete)) { deleting = true }
                             }
                         }
                     }
-                    if (!pinFooter) {
-                        ActionFooter(
-                            desktopLayout = desktopLayout,
-                            actionLabel = actionLabel,
-                            statusNote = statusNote,
-                            canSubmit = canSubmit,
-                            busy = busy != null,
-                            onBack = onBack,
-                            onSubmit = submit,
-                            pinned = false,
+                    if (saves && !pinned) {
+                        EditorFoot(
+                            bot == null, status, wrong = busy == null && saveError != null, canSubmit, busy != null, onBack, submit,
+                            Modifier.widthIn(max = BotPageWidth).padding(start = PageGutter, end = PageGutter, top = 24.dp),
                         )
                     }
+                    Spacer(Modifier.height(28.dp))
+                    // The foot keeps clear of the system's bar itself.
+                    if (!saves || !pinned) Spacer(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
                 }
                 // The desktop's scrollbar, at the window's edge and bounded to the scrollable form.
                 VerticalScrollbar(scroll, Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(vertical = 2.dp, horizontal = 1.dp))
             }
-            if (pinFooter) {
-                // Anchored action bar so Save / Make bot stays within one tap regardless of scroll position.
-                ActionFooter(
-                    desktopLayout = desktopLayout,
-                    actionLabel = actionLabel,
-                    statusNote = statusNote,
-                    canSubmit = canSubmit,
-                    busy = busy != null,
-                    onBack = onBack,
-                    onSubmit = submit,
-                    pinned = true,
-                    modifier = Modifier.widthIn(max = 640.dp),
-                )
+            val motion = lunaMotionAllowed()
+            AnimatedVisibility(
+                visible = saves && pinned,
+                enter = if (motion) slideInVertically { it } else EnterTransition.None,
+                exit = if (motion) slideOutVertically { it } else ExitTransition.None,
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        // While one types, the line at the page's end is the one being written: it isn't veiled.
+                        .horizon(veil = if (typing) 0.dp else HorizonBarVeil)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    EditorFoot(
+                        bot == null, status, wrong = busy == null && saveError != null, canSubmit, busy != null, onBack, submit,
+                        Modifier.widthIn(max = BotPageWidth).padding(start = PageGutter, end = PageGutter, top = HorizonRise + 14.dp, bottom = 14.dp),
+                    )
+                }
             }
         }
     }
-    dev.hermeskotlin.ui.memorybots.SoulReviewDialog(soulReview)
+    if (choosingTemplate) BotTemplatePicker(soul, description, onDismiss = { choosingTemplate = false })
+    SoulReviewDialog(soulReview)
+    if (bot != null && onDelete != null) DeleteBotDialog(bot.takeIf { deleting }, onDismiss = { deleting = false }, onConfirm = { onDelete() })
 }
 
-/** The live name shown in the Appearance card header as the user types a new bot's name or edits its title. */
+/** What is folded away on the page until it is wanted. */
+private enum class FormPart { Title, Persona, Look }
+
+/** What Save would send of a bot's page: null, or nothing in it, for what is as it was. */
+private class BotChanges(val description: String?, val soul: String?, val look: Map<String, JsonElement?>, val photo: PhotoEdit) {
+    val none: Boolean get() = description == null && soul == null && look.isEmpty() && photo == PhotoEdit.Unchanged
+}
+
+/** The page's ground. The bottom of the window is left to what stands there: the foot, or the end of the page. */
+@Composable
+private fun EditorSurface(content: @Composable BoxWithConstraintsScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Theme[colors][background]).skyBackground()) {
+        // Block taps through empty space without consuming gestures on the editor's own controls.
+        Box(Modifier.matchParentSize().coverPointer())
+        BoxWithConstraints(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding(),
+            content = content,
+        )
+    }
+}
+
+/** The bot's name at the head of its page as it is typed: a new bot's name, or its title edited. */
 internal fun botPreviewTitle(
     bot: Bot?,
     slug: String,
@@ -578,181 +554,51 @@ internal fun botPreviewTitle(
     }
 }
 
+/** What ends the page: Make bot or Save, over the whole width on a phone and with Cancel beside it on a desktop, and [status], what is going on or went [wrong]. */
 @Composable
-private fun ActionFooter(
-    desktopLayout: Boolean,
-    actionLabel: String,
-    statusNote: String?,
-    canSubmit: Boolean,
+private fun EditorFoot(
+    making: Boolean,
+    status: String?,
+    wrong: Boolean,
+    ready: Boolean,
     busy: Boolean,
     onBack: () -> Unit,
     onSubmit: () -> Unit,
-    pinned: Boolean,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
 ) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(Theme[colors][background]),
-    ) {
-        if (pinned) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
+    val action = stringResource(if (making) Res.string.bots_make else Res.string.bots_save)
+    val note: @Composable () -> Unit = {
+        if (status != null) CopyableOnDesktop { Text(status, style = Theme[typography][bodySmall], color = Theme[colors][if (wrong) danger else textSecondary]) }
+    }
+    if (LocalDesktopLayout.current) {
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { note() }
+            Button(stringResource(Res.string.common_cancel), onClick = onBack, variant = ButtonVariant.Ghost, enabled = !busy)
+            Tooltip(keysLabel("Ctrl+S")) { Button(action, onClick = onSubmit, modifier = Modifier.widthIn(min = 120.dp), enabled = ready, loading = busy) }
         }
-        val horizontalPadding = if (pinned) 16.dp else 0.dp
-        val verticalPadding = if (pinned) 12.dp else 4.dp
-        if (desktopLayout) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = verticalPadding),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (statusNote != null) {
-                    Text(
-                        statusNote,
-                        style = Theme[typography][caption],
-                        color = Theme[colors][textTertiary],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Button(
-                    stringResource(Res.string.common_cancel),
-                    onClick = onBack,
-                    variant = ButtonVariant.Ghost,
-                    enabled = !busy,
-                )
-                Tooltip(keysLabel("Ctrl+S")) {
-                    Button(
-                        actionLabel,
-                        onClick = onSubmit,
-                        leadingIcon = Lucide.Check,
-                        enabled = canSubmit,
-                        loading = busy,
-                        modifier = Modifier.widthIn(min = 120.dp),
-                    )
-                }
-            }
-        } else {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = verticalPadding),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (statusNote != null) {
-                    Text(
-                        statusNote,
-                        style = Theme[typography][caption],
-                        color = Theme[colors][textTertiary],
-                    )
-                }
-                Button(
-                    actionLabel,
-                    onClick = onSubmit,
-                    leadingIcon = Lucide.Check,
-                    enabled = canSubmit,
-                    loading = busy,
-                    size = ButtonSize.Large,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+    } else {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            note()
+            Button(action, onClick = onSubmit, modifier = Modifier.fillMaxWidth(), size = ButtonSize.Large, enabled = ready, loading = busy)
         }
     }
 }
 
+/** A photo in the look's place: one of the user's own, or one the gateway's image model draws. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PhotoButtons(
-    hasPhoto: Boolean,
-    enabled: Boolean,
-    onPick: () -> Unit,
-    onRemove: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+private fun PhotoKeys(hasPhoto: Boolean, enabled: Boolean, onPick: () -> Unit, onRemove: () -> Unit, onDrawn: (ByteArray) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
             stringResource(if (hasPhoto) Res.string.bots_photo_change else Res.string.bots_photo_choose),
             onClick = onPick,
-            enabled = enabled,
             variant = ButtonVariant.Secondary,
             size = ButtonSize.Small,
+            enabled = enabled,
         )
-        if (hasPhoto) {
-            Button(
-                stringResource(Res.string.bots_photo_remove),
-                onClick = onRemove,
-                enabled = enabled,
-                variant = ButtonVariant.Ghost,
-                size = ButtonSize.Small,
-            )
-        }
-    }
-}
-
-/** A face's shape, as its tooltip names it. */
-@Composable
-private fun shapeName(shape: BotShape): String = stringResource(
-    when (shape) {
-        BotShape.Circle -> Res.string.bots_shape_circle
-        BotShape.Squircle -> Res.string.bots_shape_squircle
-        BotShape.Pill -> Res.string.bots_shape_pill
-        BotShape.Triangle -> Res.string.bots_shape_triangle
-        BotShape.Hexagon -> Res.string.bots_shape_hexagon
-        BotShape.Cloud -> Res.string.bots_shape_cloud
-        BotShape.Drop -> Res.string.bots_shape_drop
-    },
-)
-
-/** A row that opens one of the bot's settings: what it is, and what it's set to now. */
-@Composable
-private fun SettingRow(icon: ImageVector, title: String, value: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = MinTouchTarget)
-            .handCursor()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(34.dp).background(Theme[colors][surface2], RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-            UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(18.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text])
-            Text(value, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-    }
-}
-
-/** A face or color tile: picked, it sits on the accent tint with an accent edge, as the job editor's choices do. */
-@Composable
-private fun Choice(
-    selected: Boolean,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    // Its name, for a pointer that rests on it.
-    Tooltip(label, modifier) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .background(if (selected) Theme[colors][accentSoft] else Theme[colors][surface2], shape)
-                .border(if (selected) 1.5.dp else 1.dp, if (selected) Theme[colors][accentText] else Theme[colors][stroke], shape)
-                .handCursor()
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
-        ) { content() }
+        if (hasPhoto) Button(stringResource(Res.string.bots_photo_remove), onClick = onRemove, variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = enabled)
+        // On a tap, and paid for as any picture is (appearance3/Appearance3BotPicture.kt).
+        Appearance3BotPictureButton(enabled, onDrawn)
     }
 }
 

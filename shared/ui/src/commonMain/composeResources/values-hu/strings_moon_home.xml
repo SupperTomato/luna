@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home: tonight's Moon, what goes on now, the Ask line and the list's own sheet. -->
+<resources>
+    <string name="moon_home_ask">Kérdezz vagy keress</string>
+    <string name="moon_home_ask_clear">Beírt szöveg törlése</string>
+    <string name="moon_home_ask_hermes">Kérdezd meg Hermest</string>
+    <string name="moon_home_ask_none">Egyik csevegésben sem szerepel</string>
+    <string name="moon_home_ask_settings">Keresés a beállításokban</string>
+    <string name="moon_home_places">Ugrás ide</string>
+    <string name="moon_home_full_tonight">Ma telihold van</string>
+    <string name="moon_home_full_on">A Hold %1$d%-ban világít, telihold: %2$s</string>
+    <string name="moon_home_lit">%1$s, %2$d%-ban világít</string>
+    <string name="moon_home_review">Megnézem</string>
+    <string name="moon_home_more_waiting">még %1$d vár</string>
+    <string name="moon_home_more_working">még %1$d dolgozik</string>
+    <string name="moon_home_catch_up">%1$d csevegés átnézése</string>
+    <string name="moon_home_catch_up_one">1 csevegés átnézése</string>
+    <string name="moon_home_catch_up_chip">Átnézés</string>
+    <string name="moon_home_more_projects">még %1$d</string>
+    <plurals name="moon_home_need_you">
+        <item quantity="one">%1$d rád vár</item>
+        <item quantity="other">%1$d rád vár</item>
+    </plurals>
+    <plurals name="moon_home_working">
+        <item quantity="one">%1$d dolgozik</item>
+        <item quantity="other">%1$d dolgozik</item>
+    </plurals>
+    <string name="moon_shell_dock_bots">Botok</string>
+    <string name="moon_home_quiet">Semmi sem vár rád</string>
+</resources>

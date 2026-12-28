@@ -4,12 +4,14 @@ import android.Manifest
 import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
 import dev.hermeskotlin.android.R
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -53,7 +55,9 @@ class PhoneCallActivity : ComponentActivity() {
         }
         // Nor does it lock by itself mid-call: an approval isn't taken from a locked phone.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        enableEdgeToEdge()
+        // Black by day as well, as in IncomingCallActivity: the one turns into the other without a flash of paper.
+        window.setBackgroundDrawableResource(R.color.window_background_dark)
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         setContent { InCallScreen(model) }
         lifecycleScope.launch {
             val ended = model.state.filterNotNull().first { it.ended }

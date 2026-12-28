@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice: the voice screen's ground and hints, calls and what is left of them, a voice message in parts. -->
+<resources>
+    <!-- Two facts in one quiet line. -->
+    <string name="moon_voice_pair">%1$s，%2$s</string>
+    <string name="moon_voice_tap_to_send">点按即可发送</string>
+    <string name="moon_voice_tap_to_cut_in">点按即可打断</string>
+    <string name="moon_voice_ready_hint">按耳机按键也可以。</string>
+    <string name="moon_voice_send_hint">慢慢说。点按之前不会发送任何内容。</string>
+    <string name="moon_voice_just_talk">直接说话即可。说“stop”结束。</string>
+    <string name="moon_voice_how_it_listens">聆听方式</string>
+    <string name="moon_voice_volume_low">音量几乎为零。</string>
+    <string name="moon_voice_kokoro_short">Kokoro 语音，%1$s</string>
+    <string name="moon_voice_handoff_confirm">验证码一致，在此结束</string>
+    <!-- The call Hermes made: what it wanted to ask was never asked. -->
+    <string name="moon_voice_call_still_open">来电所说的事仍待处理，在通知里等你。</string>
+    <!-- After a live call: how long it was, followed by why it ended. -->
+    <string name="moon_voice_summary_moment">你们聊了不到一分钟。</string>
+    <plurals name="moon_voice_summary_minutes">
+        <item quantity="other">你们聊了 %1$d 分钟。</item>
+    </plurals>
+    <!-- Its exact length, whose voice it was, what it cost. -->
+    <string name="moon_voice_summary_figures">%1$s，%2$s，约 %3$s</string>
+    <string name="moon_voice_record">语音通话</string>
+    <string name="moon_voice_marker_start">语音通话，%1$s</string>
+    <string name="moon_voice_marker_end">通话 %1$s 后结束</string>
+    <string name="moon_voice_task_working">进行中</string>
+    <string name="moon_voice_task_done">已完成</string>
+    <string name="moon_voice_task_stopped">已停止</string>
+    <string name="moon_voice_draft_recording">正在录制</string>
+    <plurals name="moon_voice_draft_parts">
+        <item quantity="other">已录制 %1$d 段</item>
+    </plurals>
+    <string name="moon_voice_draft_playing">正在回放</string>
+</resources>

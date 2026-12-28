@@ -1,22 +1,19 @@
 package dev.hermeskotlin.ui.admin
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.ListChecks
-import com.composables.icons.lucide.LogIn
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plug
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.X
 import dev.hermeskotlin.core.admin.McpAdminApi
 import dev.hermeskotlin.core.admin.McpCatalogEntry
 import dev.hermeskotlin.core.admin.McpOAuthFlow
@@ -26,14 +23,17 @@ import dev.hermeskotlin.core.admin.McpToolInfo
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.ListChecks
+import dev.hermeskotlin.designsystem.icons.LogIn
+import dev.hermeskotlin.designsystem.icons.Plus
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.ActionRow
 import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
 import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -198,106 +198,147 @@ internal fun McpPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, 
     val addForm = mcpAddForm(model::add)
     val installTitle = stringResource(Res.string.gwadmin_mcp_install)
     val installDetail = stringResource(Res.string.gwadmin_mcp_install_detail)
-    AdminScaffold(stringResource(Res.string.gwadmin_mcp), onBack, subtitle = profile, loading = state.loading, onRefresh = model::refresh) {
-        val servers = state.servers
-        val error = state.loadError
-        if (servers == null) {
-            if (error != null) AdminLoadError(error, model::refresh) else AdminLoading()
-            return@AdminScaffold
-        }
-        AdminHint(stringResource(Res.string.gwadmin_mcp_intro))
-        AdminNoticeLine(notice)
+    // Which server's page is open, by its name. Its tools are read for that page alone.
+    var open by rememberSaveable(gateway, profile) { mutableStateOf<String?>(null) }
+    val close = {
+        open = null
+        model.closeTools()
+    }
+    val waiting: @Composable () -> Unit = {
         state.flow?.let { flow ->
-            Section(stringResource(Res.string.gwadmin_oauth_signing_in, flow.serverName)) {
-                AdminHint(stringResource(Res.string.gwadmin_mcp_oauth_hint))
-                AdminButtons {
-                    flow.authorizationUrl?.let { page -> Button(stringResource(Res.string.gwadmin_oauth_open), onClick = { runCatching { uri.openUri(page) } }, size = ButtonSize.Small, leadingIcon = Lucide.ExternalLink) }
-                    Button(stringResource(Res.string.common_cancel), onClick = model::cancelSignIn, size = ButtonSize.Small, variant = ButtonVariant.Ghost, leadingIcon = Lucide.X)
-                }
-            }
-        }
-        state.tools?.let { pick ->
-            val saveTitle = stringResource(Res.string.gwadmin_mcp_tools_save)
-            val saveDetail = stringResource(Res.string.gwadmin_mcp_tools_save_detail, pick.server)
-            val save = stringResource(Res.string.app_save)
-            ToolsSection(pick, busy, onSave = { excluded, asInclude -> confirm.ask(AdminAsk(saveTitle, saveDetail, save) { model.saveTools(excluded, asInclude) }) }, onClose = model::closeTools)
-        }
-        Section(stringResource(Res.string.gwadmin_mcp_servers)) {
-            ActionRow(stringResource(Res.string.gwadmin_mcp_add), Lucide.Plus) { forms.open(addForm) }
-            for (server in servers) {
-                Divider()
-                AdminItemRow(
-                    title = server.name,
-                    detail = server.target,
-                    icon = Lucide.Plug,
-                    extra = listOfNotNull(
-                        server.transport,
-                        server.auth,
-                        stringResource(Res.string.gwadmin_mcp_off).takeIf { !server.enabled },
-                        server.plugin?.let { stringResource(Res.string.gwadmin_mcp_from_plugin, it) },
-                        server.excludedTools.size.takeIf { it > 0 }?.let { stringResource(Res.string.gwadmin_mcp_tools_hidden, it) },
-                    ).joinToString(" · "),
-                ) {
-                    IconButton(Lucide.ListChecks, contentDescription = stringResource(Res.string.gwadmin_mcp_tools, server.name), onClick = { model.pickTools(server) }, enabled = busy == null)
-                    if (server.remote && server.auth != "header" && !server.fromPlugin) {
-                        IconButton(Lucide.LogIn, contentDescription = stringResource(Res.string.gwadmin_oauth_sign_in, server.name), onClick = { model.signIn(server.name) }, enabled = busy == null && state.flow == null)
-                    }
-                    if (!server.fromPlugin) {
-                        val remove = stringResource(Res.string.gwadmin_mcp_remove)
-                        val ask = AdminAsk(remove, stringResource(Res.string.gwadmin_mcp_remove_detail, server.name), stringResource(Res.string.common_remove), destructive = true) { model.remove(server.name) }
-                        IconButton(Lucide.Trash2, contentDescription = stringResource(Res.string.gwadmin_mcp_remove_named, server.name), onClick = { confirm.ask(ask) }, enabled = busy == null)
-                    }
-                }
-            }
-        }
-        dev.hermeskotlin.ui.skilltools.McpImportSection(gateway, profile, onAdded = model::refresh)
-        if (state.catalog.isNotEmpty()) {
-            Section(stringResource(Res.string.gwadmin_mcp_catalog)) {
-                state.catalog.forEachIndexed { i, entry ->
-                    if (i > 0) Divider()
-                    AdminItemRow(
-                        title = entry.name,
-                        detail = entry.description,
-                        icon = Lucide.Plug,
-                        extra = if (entry.installed) stringResource(Res.string.gwadmin_mcp_installed) else entry.requiredEnv.joinToString(", ") { it.name }.takeIf { it.isNotBlank() },
-                    ) {
-                        if (!entry.installed) {
-                            IconButton(Lucide.Download, contentDescription = stringResource(Res.string.gwadmin_mcp_install_named, entry.name), enabled = busy == null, onClick = {
-                                forms.open(
-                                    AdminForm(
-                                        title = "$installTitle · ${entry.name}",
-                                        message = installDetail,
-                                        fields = entry.requiredEnv.map { env -> AdminField(env.name, env.prompt.ifBlank { env.name }, password = true, required = env.required) },
-                                        confirm = installTitle,
-                                    ) { values -> model.install(entry, values.filterValues { it.isNotBlank() }) },
-                                )
-                            })
-                        }
-                    }
-                }
+            AdminWaiting(of = flow.flowId, title = stringResource(Res.string.gwadmin_oauth_signing_in, flow.serverName), words = stringResource(Res.string.gwadmin_mcp_oauth_hint)) {
+                flow.authorizationUrl?.let { page -> AdminSheetKey(stringResource(Res.string.gwadmin_oauth_open), onClick = { runCatching { uri.openUri(page) } }, icon = Glyphs.ExternalLink) }
+                AdminSheetKey(stringResource(Res.string.common_cancel), onClick = model::cancelSignIn, variant = ButtonVariant.Ghost)
             }
         }
     }
+    AdminEntryOver(
+        state.servers?.firstOrNull { it.name == open }, onClose = close,
+        entry = { server -> McpServerPage(server, state, notice, busy, confirm, model, onBack = close, waiting = waiting) },
+    ) {
+        AdminScaffold(stringResource(Res.string.gwadmin_mcp), onBack, subtitle = profile, loading = state.loading, onRefresh = model::refresh) {
+            val servers = state.servers
+            val error = state.loadError
+            if (servers == null) {
+                if (error != null) AdminLoadError(error, model::refresh) else AdminRowsLoading()
+                return@AdminScaffold
+            }
+            AdminNews(notice)
+            waiting()
+            LunaGroup(stringResource(Res.string.gwadmin_mcp_servers), flat = true) {
+                for (server in servers) AdminRow(server.name, serverState(server), seed = server.name, state = serverMark(server), onClick = { open = server.name })
+                AdminRow(stringResource(Res.string.gwadmin_mcp_add), icon = Glyphs.Plus, wide = true, enabled = busy == null, onClick = { forms.open(addForm) })
+            }
+            dev.hermeskotlin.ui.skilltools.McpImportSection(gateway, profile, onAdded = model::refresh)
+            if (state.catalog.isNotEmpty()) {
+                LunaGroup(stringResource(Res.string.gwadmin_mcp_catalog), flat = true) {
+                    for (entry in state.catalog) {
+                        val install = {
+                            forms.open(
+                                AdminForm(
+                                    title = "$installTitle: ${entry.name}",
+                                    message = installDetail,
+                                    fields = entry.requiredEnv.map { env -> AdminField(env.name, env.prompt.ifBlank { env.name }, password = true, required = env.required) },
+                                    confirm = installTitle,
+                                ) { values -> model.install(entry, values.filterValues { it.isNotBlank() }) },
+                            )
+                        }
+                        AdminRow(
+                            entry.name, entry.description, seed = entry.name, enabled = busy == null || entry.installed,
+                            more = if (entry.installed) stringResource(Res.string.gwadmin_mcp_installed) else entry.requiredEnv.joinToString(", ") { it.name },
+                            onClick = install.takeIf { !entry.installed },
+                        )
+                    }
+                }
+            }
+            AdminHint(stringResource(Res.string.gwadmin_mcp_intro))
+        }
+    }
     AdminFormDialog(forms.form, forms::dismiss)
-    AdminConfirmDialog(confirm)
+    AdminConfirmSheet(confirm)
+}
+
+/** On or off, where it comes from, and how many of its tools the agent doesn't get. */
+@Composable
+private fun serverState(server: McpServerInfo): String = listOfNotNull(
+    stringResource(if (server.enabled) Res.string.gwa3_on else Res.string.gwa3_off),
+    server.plugin?.let { stringResource(Res.string.gwadmin_mcp_from_plugin, it) },
+    server.excludedTools.size.takeIf { it > 0 }?.let { stringResource(Res.string.gwadmin_mcp_tools_hidden, it) },
+).joinToString(", ")
+
+private fun serverMark(server: McpServerInfo) = if (server.enabled) WorldMark(1f, PhaseTone.Lit) else WorldMark(0f, PhaseTone.Quiet)
+
+/**
+ * One server's page: where it runs and how it is reached, which of its tools the agent gets, once they have been read from
+ * it, signing in to it, and taking it away. A plugin's server is the plugin's to change.
+ */
+@Composable
+private fun McpServerPage(
+    server: McpServerInfo,
+    state: McpUiState,
+    notice: AdminNotice?,
+    busy: String?,
+    confirm: AdminConfirmState,
+    model: McpViewModel,
+    onBack: () -> Unit,
+    waiting: @Composable () -> Unit,
+) {
+    AdminPage(server.name, onBack, subtitle = serverState(server), loading = busy != null || state.loading, actions = { AdminHeadWorld(server.name, serverMark(server)) }) {
+        AdminNews(notice)
+        waiting()
+        LunaGroup(title = null) {
+            AdminValueRow(stringResource(if (server.remote) Res.string.moon_admin_address else Res.string.gwa3_hooks_command), server.target, mono = true)
+            Divider()
+            AdminValueRow(stringResource(Res.string.moon_admin_transport), server.transport)
+            server.auth?.takeIf { it.isNotBlank() && it != "none" }?.let {
+                Divider()
+                AdminValueRow(stringResource(Res.string.gwadmin_mcp_auth), it)
+            }
+        }
+        server.description?.takeIf { it.isNotBlank() }?.let { AdminHint(it) }
+        val pick = state.tools?.takeIf { it.server == server.name }
+        if (pick == null) {
+            AdminPageKey(
+                stringResource(Res.string.gwadmin_mcp_tools, server.name), onClick = { model.pickTools(server) }, enabled = busy == null, loading = busy == "tools:${server.name}",
+                // While a sign-in waits in the browser, that has the page's one lit key.
+                icon = Glyphs.ListChecks, variant = if (state.flow == null) ButtonVariant.Primary else ButtonVariant.Secondary,
+            )
+        } else {
+            val saveTitle = stringResource(Res.string.gwadmin_mcp_tools_save)
+            val saveDetail = stringResource(Res.string.gwadmin_mcp_tools_save_detail, pick.server)
+            val save = stringResource(Res.string.app_save)
+            McpTools(pick, busy, onSave = { excluded, asInclude -> confirm.ask(AdminAsk(saveTitle, saveDetail, save) { model.saveTools(excluded, asInclude) }) }, onClose = model::closeTools)
+        }
+        if (server.remote && server.auth != "header" && !server.fromPlugin) {
+            AdminPageKey(
+                stringResource(Res.string.gwadmin_oauth_sign_in, server.name), onClick = { model.signIn(server.name) }, enabled = busy == null && state.flow == null,
+                icon = Glyphs.LogIn, variant = ButtonVariant.Secondary,
+            )
+        }
+        if (!server.fromPlugin) {
+            val remove = stringResource(Res.string.gwadmin_mcp_remove)
+            val ask = AdminAsk(remove, stringResource(Res.string.gwadmin_mcp_remove_detail, server.name), stringResource(Res.string.common_remove), destructive = true) { model.remove(server.name) }
+            AdminDangerWords(remove, onClick = { confirm.ask(ask) }, enabled = busy == null)
+        }
+    }
 }
 
 /** The tools of a server with a switch each; Save writes which are left out. */
 @Composable
-private fun ToolsSection(pick: McpToolsPick, busy: String?, onSave: (Set<String>, Boolean) -> Unit, onClose: () -> Unit) {
+private fun McpTools(pick: McpToolsPick, busy: String?, onSave: (Set<String>, Boolean) -> Unit, onClose: () -> Unit) {
     val excluded = remember(pick) { mutableStateMapOf<String, Boolean>().apply { pick.excluded.forEach { put(it, true) } } }
-    val asInclude = remember(pick) { androidx.compose.runtime.mutableStateOf(pick.includeMode) }
-    Section(stringResource(Res.string.gwadmin_mcp_tools, pick.server)) {
-        if (pick.tools.isNotEmpty()) dev.hermeskotlin.ui.skilltools.McpFilterModeRow(asInclude.value) { asInclude.value = it }
-        if (pick.tools.isEmpty()) AdminHint(stringResource(Res.string.gwadmin_mcp_no_tools))
-        pick.tools.forEachIndexed { i, tool ->
-            if (i > 0) Divider()
+    var asInclude by remember(pick) { mutableStateOf(pick.includeMode) }
+    LunaGroup(stringResource(Res.string.gwadmin_mcp_tools, pick.server)) {
+        if (pick.tools.isNotEmpty()) dev.hermeskotlin.ui.skilltools.McpFilterModeRow(asInclude) { asInclude = it }
+        if (pick.tools.isEmpty()) AdminCardHint(stringResource(Res.string.gwadmin_mcp_no_tools))
+        for (tool in pick.tools) {
+            Divider()
             SwitchRow(tool.name, tool.description.lines().firstOrNull(), checked = excluded[tool.name] != true, onCheckedChange = { on -> excluded[tool.name] = !on })
         }
-        AdminButtons {
-            Button(stringResource(Res.string.common_cancel), onClick = onClose, size = ButtonSize.Small, variant = ButtonVariant.Ghost)
-            Button(stringResource(Res.string.app_save), onClick = { onSave(excluded.filterValues { it }.keys.toSet(), asInclude.value) }, size = ButtonSize.Small, enabled = busy == null, loading = busy == "save-tools")
-        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        AdminPageKey(stringResource(Res.string.app_save), onClick = { onSave(excluded.filterValues { it }.keys.toSet(), asInclude) }, enabled = busy == null, loading = busy == "save-tools")
+        AdminPageKey(stringResource(Res.string.common_cancel), onClick = onClose, variant = ButtonVariant.Ghost)
     }
 }
 

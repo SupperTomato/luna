@@ -1,23 +1,12 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import com.composables.icons.lucide.CornerUpLeft
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.UnstyledIcon
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -25,16 +14,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ReplyQuote5
-import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.icons.CornerUpLeft
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.composer3.LocalComposer3Chat
+import dev.hermeskotlin.ui.home.reach
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,52 +54,46 @@ internal fun ReplyQuote5Header(message: ChatMessage, messages: List<ChatMessage>
     val chat = LocalComposer3Chat.current
     val target = remember(messages, index, quote) { replyQuote5Index(messages, index, quote) }
     val who = stringResource(if (quote.author == "assistant") Res.string.chat5_quote_hermes else Res.string.chat5_quote_you)
-    val jump = stringResource(Res.string.chat5_quote_jump)
-    val goes = chat != null && target >= 0
-    ReplyQuote5HeaderView(
-        who,
-        quote.excerpt,
-        Modifier.semantics {
-            contentDescription = "$who: ${quote.excerpt.take(200)}"
-            if (goes) onClick(jump) { chat?.jumpTo(target, messages[target].key); true }
-        }.then(if (goes) Modifier.clickable { chat?.jumpTo(target, messages[target].key) } else Modifier),
+    val jump = if (chat == null || target < 0) Modifier else Modifier.handCursor().clickable(
+        interactionSource = null,
+        indication = rememberHoverIndication(Theme[colors][textColor]),
+        onClickLabel = stringResource(Res.string.chat5_quote_jump),
+        onClick = { chat.jumpTo(target, messages[target].key) },
     )
+    ReplyQuote5HeaderView(who, quote.excerpt, jump.semantics { contentDescription = "$who: ${quote.excerpt.take(200)}" })
 }
 
-/** The header itself, from plain values (snapshots draw it alone). */
+/**
+ * The header itself, from plain values (snapshots draw it alone): who was quoted, and under that the start of what they
+ * said, both quieter than the prompt they stand over. Nothing is drawn round them. [modifier] makes them the way back to
+ * what they quote.
+ */
 @Composable
 internal fun ReplyQuote5HeaderView(who: String, excerpt: String, modifier: Modifier = Modifier) {
-    // Rounded above, nearly square below: it sits on the prompt's bubble, as a reply's quote does.
-    val round = Theme[radii][radiusMedium]
-    val shape = RoundedCornerShape(topStart = round, topEnd = round, bottomStart = 4.dp, bottomEnd = 4.dp)
-    Box(Modifier.fillMaxWidth().padding(bottom = 2.dp), contentAlignment = Alignment.CenterEnd) {
-        Row(
-            Modifier
-                .widthIn(max = 260.dp)
-                .heightIn(min = 40.dp)
-                .height(IntrinsicSize.Min)
-                .clip(shape)
-                .background(Theme[colors][surface2], shape)
-                .then(modifier)
-                .padding(end = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp).width(3.dp).fillMaxHeight().clip(RoundedCornerShape(percent = 50)).background(Theme[colors][accent]))
-            Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    UnstyledIcon(Lucide.CornerUpLeft, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(12.dp))
-                    Text(who, style = Theme[typography][caption], color = Theme[colors][accentText], maxLines = 1)
-                }
-                Text(
-                    excerpt.replace(Regex("""\s+"""), " ").trim(),
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textSecondary],
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    val air = PageGutter - PageCardSide
+    Column(
+        Modifier
+            .padding(bottom = 6.dp)
+            // The pointer's light reaches past the words on both sides, as it does round a prompt.
+            .reach(air, air)
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .then(modifier)
+            // The whole quote is the way back to what it quotes: a thumb's height.
+            .heightIn(min = MinTouchTarget)
+            .padding(horizontal = air, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            UnstyledIcon(Glyphs.CornerUpLeft, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
+            Text(who, style = Theme[typography][label], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        Text(
+            excerpt.replace(Regex("""\s+"""), " ").trim(),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textSecondary],
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

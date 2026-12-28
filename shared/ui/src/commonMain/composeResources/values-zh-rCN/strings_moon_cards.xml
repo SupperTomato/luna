@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a reply draws besides text: diagrams, pull requests and what a tool found. -->
+<resources>
+    <string name="moon_cards_board_earlier">更早的版本</string>
+    <string name="moon_cards_diagram_step">从%1$s到%2$s</string>
+    <string name="moon_cards_pr_mark_closed">标记为已关闭</string>
+    <string name="moon_cards_pr_in">%2$s 的 %1$s</string>
+    <string name="moon_cards_pr_into">%1$s 合入 %2$s</string>
+    <plurals name="moon_cards_checks_passed">
+        <item quantity="other">%1$d 项检查全部通过</item>
+    </plurals>
+    <plurals name="moon_cards_results">
+        <item quantity="other">%1$d 个结果</item>
+    </plurals>
+</resources>

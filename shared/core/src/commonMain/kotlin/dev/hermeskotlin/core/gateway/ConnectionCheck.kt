@@ -27,6 +27,7 @@ data class CheckNote(val kind: Kind, val args: List<String> = emptyList()) {
     enum class Kind {
         // Passed: the server answers (version, address), signed in (who), the live connection is ready.
         ServerAnswers,
+        ServerAnswersWithoutVersion,
         SignedInAs,
         LiveReady,
 
@@ -224,7 +225,8 @@ class ConnectionCheck(
 /** The server-access stage as the probe found it. */
 fun ProbeResult.toStageResult(): StageResult = when (this) {
     is ProbeResult.Reachable -> StageResult.Passed(
-        note(CheckNote.Kind.ServerAnswers, status.version.toString(), url.toString()),
+        status.displayVersion?.let { note(CheckNote.Kind.ServerAnswers, it, url.toString()) }
+            ?: note(CheckNote.Kind.ServerAnswersWithoutVersion, url.toString()),
         warning = if (unsupportedVersion) note(CheckNote.Kind.FixUpdateHermes) else null,
     )
     is ProbeResult.ClientCertRequired -> StageResult.Failed(note(CheckNote.Kind.ServerCertRequired, url.toString(), reason), CLIENT_CERT_FIX)

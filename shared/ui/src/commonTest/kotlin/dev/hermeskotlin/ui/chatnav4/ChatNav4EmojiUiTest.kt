@@ -4,9 +4,8 @@ import dev.hermeskotlin.core.chat.ChatMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
-/** The chat emoji's moment and colour (chatnav4 item 6). */
+/** The chat emoji's moment (chatnav4 item 6). */
 class ChatNav4EmojiUiTest {
     @Test
     fun theEmojiWaitsForTheFirstRealExchange() {
@@ -16,11 +15,5 @@ class ChatNav4EmojiUiTest {
         assertNull(firstRealExchange(listOf(hi, hello, ask)))
         assertNull(firstRealExchange(listOf(hi, hello, ask, ChatMessage.Assistant("a1", "Day one", streaming = true))))
         assertEquals("Plan two easy days in Kyoto" to "Day one", firstRealExchange(listOf(hi, hello, ask, ChatMessage.Assistant("a1", "Day one"))))
-    }
-
-    @Test
-    fun aChatKeepsItsEmojiColour() {
-        assertEquals(chatEmojiTintIndex("chat-1"), chatEmojiTintIndex("chat-1"))
-        assertTrue((0 until 50).map { chatEmojiTintIndex("chat-$it") }.toSet().size > 3)
     }
 }

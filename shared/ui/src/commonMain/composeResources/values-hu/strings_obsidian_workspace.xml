@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Luna: finding and grouping on the admin and tool pages, and the scheduled jobs' groups. -->
+<resources>
+    <string name="obsidian_workspace_commands">Parancsok és fájlok</string>
+    <string name="obsidian_workspace_find_admin">Keresés az átjáró kezelésében</string>
+    <string name="obsidian_workspace_find_plugin">Bővítmények keresése</string>
+    <string name="obsidian_workspace_ops_apps">Alkalmazások és üzenetküldés</string>
+    <string name="obsidian_workspace_ops_work">Munka és csevegések</string>
+    <string name="obsidian_workspace_not_ready">Még nincs beállítva</string>
+    <string name="obsidian_workspace_checks">Ellenőrzés és mentés</string>
+    <string name="obsidian_workspace_jobs_active">Aktív</string>
+    <string name="obsidian_workspace_jobs_paused">Szüneteltetve</string>
+    <string name="obsidian_workspace_jobs_finished">Befejezve</string>
+</resources>

@@ -46,7 +46,7 @@
     <string name="luna_shell_dock_talk">Beszélgetés Hermesszel</string>
     <string name="luna_shell_dock_today">Ma</string>
     <string name="luna_shell_dock_menu">Menü</string>
-    <string name="luna_shell_menu_search">Csevegések, oldalak és beállítások keresése</string>
+    <string name="luna_shell_menu_search">Keresés mindenben</string>
     <string name="luna_shell_menu_account">%1$s, fiók és átjárók</string>
     <string name="luna_shell_group_hermes">Hermes</string>
     <string name="luna_shell_dest_today">Ma</string>
@@ -78,7 +78,7 @@
     <string name="luna_shell_seg_hub">Skills Hub</string>
     <string name="luna_shell_pages">Oldalak</string>
     <string name="luna_shell_first_title">Köszönj Hermesnek</string>
-    <string name="luna_shell_first_body">Itt gyűlnek a csevegéseid. Koppints a holdra a beszélgetéshez, vagy kezdj egy csevegést.</string>
+    <string name="luna_shell_first_body">Itt gyűlnek a csevegéseid. Írd meg az elsőt, vagy koppints lent a világos gombra, és beszélj.</string>
     <string name="luna_shell_first_action">Csevegés indítása</string>
     <string name="luna_shell_none_unread_title">Mindent elolvastál</string>
     <string name="luna_shell_none_unread_body">Egyik csevegésben sincs olvasatlan válasz.</string>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The Moon in its sixteen phases, new (00) through full (08), by day: the design system's porcelain set. values-night
+        has the lit one under the same names, so a launcher shows the right Moon whenever the phone turns dark or light.
+    -->
+    <drawable name="widget_moon_00">@drawable/moon_d_00</drawable>
+    <drawable name="widget_moon_01">@drawable/moon_d_01</drawable>
+    <drawable name="widget_moon_02">@drawable/moon_d_02</drawable>
+    <drawable name="widget_moon_03">@drawable/moon_d_03</drawable>
+    <drawable name="widget_moon_04">@drawable/moon_d_04</drawable>
+    <drawable name="widget_moon_05">@drawable/moon_d_05</drawable>
+    <drawable name="widget_moon_06">@drawable/moon_d_06</drawable>
+    <drawable name="widget_moon_07">@drawable/moon_d_07</drawable>
+    <drawable name="widget_moon_08">@drawable/moon_d_08</drawable>
+    <drawable name="widget_moon_09">@drawable/moon_d_09</drawable>
+    <drawable name="widget_moon_10">@drawable/moon_d_10</drawable>
+    <drawable name="widget_moon_11">@drawable/moon_d_11</drawable>
+    <drawable name="widget_moon_12">@drawable/moon_d_12</drawable>
+    <drawable name="widget_moon_13">@drawable/moon_d_13</drawable>
+    <drawable name="widget_moon_14">@drawable/moon_d_14</drawable>
+    <drawable name="widget_moon_15">@drawable/moon_d_15</drawable>
+</resources>

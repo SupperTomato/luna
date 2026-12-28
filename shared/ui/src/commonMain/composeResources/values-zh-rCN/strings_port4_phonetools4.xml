@@ -38,7 +38,7 @@
     <string name="ptl4_at_arm_needs_code">请先设置防盗码。</string>
     <string name="ptl4_at_section_tools">工具</string>
     <string name="ptl4_at_tools_master_off">手机工具已关闭：请在 设置 › 手机工具 中开启，这些工具才会提供给代理。</string>
-    <string name="ptl4_at_ask_note">工具的“先询问”开启时（设置 › 手机工具），每次使用都会先在手机上询问。拿着锁定手机的人无法允许任何操作：手机丢失或被盗时，请为需要立即执行的工具关闭“先询问”。</string>
+    <string name="ptl4_at_ask_note">目前还不能让这些工具不经询问就行动。手机丢失后，它们的询问不会得到回答。</string>
     <string name="ptl4_at_section_allow">需要 Android 允许的权限</string>
     <string name="ptl4_at_allow_camera">允许使用相机</string>
     <string name="ptl4_at_allow_mic">允许使用麦克风</string>

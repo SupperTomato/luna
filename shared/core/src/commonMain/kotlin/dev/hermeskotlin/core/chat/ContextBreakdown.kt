@@ -7,7 +7,14 @@ import kotlinx.serialization.json.JsonObject
 data class ContextCategory(val id: String, val label: String, val tokens: Long)
 
 /** A file the agent read into its context (AGENTS.md, SOUL.md, a skill), and whether it fit. */
-data class ContextFile(val label: String, val path: String, val tokens: Long, val loaded: Boolean)
+data class ContextFile(
+    val label: String,
+    val path: String,
+    val tokens: Long,
+    val loaded: Boolean,
+    val chars: Long? = null,
+    val status: String? = null,
+)
 
 /**
  * What fills the model's context window (`session.context_breakdown`), the same split as `/context`.
@@ -21,7 +28,7 @@ data class ContextBreakdown(
     val estimated: Boolean,
     val files: List<ContextFile>,
 ) {
-    val isEmpty: Boolean get() = categories.none { it.tokens > 0 }
+    val isEmpty: Boolean get() = files.isEmpty() && categories.none { it.tokens > 0 }
 
     companion object {
         fun parse(result: JsonObject?): ContextBreakdown? {
@@ -39,6 +46,8 @@ data class ContextBreakdown(
                     path = path,
                     tokens = row.double("est_tokens")?.toLong() ?: 0,
                     loaded = row.boolean("loaded") ?: true,
+                    chars = row.long("chars")?.takeIf { it >= 0 },
+                    status = row.string("status")?.takeIf { it.isNotBlank() },
                 )
             }
             return ContextBreakdown(

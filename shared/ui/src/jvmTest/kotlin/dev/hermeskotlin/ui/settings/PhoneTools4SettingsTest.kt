@@ -19,8 +19,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.ColorScheme
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.StickyNote
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.StickyNote
 import dev.hermeskotlin.core.phone.PhoneTool
 import dev.hermeskotlin.core.phone.access.PhoneActivity
 import dev.hermeskotlin.core.phonetools4.AgentBoard
@@ -87,7 +87,7 @@ class PhoneTools4SettingsTest {
                 AntiTheftSettingsView(AppSettings(), {}, KEPT, phone = null, files = FILES, onSetCode = { true }, onClearKept = { cleared++ }, onBack = {})
             }
         }
-        onNodeWithText("Photos: 2 · recordings: 1 · places in the trail: 2 · SIM changes: 1. They stay on this phone until you share or delete them.")
+        onNodeWithText("Photos: 2, recordings: 1, places in the trail: 2, SIM changes: 1. They stay on this phone until you share or delete them.")
             .performScrollTo().assertExists()
         onNodeWithText("Photo, front camera").performScrollTo().assertExists()
         onNodeWithText("Delete everything kept").performScrollTo().performClick()
@@ -126,13 +126,13 @@ class PhoneTools4SettingsTest {
             magpieSnapshot("phonetools4-rows-$mode", heightDp = 520, dark = dark) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     LunaGroup("Agent board") {
-                        SwitchRow("Agent board", "The agent writes a few lines of plain text on a home-screen widget of its own.", true, {}, icon = Lucide.StickyNote)
+                        SwitchRow("Agent board", "The agent writes a few lines of plain text on a home-screen widget of its own.", true, {}, icon = Glyphs.StickyNote)
                         BoardRowsView(AgentBoard("Today", listOf("Gym 7:00", "Call the plumber")), onClear = {})
                     }
                     LunaGroup("Activity") {
                         Column(Modifier.padding(14.dp)) {
                             com.composeunstyled.Text("Alarms and timers", style = com.composeunstyled.theme.Theme[typography][body], color = com.composeunstyled.theme.Theme[colors][text])
-                            com.composeunstyled.Text("2 min ago · default · you said no", style = com.composeunstyled.theme.Theme[typography][bodySmall], color = com.composeunstyled.theme.Theme[colors][danger])
+                            com.composeunstyled.Text("you said no, default", style = com.composeunstyled.theme.Theme[typography][bodySmall], color = com.composeunstyled.theme.Theme[colors][textTertiary])
                             PhoneTools4AskedLine(ASKED)
                         }
                     }

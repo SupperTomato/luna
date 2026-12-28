@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model85_model_limited">Limite de requêtes du modèle : %1$s</string>
+    <string name="model85_account_unavailable">Connexion indisponible. Vérifiez ce compte dans Fournisseurs.</string>
+    <string name="model85_stale">Impossible d’actualiser l’utilisation. Le dernier rapport reste affiché.</string>
+    <string name="model85_sign_in_unknown">Hermes n’a pas pu vérifier l’état de la connexion.</string>
+    <string name="model85_sign_in_inherited">Connecté via le profil par défaut</string>
+    <string name="model85_amount">Saisissez un montant positif ou laissez le champ vide.</string>
+    <string name="model85_percent">Saisissez un nombre entier de 1 à 100.</string>
+    <string name="model85_tokens">Saisissez un entier positif ou laissez le champ vide.</string>
+    <string name="model85_budget_note">Alertes uniquement, pour ce profil sur cette passerelle. Laissez le montant vide pour désactiver l’alerte. Les estimations d’Hermes peuvent différer de votre facture.</string>
+    <string name="model85_budget_unavailable">Impossible de comparer le budget à l’utilisation.</string>
+    <string name="model85_compare_cost">Un tour est lancé avec la question et le texte récent de la discussion. Il coûte autant qu’une réponse. La discussion cachée peut rester sur la passerelle.</string>
+    <string name="model85_compare_question">Cette passerelle envoie uniquement la question, sans historique. Cela coûte autant qu’une réponse. La discussion cachée peut rester sur la passerelle.</string>
+    <string name="model85_compare_route">Demande : %1$s · %2$s</string>
+    <string name="model85_compare_changed">La discussion ou la connexion a changé. Choisissez à nouveau un modèle.</string>
+</resources>

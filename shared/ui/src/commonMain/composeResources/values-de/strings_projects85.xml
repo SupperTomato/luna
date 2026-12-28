@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects85_manage">Projekt verwalten</string>
+    <string name="projects85_archived">Archivierte Projekte</string>
+    <string name="projects85_empty">Keine archivierten Projekte.</string>
+    <string name="projects85_folders">Projektordner</string>
+    <string name="projects85_hint">Neue Chats starten im Hauptordner. Änderungen gelten für alle Profile, die dieses Projekt teilen.</string>
+    <string name="projects85_primary">Hauptordner</string>
+    <string name="projects85_make_primary">Als Hauptordner</string>
+    <string name="projects85_add">Ordner hinzufügen</string>
+    <string name="projects85_label">Bezeichnung (optional)</string>
+    <string name="projects85_path_hint">Gib einen absoluten Pfad ein oder beginne mit ~/.</string>
+    <string name="projects85_remove">Ordner entfernen</string>
+    <string name="projects85_remove_detail">Diesen Ordner aus „%1$s“ entfernen? Dateien und Chats werden nicht gelöscht.</string>
+    <string name="projects85_add_detail">Diesen Gateway-Ordner zu „%1$s“ hinzufügen?</string>
+    <string name="projects85_primary_detail">Neue Chats in „%1$s“ in diesem Ordner starten?</string>
+    <string name="projects85_folder_note">Jeder Ordner behält sein eigenes Projektbriefing und seine angehefteten Elemente. Ein Wechsel des Hauptordners verschiebt sie nicht.</string>
+    <string name="projects85_archive">Projekt archivieren</string>
+    <string name="projects85_archive_detail">„%1$s“ für alle beteiligten Profile ausblenden? Die Chats bleiben verfügbar. Unter „Archivierte Projekte“ kannst du das Projekt wiederherstellen.</string>
+    <string name="projects85_restore">Projekt wiederherstellen</string>
+    <string name="projects85_restore_detail">„%1$s“ wieder für alle beteiligten Profile anzeigen?</string>
+    <string name="projects85_unsupported">Dieses Gateway unterstützt diese Aktion nicht.</string>
+    <string name="projects85_no_archive">Dieses Gateway kann archivierte Projekte nicht auflisten. Archivieren ist nicht verfügbar.</string>
+    <string name="projects85_missing">Dieses Projekt ist nicht mehr verfügbar.</string>
+    <string name="projects85_refresh_failed">Projekt aktualisiert, aber die Chatliste konnte nicht aktualisiert werden. Zum Aktualisieren nach unten ziehen.</string>
+</resources>

@@ -1,15 +1,12 @@
 package dev.hermeskotlin.ui.approvals3
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,13 +16,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PhoneCall
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.approvals3.AgentCallDeclineNote
 import dev.hermeskotlin.core.approvals3.AgentCallRingMe
@@ -37,7 +33,9 @@ import dev.hermeskotlin.core.voice.LiveCallSummary
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaRowInset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -50,7 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 fun Approvals3DeclineNotes(typed: Boolean, onDecline: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     if (!open) {
-        Button(stringResource(Res.string.approvals3_decline_note), onClick = { open = true }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+        AskWord(stringResource(Res.string.approvals3_decline_note), onClick = { open = true })
         return
     }
     val labels = mapOf(
@@ -58,11 +56,17 @@ fun Approvals3DeclineNotes(typed: Boolean, onDecline: (String) -> Unit) {
         "outside" to stringResource(Res.string.approvals3_decline_outside),
         "text" to stringResource(Res.string.approvals3_decline_text),
     )
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((key, note) in AgentCallDeclineNote.QUICK) {
-                Chip(labels[key] ?: note, selected = false, onClick = { onDecline(note) })
-            }
+    Column(Modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Said on, as each of the words under it hangs up at once.
+        Text(
+            stringResource(Res.string.approvals3_decline_note),
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textTertiary],
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        AskWords {
+            for ((key, note) in AgentCallDeclineNote.QUICK) AskWord(labels[key] ?: note, onClick = { onDecline(note) }, color = Theme[colors][text])
         }
         if (typed) {
             val field = remember { TextFieldState() }
@@ -72,7 +76,7 @@ fun Approvals3DeclineNotes(typed: Boolean, onDecline: (String) -> Unit) {
                 placeholder = stringResource(Res.string.approvals3_decline_typed),
                 supportingText = stringResource(Res.string.approvals3_decline_left, AgentCallDeclineNote.MAX - field.text.length),
             )
-            Button(stringResource(Res.string.approvals3_decline_send), onClick = { note?.let(onDecline) }, enabled = note != null, variant = ButtonVariant.Danger, size = ButtonSize.Small)
+            AskKey(stringResource(Res.string.approvals3_decline_send), onClick = { note?.let(onDecline) }, enabled = note != null, variant = ButtonVariant.Danger)
         }
     }
 }
@@ -93,47 +97,44 @@ internal fun Approvals3RingMe(summary: LiveCallSummary?) {
     if (!AgentCallRingMe.canAsk(connected = summary.durationMs > 0, endedNormally = endedWell, agentCanRing = canRing, hasChat = true)) return
     var asked by remember(summary) { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
-    Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp)).glass(RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        UnstyledIcon(Lucide.PhoneCall, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(16.dp))
-        Text(
-            stringResource(
-                when (asked) {
-                    true -> Res.string.approvals3_ring_me_asked
-                    false -> Res.string.approvals3_ring_me_failed
-                    null -> Res.string.approvals3_ring_me_detail
-                },
-            ),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textSecondary],
-            modifier = Modifier.weight(1f),
-        )
-        if (asked != true) {
-            Button(
-                stringResource(Res.string.approvals3_ring_me),
-                onClick = {
-                    // Once: a second tap before the answer doesn't send it twice.
-                    asked = true
-                    scope.launch {
-                        asked = try {
-                            chat.send(AgentCallRingMe.TEXT, queue = chat.state.value.running)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            false
+    Surface(Modifier.padding(horizontal = PageCardSide, vertical = 4.dp).fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(start = LunaRowInset, end = LunaRowInset, top = 12.dp, bottom = if (asked == true) 12.dp else 0.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(
+                        when (asked) {
+                            true -> Res.string.approvals3_ring_me_asked
+                            false -> Res.string.approvals3_ring_me_failed
+                            null -> Res.string.approvals3_ring_me_detail
+                        },
+                    ),
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][textSecondary],
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                if (asked == true) PhaseMark(0.5f, tone = PhaseTone.Working)
+            }
+            if (asked != true) {
+                AskWord(
+                    stringResource(Res.string.approvals3_ring_me),
+                    onClick = {
+                        // Once: a second tap before the answer doesn't send it twice.
+                        asked = true
+                        scope.launch {
+                            asked = try {
+                                chat.send(AgentCallRingMe.TEXT, queue = chat.state.value.running)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                false
+                            }
                         }
-                    }
-                },
-                variant = ButtonVariant.Primary,
-                size = ButtonSize.Small,
-            )
-        } else {
-            Text(stringResource(Res.string.approvals3_ring_me_done), style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][accentText])
+                    },
+                    // Its room for a press stands outside the words' margin.
+                    modifier = Modifier.offset(x = (-8).dp),
+                    color = Theme[colors][accentText],
+                )
+            }
         }
     }
 }

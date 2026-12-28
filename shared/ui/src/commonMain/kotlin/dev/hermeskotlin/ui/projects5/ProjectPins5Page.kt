@@ -1,18 +1,10 @@
 package dev.hermeskotlin.ui.projects5
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -24,34 +16,55 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Paperclip
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Pin
-import com.composables.icons.lucide.StickyNote
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.projects.Project
+import dev.hermeskotlin.core.projects5.PROJECT_PINS_NOTE_BUDGET
 import dev.hermeskotlin.core.projects5.ProjectPin5
 import dev.hermeskotlin.core.projects5.ProjectPinboard5
 import dev.hermeskotlin.core.projects5.ProjectPinboards5
 import dev.hermeskotlin.core.projects5.ProjectPinsRead5
-import dev.hermeskotlin.core.projects5.PROJECT_PINS_NOTE_BUDGET
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.BottomSheet
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.SheetGutter
+import dev.hermeskotlin.designsystem.components.SheetTiles
+import dev.hermeskotlin.designsystem.components.Status
+import dev.hermeskotlin.designsystem.components.StatusDot
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.designsystem.icons.Paperclip
+import dev.hermeskotlin.designsystem.icons.Pin
+import dev.hermeskotlin.designsystem.icons.PinOff
+import dev.hermeskotlin.designsystem.icons.StickyNote
+import dev.hermeskotlin.designsystem.label as labelStyle
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.chat.LunaSheetSkeleton
 import dev.hermeskotlin.ui.files.rememberFilesUploadPicker
+import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.resources.Res
+import dev.hermeskotlin.ui.sessions.NameField
+import dev.hermeskotlin.ui.sessions.PlaceRow
+import dev.hermeskotlin.ui.sessions.SheetHairline
+import dev.hermeskotlin.ui.sessions.SheetKeys
+import dev.hermeskotlin.ui.sessions.SheetNote
+import dev.hermeskotlin.ui.sessions.WorldHead
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -77,7 +90,7 @@ internal fun Projects5PinnedAction(gateway: GatewayUrl, profile: String?, projec
     val all by boards.boards.collectAsState()
     val count = all[ProjectPinboards5.boardKey(gateway, path)]?.pins?.size ?: 0
     val label = if (count > 0) stringResource(Res.string.projects5_pins_menu_count, count) else stringResource(Res.string.projects5_pins_menu)
-    SheetAction(label, Lucide.Pin, {
+    SheetAction(label, Glyphs.Pin, {
         dismiss()
         Projects5PinsRequests.open.value = Projects5PinsRequest(gateway, profile, path, project.label)
     })
@@ -87,13 +100,16 @@ internal fun Projects5PinnedAction(gateway: GatewayUrl, profile: String?, projec
 @Composable
 fun Projects5PinsHost() {
     val asked by Projects5PinsRequests.open.collectAsState()
-    val request = asked ?: return
+    // The board last asked for stays on the sheet while it slides out.
+    var last by remember { mutableStateOf(asked) }
+    if (asked != null) last = asked
+    val request = last ?: return
     val boards = remember { projects5Boards() } ?: return
-    ProjectPinsDialog(request, boards, onDismiss = { Projects5PinsRequests.open.value = null })
+    ProjectPinsSheet(request, boards, onDismiss = { Projects5PinsRequests.open.value = null }, visible = asked != null)
 }
 
-/** What the board's editor is changing: a new pin of [kind], or the pin [id]. */
-internal data class PinDraft(val kind: String, val id: String? = null)
+/** What the board's editor is changing: a new pin of [kind], or the [pin] opened. */
+internal data class PinDraft(val kind: String, val pin: ProjectPin5? = null)
 
 /** How the board's read went, for the page. */
 internal sealed interface PinsShown {
@@ -103,177 +119,206 @@ internal sealed interface PinsShown {
     data class Shown(val board: ProjectPinboard5) : PinsShown
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * What is pinned in a project, as its folder has it: what can be pinned, side by side, then the pins. A tap on one opens it
+ * on the same sheet, to be changed or unpinned.
+ */
 @Composable
-internal fun ProjectPinsDialog(request: Projects5PinsRequest, boards: ProjectPinboards5, onDismiss: () -> Unit) {
+internal fun ProjectPinsSheet(request: Projects5PinsRequest, boards: ProjectPinboards5, onDismiss: () -> Unit, visible: Boolean = true) {
     val scope = rememberCoroutineScope()
     var reload by remember { mutableIntStateOf(0) }
     var shown by remember(request) { mutableStateOf<PinsShown>(boards.cached(request.gateway, request.folder)?.let { PinsShown.Shown(it) } ?: PinsShown.Loading) }
-    LaunchedEffect(request, reload) {
+    var draft by remember(request) { mutableStateOf<PinDraft?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var problem by remember(request) { mutableStateOf<String?>(null) }
+    LaunchedEffect(request, reload, visible) {
+        if (!visible) return@LaunchedEffect
         shown = when (val read = boards.load(request.gateway, request.profile, request.folder)) {
             is ProjectPinsRead5.Board -> PinsShown.Shown(read.board)
             ProjectPinsRead5.Unsupported -> PinsShown.Unsupported
             is ProjectPinsRead5.Failed -> PinsShown.Failed(read.message)
         }
     }
+    // Put away while the gateway is asked: it comes up again only if there is something to put right.
+    var away by remember(request) { mutableStateOf(false) }
+    // The same board opened again begins with its pins, not with what was being written last time.
+    LaunchedEffect(visible) {
+        away = false
+        if (visible) {
+            draft = null
+            problem = null
+        }
+    }
     val all by boards.boards.collectAsState()
     // Changes made here show at once, from the board as saved.
     val board = all[ProjectPinboards5.boardKey(request.gateway, request.folder)]
-    var draft by remember(request) { mutableStateOf<PinDraft?>(null) }
-    var saving by remember { mutableStateOf(false) }
-    var problem by remember(request) { mutableStateOf<String?>(null) }
     val title = remember { TextFieldState() }
     val body = remember { TextFieldState() }
     val line = remember { TextFieldState() }
+    val change: (suspend () -> String?) -> Unit = { ask ->
+        saving = true
+        problem = null
+        scope.launch {
+            problem = ask()
+            if (problem == null) draft = null
+            saving = false
+        }
+    }
     val picker = rememberFilesUploadPicker(
         onPicked = { picked ->
-            saving = true
-            problem = null
-            scope.launch {
-                picked.forEach { file -> boards.addFile(request.gateway, request.profile, request.folder, file)?.let { problem = it } }
-                saving = false
+            change {
+                var failed: String? = null
+                picked.forEach { file -> boards.addFile(request.gateway, request.profile, request.folder, file)?.let { failed = it } }
+                failed
             }
         },
         onError = { problem = it },
     )
-    val startEdit: (PinDraft, ProjectPin5?) -> Unit = { next, pin ->
-        title.setTextAndPlaceCursorAtEnd(pin?.title.orEmpty())
-        body.setTextAndPlaceCursorAtEnd(if (pin?.kind == ProjectPin5.LINK) pin.url.orEmpty() else pin?.text.orEmpty())
-        line.setTextAndPlaceCursorAtEnd(pin?.line.orEmpty())
-        problem = null
-        draft = next
-    }
-    val editing = draft
-    val save: () -> Unit = save@{
-        val d = editing ?: return@save
-        saving = true
-        problem = null
-        scope.launch {
-            val g = request.gateway
-            val failed = when {
-                d.id != null -> boards.edit(g, request.profile, request.folder, d.id, title.text.toString(), body.text.toString(), line.text.toString())
-                d.kind == ProjectPin5.NOTE -> boards.addNote(g, request.profile, request.folder, title.text.toString(), body.text.toString())
-                else -> boards.addLink(g, request.profile, request.folder, title.text.toString(), body.text.toString(), line.text.toString())
-            }
-            saving = false
-            problem = failed
-            if (failed == null) draft = null
+    val open: (PinDraft) -> Unit = { next ->
+        if (!saving) {
+            val pin = next.pin
+            title.setTextAndPlaceCursorAtEnd(pin?.title.orEmpty())
+            body.setTextAndPlaceCursorAtEnd(if (pin?.kind == ProjectPin5.LINK) pin.url.orEmpty() else pin?.text.orEmpty())
+            line.setTextAndPlaceCursorAtEnd(pin?.line.orEmpty())
+            problem = null
+            draft = next
         }
     }
-    val shortScreen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
-    Dialog(
-        visible = true,
-        onDismissRequest = { if (editing != null) draft = null else onDismiss() },
-        title = stringResource(Res.string.projects5_pins_title, request.label),
-        // A short screen (the cover) keeps its room for the pins and the buttons.
-        message = if (editing == null && !shortScreen) stringResource(Res.string.projects5_pins_detail, PROJECT_PINS_NOTE_BUDGET) else null,
-        actions = {
-            if (editing != null) {
-                Button(stringResource(Res.string.projects5_cancel), onClick = { draft = null }, variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = !saving)
-                val ready = body.text.isNotBlank() || editing.kind == ProjectPin5.FILE
-                Button(stringResource(Res.string.projects5_save), onClick = save, size = ButtonSize.Small, enabled = ready, loading = saving)
-            } else {
-                Button(stringResource(Res.string.projects5_done), onClick = onDismiss, size = ButtonSize.Small)
-            }
-        },
+    LaunchedEffect(saving) {
+        if (saving || !away) return@LaunchedEffect
+        if (problem == null) onDismiss() else away = false
+    }
+    val editing = draft
+    val back: () -> Unit = { if (!saving) draft = null }
+    BottomSheet(
+        visible = visible && !away,
+        onDismiss = { if (saving) away = true else onDismiss() },
+        onEscape = if (editing != null) back else null,
     ) {
         if (editing != null) {
-            PinEditor(editing, title, body, line, saving)
-        } else {
-            when (val now = shown) {
-                PinsShown.Loading -> if (board == null) Spinner(Modifier.padding(12.dp).size(20.dp))
-                PinsShown.Unsupported -> Notice(stringResource(Res.string.projects5_pins_unsupported))
+            if (!isDesktop) PlatformBackHandler(enabled = visible && !away) { back() }
+            PinPage(
+                editing, title, body, line, saving, problem,
+                onBack = back,
+                onRemove = { pin -> change { boards.remove(request.gateway, request.profile, request.folder, pin.id) } },
+                onSave = {
+                    val words = title.text.toString()
+                    val said = body.text.toString()
+                    val about = line.text.toString()
+                    change {
+                        when {
+                            editing.pin != null -> boards.edit(request.gateway, request.profile, request.folder, editing.pin.id, words, said, about)
+                            editing.kind == ProjectPin5.NOTE -> boards.addNote(request.gateway, request.profile, request.folder, words, said)
+                            else -> boards.addLink(request.gateway, request.profile, request.folder, words, said, about)
+                        }
+                    }
+                },
+            )
+            return@BottomSheet
+        }
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScrollWithBar()) {
+            WorldHead(stringResource(Res.string.projects5_pins_title, request.label), request.folder, seed = request.label)
+            val now = shown
+            val pins = (board ?: (now as? PinsShown.Shown)?.board)?.pins
+            when (now) {
+                PinsShown.Loading -> if (pins == null) LunaSheetSkeleton(rows = 3)
+                PinsShown.Unsupported -> SheetNote(stringResource(Res.string.projects5_pins_unsupported))
                 is PinsShown.Failed -> {
-                    Notice(stringResource(Res.string.projects5_pins_failed, now.message))
-                    Button(stringResource(Res.string.projects5_try_again), onClick = { reload++ }, variant = ButtonVariant.Outline, size = ButtonSize.Small)
+                    SheetNote(stringResource(Res.string.projects5_pins_failed, now.message), wrong = true)
+                    Button(stringResource(Res.string.projects5_try_again), onClick = { reload++ }, modifier = Modifier.padding(start = SheetGutter, bottom = 10.dp), variant = ButtonVariant.Secondary)
                 }
                 is PinsShown.Shown -> Unit
             }
-            val pins = (board ?: (shown as? PinsShown.Shown)?.board)?.pins
-            if (pins != null && shown !is PinsShown.Unsupported) {
-                if (pins.isEmpty()) {
-                    Notice(stringResource(Res.string.projects5_pins_empty))
-                } else {
-                    // Shrinks first on a short screen (the cover), so the buttons under it stay in view.
-                    Column(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 300.dp).verticalScrollWithBar()) {
-                        pins.forEach { pin ->
-                            PinRow(
-                                pin,
-                                onEdit = { startEdit(PinDraft(pin.kind, pin.id), pin) },
-                                onRemove = {
-                                    saving = true
-                                    scope.launch {
-                                        problem = boards.remove(request.gateway, request.profile, request.folder, pin.id)
-                                        saving = false
-                                    }
-                                },
-                                enabled = !saving,
-                            )
-                        }
-                    }
+            if (pins != null && now !is PinsShown.Unsupported) {
+                SheetTiles {
+                    SheetAction(stringResource(Res.string.projects5_pin_note), Glyphs.StickyNote, onClick = { open(PinDraft(ProjectPin5.NOTE)) })
+                    SheetAction(stringResource(Res.string.projects5_pin_link), Glyphs.Link, onClick = { open(PinDraft(ProjectPin5.LINK)) })
+                    SheetAction(stringResource(Res.string.projects5_pin_file), Glyphs.Paperclip, onClick = { if (!saving) picker.pick() })
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(stringResource(Res.string.projects5_pin_note), onClick = { startEdit(PinDraft(ProjectPin5.NOTE), null) }, variant = ButtonVariant.Outline, size = ButtonSize.Small, leadingIcon = Lucide.StickyNote.takeUnless { shortScreen }, enabled = !saving)
-                    Button(stringResource(Res.string.projects5_pin_link), onClick = { startEdit(PinDraft(ProjectPin5.LINK), null) }, variant = ButtonVariant.Outline, size = ButtonSize.Small, leadingIcon = Lucide.Link.takeUnless { shortScreen }, enabled = !saving)
-                    Button(stringResource(Res.string.projects5_pin_file), onClick = { picker.pick() }, variant = ButtonVariant.Outline, size = ButtonSize.Small, leadingIcon = Lucide.Paperclip.takeUnless { shortScreen }, enabled = !saving, loading = saving && editing == null)
-                }
+                if (saving) StatusDot(Status.Working, stringResource(Res.string.moon_lists_saving), Modifier.padding(horizontal = SheetGutter, vertical = 10.dp))
+                problem?.let { SheetNote(it, wrong = true) }
+                if (pins.isEmpty()) SheetNote(stringResource(Res.string.projects5_pins_empty)) else pins.forEach { pin -> PinRow(pin) { open(PinDraft(pin.kind, pin)) } }
+                SheetNote(stringResource(Res.string.projects5_pins_detail, PROJECT_PINS_NOTE_BUDGET))
             }
         }
-        problem?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
     }
 }
 
+/** A pin: its kind's mark, its title and what it says. */
 @Composable
-private fun Notice(words: String) {
-    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+private fun PinRow(pin: ProjectPin5, onOpen: () -> Unit) = PlaceRow(
+    name = pin.shownTitle,
+    path = null,
+    detail = pin.subtitle,
+    onClick = onOpen,
+    onClickLabel = stringResource(Res.string.projects5_pin_edit),
+) {
+    TintedIcon(
+        when (pin.kind) {
+            ProjectPin5.NOTE -> Glyphs.FileText
+            ProjectPin5.LINK -> Glyphs.Link
+            else -> Glyphs.Paperclip
+        },
+        Theme[colors][textSecondary],
+    )
 }
 
-/** The fields for a note (title, text), a link (title, address, line) or a file (title, line). */
+/**
+ * One pin being written: its title, large, then a note's text, a link's address and line, or a file's line. One that is there
+ * already can be unpinned, last.
+ */
 @Composable
-private fun PinEditor(draft: PinDraft, title: TextFieldState, body: TextFieldState, line: TextFieldState, saving: Boolean) {
-    TextField(state = title, label = stringResource(Res.string.projects5_pin_title_field), enabled = !saving, autofocus = draft.kind == ProjectPin5.FILE)
-    when (draft.kind) {
-        ProjectPin5.NOTE -> TextField(
-            state = body,
-            label = stringResource(Res.string.projects5_pin_note_field),
-            supportingText = stringResource(Res.string.projects5_pin_note_hint, PROJECT_PINS_NOTE_BUDGET),
-            enabled = !saving,
-            singleLine = false,
-            maxLines = 8,
-            autofocus = true,
-        )
-        ProjectPin5.LINK -> {
-            TextField(state = body, label = stringResource(Res.string.projects5_pin_link_field), placeholder = "https://", enabled = !saving, autofocus = true)
-            TextField(state = line, label = stringResource(Res.string.projects5_pin_line_field), enabled = !saving)
+private fun ColumnScope.PinPage(
+    draft: PinDraft,
+    title: TextFieldState,
+    body: TextFieldState,
+    line: TextFieldState,
+    saving: Boolean,
+    problem: String?,
+    onBack: () -> Unit,
+    onRemove: (ProjectPin5) -> Unit,
+    onSave: () -> Unit,
+) {
+    val file = draft.kind == ProjectPin5.FILE
+    Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScrollWithBar()) {
+        Column(Modifier.padding(horizontal = SheetGutter), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(
+                        when (draft.kind) {
+                            ProjectPin5.NOTE -> Res.string.projects5_pin_note
+                            ProjectPin5.LINK -> Res.string.projects5_pin_link
+                            else -> Res.string.projects5_pin_file
+                        },
+                    ),
+                    style = Theme[typography][labelStyle],
+                    color = Theme[colors][textSecondary],
+                    modifier = Modifier.semantics { heading() },
+                )
+                val titled = stringResource(Res.string.projects5_pin_title_field)
+                NameField(title, label = titled, hint = titled, modifier = Modifier.fillMaxWidth(), enabled = !saving, autofocus = file, imeAction = ImeAction.Next)
+            }
+            when (draft.kind) {
+                ProjectPin5.NOTE -> TextField(
+                    state = body,
+                    label = stringResource(Res.string.projects5_pin_note_field),
+                    supportingText = stringResource(Res.string.projects5_pin_note_hint, PROJECT_PINS_NOTE_BUDGET),
+                    enabled = !saving,
+                    singleLine = false,
+                    maxLines = 8,
+                    autofocus = true,
+                )
+                ProjectPin5.LINK -> TextField(state = body, label = stringResource(Res.string.projects5_pin_link_field), placeholder = "https://", enabled = !saving, autofocus = true)
+            }
+            if (draft.kind != ProjectPin5.NOTE) TextField(state = line, label = stringResource(Res.string.projects5_pin_line_field), enabled = !saving)
         }
-        else -> TextField(state = line, label = stringResource(Res.string.projects5_pin_line_field), enabled = !saving)
-    }
-}
-
-/** A pin: its kind's icon, its title and what it says, Edit and Remove. */
-@Composable
-private fun PinRow(pin: ProjectPin5, onEdit: () -> Unit, onRemove: () -> Unit, enabled: Boolean) {
-    val icon: ImageVector = when (pin.kind) {
-        ProjectPin5.NOTE -> Lucide.FileText
-        ProjectPin5.LINK -> Lucide.Link
-        else -> Lucide.Paperclip
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = MinTouchTarget)
-            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
-            .clickable(enabled = enabled, onClickLabel = stringResource(Res.string.projects5_pin_edit), onClick = onEdit)
-            .padding(start = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-            Text(pin.shownTitle, style = Theme[typography][body], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            pin.subtitle?.let { Text(it, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        problem?.let { SheetNote(it, wrong = true) }
+        if (draft.pin != null && !saving) {
+            SheetHairline()
+            SheetAction(stringResource(Res.string.projects5_pin_remove_named, draft.pin.shownTitle), Glyphs.PinOff, onClick = { onRemove(draft.pin) }, destructive = true)
         }
-        IconButton(Lucide.Pencil, stringResource(Res.string.projects5_pin_edit_named, pin.shownTitle), onClick = onEdit, enabled = enabled, iconSize = 16.dp)
-        IconButton(Lucide.X, stringResource(Res.string.projects5_pin_remove_named, pin.shownTitle), onClick = onRemove, enabled = enabled, iconSize = 16.dp)
+    }
+    SheetKeys(quiet = { Button(stringResource(Res.string.common_back), onClick = onBack, variant = ButtonVariant.Ghost, size = ButtonSize.Large, enabled = !saving) }) {
+        Button(stringResource(Res.string.projects5_save), onClick = onSave, size = ButtonSize.Large, enabled = file || body.text.isNotBlank(), loading = saving)
     }
 }

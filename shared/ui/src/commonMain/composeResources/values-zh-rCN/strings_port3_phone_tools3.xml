@@ -20,7 +20,7 @@
     <string name="pt3_intent_allow_remove">移除 %1$s</string>
     <string name="pt3_tiles_section">回复中的操作</string>
     <string name="pt3_tiles_title">点按即执行的手机操作</string>
-    <string name="pt3_tiles_detail">当智能体写下 ⟦kyllene:do|timer|10m|tea⟧ 之类的标记时，回复下方会出现一个按钮：链接、预填的电话或短信、邮件、日程、闹钟或计时器、导航、搜索、音乐、应用、复制、手电筒或分享。你点按之前不会执行任何操作，电话、短信和邮件仍需你亲自发送。适用于任何 Hermes：只需一个技能教会智能体这些标记。</string>
+    <string name="pt3_tiles_detail">当智能体提出手机可以完成的操作时，回复下方会出现一个按钮：链接、预填的电话或短信、邮件、日程、闹钟或计时器、导航、搜索、音乐、应用、复制、手电筒或分享。你点按之前不会执行任何操作，电话、短信和邮件仍需你亲自发送。适用于任何 Hermes：只需一个技能教会智能体如何提出。</string>
     <string name="pt3_tile_url">打开 %1$s</string>
     <string name="pt3_tile_dial">呼叫 %1$s</string>
     <string name="pt3_tile_sms">短信 %1$s</string>

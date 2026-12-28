@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms85_browse">Browse all profiles</string>
+    <string name="rooms85_hosted">Hosted rooms</string>
+    <string name="rooms85_launch">Gateway launch profile</string>
+    <string name="rooms85_unsupported">This gateway only lists rooms one profile at a time.</string>
+    <string name="rooms85_restricted">No permission to list all profiles. Showing only the selected profile.</string>
+    <string name="rooms85_partial">Couldn’t read rooms for: %1$s</string>
+    <string name="rooms85_empty">No hosted rooms found.</string>
+    <string name="rooms85_failed">Couldn’t load hosted rooms.</string>
+    <string name="rooms85_disconnected">Connection changed. Reconnect and try again.</string>
+    <string name="rooms85_read_only">The room driver is off for this profile. Read only.</string>
+</resources>

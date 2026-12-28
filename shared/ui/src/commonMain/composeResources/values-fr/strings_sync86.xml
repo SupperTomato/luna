@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync86_title">Transferts entre appareils</string>
+    <string name="sync86_intro">Actualiser vérifie la confidentialité et liste les transferts de cette discussion. Restaurez-les pour les relire sans modifier votre brouillon. Aucun envoi automatique.</string>
+    <string name="sync86_new">Les nouvelles discussions du même profil partagent cette boîte. Envoyer ouvre une nouvelle discussion sur cet appareil.</string>
+    <string name="sync86_refresh">Actualiser les transferts</string>
+    <string name="sync86_offline">Reconnectez-vous pour actualiser. Avant cela, mettez ici le message en attente en pause pour éviter son envoi automatique.</string>
+    <string name="sync86_move">Déplacer le brouillon actuel…</string>
+    <string name="sync86_move_detail">Envoyez ce texte et les fichiers à votre passerelle (4 Mo au total). Ils quitteront la zone de saisie ou la boîte d’envoi. Ils resteront disponibles 24 h, même après envoi, sauf suppression anticipée.</string>
+    <string name="sync86_publish">Téléverser et déplacer</string>
+    <string name="sync86_published">Transfert effectué. Actualisez cette discussion sur votre autre appareil.</string>
+    <string name="sync86_finish">Terminer le transfert interrompu</string>
+    <string name="sync86_pending">Message en attente</string>
+    <string name="sync86_pause">Suspendre pour transférer</string>
+    <string name="sync86_paused">En pause. Utilisez Modifier dans la discussion pour le reprendre.</string>
+    <string name="sync86_move_pending">Déplacer le message…</string>
+    <string name="sync86_empty">Aucun transfert pour cette discussion.</string>
+    <string name="sync86_files">Fichiers : %1$d · %2$s</string>
+    <string name="sync86_restore">Restaurer pour relire</string>
+    <string name="sync86_review">Vérifiez le texte et les fichiers. L’envoi crée une demande normale, pas une commande. Un seul appareil peut l’envoyer.</string>
+    <string name="sync86_send">Envoyer une fois</string>
+    <string name="sync86_claimed">Déjà réservé pour envoi. Vérifiez l’historique avant de réécrire le message. Cette copie est en lecture seule.</string>
+    <string name="sync86_busy">Attendez la fin de l’activité dans la discussion pour envoyer.</string>
+    <string name="sync86_delete_detail">Supprimer ce transfert pour tous les appareils ? Cela n’annule pas un message déjà envoyé.</string>
+    <string name="sync86_delete">Supprimer de la passerelle</string>
+    <string name="sync86_private">Transferts désactivés pour les profils privés, les discussions temporaires ou incognito et les nouvelles discussions de projet.</string>
+    <string name="sync86_plain">Seuls les brouillons simples avec texte ou fichiers sont transférables. Terminez les modifications et désactivez le partage automatique des brouillons.</string>
+    <string name="sync86_changed">Le brouillon, la discussion ou le transfert a changé. Actualisez avant de réessayer.</string>
+    <string name="sync86_invalid">Transfert invalide ou trop volumineux. Vérifiez les fichiers et leurs noms (4 Mo au total) ou actualisez.</string>
+    <string name="sync86_unsupported">Cette discussion nécessite une passerelle sécurisée compatible avec les transferts entre appareils.</string>
+    <string name="sync86_unavailable">Transfert non confirmé. Vérifiez la connexion et votre session, puis actualisez pour reprendre.</string>
+    <string name="sync86_uncertain">Envoi non confirmé. Vérifiez l’historique et actualisez. Luna ne réessaiera pas automatiquement.</string>
+</resources>

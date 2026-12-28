@@ -136,7 +136,7 @@ internal class Messages4Tools(private val context: Context, private val confirma
         val own = own()
         val request = parseNoticesArgs(args)
         if (!Messages4Listener.connected) throw PhoneToolException("Luna has no notification access; the user can allow it in Settings › Phone tools › Notifications.")
-        if (own.readApps.isEmpty()) throw PhoneToolException("The user hasn't picked any app whose notifications the agent may read (Settings › Phone › Messages and notifications).")
+        if (own.readApps.isEmpty()) throw PhoneToolException("The user hasn't picked any app whose notifications the agent may read (Settings › Phone › Messages & notifications).")
         val question = confirmations.text(R.string.m4_q_notices, request.limit)
         confirmations.confirm(PhoneTool.Notifications, question, confirmations.text(R.string.m4_q_notices_title)) { }
         val since = System.currentTimeMillis() - request.minutes * 60_000L
@@ -207,7 +207,7 @@ internal class Messages4Tools(private val context: Context, private val confirma
     private suspend fun reveal(args: JsonObject): JsonObject {
         val own = own()
         val request = parseOtpRevealArgs(args)
-        if (!own.otpReveal) throw PhoneToolException("The user hasn't allowed revealing codes (Settings › Phone › Messages and notifications).")
+        if (!own.otpReveal) throw PhoneToolException("The user hasn't allowed revealing codes (Settings › Phone › Messages & notifications).")
         val question = request.from?.let { from -> confirmations.text(R.string.m4_q_reveal_from, from, request.purpose) }
             ?: confirmations.text(R.string.m4_q_reveal, request.purpose)
         confirmations.confirm(PhoneTool.OtpReveal, question, confirmations.text(R.string.m4_q_reveal_title), always = true) { }

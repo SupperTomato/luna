@@ -12,18 +12,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.storage.KeyValueStore
 import dev.hermeskotlin.core.uicards4.CardAnswer5
 import dev.hermeskotlin.core.uicards4.CardState5Notes
 import dev.hermeskotlin.core.uicards4.CardState5Store
 import dev.hermeskotlin.core.uicards4.UiCardNode
 import dev.hermeskotlin.core.uicards4.UiCardProgram5
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.textMuted
-import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.json.JsonElement
@@ -112,9 +106,7 @@ internal fun UiProgramCard5(source: UiCardNode, program: UiCardProgram5, modifie
         CompositionLocalProvider(LocalUiCardInput5 provides { path, value -> events.trySend(path to value) }) {
             UiFenceCard(drawn, stableKey = program.key.hashCode())
         }
-        if (stopped) {
-            Text(stringResource(Res.string.chat5_card_stopped), style = Theme[typography][caption], color = Theme[colors][textMuted])
-        }
+        if (stopped) CardQuiet(stringResource(Res.string.chat5_card_stopped))
     }
 }
 

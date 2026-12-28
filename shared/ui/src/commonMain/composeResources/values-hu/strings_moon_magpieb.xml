@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A Magpie oldalai a modellekről, a katalógusról, a szolgáltatókról, az útválasztásról, az ágensekről, a könyvtárról, a próbákról, az átjáróról, a hangról és az eszközökről: amit mindegyik mondatokban mond. -->
+<resources>
+    <string name="moon_magpieb_worth_knowing">Érdemes tudni</string>
+    <string name="moon_magpieb_none">Nincs</string>
+    <string name="moon_magpieb_order">Rendezés: %1$s</string>
+    <string name="moon_magpieb_show_all">Mind a(z) %1$d mutatása</string>
+    <string name="moon_magpieb_shown_of">%2$s közül %1$s látszik</string>
+    <plurals name="moon_magpieb_and_more">
+        <item quantity="one">%1$s és még %2$d</item>
+        <item quantity="other">%1$s és még %2$d</item>
+    </plurals>
+    <plurals name="moon_magpieb_last_days">
+        <item quantity="one">Az elmúlt %1$d nap.</item>
+        <item quantity="other">Az elmúlt %1$d nap.</item>
+    </plurals>
+    <plurals name="moon_magpieb_times">
+        <item quantity="one">%1$d alkalommal</item>
+        <item quantity="other">%1$d alkalommal</item>
+    </plurals>
+    <plurals name="moon_magpieb_moons_requests">
+        <item quantity="one">A teltebb holdak forgalmasabb napok voltak. A legforgalmasabb: %1$s, %2$s kéréssel.</item>
+        <item quantity="other">A teltebb holdak forgalmasabb napok voltak. A legforgalmasabb: %1$s, %2$s kéréssel.</item>
+    </plurals>
+    <plurals name="moon_magpieb_models_lead">
+        <item quantity="one">%1$s válaszolt %3$s kérés %2$s-ára</item>
+        <item quantity="other">%1$s válaszolt %3$s kérés %2$s-ára</item>
+    </plurals>
+    <plurals name="moon_magpieb_models_used">
+        <item quantity="one">%1$d modell volt használatban az elmúlt %2$d napban.</item>
+        <item quantity="other">%1$d modell volt használatban az elmúlt %2$d napban.</item>
+    </plurals>
+    <string name="moon_magpieb_models_failed">A kérések %1$s-a sikertelen volt.</string>
+    <string name="moon_magpieb_models_none_failed">Egy kérés sem volt sikertelen.</string>
+    <string name="moon_magpieb_models_sample">Az idők a legutóbbi %1$s kérés mediánjai (összesen %2$s).</string>
+    <string name="moon_magpieb_models_cheapest">Legolcsóbb</string>
+    <string name="moon_magpieb_per_thousand">1000 kérésenként</string>
+    <string name="moon_magpieb_models_failed_most">Leggyakrabban hibázott</string>
+    <string name="moon_magpieb_first_after">első token %1$s után</string>
+    <string name="moon_magpieb_to_first">az első tokenig</string>
+    <plurals name="moon_magpieb_models_timed">
+        <item quantity="one">csak %1$d időmért</item>
+        <item quantity="other">csak %1$d időmért</item>
+    </plurals>
+    <string name="moon_magpieb_ninety">90% ennyin belül: %1$s</string>
+    <string name="moon_magpieb_tenth_over">minden tizedik %1$s fölött</string>
+    <string name="moon_magpieb_models_share">kérés, az összes %1$s-a</string>
+    <string name="moon_magpieb_models_no_failure">Nincs a legutóbbi %1$s kérésben.</string>
+    <string name="moon_magpieb_catalogue_lead">A Hermes ezzel válaszol: %1$s</string>
+    <plurals name="moon_magpieb_catalogue_compared">
+        <item quantity="one">%1$d modell összevetésre</item>
+        <item quantity="other">%1$d modell összevetésre</item>
+    </plurals>
+    <string name="moon_magpieb_catalogue_columns">Dollár egymillió bemeneti és kimeneti tokenért; alattuk a kontextus tokenben.</string>
+    <string name="moon_magpieb_catalogue_prices">Az árak a Magpie listaárai. Az „ingyenes” azt jelenti, hogy a Magpie nem számol fel semmit, a „—” azt, hogy nincs listaár.</string>
+    <string name="moon_magpieb_catalogue_use">A kérések és a sebesség a Magpie saját adatai, 30 napra. Ha egy modellt több szolgáltató is kiszolgál, a kérései össze vannak számolva.</string>
+    <plurals name="moon_magpieb_catalogue_show">
+        <item quantity="one">%1$s modell mutatása</item>
+        <item quantity="other">%1$s modell mutatása</item>
+    </plurals>
+    <string name="moon_magpieb_compare_pick">%1$s összevetése</string>
+    <string name="moon_magpieb_can_images">képeket lát</string>
+    <string name="moon_magpieb_can_tools">eszközöket használ</string>
+    <string name="moon_magpieb_can_reason">érvel</string>
+    <string name="moon_magpieb_can_pdf">PDF-et olvas</string>
+    <string name="moon_magpieb_can_audio">hangot hallgat</string>
+    <string name="moon_magpieb_can_video">videót néz</string>
+    <plurals name="moon_magpieb_can_levels">
+        <item quantity="one">%1$d szinten érvel</item>
+        <item quantity="other">%1$d szinten érvel</item>
+    </plurals>
+    <string name="moon_magpieb_catalogue_priced">van ára</string>
+    <string name="moon_magpieb_hermes_own">a Hermes modellje</string>
+    <string name="moon_magpieb_catalogue_can">Mit tud</string>
+    <string name="moon_magpieb_catalogue_look">Mennyit mond egy sor</string>
+    <string name="moon_magpieb_catalogue_full">Mindent</string>
+    <string name="moon_magpieb_catalogue_short">Nevet és árat</string>
+    <string name="moon_magpieb_compare_how">Koppints egy modell melletti holdra, hogy összevesd másokkal, legfeljebb hármat.</string>
+    <string name="moon_magpieb_compare_hint">Minden sorban a jobbik érték emelkedik ki. Az árak dollárban értendők, egymillió tokenért.</string>
+    <string name="moon_magpieb_longest_answer">Leghosszabb válasz</string>
+    <string name="moon_magpieb_price_in">Bemenet ára</string>
+    <string name="moon_magpieb_price_out">Kimenet ára</string>
+    <string name="moon_magpieb_price_cache_read">Gyorsítótár-olvasás ára</string>
+    <string name="moon_magpieb_price_cache_write">Gyorsítótár-írás ára</string>
+    <string name="moon_magpieb_requests_30">Kérések 30 nap alatt</string>
+    <string name="moon_magpieb_from_hermes">A Hermestől</string>
+    <string name="moon_magpieb_million_in">egymillió bemeneti tokenért</string>
+    <string name="moon_magpieb_million_out">egymillió kimeneti tokenért</string>
+    <string name="moon_magpieb_context">token kontextus</string>
+    <string name="moon_magpieb_at_magpie">A Magpie-n 30 nap alatt</string>
+    <string name="moon_magpieb_catalogue_across">A kérések a modell összes szolgáltatójánál össze vannak számolva.</string>
+    <string name="moon_magpieb_catalogue_beyond">A Magpie ezeket is irányítja. A Hermes kulcsa csak csevegőmodelleket listáz, ezért a fenti listában nem szerepelnek.</string>
+    <string name="moon_magpieb_switched_off">kikapcsolva</string>
+    <plurals name="moon_magpieb_providers_look">
+        <item quantity="one">%1$d szolgáltatóra érdemes ránézni</item>
+        <item quantity="other">%1$d szolgáltatóra érdemes ránézni</item>
+    </plurals>
+    <plurals name="moon_magpieb_providers_well">
+        <item quantity="one">%1$d szolgáltató, és nincs vele gond</item>
+        <item quantity="other">%1$d szolgáltató, és egyikkel sincs gond</item>
+    </plurals>
+    <string name="moon_magpieb_providers_all_off">Egy szolgáltató sincs bekapcsolva</string>
+    <plurals name="moon_magpieb_providers_accounts">
+        <item quantity="one">%2$d fiókból %1$d van bekapcsolva (bejelentkezés: %3$d, kulcs: %4$d).</item>
+        <item quantity="other">%2$d fiókból %1$d van bekapcsolva (bejelentkezés: %3$d, kulcs: %4$d).</item>
+    </plurals>
+    <string name="moon_magpieb_the_others">A többi</string>
+    <string name="moon_magpieb_providers_plugins">Telepítve, beállítás nélkül</string>
+    <plurals name="moon_magpieb_answering">
+        <item quantity="one">%1$d kérésre válaszol</item>
+        <item quantity="other">%1$d kérésre válaszol</item>
+    </plurals>
+    <string name="moon_magpieb_answering_now">most válaszol</string>
+    <string name="moon_magpieb_unused">30 napja nem használt</string>
+    <string name="moon_magpieb_account_on">bekapcsolva</string>
+    <string name="moon_magpieb_account_off">kikapcsolva</string>
+    <string name="moon_magpieb_balance">egyenleg: %1$s</string>
+    <string name="moon_magpieb_failed_share">%1$s sikertelen</string>
+    <plurals name="moon_magpieb_providers_used">
+        <item quantity="one">%2$d szolgáltatóból %1$d használatban</item>
+        <item quantity="other">%2$d szolgáltatóból %1$d használatban</item>
+    </plurals>
+    <string name="moon_magpieb_of_all">az összes %1$s-a</string>
+    <string name="moon_magpieb_of_the_cost">a költség %1$s-a</string>
+    <string name="moon_magpieb_providers_models">Chatmodellek a bekapcsolt szolgáltatóktól: %1$s. Egyéb fajták: %2$s.</string>
+    <string name="moon_magpieb_sticky">egy csevegés egy fióknál marad</string>
+    <string name="moon_magpieb_magpie_id">Magpie-azonosító</string>
+    <plurals name="moon_magpieb_accounts_on">
+        <item quantity="one">%2$d fiókból %1$d van bekapcsolva.</item>
+        <item quantity="other">%2$d fiókból %1$d van bekapcsolva.</item>
+    </plurals>
+    <string name="moon_magpieb_busy_of">%2$d közül %1$d foglalt</string>
+    <string name="moon_magpieb_providers_no_chat">Nincs chatmodell; más fajtákat szolgál ki.</string>
+    <string name="moon_magpieb_providers_other_kinds">És más fajták, a Katalógus lapon: %1$s.</string>
+    <string name="moon_magpieb_latest_failures">Legutóbbi sikertelen kérések</string>
+    <string name="moon_magpieb_from_every_app">Minden appból, nem csak a Hermestől.</string>
+    <string name="moon_magpieb_saved_nothing">Nincs megtakarítás %1$s</string>
+    <string name="moon_magpieb_saved_nothing_why">A legforgalmasabb csoportok úgyis a legdrágább tagjukkal válaszoltak.</string>
+    <string name="moon_magpieb_saved_pct">megtakarítás %1$s. Ez %2$s-kal kevesebb, mintha minden csoport mindig a legdrágább tagját kérdezte volna: %3$s a(z) %4$s helyett.</string>
+    <string name="moon_magpieb_saved_cost">megtakarítás %1$s az egyes csoportok legdrágább tagjához képest: %2$s a(z) %3$s helyett.</string>
+    <string name="moon_magpieb_saved_against">Listaárak a csoportok legdrágább tagjához képest, minden appra számolva.</string>
+    <string name="moon_magpieb_saved_per_day">Napi megtakarítás</string>
+    <string name="moon_magpieb_saved_that_day">%1$s: %2$s megtakarítás, %3$s a(z) %4$s helyett.</string>
+    <string name="moon_magpieb_moons_saved">A teltebb holdak napjain több volt a megtakarítás. A legtöbb: %1$s, %2$s.</string>
+    <string name="moon_magpieb_saved_best_day">A legtöbb megtakarítás napja: %1$s, %2$s.</string>
+    <string name="moon_magpieb_how_they_pick">Hogyan választ egy csoport</string>
+    <plurals name="moon_magpieb_groups">
+        <item quantity="one">%1$d csoport</item>
+        <item quantity="other">%1$d csoport</item>
+    </plurals>
+    <string name="moon_magpieb_aliases_line">Rövid nevek Hermes kulcsán, amelyek egyenesen egy modellhez vezetnek.</string>
+    <string name="moon_magpieb_speeds_line">A medián idő az első tokenig, Hermes csoportjainak és a többi legforgalmasabb csoportnak a tagjainál.</string>
+    <string name="moon_magpieb_typical">minden appnál jellemzően %1$s</string>
+    <plurals name="moon_magpieb_measured_here">
+        <item quantity="one">%1$s itteni kérésből</item>
+        <item quantity="other">%1$s itteni kérésből</item>
+    </plurals>
+    <plurals name="moon_magpieb_measured_all">
+        <item quantity="one">minden app %1$s kéréséből</item>
+        <item quantity="other">minden app %1$s kéréséből</item>
+    </plurals>
+    <string name="moon_magpieb_in_groups">itt: %1$s</string>
+    <string name="moon_magpieb_used_by_hermes">Hermes használja</string>
+    <string name="moon_magpieb_other_groups">Más csoportok</string>
+    <plurals name="moon_magpieb_groups_ready">
+        <item quantity="one">%2$d csoportból %1$d kész.</item>
+        <item quantity="other">%2$d csoportból %1$d kész.</item>
+    </plurals>
+    <plurals name="moon_magpieb_groups_found">
+        <item quantity="one">Közülük %1$d csoportot a Magpie maga talált.</item>
+        <item quantity="other">Közülük %1$d csoportot a Magpie maga talált.</item>
+    </plurals>
+    <string name="moon_magpieb_scope_capped">%1$s: %3$s kérésből a legutóbbi %2$s.</string>
+    <plurals name="moon_magpieb_scope_rows">
+        <item quantity="one">%1$s: %2$s kérés.</item>
+        <item quantity="other">%1$s: %2$s kérés.</item>
+    </plurals>
+    <string name="moon_magpieb_goes_to">Ide megy: %1$s.</string>
+    <string name="moon_magpieb_goes_nowhere">Még nincs tagja.</string>
+    <string name="moon_magpieb_then">%1$s, majd %2$s</string>
+    <string name="moon_magpieb_or">%1$s vagy %2$s</string>
+    <string name="moon_magpieb_not_in_settings">nincs Hermes beállításaiban, nemrég használt</string>
+    <plurals name="moon_magpieb_members">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tag</item>
+    </plurals>
+    <string name="moon_magpieb_hermes_uses_as">Hermes így használja: %1$s.</string>
+    <string name="moon_magpieb_order_in_magpie">A tagok és a sorrendjük a Magpie-ban módosíthatók.</string>
+    <string name="moon_magpieb_use_head">Használat</string>
+    <string name="moon_magpieb_former_share">A kérések %1$s-ára olyan modellek válaszoltak, amelyek már nincsenek a csoportban.</string>
+    <plurals name="moon_magpieb_moons_lately">
+        <item quantity="one">A teltebb holdak forgalmasabb napok voltak. %1$s token az elmúlt %2$d napban.</item>
+        <item quantity="other">A teltebb holdak forgalmasabb napok voltak. %1$s token az elmúlt %2$d napban.</item>
+    </plurals>
+    <string name="moon_magpieb_model_id">Modellazonosító</string>
+    <string name="moon_magpieb_detail_stays">Egy csevegés egy fióknál marad</string>
+    <string name="moon_magpieb_detail_next">Első token nélkül továbblép ennyi után</string>
+    <string name="moon_magpieb_detail_rules">Saját szabályok</string>
+    <string name="moon_magpieb_why_own">Ma, Hermes saját kulcsával, a Magpie szavaival.</string>
+    <string name="moon_magpieb_why_shared">Ma, megosztott kulcsból kiválogatva, a Magpie szavaival.</string>
+    <plurals name="moon_magpieb_why_counts">
+        <item quantity="one">Ma %1$s kérés, több fiók közül választva: %2$s.</item>
+        <item quantity="other">Ma %1$s kérés, több fiók közül választva: %2$s.</item>
+    </plurals>
+    <string name="moon_magpieb_why_rough">Átirányítva: %1$s. Újrapróbálva: %2$s. Sikertelen: %3$s. Megszakítva: %4$s.</string>
+    <string name="moon_magpieb_asked_for">Ezt kérték: %1$s</string>
+    <string name="moon_magpieb_answered">válaszolt: %1$s</string>
+    <string name="moon_magpieb_was_answered">megválaszolva</string>
+    <string name="moon_magpieb_failed_with">sikertelen, állapotkód: %1$d</string>
+    <string name="moon_magpieb_went_to">ide ment: %1$s</string>
+    <string name="moon_magpieb_nobody_answered">senki sem válaszolt</string>
+    <string name="moon_magpieb_picked_first">Ma elsőként választva</string>
+    <string name="moon_magpieb_recent">Legutóbbi kérések</string>
+    <plurals name="moon_magpieb_agents_cost">
+        <item quantity="one">%1$s kérésért és %2$s tokenért %3$s.</item>
+        <item quantity="other">%1$s kérésért és %2$s tokenért %3$s.</item>
+    </plurals>
+    <plurals name="moon_magpieb_agents_sent">
+        <item quantity="one">%1$d alkalmazás küldte őket.</item>
+        <item quantity="other">%1$d alkalmazás küldte őket.</item>
+    </plurals>
+    <plurals name="moon_magpieb_agents_hermes">
+        <item quantity="one">%1$s-uk a Hermestől jött: %2$s kérés, %3$s.</item>
+        <item quantity="other">%1$s-uk a Hermestől jött: %2$s kérés, %3$s.</item>
+    </plurals>
+    <plurals name="moon_magpieb_agents_hermes_shared">
+        <item quantity="one">%1$s-uk a Hermestől vagy a vele együtt számolt alkalmazásoktól jött: %2$s kérés, %3$s.</item>
+        <item quantity="other">%1$s-uk a Hermestől vagy a vele együtt számolt alkalmazásoktól jött: %2$s kérés, %3$s.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_hermes_none">Egyik sem a Hermestől jött.</string>
+    <string name="moon_magpieb_agents_shared">Hermes és más alkalmazások</string>
+    <string name="moon_magpieb_last_request">utolsó kérés: %1$s</string>
+    <plurals name="moon_magpieb_agents_failed">
+        <item quantity="one">%1$s kérés sikertelen volt, az összes %2$s-a.</item>
+        <item quantity="other">%1$s kérés sikertelen volt, az összes %2$s-a.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_failed_on">Napok sikertelen kérésekkel: %1$s.</string>
+    <plurals name="moon_magpieb_agents_costliest">
+        <item quantity="one">Az időszak %1$s munkamenetéből.</item>
+        <item quantity="other">Az időszak %1$s munkamenetéből.</item>
+    </plurals>
+    <plurals name="moon_magpieb_moons_sessions">
+        <item quantity="one">A teltebb holdak forgalmasabb napok voltak. A legforgalmasabb: %1$s, %2$d munkamenettel.</item>
+        <item quantity="other">A teltebb holdak forgalmasabb napok voltak. A legforgalmasabb: %1$s, %2$d munkamenettel.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_median">A felük több mint %1$s tokent használt.</string>
+    <string name="moon_magpieb_agents_tenth">Minden tizedik több mint %1$s tokent.</string>
+    <plurals name="moon_magpieb_agents_heaviest">
+        <item quantity="one">Csak a %1$d legnagyobb van felsorolva.</item>
+        <item quantity="other">Csak a %1$d legnagyobb van felsorolva.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_idle">Szintén megtalálva, kérés nélkül %1$s: %2$s.</string>
+    <string name="moon_magpieb_agents_coding_out">Modelljeik módosítása a Magpie-ban</string>
+    <string name="moon_magpieb_uses">ezt használja: %1$s</string>
+    <string name="moon_magpieb_version">verzió: %1$s</string>
+    <string name="moon_magpieb_update_out">Elérhető egy frissítés.</string>
+    <string name="moon_magpieb_update_version">Elérhető a(z) %1$s verzió.</string>
+    <plurals name="moon_magpieb_agents_keys_used">
+        <item quantity="one">%2$d kulcsból %1$d volt használatban %3$s.</item>
+        <item quantity="other">%2$d kulcsból %1$d volt használatban %3$s.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_keys_masked">A Magpie itt a nevüket és a maszkolt alakjukat mutatja, a kulcsokat soha.</string>
+    <string name="moon_magpieb_agents_keys_out">Kulcsok módosítása a Magpie-ban</string>
+    <string name="moon_magpieb_agents_spend">ma %1$s, ebben a hónapban %2$s, összesen %3$s</string>
+    <plurals name="moon_magpieb_library_lead">
+        <item quantity="one">%1$d elem a könyvtárban</item>
+        <item quantity="other">%1$d elem a könyvtárban</item>
+    </plurals>
+    <string name="moon_magpieb_library_empty">A könyvtár üres</string>
+    <plurals name="moon_magpieb_library_connected">
+        <item quantity="one">%1$d ágens csatlakozik hozzá.</item>
+        <item quantity="other">%1$d ágens csatlakozik hozzá.</item>
+    </plurals>
+    <string name="moon_magpieb_library_given">Ágenseknek adva: %1$s.</string>
+    <string name="moon_magpieb_library_none_given">Az ágensek még nem kaptak skilleket, szabályokat vagy parancsokat.</string>
+    <plurals name="moon_magpieb_library_memory">
+        <item quantity="one">%1$d emlék van használatban.</item>
+        <item quantity="other">%1$d emlék van használatban.</item>
+    </plurals>
+    <string name="moon_magpieb_library_indexed">eddig %2$d közül %1$d indexelve</string>
+    <string name="moon_magpieb_library_origins">%1$d az alkalmazásokban, %2$d a könyvtárból</string>
+    <string name="moon_magpieb_library_for">megkapja: %1$s</string>
+    <string name="moon_magpieb_library_from">a könyvtárból</string>
+    <string name="moon_magpieb_library_event">ekkor fut: %1$s</string>
+    <plurals name="moon_magpieb_characters">
+        <item quantity="one">%1$s karakter</item>
+        <item quantity="other">%1$s karakter</item>
+    </plurals>
+    <plurals name="moon_magpieb_play_ask">
+        <item quantity="one">%1$d modell megkérdezése</item>
+        <item quantity="other">%1$d modell megkérdezése</item>
+    </plurals>
+    <plurals name="moon_magpieb_play_run">
+        <item quantity="one">%1$d modell megkérdezése, legfeljebb %2$s</item>
+        <item quantity="other">%1$d modell megkérdezése, legfeljebb %2$s</item>
+    </plurals>
+    <string name="moon_magpieb_play_how">Hogyan válaszoljanak</string>
+    <string name="moon_magpieb_play_length">Leghosszabb válasz, tokenben</string>
+    <string name="moon_magpieb_play_earlier">Korábbi futtatások</string>
+    <string name="moon_magpieb_play_tokens">%1$s token be, %2$s ki</string>
+    <string name="moon_magpieb_play_speak_free">Felolvasás, ingyen</string>
+    <string name="moon_magpieb_gateway_down">A Magpie nem válaszol</string>
+    <plurals name="moon_magpieb_gateway_look">
+        <item quantity="one">A Magpie válaszol, de %1$d dologra érdemes ránézni</item>
+        <item quantity="other">A Magpie válaszol, de %1$d dologra érdemes ránézni</item>
+    </plurals>
+    <string name="moon_magpieb_gateway_well">A Magpie válaszol, és minden rendben</string>
+    <string name="moon_magpieb_gateway_in">%1$s ms alatt válaszolt</string>
+    <string name="moon_magpieb_gateway_fine">Rendben: %1$s.</string>
+    <string name="moon_magpieb_gateway_today">Ma, minden app</string>
+    <string name="moon_magpieb_gateway_hermes">A kérések %1$s-a a Hermestől jött, költségarányuk: %2$s.</string>
+    <string name="moon_magpieb_gateway_in_use">Appok: %1$s. Kulcsok: %2$s. Szolgáltatók: %3$s. Modellek: %4$s.</string>
+    <string name="moon_magpieb_gateway_tokens">A tokenekben a bemenet, a gyorsítótár és a kimenet is benne van.</string>
+    <string name="moon_magpieb_gateway_models_sub">%1$s útválasztási csoport, %2$s szolgáltató</string>
+    <string name="moon_magpieb_gateway_top">Leggyakoribb modellek 30 nap alatt</string>
+    <plurals name="moon_magpieb_voice_look">
+        <item quantity="one">%1$d hangszolgáltatóra érdemes ránézni</item>
+        <item quantity="other">%1$d hangszolgáltatóra érdemes ránézni</item>
+    </plurals>
+    <string name="moon_magpieb_voice_well">Egyik hangszolgáltatóra sem kell ránézni</string>
+    <plurals name="moon_magpieb_voice_meters">
+        <item quantity="one">%2$d szolgáltatóból %1$d mutatja, mennyi kredit maradt.</item>
+        <item quantity="other">%2$d szolgáltatóból %1$d mutatja, mennyi kredit maradt.</item>
+    </plurals>
+    <string name="moon_magpieb_voice_next">A következő feltöltés: %1$s, %2$s (%3$s).</string>
+    <string name="moon_magpieb_voice_speech">felolvasás</string>
+    <string name="moon_magpieb_voice_transcription">beszédfelismerés</string>
+    <string name="moon_magpieb_voice_realtime">élő hang</string>
+    <string name="moon_magpieb_voice_agent">hangügynök</string>
+    <plurals name="moon_magpieb_voice_silent">
+        <item quantity="one">Közülük %1$d nem közöl egyenleget: gyakran ingyenes vagy használat alapú, így nincs figyelendő kredit.</item>
+        <item quantity="other">Közülük %1$d nem közöl egyenleget: gyakran ingyenes vagy használat alapú, így nincs figyelendő kredit.</item>
+    </plurals>
+    <string name="moon_magpieb_voice_to_reset">a feltöltésig, %1$s</string>
+    <string name="moon_magpieb_voice_credit">Elhasznált kredit</string>
+    <string name="moon_magpieb_voice_month">Eltelt a hónapból</string>
+    <string name="moon_magpieb_voice_usage">Hangkérések a Magpie-n át</string>
+    <plurals name="moon_magpieb_voice_hermes">
+        <item quantity="one">%1$s kérés 30 nap alatt. Sikertelen: %2$s.</item>
+        <item quantity="other">%1$s kérés 30 nap alatt. Sikertelen: %2$s.</item>
+    </plurals>
+    <string name="moon_magpieb_in_24h">az elmúlt 24 órában</string>
+    <plurals name="moon_magpieb_tools_calls">
+        <item quantity="one">eszközhívás %1$s.</item>
+        <item quantity="other">eszközhívás %1$s.</item>
+    </plurals>
+    <string name="moon_magpieb_tools_more">%1$s-kal több, mint az előző időszakban.</string>
+    <string name="moon_magpieb_tools_less">%1$s-kal kevesebb, mint az előző időszakban.</string>
+    <string name="moon_magpieb_tools_failed">Sikertelen: %1$s, az összes %2$s-a.</string>
+    <string name="moon_magpieb_tools_none_failed">Egyik sem hibázott.</string>
+    <string name="moon_magpieb_tools_times">A felére %1$s alatt jött válasz, 100-ból 95-re %2$s alatt.</string>
+    <string name="moon_magpieb_moons_calls">A teltebb holdakhoz több hívás tartozik, a legtöbb ekkor volt: %1$s (%2$s).</string>
+    <string name="moon_magpieb_tools_failed_when">Hibákkal: %1$s.</string>
+    <string name="moon_magpieb_tools_out">Szerverek módosítása a Magpie-ban</string>
+    <string name="moon_magpieb_tools_open_hermes">a Hermes eléri</string>
+    <string name="moon_magpieb_tools_share">hívás, az összes %1$s-a</string>
+    <string name="moon_magpieb_tools_median">medián, 95% ennyin belül: %1$s</string>
+    <string name="moon_magpieb_tools_sign_in">Nincs bejelentkezve, ezért az eszközei nem hívhatók. Jelentkezz be a Magpie-ban.</string>
+    <string name="moon_magpieb_tools_failing">A hívásai %1$s-a sikertelen volt.</string>
+    <string name="moon_magpieb_tools_direct">Közvetlenül kapja: %1$s, nem a hubon át.</string>
+    <string name="moon_magpieb_tools_likely">nagy valószínűséggel a Hermes</string>
+    <string name="moon_magpieb_tools_copy_error">Hiba másolása</string>
+    <string name="moon_magpieb_search_hint">Hogyan kap választ egy webes keresés a Hermestől vagy bármely appból. Módosítás a Magpie-ban: Beállítások, Modellek, Webes keresés.</string>
+    <string name="moon_magpieb_search_off">Kikapcsolva: %1$s.</string>
+    <string name="moon_magpieb_search_out">Webes keresés módosítása a Magpie-ban</string>
+    <string name="moon_magpieb_hub_hermes">A Hermes ezen át hívja az eszközeit.</string>
+    <string name="moon_magpieb_added">Hozzáadva</string>
+    <string name="moon_magpieb_catalog_line">A Magpie kiemelt szerverei, a leggyakoribbak elöl; %2$d közül %1$d hozzáadva.</string>
+    <string name="moon_magpieb_catalog_market">A piacterén %1$s van.</string>
+</resources>

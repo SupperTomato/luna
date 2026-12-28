@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,11 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.proactive.ProactiveRecap
 import dev.hermeskotlin.core.proactive.ProactiveRecapOutcome
@@ -32,6 +28,10 @@ import dev.hermeskotlin.core.proactive.proactiveChatKey
 import dev.hermeskotlin.core.proactive.proactiveSummaryModel
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.ui.inbox.LunaFeedEdge
+import dev.hermeskotlin.ui.inbox.LunaFeedInset
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -98,45 +98,60 @@ fun ProactiveRecapCard(messageCount: Int) {
             ProactiveRecapOutcome.Failed -> RecapCardState.Failed
         }
     }
-    AnimatedVisibility(visible = state != RecapCardState.Hidden && !dismissed) {
+    val card: @Composable () -> Unit = {
         RecapCardView(
             state = state,
             onDismiss = {
                 dismissed = true
                 reader.stop()
             },
-            play = { text -> ProactivePlayButton(reader, RECAP_KEY + chatKey, text, chat.gateway, chat.profile) },
+            play = { words -> ProactivePlayButton(reader, RECAP_KEY + chatKey, words, chat.gateway, chat.profile) },
         )
     }
+    val shown = state != RecapCardState.Hidden && !dismissed
+    if (lunaMotionAllowed()) AnimatedVisibility(shown) { card() } else if (shown) card()
 }
 
-/** The card itself, from its state, for the chat and for pictures of it. */
+/**
+ * The card itself, from its state, for the chat and for pictures of it: its name in the serif and how long the user was
+ * away, with the keys that read it out and put it aside, and under them the words. A long one scrolls, so that the
+ * composer below keeps its room.
+ */
 @Composable
 internal fun RecapCardView(state: RecapCardState, onDismiss: () -> Unit, play: @Composable (String) -> Unit = {}) {
-    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                UnstyledIcon(Lucide.History, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(16.dp))
-                val title = when (state) {
-                    is RecapCardState.Ready -> stringResource(Res.string.proactive_recap_title_away, awayWords(state.awayHours))
-                    else -> stringResource(Res.string.proactive_recap_title)
+    val quiet = Theme[typography][bodySmall]
+    Surface(Modifier.fillMaxWidth().padding(horizontal = LunaFeedEdge, vertical = 6.dp)) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+            // The keys' glyphs end where the words do; their targets reach past them.
+            Row(Modifier.padding(start = LunaFeedInset)) {
+                Column(Modifier.weight(1f).padding(top = 12.dp, bottom = 6.dp)) {
+                    SectionLabel(stringResource(Res.string.proactive_recap_title), color = Theme[colors][text])
+                    if (state is RecapCardState.Ready) {
+                        Text(stringResource(Res.string.moon_feed_recap_away, awayWords(state.awayHours)), style = quiet, color = Theme[colors][textTertiary])
+                    }
                 }
-                Text(title, style = Theme[typography][caption], color = Theme[colors][textTertiary], modifier = Modifier.weight(1f))
                 if (state is RecapCardState.Ready) play(state.text)
-                IconButton(Lucide.X, contentDescription = stringResource(Res.string.proactive_dismiss), onClick = onDismiss, iconSize = 16.dp)
+                IconButton(Glyphs.X, contentDescription = stringResource(Res.string.proactive_dismiss), onClick = onDismiss)
             }
             when (state) {
-                RecapCardState.Writing -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Spinner(Modifier.size(14.dp))
-                    Text(stringResource(Res.string.proactive_recap_writing), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+                RecapCardState.Writing -> Row(Modifier.padding(horizontal = LunaFeedInset), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PhaseMark(0.5f, tone = PhaseTone.Working)
+                    Text(stringResource(Res.string.proactive_recap_writing), style = quiet, color = Theme[colors][textSecondary])
                 }
-                is RecapCardState.Ready -> Text(state.text, style = Theme[typography][body], color = Theme[colors][text], modifier = Modifier.padding(end = 10.dp))
-                RecapCardState.Failed -> Text(stringResource(Res.string.proactive_recap_failed), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+                is RecapCardState.Ready -> Text(
+                    state.text,
+                    style = Theme[typography][body],
+                    color = Theme[colors][text],
+                    modifier = Modifier.heightIn(max = WORDS_MOST).verticalScrollWithBar().padding(horizontal = LunaFeedInset),
+                )
+                RecapCardState.Failed -> Text(stringResource(Res.string.proactive_recap_failed), style = quiet, color = Theme[colors][textSecondary], modifier = Modifier.padding(horizontal = LunaFeedInset))
                 RecapCardState.Hidden -> Unit
             }
         }
     }
 }
+
+private val WORDS_MOST = 240.dp
 
 @Composable
 internal fun awayWords(hours: Long): String =

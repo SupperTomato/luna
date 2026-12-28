@@ -1,20 +1,17 @@
 package dev.hermeskotlin.ui.home
 
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -25,202 +22,155 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.Hash
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircleQuestion
-import com.composables.icons.lucide.PencilLine
-import com.composables.icons.lucide.Pin
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.SquareTerminal
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.core.sessions.CRON_SOURCE
 import dev.hermeskotlin.core.sessions.SessionSummary
-import dev.hermeskotlin.core.sessions.isExternalSource
 import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.MoonOrb
-import dev.hermeskotlin.designsystem.components.MoonOrbState
-import dev.hermeskotlin.designsystem.components.TintedIcon
-import dev.hermeskotlin.designsystem.components.TintedIconSize
-import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.components.LedgerRow
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.color
 import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.icons.Check
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Hash
+import dev.hermeskotlin.designsystem.icons.Pin
+import dev.hermeskotlin.ui.components.LocalMoment
+import dev.hermeskotlin.ui.components.TimeWords
+import dev.hermeskotlin.ui.components.clockTime
+import dev.hermeskotlin.ui.components.fill
+import dev.hermeskotlin.ui.components.localMoment
+import dev.hermeskotlin.ui.components.uses24HourClock
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.sessions.RowContextMenu
 import dev.hermeskotlin.ui.sessions.RowMenuItem
 import dev.hermeskotlin.ui.sessions.RowStatus
 import dev.hermeskotlin.ui.sessions.RowTone
-import dev.hermeskotlin.ui.sessions.chatIsDone
 import dev.hermeskotlin.ui.sessions.chatDoneFaint
+import dev.hermeskotlin.ui.sessions.chatIsDone
 import dev.hermeskotlin.ui.sessions.menuKeys
 import dev.hermeskotlin.ui.sessions.onSecondaryPress
 import dev.hermeskotlin.ui.sessions.rowStatusWords
 import dev.hermeskotlin.ui.sessions.rowTone
-import dev.hermeskotlin.ui.sessions.shortAge
+import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
 
-/** The radius of Home's glass cards and lists (the design's 22). */
-internal val LunaCardRadius = 22.dp
-
-/** A row's place in its glass list: the list's corners are rounded on its first and last rows only. */
-internal fun lunaSegmentShape(first: Boolean, last: Boolean): Shape = RoundedCornerShape(
-    topStart = if (first) LunaCardRadius else 0.dp,
-    topEnd = if (first) LunaCardRadius else 0.dp,
-    bottomEnd = if (last) LunaCardRadius else 0.dp,
-    bottomStart = if (last) LunaCardRadius else 0.dp,
-)
-
 /**
- * Draws one row's part of a glass list (the mockup's `.list`): the glass fill, the hairline round the whole list (its
- * top on the [first] row, its bottom on the [last]), the lit top edge, and between rows a divider inset to the text
- * ([dividerStart]).
+ * The name of a part of the list ("Today", "Threads"), in the page's serif, where its rows' times stand; [onToggle] folds
+ * the part away. [tools] stand at the line's end, over the marks.
  */
-@Composable
-internal fun Modifier.lunaGroupSegment(first: Boolean, last: Boolean, dividerStart: Dp = 68.dp): Modifier {
-    val fill = Theme[colors][surface]
-    val edge = Theme[colors][stroke]
-    val lit = Theme[colors][highlight]
-    return drawBehind {
-        val r = LunaCardRadius.toPx()
-        val w = size.width
-        val h = size.height
-        val hair = 1.dp.toPx()
-        val top = if (first) CornerRadius(r) else CornerRadius.Zero
-        val bottom = if (last) CornerRadius(r) else CornerRadius.Zero
-        val body = Path().apply { addRoundRect(RoundRect(0f, 0f, w, h, top, top, bottom, bottom)) }
-        drawPath(body, fill)
-        // The outline of the whole list: the edges this row shares with its neighbours lie outside it and are cut off.
-        val reachUp = if (first) 0f else r + hair
-        val reachDown = if (last) 0f else r + hair
-        val outline = Path().apply {
-            addRoundRect(RoundRect(hair / 2, hair / 2 - reachUp, w - hair / 2, h - hair / 2 + reachDown, CornerRadius(r), CornerRadius(r), CornerRadius(r), CornerRadius(r)))
-        }
-        clipRect(0f, 0f, w, h) { drawPath(outline, edge, style = Stroke(hair)) }
-        if (first) {
-            // The lit top edge follows the corners as glass's does (Modifier.glass): a band inside the hairline, never a
-            // straight line stopping short of them.
-            fun inner(dy: Float) = RoundRect(hair, hair + dy, w - hair, h + r + dy, CornerRadius(r - hair), CornerRadius(r - hair), CornerRadius.Zero, CornerRadius.Zero)
-            val upper = Path().apply { addRoundRect(inner(0f)) }
-            val lower = Path().apply { addRoundRect(inner(hair)) }
-            clipRect(0f, 0f, w, h) { drawPath(Path().apply { op(upper, lower, PathOperation.Difference) }, lit) }
-        } else {
-            drawLine(edge, Offset(dividerStart.toPx(), 0f), Offset(w - 12.dp.toPx(), 0f), strokeWidth = hair)
-        }
-    }
-}
-
-/** A section's label over its cards or list (the mockup's `.label`): sentence case, at 24dp, [onToggle] folds it. */
 @Composable
 internal fun LunaSectionLabel(
     words: String,
     modifier: Modifier = Modifier,
-    tint: Color = Theme[colors][textTertiary],
+    tint: Color = Theme[colors][textSecondary],
     collapsed: Boolean? = null,
     onToggle: (() -> Unit)? = null,
     toggleLabel: String? = null,
+    tools: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val folded = collapsed?.let { stringResource(if (it) Res.string.sessions_collapsed else Res.string.sessions_expanded) }
+    val named = Theme[typography][section]
+    val style = if (LocalDesktopLayout.current) named.copy(fontSize = 17.sp, lineHeight = 22.sp) else named
     Row(
-        modifier
-            .fillMaxWidth()
-            .then(
-                if (onToggle != null) {
-                    Modifier.heightIn(min = 40.dp).clip(CircleShape).handCursor()
-                        .combinedClickable(onClick = onToggle, onClickLabel = toggleLabel)
-                } else Modifier,
-            )
-            .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 8.dp)
-            .semantics(mergeDescendants = true) { heading() },
+        modifier.fillMaxWidth().heightIn(min = MinTouchTarget).padding(start = LunaGutter, top = if (LocalDesktopLayout.current) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(words, style = Theme[typography][label], color = tint, singleLine = true, modifier = Modifier.weight(1f))
-        if (collapsed != null) {
-            UnstyledIcon(
-                Lucide.ChevronDown, contentDescription = null, tint = tint,
-                modifier = Modifier.size(14.dp).rotate(if (collapsed) -90f else 0f),
-            )
+        Row(
+            Modifier
+                .weight(1f)
+                .then(
+                    if (onToggle != null) {
+                        Modifier.heightIn(min = MinTouchTarget).clip(RoundedCornerShape(Theme[radii][radiusSmall])).handCursor()
+                            .combinedClickable(onClick = onToggle, onClickLabel = toggleLabel)
+                    } else Modifier,
+                )
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    if (folded != null) stateDescription = folded
+                },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(words, style = style, color = tint, singleLine = true, modifier = Modifier.weight(1f, fill = false))
+            if (collapsed != null) {
+                UnstyledIcon(Glyphs.ChevronDown, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp).rotate(if (collapsed) -90f else 0f))
+            }
         }
+        if (tools != null) tools()
     }
 }
 
 /**
- * The face beside a chat: the moon for Hermes's own chats (circling while a turn runs), a scheduled job's clock, a
- * messaging platform's first letter, a thread's mark; a chat waiting on the user shows what it waits for.
+ * When something was, as the ledger's column of times says it: the clock today and yesterday, the weekday within the
+ * week, the day this year, the month before that.
  */
-@Composable
-internal fun LunaChatAvatar(session: SessionSummary, status: RowStatus?, draft: Boolean, thread: Boolean, size: Dp = 44.dp) {
-    val tone = rowTone(status, draft)
-    val iconSize = if (size >= 44.dp) TintedIconSize.Large else TintedIconSize.Medium
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        when {
-            tone == RowTone.Approval -> TintedIcon(Lucide.ShieldAlert, Theme[colors][tintAmber], size = iconSize)
-            tone == RowTone.Question -> TintedIcon(Lucide.MessageCircleQuestion, Theme[colors][tintAmber], size = iconSize)
-            tone == RowTone.Background -> TintedIcon(Lucide.SquareTerminal, Theme[colors][tintMint], size = iconSize)
-            thread -> TintedIcon(Lucide.Hash, Theme[colors][tintPeriwinkle], size = iconSize)
-            session.source == CRON_SOURCE -> TintedIcon(Lucide.CalendarClock, Theme[colors][tintRose], size = iconSize)
-            isExternalSource(session.source) -> TintedIcon(
-                null, Theme[colors][tintSky], size = iconSize,
-                letter = session.source.orEmpty().trim().take(1).uppercase(),
-            )
-            // The chat's emoji when the user turned it on and one was picked (chatnav4); a running turn keeps the moon.
-            tone != RowTone.Running && dev.hermeskotlin.ui.chatnav4.ChatEmojiFace(session.id, size) -> Unit
-            else -> MoonOrb(
-                size * 0.8f,
-                state = if (tone == RowTone.Running) MoonOrbState.Thinking else MoonOrbState.Idle,
-                craters = size >= 44.dp,
-            )
-        }
+internal fun ledgerTime(at: LocalMoment, now: LocalMoment, use24Hour: Boolean, words: TimeWords = TimeWords.current): String {
+    val daysAgo = now.epochDay - at.epochDay
+    return when {
+        // The column is narrow and what is around the time says which half of the day it was: no AM or PM.
+        daysAgo <= 1L -> if (use24Hour) clockTime(at, true, words) else "${(at.hour % 12).let { if (it == 0) 12 else it }}:${at.minute.toString().padStart(2, '0')}"
+        daysAgo < 7 -> words.weekdaysShort[at.dayOfWeek - 1]
+        at.year == now.year -> fill(words.monthDay, words.monthsShort[at.month - 1], at.day)
+        else -> "${words.monthsShort[at.month - 1]} \u2019${(at.year % 100).toString().padStart(2, '0')}"
     }
 }
 
-/** The line under a chat's title: what it's doing or waits on, else how it began; and that line's colour. */
+/** [ledgerTime] of a moment in epoch seconds; empty without one. */
+@Composable
+internal fun ledgerTime(epochSeconds: Double?, nowMillis: Long? = null): String {
+    if (epochSeconds == null || epochSeconds <= 0 || !epochSeconds.isFinite()) return ""
+    val use24Hour = uses24HourClock()
+    val now = nowMillis ?: Clock.System.now().toEpochMilliseconds()
+    return remember(epochSeconds, now / 60_000, use24Hour, TimeWords.current) {
+        ledgerTime(localMoment((epochSeconds * 1000).toLong()), localMoment(now), use24Hour)
+    }
+}
+
+/**
+ * The line under a chat's title: what it's doing or waits on, else how it began; and that line's colour. What was said
+ * stays quiet once read, so new replies and what goes on now stand out down the list.
+ */
 @Composable
 internal fun lunaRowLine(session: SessionSummary, status: RowStatus?, draft: Boolean, snippet: Boolean): Pair<String?, Color> {
     val tone = rowTone(status, draft)
-    val words = rowStatusWords(status, draft).map { stringResource(it) }.joinToString(" · ").ifEmpty { null }
-    val color = Theme[colors][
-        when (tone) {
-            RowTone.Approval, RowTone.Question -> warning
-            RowTone.Running, RowTone.Background, RowTone.Reply -> accentText
-            else -> textSecondary
-        },
-    ]
+    val words = rowStatusWords(status, draft).map { stringResource(it) }.joinToString(", ").ifEmpty { null }
+    val color = when (tone) {
+        RowTone.Approval, RowTone.Question -> PhaseTone.NeedsYou.color()
+        RowTone.Running, RowTone.Background, RowTone.Reply -> Theme[colors][textSecondary]
+        else -> Theme[colors][textTertiary]
+    }
     if (tone == RowTone.Running) return stringResource(Res.string.luna_shell_writing) to color
     val said = (if (snippet) session.snippet else null) ?: session.preview
     val line = said?.replace('\n', ' ')?.trim()?.takeIf { it.isNotEmpty() && it != session.displayTitle }
-    // A new reply shows what was said, with the unread dot beside it; a draft or a wait says so in words.
-    if (tone == RowTone.Reply && line != null) return line to Theme[colors][textSecondary]
+    // A new reply shows what was said, with the full moon beside it; a draft or a wait says so in words.
+    if (tone == RowTone.Reply && line != null) return line to color
     if (words != null) return words to color
-    return line to Theme[colors][textSecondary]
+    return line to Theme[colors][textTertiary]
 }
 
 /**
- * A chat in a glass list (the mockup's `.row`): its face, the title and when it was last active, then what it's doing
- * or how it began; a gold dot for an unread reply. Long-press (or a right-click's [menu]) for its actions. In
- * [selectionMode] the face is a tick. [compact] is the wide sidebar's tighter row.
+ * A chat in the list, a line of the ledger ([LedgerRow]): when it was last active, its title, then what it's doing or how
+ * it began, and a small moon at the end when it has news: full for a reply not yet read, half for a chat Hermes works in,
+ * copper for one that waits, dark for a draft. The open chat ([selected]) stands on a soft pane. Hold it (or right-click,
+ * for its [menu]) for its actions. In [selectionMode] a tick takes the time's place. [compact] is the wide sidebar's row.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -229,8 +179,6 @@ internal fun LunaChatRow(
     status: RowStatus?,
     draft: Boolean,
     selected: Boolean,
-    first: Boolean,
-    last: Boolean,
     onClick: () -> Unit,
     onActions: () -> Unit,
     modifier: Modifier = Modifier,
@@ -243,27 +191,30 @@ internal fun LunaChatRow(
     compact: Boolean = false,
     /** A branched chat sits indented under the chat it was branched from. */
     indent: Dp = 0.dp,
-    onAvatarClick: (() -> Unit)? = null,
     /** Another gateway's chat: its gateway (and profile) in a badge at the end of the preview line; null for this gateway's. */
     origin: String? = null,
+    nowMillis: Long? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val shape = lunaSegmentShape(first, last)
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val title = dev.hermeskotlin.ui.sessions.chatListTitle5(session)
+    // Another gateway's chat can only be opened on that gateway, not changed or selected here.
+    val local = origin == null
     val (line, lineColor) = lunaRowLine(session, status, draft, snippet)
-    val unread = status?.newReply == true
     val done = chatIsDone(session.id)
     val selectedWords = if (selectionMode) {
         stringResource(if (checked) Res.string.sessions_row_selected else Res.string.sessions_row_not_selected)
     } else null
-    val avatar = if (compact) 36.dp else 44.dp
-    Row(
-        modifier
+    val tone = rowTone(status, draft)
+    LedgerRow(
+        time = ledgerTime(session.activityAt, nowMillis),
+        title = title,
+        modifier = modifier
             .fillMaxWidth()
-            .lunaGroupSegment(first, last, dividerStart = 12.dp + avatar + 12.dp)
             .clip(shape)
             .then(
                 when {
-                    selectionMode && checked -> Modifier.background(Theme[colors][accentSoft])
+                    selectionMode && checked -> Modifier.background(Theme[colors][surface3])
                     selected || menuOpen -> Modifier.background(Theme[colors][surface2])
                     else -> Modifier
                 },
@@ -272,161 +223,70 @@ internal fun LunaChatRow(
             .handCursor()
             .combinedClickable(
                 onClick = onClick,
-                onLongClick = onActions,
-                onLongClickLabel = stringResource(if (selectionMode) Res.string.sessions_select else Res.string.sessions_session_actions),
+                onLongClick = if (local) onActions else null,
+                onLongClickLabel = when {
+                    !local -> null
+                    selectionMode -> stringResource(Res.string.sessions_select)
+                    else -> stringResource(Res.string.sessions_session_actions)
+                },
                 interactionSource = null,
-                indication = rememberHoverIndication(Theme[colors][text]),
+                indication = rememberHoverIndication(Theme[colors][text], shape),
             )
             .then(if (selectedWords != null) Modifier.semantics { stateDescription = selectedWords } else Modifier)
-            .heightIn(min = if (compact) 52.dp else 66.dp)
-            .padding(start = 12.dp + indent, end = 12.dp, top = if (compact) 7.dp else 11.dp, bottom = if (compact) 7.dp else 11.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            if (onAvatarClick != null && !selectionMode) {
-                Modifier.clip(CircleShape).combinedClickable(onClick = onAvatarClick, onClickLabel = stringResource(Res.string.sessions_select))
-            } else Modifier,
-        ) {
-            if (selectionMode) LunaCheck(checked, avatar) else LunaChatAvatar(session, status, draft, thread, avatar)
-        }
-        Column(Modifier.weight(1f).chatDoneFaint(done), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // The title takes the row's room; its marks follow it, and the time keeps to the end.
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        dev.hermeskotlin.ui.sessions.chatListTitle5(session),
-                        style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold, fontSize = if (compact) 14.sp else 15.sp),
-                        color = Theme[colors][text],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (session.pinned && !thread) {
-                        UnstyledIcon(Lucide.Pin, contentDescription = stringResource(Res.string.sessions_section_pinned), tint = Theme[colors][textTertiary], modifier = Modifier.size(12.dp))
-                    }
-                    if (done) UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][success], modifier = Modifier.size(13.dp))
-                    dev.hermeskotlin.ui.chats3.Chats3TagChips(session.title)
-                }
-                Text(shortAge(session.activityAt), style = Theme[typography][caption], color = Theme[colors][textTertiary], singleLine = true)
+            .chatDoneFaint(done)
+            .padding(start = indent),
+        detail = listOfNotNull(projectLabel, line).joinToString(" \u00b7 ").ifEmpty { null },
+        fresh = status?.newReply == true,
+        detailColor = if (line != null) lineColor else Theme[colors][textTertiary],
+        detailLines = if (snippet) 2 else 1,
+        gutter = LunaGutter,
+        compact = compact,
+        lead = if (selectionMode) ({ LunaTick(checked) }) else null,
+        beside = {
+            // The chat's emoji when the user turned it on and one was picked (chatnav4).
+            dev.hermeskotlin.ui.chatnav4.ChatEmojiFace(session.id, 20.dp)
+            if (thread) UnstyledIcon(Glyphs.Hash, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
+            if (session.pinned && !thread) {
+                UnstyledIcon(Glyphs.Pin, contentDescription = stringResource(Res.string.sessions_section_pinned), tint = Theme[colors][textTertiary], modifier = Modifier.size(13.dp))
             }
-            val sub = listOfNotNull(projectLabel, line).joinToString(" · ").ifEmpty { null }
-            if (sub != null || unread || origin != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Every preview starts on the title's edge; another gateway's badge closes the line, under the time.
-                    Text(
-                        sub.orEmpty(),
-                        style = Theme[typography][bodySmall],
-                        color = if (line != null) lineColor else Theme[colors][textSecondary],
-                        maxLines = if (snippet) 2 else 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (origin != null) dev.hermeskotlin.ui.sessions.ChatOriginBadge(origin)
-                    if (unread) LunaUnreadDot() else if (origin != null) Spacer(Modifier.size(8.dp))
-                }
-            }
-        }
-    }
+            if (done) UnstyledIcon(Glyphs.Check, contentDescription = null, tint = Theme[colors][success], modifier = Modifier.size(14.dp))
+            dev.hermeskotlin.ui.chats3.Chats3TagChips(session.title)
+        },
+        after = if (origin != null) ({ dev.hermeskotlin.ui.sessions.ChatOriginBadge(origin) }) else null,
+        mark = when (tone) {
+            RowTone.Approval, RowTone.Question -> ({ PhaseMark(1f, tone = PhaseTone.NeedsYou) })
+            RowTone.Running, RowTone.Background -> ({ PhaseMark(0.5f, tone = PhaseTone.Working) })
+            RowTone.Reply -> ({ LunaUnreadDot() })
+            RowTone.Draft -> ({ PhaseMark(0f, tone = PhaseTone.Quiet) })
+            RowTone.Idle -> null
+        },
+    )
     if (menu != null) RowContextMenu(menuOpen, onDismiss = { menuOpen = false }, items = menu)
 }
 
-/** A gold dot for something not yet read, said as "Unread". */
+/** A small full moon for something not yet read, said as "Unread". */
 @Composable
-internal fun LunaUnreadDot(modifier: Modifier = Modifier) {
-    val unread = stringResource(Res.string.luna_shell_unread_dot)
-    Box(modifier.size(8.dp).background(Theme[colors][accent], CircleShape).semantics { contentDescription = unread })
-}
+internal fun LunaUnreadDot(modifier: Modifier = Modifier) =
+    PhaseMark(1f, modifier, size = 11.dp, contentDescription = stringResource(Res.string.luna_shell_unread_dot))
 
-/** A row's tick while picking several chats, in the face's place. */
+/** A row's tick while picking several chats, in the time's place. */
 @Composable
-private fun LunaCheck(checked: Boolean, size: Dp) {
-    Box(Modifier.size(size).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+private fun LunaTick(checked: Boolean) {
+    Box(Modifier.size(24.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         if (checked) {
-            Box(Modifier.size(24.dp).background(Theme[colors][accent], CircleShape), contentAlignment = Alignment.Center) {
-                UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][onAccent], modifier = Modifier.size(15.dp))
+            Box(Modifier.size(23.dp).background(Theme[colors][accent], CircleShape), contentAlignment = Alignment.Center) {
+                UnstyledIcon(Glyphs.Check, contentDescription = null, tint = Theme[colors][onAccent], modifier = Modifier.size(14.dp))
             }
         } else {
-            Box(Modifier.size(24.dp).background(Theme[colors][surface2], CircleShape).border(1.5.dp, Theme[colors][strokeStrong], CircleShape))
+            Box(Modifier.size(23.dp).border(1.5.dp, Theme[colors][textMuted], CircleShape))
         }
     }
 }
 
-/**
- * A pinned chat as a glass card (the mockup's `.pin`), two to a row: its face and when it was last active (or how many
- * replies wait, as a badge), the title over two lines, then what it's doing or how it began. A chat Hermes is working
- * in has a gold edge and glow, and says "Hermes is writing…".
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun LunaPinnedCard(
-    session: SessionSummary,
-    status: RowStatus?,
-    draft: Boolean,
-    selected: Boolean,
-    onClick: () -> Unit,
-    onActions: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val tone = rowTone(status, draft)
-    val running = tone == RowTone.Running
-    val shape = RoundedCornerShape(LunaCardRadius)
-    val (line, lineColor) = lunaRowLine(session, status, draft, snippet = false)
-    val soft = Theme[colors][accentSoft]
-    Column(
-        modifier
-            .heightIn(min = 122.dp)
-            .glass(shape)
-            .then(if (running) Modifier.border(1.dp, Theme[colors][accentStroke], shape) else Modifier)
-            .then(
-                if (running) Modifier.drawBehind { drawRect(Brush.verticalGradient(0f to soft, 0.75f to soft.copy(alpha = 0f))) }
-                else Modifier,
-            )
-            .then(if (selected) Modifier.background(Theme[colors][surface2]) else Modifier)
-            .handCursor()
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onActions,
-                onLongClickLabel = stringResource(Res.string.sessions_session_actions),
-                interactionSource = null,
-                indication = rememberHoverIndication(Theme[colors][text]),
-            )
-            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-            LunaChatAvatar(session, status, draft, thread = false, size = 34.dp)
-            Spacer(Modifier.weight(1f))
-            if (status?.newReply == true) LunaUnreadDot() else {
-                Text(shortAge(session.activityAt), style = Theme[typography][caption], color = Theme[colors][textTertiary], singleLine = true)
-            }
-        }
-        Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-        Text(
-            dev.hermeskotlin.ui.sessions.chatListTitle5(session),
-            style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold, lineHeight = 19.sp),
-            color = Theme[colors][text],
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 12.dp),
-        )
-        if (line != null) {
-            Text(
-                line,
-                style = Theme[typography][caption],
-                color = if (running || tone != RowTone.Idle) lineColor else Theme[colors][textSecondary],
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 3.dp),
-            )
-        }
-    }
-}
-
-/** Two pinned cards side by side, 10dp apart; a lone last one keeps half the width. */
-@Composable
-internal fun LunaPinnedPair(left: @Composable (Modifier) -> Unit, right: (@Composable (Modifier) -> Unit)?) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        left(Modifier.weight(1f))
-        if (right != null) right(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
-    }
+/** Lays an element out [start] and [end] wider than its place: to the screen's side, or level with what is drawn wider. */
+internal fun Modifier.reach(start: Dp, end: Dp): Modifier = layout { measurable, constraints ->
+    val before = start.roundToPx()
+    val width = constraints.maxWidth + before + end.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-before, 0) }
 }

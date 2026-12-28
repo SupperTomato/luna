@@ -1,17 +1,14 @@
 package dev.hermeskotlin.ui.magpie
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.hermeskotlin.core.magpie.MagpieApi
 import dev.hermeskotlin.core.magpie.ProvidersDetail
-import dev.hermeskotlin.core.magpie.ProvidersIconsReply
 import dev.hermeskotlin.core.magpie.ProvidersReply
 import dev.hermeskotlin.core.magpie.decodeMagpie
 import dev.hermeskotlin.core.magpie.providersItem
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import java.time.Instant
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Synthetic Providers replies shaped like the plugin's. */
@@ -46,16 +43,6 @@ internal object ProvidersSamples {
         """.trimIndent(),
     ).decodeMagpie()
 
-    val icons: ProvidersIconsReply = MagpieApi.parseReply(
-        """
-        {"icons":{
-          "acme":{"vb":"0 0 24 24","els":[{"t":"path","a":{"d":"M12 2 L22 20 H2 Z M12 8 L7 17 H17 Z","fill-rule":"evenodd"}}]},
-          "bolt":{"vb":"0 0 64 64","bg":true,"els":[{"t":"rect","a":{"width":"64","height":"64","rx":"14"}},{"t":"circle","a":{"cx":"32","cy":"32","r":"14"}},
-                   {"t":"path","a":{"d":"M10 54 L54 10","stroke":"1","stroke-width":"6","fill":"none","stroke-linecap":"round"}}]}
-        }}
-        """.trimIndent(),
-    ).decodeMagpie()
-
     val detail: ProvidersDetail = MagpieApi.parseReply(
         """
         {"id":"acme","accounts":[{"label":"ab…","on":true,"plan":"Pro"},{"label":"cd…","on":false,"plan":"Team"}],
@@ -78,30 +65,34 @@ internal object ProvidersSamples {
 class MagpieProvidersSnapshotTest {
 
     @androidx.compose.runtime.Composable
-    private fun View() = MagpieProvidersView(ProvidersSamples.reply, ProvidersSamples.icons.icons, fetchedAt = Instant.now().minusSeconds(40).toString())
+    private fun View() = MagpieProvidersView(ProvidersSamples.reply, fetchedAt = Instant.now().minusSeconds(40).toString())
 
     @Test
     fun phoneLight() {
-        assertTrue(magpieLunaSnapshot("providers-phone-light", heightDp = 3200, page = MagpieTab.Providers) { View() }.length() > 1000)
+        assertTrue(magpieLunaSnapshot("providers-phone-light", heightDp = 2400, page = MagpieTab.Providers) { View() }.length() > 1000)
     }
 
     @Test
     fun phoneDark() {
-        assertTrue(magpieLunaSnapshot("providers-phone-dark", heightDp = 3200, dark = true, page = MagpieTab.Providers) { View() }.length() > 1000)
+        assertTrue(magpieLunaSnapshot("providers-phone-dark", heightDp = 2400, dark = true, page = MagpieTab.Providers) { View() }.length() > 1000)
+    }
+
+    @Test
+    fun noProviders() {
+        val none = ProvidersSamples.reply.copy(providers = emptyList())
+        assertTrue(magpieLunaSnapshot("providers-none", heightDp = 780, page = MagpieTab.Providers) { MagpieProvidersView(none) }.length() > 1000)
     }
 
     @Test
     fun desktop() {
-        assertTrue(magpieLunaSnapshot("providers-desktop", widthDp = 1100, heightDp = 2000) { View() }.length() > 1000)
+        assertTrue(magpieLunaSnapshot("providers-desktop", widthDp = 1100, heightDp = 1700) { View() }.length() > 1000)
     }
 
     @Test
     fun detail() {
         val p = ProvidersSamples.reply.providers.first()
-        val file = magpieLunaSnapshot("providers-detail-phone", heightDp = 1500) {
-            Box(Modifier.padding(16.dp)) {
-                MagpieProvidersDetailView(p.providersItem(), ProvidersSamples.icons.icons["acme"], ProvidersSamples.detail, null, ProvidersSamples.reply.dashboardUrl)
-            }
+        val file = magpieLunaSnapshot("providers-detail-phone", heightDp = 1700) {
+            MagpieProvidersDetailView(p.providersItem(), ProvidersSamples.detail, null, ProvidersSamples.reply.dashboardUrl)
         }
         assertTrue(file.length() > 1000)
     }
@@ -109,11 +100,21 @@ class MagpieProvidersSnapshotTest {
     @Test
     fun detailDark() {
         val p = ProvidersSamples.reply.providers[1]
-        val file = magpieLunaSnapshot("providers-detail-dark", heightDp = 1100, dark = true) {
-            Box(Modifier.padding(16.dp)) {
-                MagpieProvidersDetailView(p.providersItem(), ProvidersSamples.icons.icons["bolt"], null, "provider: timed out", "")
-            }
+        val file = magpieLunaSnapshot("providers-detail-dark", heightDp = 1200, dark = true) {
+            MagpieProvidersDetailView(p.providersItem(), null, "provider: timed out", "")
         }
         assertTrue(file.length() > 1000)
+    }
+
+    @Test
+    fun aWorldWearsWhatItsProviderIsDoing() {
+        val marks = ProvidersSamples.reply.providers.associate { it.id to providersMark(it.providersItem().state) }
+        // Half and cool while it answers, copper where something waits for the user, dark where nothing goes through it.
+        assertEquals(PhaseTone.NeedsYou, marks.getValue("acme").tone)
+        assertEquals(PhaseTone.NeedsYou, marks.getValue("bolt").tone)
+        assertEquals(PhaseTone.Working, marks.getValue("cove").tone)
+        assertEquals(1f, marks.getValue("dune").lit)
+        assertEquals(0f, marks.getValue("echo").lit)
+        assertEquals(0f, marks.getValue("fern").lit)
     }
 }

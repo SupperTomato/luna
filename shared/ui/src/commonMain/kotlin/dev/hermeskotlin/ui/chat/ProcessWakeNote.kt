@@ -1,23 +1,24 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.AlarmClock
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.BackgroundProcess
-import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.icons.AlarmClock
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -30,26 +31,21 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ProcessWakeNote(process: BackgroundProcess) {
     if (!process.wakesHermes) return
     val patterns = process.watchPatterns.filter { it.isNotBlank() }
-    val text = when {
+    val words = when {
         patterns.isNotEmpty() && process.notifyOnComplete ->
             stringResource(Res.string.port2_process_wakes_on_match_or_end, patterns.joinToString(", ") { "“$it”" })
         patterns.isNotEmpty() -> stringResource(Res.string.port2_process_wakes_on_match, patterns.joinToString(", ") { "“$it”" })
         else -> stringResource(Res.string.port2_process_wakes_on_end)
     }
-    Row(
-        Modifier
-            .background(Theme[colors][accentSoft], RoundedCornerShape(Theme[radii][radiusSmall]))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        UnstyledIcon(Lucide.AlarmClock, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(12.dp))
-        Text(
-            text,
-            style = Theme[typography][caption],
-            color = Theme[colors][accentText],
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+    val style = Theme[typography][caption]
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Level with the first line, whatever the text size.
+        UnstyledIcon(
+            Glyphs.AlarmClock, contentDescription = null, tint = Theme[colors][textTertiary],
+            modifier = Modifier.padding(top = ((style.lineHeightDp() - GLYPH) / 2).coerceAtLeast(0.dp)).size(GLYPH),
         )
+        Text(words, style = style, color = Theme[colors][textSecondary], maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
+
+private val GLYPH = 14.dp

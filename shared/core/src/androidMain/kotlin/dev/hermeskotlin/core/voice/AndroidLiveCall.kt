@@ -328,8 +328,9 @@ private class AndroidLiveAudioOutput(
     @Synchronized
     private fun refresh() {
         if (!active) return
+        val devices = audio.availableCommunicationDevices
         routes.value = LiveAudioRoutes(
-            routes = audio.availableCommunicationDevices.map { device ->
+            routes = devices.map { device ->
                 val kind = when (device.type) {
                     AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> LiveAudioRouteKind.Earpiece
                     AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> LiveAudioRouteKind.Speaker
@@ -345,7 +346,8 @@ private class AndroidLiveAudioOutput(
                 }
                 LiveAudioRoute(device.id, kind, name)
             },
-            selectedId = audio.communicationDevice?.id,
+            // While Android reroutes it can still report the disconnected device as selected.
+            selectedId = audio.communicationDevice?.id?.takeIf { id -> devices.any { it.id == id } },
         )
     }
 }

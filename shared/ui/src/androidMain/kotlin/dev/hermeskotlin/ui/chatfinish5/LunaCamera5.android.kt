@@ -38,6 +38,7 @@ import dev.hermeskotlin.core.chat.streamedSource
 import dev.hermeskotlin.ui.chat.decodeImageBitmap
 import dev.hermeskotlin.ui.chat.readAttachments
 import dev.hermeskotlin.ui.fullScreenDialogProperties
+import dev.hermeskotlin.ui.launchPicker
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,7 +71,7 @@ fun rememberLunaCamera5(
     val failed by rememberUpdatedState(onError)
     val fallback by rememberUpdatedState(onFallback)
     var open by rememberSaveable { mutableStateOf<LunaCamera5Mode?>(null) }
-    var asking by remember { mutableStateOf<LunaCamera5Mode?>(null) }
+    var asking by rememberSaveable { mutableStateOf<LunaCamera5Mode?>(null) }
 
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val mode = asking ?: return@rememberLauncherForActivityResult
@@ -79,6 +80,7 @@ fun rememberLunaCamera5(
     }
 
     fun start(mode: LunaCamera5Mode) {
+        if (asking != null || open != null) return
         if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
             fallback(mode)
             return
@@ -87,7 +89,10 @@ fun rememberLunaCamera5(
             open = mode
         } else {
             asking = mode
-            cameraPermission.launch(Manifest.permission.CAMERA)
+            cameraPermission.launchPicker(Manifest.permission.CAMERA) {
+                asking = null
+                scope.launch { failed(getString(Res.string.cf5_cam_no_permission)) }
+            }
         }
     }
 
@@ -276,7 +281,7 @@ private fun LunaCamera5Capture(
             controller.cameraSelector = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
             state = state.copy(front = front)
         },
-        onShutter = ::shutter,
+        onShutter = { shutter() },
         onUse = {
             val file = shotFile ?: return@LunaCamera5View
             val shot = state.review ?: return@LunaCamera5View

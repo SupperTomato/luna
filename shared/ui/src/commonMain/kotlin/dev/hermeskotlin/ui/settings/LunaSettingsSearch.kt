@@ -1,14 +1,7 @@
 package dev.hermeskotlin.ui.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -20,25 +13,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.body
-import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.components.findMarkRanges
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -47,7 +35,8 @@ import org.jetbrains.compose.resources.stringResource
  * Settings search. Every row a page draws tells [settingShown] (or the shared rows built on it) its title and
  * caption. To search, the pages are drawn once more, unseen, with a [LunaSettingsRecorder]: there each row only
  * says its words and page to the recorder and draws nothing. So the index is whatever the pages draw, in the app's
- * language, and a row added to a page later is found without anyone listing it.
+ * language, and a row added to a page later is found without anyone listing it. The pages themselves are found by
+ * their names ([lunaSettingsPageSearch]), which no row says.
  */
 
 /** One row as the search knows it: its [page], its title first in [texts], then its caption and value. */
@@ -100,24 +89,99 @@ internal fun lunaSettingRecorded(texts: Array<out String?>): Boolean {
 /** A row the search found: its [title], the page it's on, and whether the words were in its title. */
 internal data class LunaSettingsHit(val title: String, val page: LunaSettingsPage, val inTitle: Boolean)
 
+/** How well a name and its captions answer the search, the best first. */
+private enum class LunaSettingsRank {
+    /** The name is what was typed. */
+    Name,
+
+    /** The name starts with it. */
+    NameStart,
+
+    /** A later word of the name does: "glow" in "Moonlight glow". */
+    WordStart,
+
+    /** It's inside one of the name's words: "glow" in "Moonglow". */
+    InName,
+
+    /** Every word typed is in the name, apart or in another order. */
+    WordsInName,
+
+    /** Some of the words are in the name, the others in a caption. */
+    Across,
+
+    /** A caption has it as typed. */
+    InCaption,
+
+    /** The captions have every word, apart. */
+    WordsInCaption,
+}
+
+/** Any run of spaces, the no-break and full-width ones too. */
+private val SPACES = Regex("[\\s\\p{Z}]+")
+
+/** The words of [text] as the search compares them: the catalogue's ’ is what a keyboard types as '. */
+private fun lunaSearchWords(text: String): List<String> = text.replace('’', '\'').split(SPACES).filter { it.isNotEmpty() }
+
+/** True when a word of this starts with [typed]. */
+private fun String.hasWordStart(typed: String): Boolean {
+    var at = indexOf(typed, ignoreCase = true)
+    while (at > 0 && this[at - 1].isLetterOrDigit()) at = indexOf(typed, at + 1, ignoreCase = true)
+    return at >= 0
+}
+
+/** How well [name] and its [captions] answer for all of [words]; null when a word is in none of them. */
+private fun lunaSettingsRank(words: List<String>, name: String, captions: List<String>): LunaSettingsRank? {
+    fun String.has(typed: String) = contains(typed, ignoreCase = true)
+    val typed = words.joinToString(" ")
+    val said = lunaSearchWords(name).joinToString(" ")
+    val rest = captions.map { lunaSearchWords(it).joinToString(" ") }
+    return when {
+        said.equals(typed, ignoreCase = true) -> LunaSettingsRank.Name
+        said.startsWith(typed, ignoreCase = true) -> LunaSettingsRank.NameStart
+        said.hasWordStart(typed) -> LunaSettingsRank.WordStart
+        said.has(typed) -> LunaSettingsRank.InName
+        words.all { said.has(it) } -> LunaSettingsRank.WordsInName
+        words.any { word -> !said.has(word) && rest.none { it.has(word) } } -> null
+        words.any { said.has(it) } -> LunaSettingsRank.Across
+        rest.any { it.has(typed) } -> LunaSettingsRank.InCaption
+        else -> LunaSettingsRank.WordsInCaption
+    }
+}
+
 /**
- * The rows [query] finds in [entries]: by title first, then by caption, each row once per page. Matching ignores
- * case and takes ' for ’, as the old page's filter did.
+ * The rows of [entries] that have every word of [query], in their title or their caption: the closest title first,
+ * captions last, and the pages' order among rows that answer equally well. A row is listed once per page. Matching
+ * ignores case and takes ' for ’, as the old page's filter did.
  */
 internal fun lunaSettingsSearch(entries: List<LunaSettingsEntry>, query: String): List<LunaSettingsHit> {
-    if (query.isBlank()) return emptyList()
-    val seen = HashSet<Pair<String, LunaSettingsPage>>()
-    val inTitle = mutableListOf<LunaSettingsHit>()
-    val inCaption = mutableListOf<LunaSettingsHit>()
+    val words = lunaSearchWords(query)
+    if (words.isEmpty()) return emptyList()
+    // Each row where its page first says it, at the best it answers.
+    val ranks = LinkedHashMap<Pair<String, LunaSettingsPage>, LunaSettingsRank>()
     for (entry in entries) {
         val page = entry.page ?: continue
         val title = entry.texts.firstOrNull() ?: continue
-        val byTitle = settingMatches(query, title)
-        if (!byTitle && entry.texts.drop(1).none { settingMatches(query, it) }) continue
-        if (!seen.add(title to page)) continue
-        if (byTitle) inTitle += LunaSettingsHit(title, page, true) else inCaption += LunaSettingsHit(title, page, false)
+        val rank = lunaSettingsRank(words, title, entry.texts.drop(1)) ?: continue
+        val row = title to page
+        ranks[row] = minOf(rank, ranks[row] ?: rank)
     }
-    return inTitle + inCaption
+    return ranks.entries.sortedBy { it.value }.map { (row, rank) ->
+        LunaSettingsHit(row.first, row.second, inTitle = rank <= LunaSettingsRank.WordsInName)
+    }
+}
+
+/**
+ * The pages [query] finds among [names], the closest name first. A sub-page answers with its category's name too
+ * ("voice dictation"), but not to that alone, which would list every page under it.
+ */
+internal fun lunaSettingsPageSearch(names: Map<LunaSettingsPage, String>, query: String): List<LunaSettingsPage> {
+    val words = lunaSearchWords(query)
+    if (words.isEmpty()) return emptyList()
+    return names.entries
+        .mapNotNull { (page, name) -> lunaSettingsRank(words, name, listOfNotNull(page.category?.let { names[it] }))?.let { page to it } }
+        .filter { (_, rank) -> rank <= LunaSettingsRank.Across }
+        .sortedBy { (_, rank) -> rank }
+        .map { (page, _) -> page }
 }
 
 /**
@@ -149,48 +213,72 @@ internal fun LunaSettingsIndex(recorder: LunaSettingsRecorder, pages: List<LunaS
 internal fun lunaSettingsPath(page: LunaSettingsPage): String =
     page.path.drop(1).map { stringResource(it.titleRes) }.joinToString(" › ")
 
-/** The rows found, each with its place; a tap opens it. Under them, a word when nothing matched. */
+/** [title] with the words of [query] it has in the accent, so a result shows why it's there. */
 @Composable
-internal fun LunaSettingsResults(query: String, hits: List<LunaSettingsHit>, onOpen: (LunaSettingsHit) -> Unit) {
-    if (query.isBlank()) {
-        Text(
-            stringResource(Res.string.luna_settings_search_empty),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textTertiary],
-            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-            textAlign = TextAlign.Center,
-        )
-        return
-    }
-    if (hits.isEmpty()) {
-        Text(
-            stringResource(Res.string.settings_no_match, query.trim()),
-            style = Theme[typography][bodySmall],
-            color = Theme[colors][textTertiary],
-            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-            textAlign = TextAlign.Center,
-        )
-        return
-    }
-    LunaGroup(null) {
-        hits.forEachIndexed { i, hit ->
-            if (i > 0) Divider()
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .handCursor()
-                    .clickable(role = Role.Button) { onOpen(hit) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(hit.title, style = Theme[typography][body], color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(lunaSettingsPath(hit.page), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
-            }
+internal fun lunaMarked(title: String, query: String): AnnotatedString {
+    val ink = Theme[colors][accentText]
+    return remember(title, query, ink) {
+        // The two apostrophes are as long as each other, so the places found fit the title as it's written.
+        val found = findMarkRanges(title.replace('’', '\''), query.replace('’', '\''))
+        buildAnnotatedString {
+            append(title)
+            for (range in found) addStyle(SpanStyle(color = ink), range.first, range.last + 1)
         }
     }
+}
+
+/**
+ * What the search found for [query]: the pages of that name, the rows by their title, then the rows only a
+ * description answers for. Each says its place, and a tap opens it. A word in their place when nothing matched.
+ */
+@Composable
+internal fun LunaSettingsResults(
+    query: String,
+    pages: List<LunaSettingsPage>,
+    hits: List<LunaSettingsHit>,
+    onPage: (LunaSettingsPage) -> Unit,
+    onOpen: (LunaSettingsHit) -> Unit,
+) {
+    if (query.isBlank()) {
+        LunaSearchNote(stringResource(Res.string.luna_settings_search_empty))
+        return
+    }
+    if (pages.isEmpty() && hits.isEmpty()) {
+        LunaSearchNote(stringResource(Res.string.settings_no_match, query.trim()))
+        return
+    }
+    val (byTitle, byCaption) = hits.partition { it.inTitle }
+    LunaStack(spacing = 22.dp) {
+        if (pages.isNotEmpty()) {
+            LunaGroup(stringResource(Res.string.luna_shell_pages), flat = true) {
+                for (page in pages) {
+                    LunaLinkRow(stringResource(page.titleRes), page.category?.let { stringResource(it.titleRes) }, page.icon, onClick = { onPage(page) }, found = query)
+                }
+            }
+        }
+        // Rows alone need no name; under the pages, one tells them apart.
+        if (byTitle.isNotEmpty()) {
+            LunaGroup(if (pages.isEmpty()) null else stringResource(Res.string.common_settings), flat = true) { LunaHitRows(byTitle, query, onOpen) }
+        }
+        if (byCaption.isNotEmpty()) {
+            LunaGroup(stringResource(Res.string.obsidian_settings_in_descriptions), flat = true) { LunaHitRows(byCaption, query, onOpen) }
+        }
+    }
+}
+
+/** The rows found, each with its page's icon and place. */
+@Composable
+private fun LunaHitRows(hits: List<LunaSettingsHit>, query: String, onOpen: (LunaSettingsHit) -> Unit) {
+    for (hit in hits) LunaLinkRow(hit.title, lunaSettingsPath(hit.page), hit.page.icon, onClick = { onOpen(hit) }, found = query)
+}
+
+/** A word where the first result would stand: what to type, or that nothing matched. */
+@Composable
+private fun LunaSearchNote(words: String) {
+    Text(
+        words,
+        style = Theme[typography][body],
+        color = Theme[colors][textSecondary],
+        modifier = Modifier.padding(horizontal = LunaRowInset, vertical = 10.dp),
+    )
 }

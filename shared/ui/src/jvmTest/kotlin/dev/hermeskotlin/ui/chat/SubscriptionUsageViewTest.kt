@@ -76,9 +76,10 @@ class SubscriptionUsageViewTest {
             SubscriptionAccount("", emptyList()))
         val usage = listOf(SubscriptionUsage("openai-codex", name = "Codex", accounts = accounts))
         themed { SubscriptionUsageView(usage, "Demo data", {}, {}) }
-        for (text in listOf("Subscription usage", "Work", "Account 2", "Account limited", "80.0% remaining · 20.0% used", "Unavailable")) {
+        for (text in listOf("Subscription usage", "Work", "Account 2", "Account limited", "Unavailable")) {
             onNodeWithText(text).assertExists()
         }
+        onNodeWithContentDescription("80.0% remaining · 20.0% used").assertExists()
         onNodeWithText("Resets ", substring = true).assertExists()
     }
 
@@ -89,7 +90,9 @@ class SubscriptionUsageViewTest {
             themed {
                 CompositionLocalProvider(LocalAppLocale provides "de") { SubscriptionUsageView(usage, null, {}, {}) }
             }
-            onNodeWithText("66,6% verbleibend · 33,4% verbraucht").assertExists()
+            // Said in full to a screen reader; the page shows what is left.
+            onNodeWithContentDescription("66,6% verbleibend · 33,4% verbraucht").assertExists()
+            onNodeWithText("noch 66,6%").assertExists()
         } finally {
             applyAppLanguage(null)
         }
@@ -125,7 +128,10 @@ class SubscriptionUsageViewTest {
             runDesktopComposeUiTest(width = 360, height = 780) {
                 themed(theme) { SubscriptionUsageView(usage, "Demo data", {}, {}) }
                 for (name in listOf("Codex", "Claude")) onNodeWithText(name).assertExists()
-                for (used in listOf(25.0, 10.0, 80.0)) onNodeWithText("${100 - used}% remaining · $used% used").assertExists()
+                for (used in listOf(25.0, 40.0, 10.0, 80.0)) {
+                    onNodeWithContentDescription("${100 - used}% remaining · $used% used").assertExists()
+                    onNodeWithText("${(100 - used).toInt()}% left").assertExists()
+                }
                 onAllNodesWithText("Resets ", substring = true).assertCountEquals(2)
             }
         }

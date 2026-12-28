@@ -26,7 +26,7 @@
     <string name="appdesk_sync_refused">La passerelle a refusé le fichier de réglages : rien n’a été écrasé</string>
     <string name="appdesk_sync_unsupported">Cette passerelle ne partage pas ses fichiers, où sont gardés les réglages synchronisés</string>
     <string name="appdesk_sync_preview_title">Synchroniser ces réglages ?</string>
-    <string name="appdesk_sync_preview_message">Ces %1$d réglages seront gardés sur la passerelle dans .kyllene-sync/settings.json et partagés avec vos autres appareils qui l’activent. Si la passerelle en a déjà un, sa valeur remplace celle de cet appareil. Jamais synchronisés : connexions, mots de passe, certificats et réglages propres à cet appareil.</string>
+    <string name="appdesk_sync_preview_message">Ces %1$d réglages seront gardés sur la passerelle et partagés avec vos autres appareils qui l’activent. Si la passerelle en a déjà un, sa valeur remplace celle de cet appareil. Jamais synchronisés : connexions, mots de passe, certificats et réglages propres à cet appareil.</string>
     <string name="appdesk_sync_turn_on">Activer</string>
     <string name="appdesk_update_channel">Canal de versions</string>
     <string name="appdesk_update_channel_detail">Les préversions arrivent plus tôt et peuvent avoir plus de bogues.</string>

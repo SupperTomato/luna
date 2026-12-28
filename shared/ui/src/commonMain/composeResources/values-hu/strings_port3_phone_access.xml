@@ -77,7 +77,7 @@
     <string name="p3access_outcome_done">kész</string>
     <string name="p3access_outcome_refused">elutasítva</string>
     <string name="p3access_outcome_failed">sikertelen</string>
-    <string name="p3access_health_sync_intro">A telefon naponta egyszer elküldi az átjárónak minden lezárt nap összesítőit a választott kategóriákra, .kyllene-phone/health/&lt;nap&gt;.json néven, hogy az ütemezett feladatok és a csevegések akkor is használhassák, amikor a telefon nincs elérhető. Csak napi összesítők, mérések soha.</string>
+    <string name="p3access_health_sync_intro">A telefon naponta egyszer elküldi az átjárónak minden lezárt nap összesítőit a választott kategóriákra, hogy az ütemezett feladatok és a csevegések akkor is használhassák, amikor a telefon nincs elérhető. Csak napi összesítők, mérések soha.</string>
     <string name="p3access_health_sync_switch">Napi összesítők küldése</string>
     <string name="p3access_health_sync_last">Elküldve eddig: %1$s</string>
     <string name="p3access_health_sync_detail">Kikapcsolva, amíg be nem kapcsolod. A Health Connect olvasásához bezárt Luna mellett a „bezárva is” engedély kell.</string>

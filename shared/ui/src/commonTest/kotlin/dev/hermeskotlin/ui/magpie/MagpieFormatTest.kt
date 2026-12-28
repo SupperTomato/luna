@@ -35,6 +35,23 @@ class MagpieFormatTest {
         assertEquals("—", magpieCount(null as Long?))
     }
 
+    @Test
+    fun aChangeIsAShareUntilItIsManyTimesAsMuch() {
+        assertEquals("16%", magpieChangeSize(0.158))
+        assertEquals("8%", magpieChangeSize(-0.08))
+        assertEquals("250%", magpieChangeSize(2.5))
+        assertEquals("12×", magpieChangeSize(12.3))
+    }
+
+    @Test
+    fun anAccountIsNamedByWhatIsKnownOfIt() {
+        assertEquals("Acme (sam…)", magpieAccountName("Acme", "sam…"))
+        assertEquals("Acme (sam…)", magpieAccountName("Acme", "sam"))
+        assertEquals("Acme", magpieAccountName("Acme", ""))
+        assertEquals("sam…", magpieAccountName("", "sam…"))
+        assertEquals("", magpieAccountName("", ""))
+    }
+
     @OptIn(ExperimentalTime::class)
     @Test
     fun timesInTheFormsThePluginWrites() {
@@ -45,6 +62,13 @@ class MagpieFormatTest {
         assertEquals("2026-12-17T00:00:00Z", magpieInstant("2026-12-17").toString())
         assertNull(magpieInstant("soon"))
         assertNull(magpieInstant(""))
+    }
+
+    @Test
+    fun aDayIsWrittenAsTheReaderSaysIt() {
+        assertEquals("Dec 14", magpieDay("2026-12-14"))
+        assertEquals("Jan 3", magpieDay("2027-01-03T00:00:00+00:00"))
+        assertEquals("last week", magpieDay("last week"), "what isn't a date stays as it came")
     }
 
     @Test

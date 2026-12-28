@@ -6,10 +6,10 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -29,24 +29,22 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowRight
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SquarePen
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.settings.ChatSwipeAction
 import dev.hermeskotlin.designsystem.background as backgroundColor
-import dev.hermeskotlin.designsystem.caption as captionStyle
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.RealMoon
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.title as titleStyle
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.OtherChat
@@ -139,39 +137,32 @@ internal fun ChatSwipeLeftHost(
             Box(
                 Modifier.fillMaxSize().graphicsLayer { translationX = size.width - distance }
                     .background(Theme[colors][backgroundColor]).clearAndSetSemantics {},
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.CenterStart,
             ) { ChatSwipePreview(destination) }
         }
     }
 }
 
-/** What slides in: the chat the swipe opens, by name, or a new chat. */
+/** What slides in: the chat the swipe opens, by its world and its name, or a new chat under tonight's Moon. */
 @Composable
-private fun ChatSwipePreview(destination: ChatSwipeDestination) {
+internal fun ChatSwipePreview(destination: ChatSwipeDestination) {
     val next = (destination as? ChatSwipeDestination.Next)?.chat
-    Column(
-        Modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        UnstyledIcon(
-            if (next == null) Lucide.SquarePen else Lucide.ArrowRight,
-            contentDescription = null,
-            tint = Theme[colors][textTertiary],
-            modifier = Modifier.size(28.dp),
-        )
+    // On the page's own margin, where the edge that slides in uncovers it first.
+    Column(Modifier.fillMaxWidth().padding(horizontal = PageGutter)) {
+        if (next == null) RealMoon(72.dp) else World(next.world, size = 72.dp)
         Text(
             next?.title ?: stringResource(Res.string.chat_new_chat),
             style = Theme[typography][titleStyle],
-            color = Theme[colors][textSecondary],
-            textAlign = TextAlign.Center,
-            maxLines = 2,
+            color = Theme[colors][text],
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 22.dp),
         )
         if (next != null) Text(
             stringResource(Res.string.settings_chat_swipe_next_unread),
-            style = Theme[typography][captionStyle],
-            color = Theme[colors][textTertiary],
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textSecondary],
+            modifier = Modifier.padding(top = 6.dp),
         )
     }
 }

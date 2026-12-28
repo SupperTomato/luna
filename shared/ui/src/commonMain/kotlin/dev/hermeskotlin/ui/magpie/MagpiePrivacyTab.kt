@@ -1,24 +1,16 @@
 package dev.hermeskotlin.ui.magpie
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import dev.hermeskotlin.designsystem.components.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,36 +18,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.core.magpie.PrivacyApp
+import dev.hermeskotlin.core.magpie.PrivacyFoundBy
 import dev.hermeskotlin.core.magpie.PrivacyMore
 import dev.hermeskotlin.core.magpie.PrivacyRange
 import dev.hermeskotlin.core.magpie.PrivacyReply
 import dev.hermeskotlin.core.magpie.PrivacySetup
+import dev.hermeskotlin.core.magpie.PrivacyTotals
 import dev.hermeskotlin.core.magpie.PrivacyTrend
 import dev.hermeskotlin.core.magpie.decodeMagpie
 import dev.hermeskotlin.core.magpie.privacyDate
@@ -64,33 +42,36 @@ import dev.hermeskotlin.core.magpie.privacyTrendOf
 import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.success
+import dev.hermeskotlin.designsystem.components.Beside
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.section
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.ui.admin.LunaHermesStat
 import dev.hermeskotlin.ui.components.TimeWords
-import dev.hermeskotlin.ui.components.fill
 import dev.hermeskotlin.ui.components.localMoment
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-// The Privacy tab: what Magpie masked (swapped for placeholders) before a request left for an AI vendor, by kind,
-// app and provider, per day and per hour, what never came back, and how masking is set up. Counts and kinds only:
-// the plugin never passes a masked value on, and nothing here shows one.
+// The Privacy tab: what Magpie masked (swapped for placeholders) before a request left for an AI vendor. It leads with how
+// many values that was and the days they came on, says which never came back and shows masking in the text itself; then who
+// and what it was for, at which hours, and how it is set up. Counts and kinds only: the plugin never passes a masked value
+// on, and nothing here shows one.
+
+/** How many providers the list starts with. */
+private const val PROVIDERS_FIRST = 7
+
+/** What a masked name looks like to a vendor, and in a reply where it was never put back. */
+private const val PLACEHOLDER = "{{PERSON_…}}"
 
 /** The Privacy tab. */
 @OptIn(ExperimentalTime::class)
@@ -106,7 +87,7 @@ internal fun MagpiePrivacyTab() {
     load.value?.let { last = it }
     moreLoad.value?.let { lastMore = it }
     val hourNow = localMoment(Clock.System.now().toEpochMilliseconds()).hour
-    MagpieLoaded(load.copy(value = load.value ?: last)) { reply ->
+    MagpieLoaded(load.copy(value = load.value ?: last), Modifier.fillMaxSize()) { reply ->
         MagpiePrivacyView(
             reply = reply,
             more = (moreLoad.value ?: lastMore)?.takeIf { it.grid != null },
@@ -139,61 +120,74 @@ internal fun MagpiePrivacyView(
     updating: Boolean = false,
     onRetry: (() -> Unit)? = null,
 ) {
-    val days = range.days
-    MagpieTabScroll {
-        PrivacyHeader(reply, range, onRange, updating)
-        PrivacyIntro()
-        val t = reply.totals
-        if (t == null) {
-            MagpieNotice(
-                stringResource(Res.string.magpie_privacy_unreadable) + "\n" +
-                    notes.joinToString(" · ").ifBlank { stringResource(Res.string.magpie_privacy_no_answer) },
-                MagpieTone.Warn,
-            )
-            if (onRetry != null) {
-                Button(stringResource(Res.string.magpie_retry), onClick = onRetry, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.RefreshCw)
+    val totals = reply.totals
+    val setup = reply.setup
+    val trend = privacyTrendOf(more, range.days)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 792.dp
+        MagpieTabScroll {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                MagpieChoices(PrivacyRange.entries, range, onRange, {
+                    stringResource(if (it == PrivacyRange.Week) Res.string.magpie_privacy_range_7 else Res.string.magpie_privacy_range_30)
+                })
+                val covers = stringResource(Res.string.moon_magpiea_privacy_covers, range.days)
+                if (updating) MagpieQuiet(covers + ", " + stringResource(Res.string.magpie_privacy_updating)) else MagpieCovers(covers, reply.fetchedAt)
             }
-            return@MagpieTabScroll
+            if (totals == null) {
+                PrivacyUnreadable(notes, onRetry)
+            } else {
+                MagpieNotes(notes)
+                // With masking off every number under this is a record of before, so that comes first.
+                if (setup != null && setup.off) MagpieNotice(stringResource(Res.string.magpie_privacy_nothing_is_masked), MagpieTone.Warn)
+                if (wide) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MagpieColumnAir)) {
+                        Column(Modifier.weight(1.6f), verticalArrangement = Arrangement.spacedBy(MagpieGap)) {
+                            PrivacyLead(reply, totals, more, trend)
+                            PrivacyAfter(totals, more, trend)
+                            PrivacyApps(reply, totals, more, trend, range.days)
+                            PrivacyWhen(reply, more, hourNow, moreNotes, moreError)
+                            if (setup != null) PrivacySetUp(setup, reply.dashboardUrl)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MagpieGap)) {
+                            PrivacyMasked(reply)
+                            PrivacyProviders(reply, totals)
+                            PrivacyFound(reply.by)
+                        }
+                    }
+                } else {
+                    PrivacyLead(reply, totals, more, trend)
+                    PrivacyAfter(totals, more, trend)
+                    PrivacyMasked(reply)
+                    PrivacyApps(reply, totals, more, trend, range.days)
+                    PrivacyWhen(reply, more, hourNow, moreNotes, moreError)
+                    PrivacyProviders(reply, totals)
+                    PrivacyFound(reply.by)
+                    if (setup != null) PrivacySetUp(setup, reply.dashboardUrl)
+                }
+                val since = magpieDay(reply.since)
+                TrafficFootnote(
+                    listOfNotNull(
+                        stringResource(Res.string.magpie_privacy_counts_only),
+                        if (since.isBlank()) null else stringResource(Res.string.magpie_privacy_records_since, since),
+                    ).joinToString(" "),
+                )
+            }
         }
-        MagpieNotes(notes)
-        val trend = privacyTrendOf(more, days)
-        PrivacyStats(reply, more, trend)
-        MagpieColumns(
-            left = { PrivacyDailyCard(reply) },
-            right = { PrivacyKindsCard(reply) },
-        )
-        if (more != null) PrivacyHeatmapCard(more, hourNow)
-        PrivacyAppsCard(reply, more, trend, days)
-        MagpieColumns(
-            left = { PrivacyProvidersCard(reply) },
-            right = {
-                PrivacyFoundCard(reply)
-                if (more == null && reply.hours.size == 24) PrivacyHoursCard(reply.hours)
-            },
-        )
-        reply.setup?.let { PrivacySetupCard(it, reply.dashboardUrl) }
-        if (moreError != null && more == null) {
-            MagpieNotice(stringResource(Res.string.magpie_privacy_more_failed, moreError), MagpieTone.Neutral, icon = Lucide.Info)
-        }
-        if (more != null && moreNotes.isNotEmpty()) {
-            MagpieNotice(stringResource(Res.string.magpie_privacy_partly_read, moreNotes.joinToString(" · ")), MagpieTone.Neutral, icon = Lucide.Info)
-        }
-        val since = privacyDayLabel(reply.since)
-        Text(
-            stringResource(Res.string.magpie_privacy_counts_only) +
-                if (since.isNotBlank()) " " + stringResource(Res.string.magpie_privacy_records_since, since) else "",
-            style = Theme[typography][caption],
-            color = Theme[colors][textTertiary],
-        )
     }
 }
 
-/** A day the plugin wrote as "Dec 14"; the text itself when it isn't a date. */
-private fun privacyDayLabel(day: String): String {
-    val d = privacyDate(day) ?: return day
-    val words = TimeWords.current
-    return fill(words.monthDay, words.monthsShort[d.month - 1], d.day)
+/** The numbers couldn't be read: that, why, and a way to ask again. */
+@Composable
+private fun PrivacyUnreadable(notes: List<String>, onRetry: (() -> Unit)?) {
+    val why = notes.joinToString("\n").ifBlank { stringResource(Res.string.magpie_privacy_no_answer) }
+    MagpieNotice(
+        stringResource(Res.string.magpie_privacy_unreadable) + "\n" + why,
+        MagpieTone.Warn,
+        action = if (onRetry == null) null else ({ MagpieLink(stringResource(Res.string.magpie_retry), onRetry) }),
+    )
 }
+
+// ── days, hours and before ──────────────────────────────────────────────────────────────────
 
 /** A day as its short weekday and date: "Mon 14". */
 private fun privacyDayName(day: String): String {
@@ -203,677 +197,467 @@ private fun privacyDayName(day: String): String {
 
 private fun privacyHour(h: Int): String = h.toString().padStart(2, '0') + ":00"
 
+/**
+ * How [now] compares with the period [before]: how much more or less a day, or simply what it was where both are so small that
+ * a percentage would only alarm. Null with nothing to compare.
+ */
 @Composable
-private fun PrivacyHeader(reply: PrivacyReply, range: PrivacyRange, onRange: (PrivacyRange) -> Unit, updating: Boolean) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        MagpieChoices(
-            PrivacyRange.entries,
-            range,
-            onRange,
-            label = { stringResource(if (it == PrivacyRange.Week) Res.string.magpie_privacy_range_7 else Res.string.magpie_privacy_range_30) },
-        )
-        val detail = buildList {
-            add(stringResource(Res.string.magpie_privacy_detail, range.days))
-            reply.fetchedAt?.let { add(stringResource(Res.string.magpie_updated, magpieAgo(it))) }
-            if (updating) add(stringResource(Res.string.magpie_privacy_updating))
-        }.joinToString(" · ")
-        Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-    }
-}
-
-@Composable
-private fun PrivacyIntro() {
-    val intro = stringResource(Res.string.magpie_privacy_intro)
-    val example = "{{PERSON_…}}"
-    val codeStyle = Theme[typography][code]
-    val wellColor = Theme[colors][well]
-    val shown = buildAnnotatedString {
-        val at = intro.indexOf("%1\$s")
-        if (at < 0) {
-            append(intro)
-        } else {
-            append(intro.substring(0, at))
-            withStyle(SpanStyle(fontFamily = codeStyle.fontFamily, fontSize = 12.sp, background = wellColor)) { append(example) }
-            append(intro.substring(at + 4))
-        }
-    }
-    Text(shown, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-}
-
-/** A trend against the period before, in words, and its tone; null without one. */
-private class PrivacyTrendWords(val words: String, val tone: MagpieTone)
-
-@Composable
-private fun privacyTrendWords(trend: PrivacyTrend?, now: Long, before: Long?, invert: Boolean = false): PrivacyTrendWords? {
+private fun privacyCompared(trend: PrivacyTrend?, now: Long, before: Long?): String? {
     if (trend == null || before == null) return null
     if (trend.small(now, before)) {
-        val was = if (trend.full) stringResource(Res.string.magpie_privacy_was, magpieCount(before))
+        return if (trend.full) stringResource(Res.string.magpie_privacy_was, magpieCount(before))
         else stringResource(Res.string.magpie_privacy_was_in_days, magpieCount(before), trend.beforeDays)
-        return PrivacyTrendWords(was, MagpieTone.Neutral)
     }
     val change = trend.change(now, before) ?: return null
-    val sign = if (change >= 0) "+" else "−"
-    val tone = when {
-        !invert || abs(change) < 0.005 -> MagpieTone.Neutral
-        change > 0 -> MagpieTone.Bad
-        else -> MagpieTone.Good
+    return when {
+        abs(change) < 0.02 -> stringResource(Res.string.moon_magpiea_privacy_day_same)
+        change > 0 -> stringResource(Res.string.moon_magpiea_privacy_day_more, magpieChangeSize(change))
+        else -> stringResource(Res.string.moon_magpiea_privacy_day_less, magpieChangeSize(change))
     }
-    return PrivacyTrendWords(stringResource(Res.string.magpie_privacy_per_day_change, sign + magpiePercent(abs(change))), tone)
 }
 
+/**
+ * One part of what was masked (a kind, an app, a provider, a way it was found): how much it was, a thin line lit to its share
+ * of [total] with [said] after that share, and [words] under it. With its [days], how it went over them at the far end.
+ */
 @Composable
-private fun PrivacyStats(reply: PrivacyReply, more: PrivacyMore?, trend: PrivacyTrend?) {
-    val t = reply.totals ?: return
-    val prev = more?.previous
+private fun PrivacyPart(
+    name: String,
+    n: Long,
+    total: Long,
+    said: List<String> = emptyList(),
+    words: String = "",
+    color: Color = Theme[colors][accent],
+    days: List<Long>? = null,
+) {
+    val share = if (total > 0) n.toDouble() / total else 0.0
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(28.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            MagpieShareLines(name, magpieCount(n), share, (listOf(magpiePercent(share)) + said).joinToString(", "), color)
+            if (words.isNotBlank()) Text(words, style = Theme[typography][caption].magpieFigures(), color = Theme[colors][textTertiary])
+        }
+        if (days != null) MagpieSparkline(days.map { it.toDouble() }, Modifier.width(PRIVACY_DAYS_WIDE), color, height = 26.dp)
+    }
+}
+
+/** How wide an app's days are drawn at the end of its row. */
+private val PRIVACY_DAYS_WIDE = 120.dp
+
+// ── the period, and what became of the values ───────────────────────────────────────────────
+
+/**
+ * How many private values were taken out of the period's requests, as the tab's one large figure, and the days they came on as
+ * its one chart. A tapped day takes the figure and the words under it over, until it is tapped again.
+ */
+@Composable
+private fun PrivacyLead(reply: PrivacyReply, totals: PrivacyTotals, more: PrivacyMore?, trend: PrivacyTrend?) {
+    if (totals.n <= 0) {
+        MagpieSentence(stringResource(Res.string.magpie_privacy_nothing_masked), Modifier.padding(top = 8.dp))
+        return
+    }
+    val series = reply.series
     val hermes = reply.hermes
-    val share = t.putBackShare
-    val back = buildList {
-        add(stringResource(Res.string.magpie_privacy_put_back, magpieCount(t.putBack)) + (share?.let { " (${magpiePercent(it)})" } ?: ""))
-        privacyTrendWords(trend, t.notPutBack, prev?.notPutBack, invert = true)?.let { add(it.words) }
-    }.joinToString(" · ")
-    val stats = buildList {
-        add(
-            MagpieStat(
-                magpieCount(t.n),
-                stringResource(Res.string.magpie_privacy_values_masked),
-                listOfNotNull(
-                    stringResource(Res.string.magpie_privacy_in_requests, magpieCount(t.requests)),
-                    privacyTrendWords(trend, t.n, prev?.n)?.words,
-                ).joinToString(" · "),
-            ),
-        )
-        add(MagpieStat(magpieCount(t.distinct), stringResource(Res.string.magpie_privacy_different), stringResource(Res.string.magpie_privacy_counted_once)))
-        add(MagpieStat(magpieCount(t.notPutBack), stringResource(Res.string.magpie_privacy_never_put_back), back, if (t.notPutBack > 0) MagpieTone.Warn else MagpieTone.Good))
-        add(
-            MagpieStat(
-                magpieCount(hermes?.n ?: 0),
-                stringResource(Res.string.magpie_privacy_hermes),
-                if (hermes != null) {
-                    listOfNotNull(
-                        stringResource(Res.string.magpie_privacy_hermes_share, magpiePercent(if (t.n > 0) hermes.n.toDouble() / t.n else 0.0), reply.hermesName),
-                        privacyTrendWords(trend, hermes.n, prev?.agents?.get(reply.hermesName))?.words,
-                    ).joinToString(" · ")
+    var picked by remember(reply) { mutableStateOf<Int?>(null) }
+    val day = picked?.let { series.getOrNull(it) }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            LunaHermesStat(
+                magpieCount(if (day != null) day.n else totals.n),
+                if (day != null) {
+                    stringResource(Res.string.moon_magpiea_privacy_taken_on, magpieDay(day.day))
                 } else {
-                    stringResource(Res.string.magpie_privacy_hermes_none, reply.hermesName)
+                    pluralStringResource(Res.plurals.moon_magpiea_privacy_taken_out, totals.requests.toInt(), magpieCount(totals.requests))
                 },
-                MagpieTone.Accent,
-            ),
-        )
-        if (t.blocked > 0) add(MagpieStat(magpieCount(t.blocked), stringResource(Res.string.magpie_privacy_held_back), stringResource(Res.string.magpie_privacy_held_back_detail), MagpieTone.Warn))
-    }
-    MagpieStatGrid(stats)
-}
-
-@Composable
-private fun PrivacyAxis(first: String, last: String) {
-    Row(Modifier.fillMaxWidth()) {
-        Text(first, style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        Spacer(Modifier.weight(1f))
-        Text(last, style = Theme[typography][caption], color = Theme[colors][textTertiary])
-    }
-}
-
-@Composable
-private fun PrivacyDailyCard(reply: PrivacyReply) {
-    MagpieCard(title = stringResource(Res.string.magpie_privacy_daily_title), subtitle = stringResource(Res.string.magpie_privacy_daily_hint)) {
-        val series = reply.series
+                big = true,
+            )
+            MagpieQuiet(
+                if (day != null) {
+                    listOf(
+                        stringResource(Res.string.moon_magpiea_privacy_of_them, magpieCount(day.distinct)),
+                        stringResource(Res.string.magpie_privacy_in_requests, magpieCount(day.requests)),
+                    ).joinToString(", ")
+                } else {
+                    listOfNotNull(
+                        stringResource(Res.string.moon_magpiea_privacy_of_them, magpieCount(totals.distinct)),
+                        if (hermes == null || hermes.n <= 0) stringResource(Res.string.moon_magpiea_privacy_none_from_hermes)
+                        else stringResource(Res.string.moon_magpiea_privacy_from_hermes, magpieCount(hermes.n), magpiePercent(hermes.n.toDouble() / totals.n)),
+                        privacyCompared(trend, totals.n, more?.previous?.n),
+                    ).joinToString(", ")
+                },
+            )
+        }
         if (series.isEmpty()) {
             MagpieEmpty(stringResource(Res.string.magpie_privacy_no_daily))
-            return@MagpieCard
-        }
-        var selected by remember(series) { mutableStateOf<Int?>(null) }
-        MagpieBars(
-            series.map { it.n.toDouble() },
-            height = 132.dp,
-            selected = selected,
-            onSelect = { selected = it },
-            description = stringResource(Res.string.magpie_privacy_daily_title),
-        )
-        PrivacyAxis(privacyDayLabel(series.first().day), privacyDayLabel(series.last().day))
-        val d = selected?.let { series.getOrNull(it) } ?: series.last()
-        Text(
-            stringResource(Res.string.magpie_privacy_day_readout, privacyDayLabel(d.day), magpieCount(d.n), magpieCount(d.distinct), magpieCount(d.requests)),
-            style = Theme[typography][bodySmall],
-            color = if (selected != null) Theme[colors][text] else Theme[colors][textTertiary],
-        )
-    }
-}
-
-/** A ring of [parts] in [partColors], for shares at a glance. */
-@Composable
-private fun PrivacyDonut(parts: List<Long>, partColors: List<Color>, size: Dp, description: String) {
-    val total = parts.sum().toFloat()
-    val track = Theme[colors][well]
-    Canvas(Modifier.size(size).semantics { contentDescription = description }) {
-        val stroke = this.size.minDimension * 0.17f
-        val inset = stroke / 2
-        val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
-        drawArc(track, 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
-        if (total <= 0f) return@Canvas
-        var start = -90f
-        parts.forEachIndexed { i, p ->
-            if (p <= 0) return@forEachIndexed
-            val sweep = 360f * p / total
-            val gap = if (sweep > 4f) 1.2f else 0f
-            drawArc(partColors[i], start + gap / 2, sweep - gap, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
-            start += sweep
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                MagpieChart(
+                    values = series.map { it.n.toDouble() },
+                    name = { magpieCount(series[it].n) + ", " + magpieDay(series[it].day) },
+                    ends = listOf(magpieDay(series.first().day), magpieDay(series.last().day)).distinct(),
+                    description = stringResource(Res.string.magpie_privacy_daily_title),
+                    selected = picked,
+                    onSelect = { picked = it },
+                )
+                MagpieQuiet(stringResource(if (day != null) Res.string.moon_magpiea_traffic_day_back else Res.string.moon_magpiea_privacy_tap_day))
+            }
         }
     }
 }
 
+/** What became of the values once they were out: how many a reply never got back, and how many requests didn't leave at all. */
 @Composable
-private fun PrivacyKindsCard(reply: PrivacyReply) {
-    MagpieCard(title = stringResource(Res.string.magpie_privacy_kinds_title), subtitle = stringResource(Res.string.magpie_privacy_kinds_hint)) {
-        val slices = privacyKindSlices(reply.kinds)
-        if (slices.isEmpty()) {
-            MagpieEmpty(stringResource(Res.string.magpie_privacy_nothing_masked))
-            return@MagpieCard
-        }
-        val other = Theme[colors][textTertiary].copy(alpha = 0.45f)
-        var plain = 0
-        var secret = 0
-        val sliceColors = slices.map { s ->
-            when {
-                s.rest -> other
-                s.secret -> PRIVACY_SECRET_COLORS[secret++ % PRIVACY_SECRET_COLORS.size]
-                else -> PRIVACY_PLAIN_COLORS[plain++ % PRIVACY_PLAIN_COLORS.size]
+private fun PrivacyAfter(totals: PrivacyTotals, more: PrivacyMore?, trend: PrivacyTrend?) {
+    val back = totals.putBackShare
+    if (back == null && totals.blocked <= 0) return
+    Column(Modifier.padding(top = 8.dp)) {
+        if (back != null) {
+            val lost = totals.notPutBack
+            val line = listOfNotNull(
+                privacyCompared(trend, lost, more?.previous?.notPutBack),
+                stringResource(Res.string.magpie_privacy_put_back, magpieCount(totals.putBack)) + " (" + magpiePercent(back) + ")",
+            ).joinToString(", ")
+            if (lost > 0) {
+                MagpieState(pluralStringResource(Res.plurals.moon_magpiea_privacy_never_back, lost.toInt(), magpieCount(lost)), line = line, tone = MagpieTone.Warn)
+            } else {
+                MagpieState(stringResource(Res.string.moon_magpiea_privacy_all_back), line = line)
             }
         }
-        val total = slices.sumOf { it.n }
-        val restName = stringResource(Res.string.magpie_privacy_everything_else)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                PrivacyDonut(slices.map { it.n }, sliceColors, 112.dp, stringResource(Res.string.magpie_privacy_kinds_title))
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(magpieCount(total), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = Theme[colors][text])
-                    Text(stringResource(Res.string.magpie_privacy_values), style = Theme[typography][caption].copy(fontSize = 12.sp), color = Theme[colors][textTertiary])
-                }
+        if (totals.blocked > 0) {
+            MagpieState(pluralStringResource(Res.plurals.moon_magpiea_privacy_held, totals.blocked.toInt(), magpieCount(totals.blocked)), tone = MagpieTone.Warn)
+        }
+    }
+}
+
+// ── what was masked ─────────────────────────────────────────────────────────────────────────
+
+/** What masking does to a text, then the kinds of values it was done to. Secrets have the stronger lines, and say what they are. */
+@Composable
+private fun PrivacyMasked(reply: PrivacyReply) {
+    val kinds = remember(reply) { privacyKindSlices(reply.kinds) }
+    val total = kinds.sumOf { it.n }
+    MagpieCard(title = stringResource(Res.string.magpie_privacy_kinds_title)) {
+        PrivacySpecimen()
+        Column {
+            kinds.forEach { kind ->
+                PrivacyPart(
+                    if (kind.rest) stringResource(Res.string.magpie_privacy_everything_else) else kind.label,
+                    kind.n,
+                    total,
+                    listOfNotNull(
+                        if (kind.rest) null else stringResource(Res.string.moon_magpiea_privacy_n_different, magpieCount(kind.distinct)),
+                        if (kind.secret) stringResource(Res.string.magpie_privacy_secret) else null,
+                    ),
+                    color = if (kind.rest) trafficOtherColor() else privacyLine(kind.secret),
+                )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                slices.forEachIndexed { i, s ->
-                    Row(Modifier.heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.size(8.dp).background(sliceColors[i], RoundedCornerShape(2.dp)))
-                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(
-                                if (s.rest) restName else s.label,
-                                style = Theme[typography][caption],
-                                color = Theme[colors][textSecondary],
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            if (s.secret) MagpiePill(stringResource(Res.string.magpie_privacy_secret), MagpieTone.Bad)
-                        }
+        }
+    }
+}
+
+/** A part's line: in the page's full light for the ones that matter most in their list, a step back for the others. */
+@Composable
+private fun privacyLine(matters: Boolean): Color = (if (matters) MagpieTone.Accent else MagpieTone.Neutral).color()
+
+/**
+ * Masking in the text itself: a sentence as one writes it and as the vendor reads it, what was swapped marked in both. Only
+ * counts ever come from Magpie, so the sentence is made up.
+ */
+@Composable
+private fun PrivacySpecimen() {
+    val sentence = stringResource(Res.string.moon_magpiea_privacy_sample)
+    val ink = Theme[colors][accent]
+    val serif = Theme[typography][section]
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            MagpieLabel(stringResource(Res.string.moon_magpiea_privacy_you_write), maxLines = 2)
+            MagpieMarked(magpieMarkIn(sentence, stringResource(Res.string.moon_magpiea_privacy_sample_name), ink), style = serif, color = Theme[colors][text])
+        }
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            MagpieLabel(stringResource(Res.string.moon_magpiea_privacy_vendor_reads), maxLines = 2)
+            MagpieMarked(magpieMarkIn(sentence, PLACEHOLDER, ink, code = true), style = serif, color = Theme[colors][textSecondary])
+        }
+        MagpieMarked(magpieMarkIn(stringResource(Res.string.magpie_privacy_intro), PLACEHOLDER, null, code = true), style = Theme[typography][bodySmall])
+    }
+}
+
+// ── for whom ────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Each app with what was masked for it, against the period before, and how many of its requests were looked through; where there
+ * is room, how it went over the days too. Before the trends are read, only how much each had.
+ */
+@Composable
+private fun PrivacyApps(reply: PrivacyReply, totals: PrivacyTotals, more: PrivacyMore?, trend: PrivacyTrend?, days: Int) {
+    val apps = more?.apps.orEmpty()
+    val mine = stringResource(Res.string.magpie_privacy_hermes)
+    MagpieCard(title = stringResource(Res.string.magpie_privacy_apps_title), subtitle = stringResource(Res.string.magpie_privacy_apps_hint, reply.hermesName)) {
+        when {
+            apps.isNotEmpty() -> BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val room = maxWidth >= 480.dp
+                Column {
+                    if (room) {
                         Text(
-                            magpieCount(s.n),
-                            style = Theme[typography][caption].copy(fontWeight = FontWeight.Medium),
-                            color = Theme[colors][text],
-                            textAlign = TextAlign.End,
-                            maxLines = 1,
-                            modifier = Modifier.widthIn(min = 34.dp),
-                        )
-                        Text(
-                            magpiePercent(if (total > 0) s.n.toDouble() / total else 0.0),
+                            stringResource(Res.string.magpie_privacy_col_days, days),
                             style = Theme[typography][caption],
                             color = Theme[colors][textTertiary],
                             textAlign = TextAlign.End,
-                            maxLines = 1,
-                            modifier = Modifier.width(32.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    apps.forEach { app ->
+                        PrivacyPart(
+                            app.name,
+                            app.n,
+                            totals.n,
+                            listOfNotNull(if (app.hermes) mine else null, privacyAppCompared(app, trend)),
+                            words = listOfNotNull(
+                                if (app.looked > 0) stringResource(Res.string.moon_magpiea_privacy_checked, magpieCount(app.looked), magpiePercent(app.maskedShare)) else null,
+                                if (app.rules > 0) stringResource(Res.string.magpie_privacy_rules_alone_n, magpieCount(app.rules)) else null,
+                            ).joinToString(", "),
+                            color = privacyLine(app.hermes),
+                            days = if (room) app.series else null,
                         )
                     }
                 }
             }
-        }
-        val different = slices.filter { !it.rest }.joinToString(" · ") { "${it.label} ${magpieCount(it.distinct)}" }
-        Text(stringResource(Res.string.magpie_privacy_kinds_distinct, different), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-    }
-}
-
-@Composable
-private fun PrivacyHeatmapCard(more: PrivacyMore, hourNow: Int?) {
-    val grid = more.grid.orEmpty()
-    val cells = remember(more, hourNow) { more.cells(hourNow) }
-    var picked by remember(more) { mutableStateOf<Pair<Int, Int>?>(null) }
-    MagpieCard(title = stringResource(Res.string.magpie_privacy_heatmap_title), subtitle = stringResource(Res.string.magpie_privacy_heatmap_hint)) {
-        if (grid.isEmpty()) {
-            MagpieEmpty(stringResource(Res.string.magpie_privacy_no_daily))
-            return@MagpieCard
-        }
-        val dense = grid.size > 10
-        val heatmapName = stringResource(Res.string.magpie_privacy_heatmap_title)
-        val accentColor = Theme[colors][accent]
-        val zero = Theme[colors][well]
-        val peak = cells.flatten().filterNotNull().maxOrNull()?.coerceAtLeast(1) ?: 1
-        val rowHeight = if (dense) 12.dp else 18.dp
-        val gap = 2.dp
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.width(44.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
-                grid.forEachIndexed { i, r ->
-                    Box(Modifier.height(rowHeight), contentAlignment = Alignment.CenterStart) {
-                        val show = !dense || i % 2 == 0 || i == grid.lastIndex
-                        if (show) Text(privacyDayName(r.day), style = Theme[typography][caption].copy(fontSize = 12.sp), color = Theme[colors][textTertiary], maxLines = 1)
-                    }
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                val height = rowHeight * grid.size + gap * (grid.size - 1)
-                Canvas(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(height)
-                        .semantics { contentDescription = heatmapName }
-                        .pointerInput(cells) {
-                            detectTapGestures { o ->
-                                val col = (o.x / (size.width / 24f)).toInt().coerceIn(0, 23)
-                                val row = (o.y / (size.height.toFloat() / cells.size)).toInt().coerceIn(0, cells.lastIndex)
-                                val hit = row to col
-                                picked = if (picked == hit || cells[row][col] == null) null else hit
-                            }
-                        },
-                ) {
-                    val g = gap.toPx()
-                    val w = (size.width - g * 23) / 24
-                    val h = rowHeight.toPx()
-                    cells.forEachIndexed { r, row ->
-                        row.forEachIndexed { c, v ->
-                            if (v == null) return@forEachIndexed
-                            val color = if (v <= 0) zero else accentColor.copy(alpha = 0.28f + 0.72f * (v.toFloat() / peak))
-                            val chosen = picked == (r to c)
-                            drawRoundRect(color, topLeft = Offset(c * (w + g), r * (h + g)), size = Size(w, h), cornerRadius = CornerRadius(2.5f))
-                            if (chosen) {
-                                drawRoundRect(
-                                    Color.Black.copy(alpha = 0.55f),
-                                    topLeft = Offset(c * (w + g), r * (h + g)),
-                                    size = Size(w, h),
-                                    cornerRadius = CornerRadius(2.5f),
-                                    style = Stroke(1.5f),
-                                )
-                            }
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    repeat(8) { k ->
-                        Text(
-                            (k * 3).toString(),
-                            style = Theme[typography][caption].copy(fontSize = 12.sp),
-                            color = Theme[colors][textTertiary],
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
-        val pick = picked
-        val readout = when {
-            pick != null -> {
-                val (r, c) = pick
-                stringResource(Res.string.magpie_privacy_cell, privacyDayName(grid[r].day), privacyHour(c), magpieCount(cells[r][c] ?: 0))
-            }
-            more.peak != null && more.peak!!.n > 0 -> more.peak!!.let {
-                stringResource(Res.string.magpie_privacy_busiest, privacyDayName(it.day), privacyHour(it.hour), magpieCount(it.n))
-            }
-            else -> null
-        }
-        if (readout != null) Text(readout, style = Theme[typography][bodySmall], color = if (pick != null) Theme[colors][text] else Theme[colors][textTertiary])
-    }
-}
-
-/** A row of a bar list: the [name] (and a Hermes mark), a bar of [n] against [max], the count and its share of [total]. */
-@Composable
-private fun PrivacyBarRow(name: String, n: Long, max: Long, total: Long, hermes: Boolean = false) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    name,
-                    style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium),
-                    color = Theme[colors][text],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (hermes) MagpiePill(stringResource(Res.string.magpie_privacy_hermes), MagpieTone.Accent)
-            }
-            Text(
-                magpieCount(n),
-                style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold),
-                color = Theme[colors][text],
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                modifier = Modifier.widthIn(min = 44.dp),
-            )
-            if (total > 0) {
-                Text(
-                    magpiePercent(n.toDouble() / total),
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textTertiary],
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    modifier = Modifier.width(36.dp),
-                )
-            }
-        }
-        MagpieMeter(if (max > 0) n.toDouble() / max else 0.0, tone = if (hermes) MagpieTone.Accent else MagpieTone.Neutral, height = 5.dp)
-    }
-}
-
-@Composable
-private fun PrivacyAppsCard(reply: PrivacyReply, more: PrivacyMore?, trend: PrivacyTrend?, days: Int) {
-    val total = reply.totals?.n ?: 0
-    MagpieCard(
-        title = stringResource(Res.string.magpie_privacy_apps_title),
-        subtitle = stringResource(Res.string.magpie_privacy_apps_hint, reply.hermesName),
-    ) {
-        val apps = more?.apps.orEmpty()
-        when {
-            apps.isNotEmpty() -> BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val wide = maxWidth >= 700.dp
-                val max = apps.maxOf { it.n }.coerceAtLeast(1)
-                Column {
-                    if (wide) PrivacyAppsHead(days)
-                    apps.forEachIndexed { i, a ->
-                        if (i > 0 || wide) MagpieDivider()
-                        if (wide) PrivacyAppWide(a, max, total, trend) else PrivacyAppPhone(a, max, total, trend)
-                    }
-                }
-            }
-            reply.clients.isNotEmpty() -> {
-                val max = reply.clients.maxOf { it.n }
-                reply.clients.forEach { PrivacyBarRow(it.name, it.n, max, total, it.hermes) }
+            reply.clients.isNotEmpty() -> Column {
+                reply.clients.forEach { PrivacyPart(it.name, it.n, totals.n, if (it.hermes) listOf(mine) else emptyList(), color = privacyLine(it.hermes)) }
             }
             else -> MagpieEmpty(stringResource(Res.string.magpie_privacy_no_apps))
         }
     }
 }
 
+/** How an app compares with the period before; one that had nothing masked then is new, and one nobody knew then says nothing. */
 @Composable
-private fun privacyAppTrend(a: PrivacyApp, trend: PrivacyTrend?): String? = when {
-    a.before == null -> null
-    a.before == 0L -> if (a.n > 0) stringResource(Res.string.magpie_privacy_new) else null
-    else -> privacyTrendWords(trend, a.n, a.before)?.words
-}
+private fun privacyAppCompared(app: PrivacyApp, trend: PrivacyTrend?): String? =
+    if (app.before == 0L) stringResource(Res.string.magpie_privacy_new).takeIf { app.n > 0 } else privacyCompared(trend, app.n, app.before)
 
+/** The vendors that would have seen the values. */
 @Composable
-private fun PrivacyAppPhone(a: PrivacyApp, max: Long, total: Long, trend: PrivacyTrend?) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        PrivacyBarRow(a.name, a.n, max, total, a.hermes)
-        val line = listOfNotNull(
-            privacyAppTrend(a, trend),
-            if (a.looked > 0) stringResource(Res.string.magpie_privacy_checked_with, magpieCount(a.looked), magpiePercent(a.maskedShare)) else null,
-            if (a.rules > 0) stringResource(Res.string.magpie_privacy_rules_alone_n, magpieCount(a.rules)) else null,
-        ).joinToString(" · ")
-        if (line.isNotBlank()) Text(line, style = Theme[typography][caption], color = Theme[colors][textTertiary])
-    }
-}
-
-private val PRIVACY_COLUMNS = listOf(1.5f, 1.7f, 0.8f, 1.0f, 0.7f, 1.2f, 0.7f)
-
-@Composable
-private fun PrivacyAppsHead(days: Int) {
-    val heads = listOf(
-        stringResource(Res.string.magpie_privacy_col_app),
-        stringResource(Res.string.magpie_privacy_values_masked),
-        stringResource(Res.string.magpie_privacy_col_before),
-        stringResource(Res.string.magpie_privacy_col_days, days),
-        stringResource(Res.string.magpie_privacy_col_checked),
-        stringResource(Res.string.magpie_privacy_col_with_values),
-        stringResource(Res.string.magpie_privacy_col_rules),
-    )
-    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        heads.forEachIndexed { i, h ->
-            Text(
-                h,
-                style = Theme[typography][dev.hermeskotlin.designsystem.label].copy(fontSize = 12.sp),
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = if (i in listOf(2, 4, 6)) TextAlign.End else TextAlign.Start,
-                modifier = Modifier.weight(PRIVACY_COLUMNS[i]),
-            )
-        }
-    }
-}
-
-@Composable
-private fun PrivacyAppWide(a: PrivacyApp, max: Long, total: Long, trend: PrivacyTrend?) {
-    val tone = if (a.hermes) MagpieTone.Accent else MagpieTone.Neutral
-    val small = Theme[typography][bodySmall]
-    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(PRIVACY_COLUMNS[0]), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(a.name, style = small.copy(fontWeight = FontWeight.Medium), color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (a.hermes) MagpiePill(stringResource(Res.string.magpie_privacy_hermes), MagpieTone.Accent)
-        }
-        Row(Modifier.weight(PRIVACY_COLUMNS[1]), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MagpieMeter(a.n.toDouble() / max, Modifier.weight(1f), tone = tone, height = 5.dp)
-            Text(magpieCount(a.n), style = small.copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text], maxLines = 1)
-            Text(magpiePercent(if (total > 0) a.n.toDouble() / total else 0.0), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
-        }
-        Text(privacyAppTrend(a, trend) ?: "—", style = Theme[typography][caption], color = Theme[colors][textTertiary], textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.weight(PRIVACY_COLUMNS[2]))
-        Box(Modifier.weight(PRIVACY_COLUMNS[3])) {
-            MagpieSparkline(a.series.map { it.toDouble() }, color = if (a.hermes) Theme[colors][accent] else Theme[colors][textTertiary], height = 20.dp)
-        }
-        Text(if (a.looked > 0) magpieCount(a.looked) else "—", style = small, color = Theme[colors][text], textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.weight(PRIVACY_COLUMNS[4]))
-        Row(Modifier.weight(PRIVACY_COLUMNS[5]), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val f = a.maskedShare
-            if (f == null) {
-                Text("—", style = small, color = Theme[colors][textTertiary])
-            } else {
-                MagpieMeter(f, Modifier.weight(1f), tone = tone, height = 5.dp)
-                Text(magpiePercent(f), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
-            }
-        }
-        Text(if (a.rules > 0) magpieCount(a.rules) else "—", style = small, color = Theme[colors][textTertiary], textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.weight(PRIVACY_COLUMNS[6]))
-    }
-}
-
-@Composable
-private fun PrivacyProvidersCard(reply: PrivacyReply) {
+private fun PrivacyProviders(reply: PrivacyReply, totals: PrivacyTotals) {
+    val providers = remember(reply) { reply.providers.sortedByDescending { it.n } }
+    var all by remember { mutableStateOf(false) }
+    val more = if (all) 0 else providers.size - PROVIDERS_FIRST
     MagpieCard(title = stringResource(Res.string.magpie_privacy_providers_title), subtitle = stringResource(Res.string.magpie_privacy_providers_hint)) {
-        val providers = reply.providers.sortedByDescending { it.n }
         if (providers.isEmpty()) {
             MagpieEmpty(stringResource(Res.string.magpie_privacy_no_providers))
-            return@MagpieCard
-        }
-        val shown = providers.take(7)
-        val max = shown.maxOf { it.n }
-        val total = reply.totals?.n ?: providers.sumOf { it.n }
-        shown.forEach { PrivacyBarRow(it.name, it.n, max, total) }
-        if (providers.size > shown.size) {
-            Text(
-                pluralStringResource(Res.plurals.magpie_privacy_more_providers, providers.size - shown.size, providers.size - shown.size),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-            )
+        } else {
+            Column {
+                providers.take(if (all) providers.size else PROVIDERS_FIRST).forEach { PrivacyPart(it.name, it.n, totals.n) }
+                if (more > 0) MagpieLink(pluralStringResource(Res.plurals.magpie_privacy_more_providers, more, more), { all = true })
+            }
         }
     }
 }
 
+/** How Magpie came upon the different values, and what each way means. */
 @Composable
-private fun PrivacyFoundCard(reply: PrivacyReply) {
+private fun PrivacyFound(by: PrivacyFoundBy) {
     MagpieCard(title = stringResource(Res.string.magpie_privacy_found_title), subtitle = stringResource(Res.string.magpie_privacy_found_hint)) {
-        val by = reply.by
         if (by.total <= 0) {
             MagpieEmpty(stringResource(Res.string.magpie_privacy_no_detections))
-            return@MagpieCard
-        }
-        val ways = listOf(
-            Triple(Res.string.magpie_privacy_found_known, Res.string.magpie_privacy_found_known_hint, by.known),
-            Triple(Res.string.magpie_privacy_found_model, Res.string.magpie_privacy_found_model_hint, by.model),
-            Triple(Res.string.magpie_privacy_found_rule, Res.string.magpie_privacy_found_rule_hint, by.rule),
-        )
-        val wayColors = listOf(1, 2, 4).map { magpieSeriesColor(it) }
-        MagpieShareBar(ways.map { it.third.toDouble() }, wayColors, height = 12.dp)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ways.forEachIndexed { i, (name, hint, n) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.padding(top = 4.dp).size(8.dp).background(wayColors[i], RoundedCornerShape(2.dp)))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(stringResource(name), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text], modifier = Modifier.weight(1f))
-                            Text(magpieCount(n), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-                            Text(magpiePercent(n.toDouble() / by.total), style = Theme[typography][caption], color = Theme[colors][textTertiary], textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 32.dp))
-                        }
-                        Text(stringResource(hint), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                    }
-                }
+        } else {
+            Column {
+                PrivacyPart(stringResource(Res.string.magpie_privacy_found_known), by.known, by.total, words = stringResource(Res.string.magpie_privacy_found_known_hint))
+                PrivacyPart(stringResource(Res.string.magpie_privacy_found_model), by.model, by.total, words = stringResource(Res.string.magpie_privacy_found_model_hint))
+                PrivacyPart(stringResource(Res.string.magpie_privacy_found_rule), by.rule, by.total, words = stringResource(Res.string.magpie_privacy_found_rule_hint))
             }
         }
     }
 }
 
+// ── when ────────────────────────────────────────────────────────────────────────────────────
+
+/** The hours masking comes at: day by day, or, where that couldn't be read ([error]), the hours of all the days together. */
 @Composable
-private fun PrivacyHoursCard(hours: List<Long>) {
-    MagpieCard(title = stringResource(Res.string.magpie_privacy_hours_title), subtitle = stringResource(Res.string.magpie_privacy_hours_hint)) {
-        var selected by remember(hours) { mutableStateOf<Int?>(null) }
-        MagpieBars(hours.map { it.toDouble() }, height = 96.dp, selected = selected, onSelect = { selected = it }, description = stringResource(Res.string.magpie_privacy_hours_title))
-        PrivacyAxis(privacyHour(0), privacyHour(23))
-        selected?.let {
-            Text(stringResource(Res.string.magpie_privacy_hour_readout, privacyHour(it), magpieCount(hours[it])), style = Theme[typography][bodySmall], color = Theme[colors][text])
+private fun PrivacyWhen(reply: PrivacyReply, more: PrivacyMore?, hourNow: Int?, notes: List<String>, error: String?) {
+    if (more != null) {
+        PrivacyDays(more, hourNow)
+        if (notes.isNotEmpty()) MagpieNotice(stringResource(Res.string.magpie_privacy_partly_read, notes.joinToString(", ")), MagpieTone.Neutral)
+    } else {
+        if (reply.hours.size == 24) PrivacyHours(reply.hours)
+        if (error != null) MagpieNotice(stringResource(Res.string.magpie_privacy_more_failed, error), MagpieTone.Neutral)
+    }
+}
+
+/** Every hour of the period as a dot, and in words the busiest of them, or the one tapped in its place. */
+@Composable
+private fun PrivacyDays(more: PrivacyMore, hourNow: Int?) {
+    val days = more.grid.orEmpty()
+    val cells = remember(more, hourNow) { more.cells(hourNow) }
+    val dots = remember(cells) { cells.map { hours -> hours.map { it?.toDouble() } } }
+    var picked by remember(more) { mutableStateOf<Pair<Int, Int>?>(null) }
+    val title = stringResource(Res.string.magpie_privacy_heatmap_title)
+    MagpieCard(title = title, subtitle = stringResource(Res.string.moon_magpiea_privacy_when_hint)) {
+        if (days.isEmpty()) {
+            MagpieEmpty(stringResource(Res.string.magpie_privacy_no_daily))
+        } else {
+            MagpieHours(rows = dots, names = days.map { privacyDayName(it.day) }, description = title, picked = picked, onPick = { picked = it })
+            val at = picked
+            val peak = more.peak?.takeIf { it.n > 0 }
+            val said = when {
+                at != null -> stringResource(
+                    Res.string.moon_magpiea_privacy_hour,
+                    privacyDayName(days[at.first].day),
+                    privacyHour(at.second),
+                    magpieCount(cells[at.first][at.second] ?: 0L),
+                )
+                peak != null -> stringResource(Res.string.moon_magpiea_privacy_busiest, privacyDayName(peak.day), privacyHour(peak.hour), magpieCount(peak.n))
+                else -> null
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (said != null) Text(said, style = Theme[typography][bodySmall].magpieFigures(), color = Theme[colors][if (at != null) text else textSecondary])
+                if (days.any { !it.known }) MagpieQuiet(stringResource(Res.string.moon_magpiea_privacy_when_unknown))
+            }
         }
     }
 }
 
-/** One fact of the setup: a status dot ([on] green, off amber, null none), its name, value and a line under it. */
+/** The day's [hours], all days of the period together. */
 @Composable
-private fun PrivacyFact(on: Boolean?, name: String, value: String, sub: String, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(
-                Modifier.size(7.dp).background(
-                    when (on) {
-                        true -> Theme[colors][success]
-                        false -> Theme[colors][warning]
-                        null -> Theme[colors][textTertiary].copy(alpha = 0.5f)
-                    },
-                    RoundedCornerShape(50),
-                ),
-            )
-            Text(name, style = Theme[typography][dev.hermeskotlin.designsystem.label].copy(fontSize = 12.sp), color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(value, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-        Text(sub, style = Theme[typography][caption], color = Theme[colors][textTertiary])
+private fun PrivacyHours(hours: List<Long>) {
+    var picked by remember(hours) { mutableStateOf<Int?>(null) }
+    val title = stringResource(Res.string.magpie_privacy_hours_title)
+    MagpieCard(title = title, subtitle = stringResource(Res.string.magpie_privacy_hours_hint)) {
+        MagpieChart(
+            values = hours.map { it.toDouble() },
+            name = { magpieCount(hours[it]) + ", " + privacyHour(it) },
+            ends = listOf(privacyHour(0), privacyHour(23)),
+            description = title,
+            height = 84.dp,
+            selected = picked,
+            onSelect = { picked = it },
+        )
     }
 }
 
+// ── how it is set up ────────────────────────────────────────────────────────────────────────
+
+/** One thing about how masking is set up: how it stands ([tone]), its [name], what it is set to ([value]) and [words] on what that means. */
+private class PrivacyFact(val tone: MagpieTone, val name: String, val value: String, val words: String)
+
+/** How masking is set up, to read: Magpie's own page is where it changes. */
 @Composable
-private fun PrivacySetupCard(s: PrivacySetup, url: String) {
+private fun PrivacySetUp(setup: PrivacySetup, url: String) {
     val uri = LocalUriHandler.current
-    val open: @Composable () -> Unit = {
-        Button(
-            stringResource(Res.string.magpie_privacy_open_in_magpie),
-            onClick = { runCatching { uri.openUri(url.trimEnd('/') + "/?view=masking") } },
-            variant = ButtonVariant.Outline,
-            size = ButtonSize.Small,
-            leadingIcon = Lucide.ExternalLink,
-        )
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val wideCard = maxWidth >= 560.dp
-    MagpieCard(
-        title = stringResource(Res.string.magpie_privacy_setup_title),
-        subtitle = stringResource(Res.string.magpie_privacy_setup_hint),
-        trailing = if (wideCard && url.isNotBlank()) ({ open() }) else null,
-    ) {
-        if (s.off) MagpieNotice(stringResource(Res.string.magpie_privacy_nothing_is_masked), MagpieTone.Warn)
-        val masked = stringResource(Res.string.magpie_privacy_masked)
-        val off = stringResource(Res.string.magpie_privacy_off)
-        val lists = listOfNotNull(
-            if (s.words > 0) pluralStringResource(Res.plurals.magpie_privacy_masked_words, s.words.toInt(), s.words.toInt()) else null,
-            if (s.allow > 0) pluralStringResource(Res.plurals.magpie_privacy_exceptions, s.allow.toInt(), s.allow.toInt()) else null,
-            if (s.rules > 0) pluralStringResource(Res.plurals.magpie_privacy_custom_rules, s.rules.toInt(), s.rules.toInt()) else null,
-        )
-        val warns = stringResource(Res.string.magpie_privacy_action_warn)
-        val blocks = stringResource(Res.string.magpie_privacy_action_block)
-        val facts = listOf<@Composable (Modifier) -> Unit>(
-            { m -> PrivacyFact(s.secrets, stringResource(Res.string.magpie_privacy_secrets), if (s.secrets) masked else off, stringResource(Res.string.magpie_privacy_secrets_sub), m) },
-            { m -> PrivacyFact(s.personal, stringResource(Res.string.magpie_privacy_personal), if (s.personal) masked else off, stringResource(Res.string.magpie_privacy_personal_sub), m) },
-            { m ->
-                PrivacyFact(
-                    s.model.on,
-                    stringResource(Res.string.magpie_privacy_model),
-                    if (s.model.on) s.model.name.ifBlank { stringResource(Res.string.magpie_privacy_on) } else off,
-                    if (s.model.on) {
-                        listOfNotNull(
-                            if (s.model.device.isNotBlank()) stringResource(Res.string.magpie_privacy_runs_on, s.model.device) else null,
-                            if (s.model.auto) stringResource(Res.string.magpie_privacy_started_when_needed) else null,
-                        ).joinToString(" · ")
-                    } else {
-                        stringResource(Res.string.magpie_privacy_model_off_sub)
-                    },
-                    m,
-                )
-            },
-            { m ->
-                PrivacyFact(
-                    s.images.on && s.images.reader.isNotBlank(),
-                    stringResource(Res.string.magpie_privacy_images),
-                    when {
-                        !s.images.on -> off
-                        s.images.reader.isNotBlank() -> stringResource(Res.string.magpie_privacy_images_read)
-                        else -> stringResource(Res.string.magpie_privacy_images_no_reader)
-                    },
-                    if (s.images.on) {
-                        listOfNotNull(
-                            s.images.reader.takeIf { it.isNotBlank() },
-                            if (s.images.strict) stringResource(Res.string.magpie_privacy_images_strict) else null,
-                        ).joinToString(" · ")
-                    } else {
-                        stringResource(Res.string.magpie_privacy_images_off_sub)
-                    },
-                    m,
-                )
-            },
-            { m -> PrivacyFact(null, stringResource(Res.string.magpie_privacy_lists), lists.joinToString(" · ").ifBlank { stringResource(Res.string.magpie_privacy_none) }, stringResource(Res.string.magpie_privacy_lists_sub), m) },
-            { m ->
-                PrivacyFact(
-                    null,
-                    stringResource(Res.string.magpie_privacy_when_found),
-                    if (s.actions.isEmpty()) stringResource(Res.string.magpie_privacy_every_kind_masked)
-                    else s.actions.joinToString(" · ") { a -> "${a.kind} " + if (a.action == "block") blocks else if (a.action == "warn") warns else a.action },
-                    stringResource(Res.string.magpie_privacy_when_found_sub),
-                    m,
-                )
-            },
-            { m ->
-                PrivacyFact(
-                    null,
-                    stringResource(Res.string.magpie_privacy_instead),
-                    s.routeTo.ifBlank { off },
-                    stringResource(if (s.routeTo.isNotBlank()) Res.string.magpie_privacy_instead_on_sub else Res.string.magpie_privacy_instead_off_sub),
-                    m,
-                )
-            },
-            { m ->
-                PrivacyFact(
-                    s.unmasked.isEmpty(),
-                    stringResource(Res.string.magpie_privacy_unmasked),
-                    if (s.unmasked.isEmpty()) stringResource(Res.string.magpie_privacy_no_provider) else s.unmasked.joinToString(", "),
-                    stringResource(Res.string.magpie_privacy_unmasked_sub),
-                    m,
-                )
-            },
-        )
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val perRow = if (maxWidth >= 760.dp) 4 else 2
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                facts.chunked(perRow).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        row.forEach { it(Modifier.weight(1f)) }
-                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            }
+    MagpieCard(title = stringResource(Res.string.magpie_privacy_setup_title), subtitle = stringResource(Res.string.magpie_privacy_setup_hint)) {
+        TrafficGrid(privacyFacts(setup), minWidth = 260.dp, maxPerRow = 2, spacing = 28.dp, rowSpacing = 0.dp) { fact, modifier -> PrivacyFactRow(fact, modifier) }
+        if (url.isNotBlank()) {
+            MagpieLink(
+                stringResource(Res.string.magpie_privacy_open_in_magpie),
+                { runCatching { uri.openUri(url.trimEnd('/') + "/?view=masking") } },
+                icon = Glyphs.ExternalLink,
+            )
         }
-        if (!wideCard && url.isNotBlank()) open()
-    }
     }
 }
 
-/** Kinds that aren't secrets, in the series' colours less its red, so red stays for secrets. */
-private val PRIVACY_PLAIN_COLORS: List<Color>
-    @Composable get() = magpieSeries().let { s -> listOf(0, 1, 2, 4, 5, 6, 7).map { s[it] } }
+/** A [fact] with its small moon before its name and what it is set to at the far end, or under the name where both don't fit. */
+@Composable
+private fun PrivacyFactRow(fact: PrivacyFact, modifier: Modifier = Modifier) {
+    val first = with(LocalDensity.current) { lunaRowWords.lineHeight.toDp() }
+    Row(modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
+        Box(Modifier.width(MagpieStateWords).height(first), contentAlignment = Alignment.CenterStart) { MagpieDot(fact.tone) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Beside(
+                start = { Text(fact.name, style = lunaRowWords, color = Theme[colors][text]) },
+                end = { Text(fact.value, style = lunaRowWords.copy(fontWeight = FontWeight.Normal), color = Theme[colors][textSecondary]) },
+            )
+            if (fact.words.isNotBlank()) MagpieQuiet(fact.words)
+        }
+    }
+}
 
-/** Secrets, in a family of reds. */
-private val PRIVACY_SECRET_COLORS: List<Color>
-    @Composable get() = listOf(Theme[colors][danger], magpieSeriesColor(3), Theme[colors][warning], magpieSeriesColor(5))
+/** What is on has a lit moon and what is off a dark one; copper is for what lets text through that one may think is masked. */
+@Composable
+private fun privacyFacts(s: PrivacySetup): List<PrivacyFact> {
+    val masked = stringResource(Res.string.magpie_privacy_masked)
+    val off = stringResource(Res.string.magpie_privacy_off)
+    val warns = stringResource(Res.string.magpie_privacy_action_warn)
+    val blocks = stringResource(Res.string.magpie_privacy_action_block)
+    val reader = s.images.reader
+    val lists = listOfNotNull(
+        if (s.words > 0) pluralStringResource(Res.plurals.magpie_privacy_masked_words, s.words.toInt(), s.words.toInt()) else null,
+        if (s.allow > 0) pluralStringResource(Res.plurals.magpie_privacy_exceptions, s.allow.toInt(), s.allow.toInt()) else null,
+        if (s.rules > 0) pluralStringResource(Res.plurals.magpie_privacy_custom_rules, s.rules.toInt(), s.rules.toInt()) else null,
+    )
+    return listOf(
+        PrivacyFact(
+            privacyTone(s.secrets),
+            stringResource(Res.string.magpie_privacy_secrets),
+            if (s.secrets) masked else off,
+            stringResource(Res.string.magpie_privacy_secrets_sub),
+        ),
+        PrivacyFact(
+            privacyTone(s.personal),
+            stringResource(Res.string.magpie_privacy_personal),
+            if (s.personal) masked else off,
+            stringResource(Res.string.magpie_privacy_personal_sub),
+        ),
+        PrivacyFact(
+            privacyTone(s.model.on),
+            stringResource(Res.string.magpie_privacy_model),
+            if (s.model.on) s.model.name.ifBlank { stringResource(Res.string.magpie_privacy_on) } else off,
+            if (s.model.on) {
+                listOfNotNull(
+                    if (s.model.device.isNotBlank()) stringResource(Res.string.magpie_privacy_runs_on, s.model.device) else null,
+                    if (s.model.auto) stringResource(Res.string.magpie_privacy_started_when_needed) else null,
+                ).joinToString(", ")
+            } else {
+                stringResource(Res.string.magpie_privacy_model_off_sub)
+            },
+        ),
+        PrivacyFact(
+            if (s.images.on && reader.isBlank()) MagpieTone.Warn else privacyTone(s.images.on),
+            stringResource(Res.string.magpie_privacy_images),
+            when {
+                !s.images.on -> off
+                reader.isBlank() -> stringResource(Res.string.magpie_privacy_images_no_reader)
+                else -> stringResource(Res.string.magpie_privacy_images_read)
+            },
+            if (s.images.on) {
+                listOfNotNull(
+                    reader.takeIf { it.isNotBlank() },
+                    if (s.images.strict) stringResource(Res.string.magpie_privacy_images_strict) else null,
+                ).joinToString(", ")
+            } else {
+                stringResource(Res.string.magpie_privacy_images_off_sub)
+            },
+        ),
+        PrivacyFact(
+            privacyTone(lists.isNotEmpty()),
+            stringResource(Res.string.magpie_privacy_lists),
+            lists.joinToString(", ").ifBlank { stringResource(Res.string.magpie_privacy_none) },
+            stringResource(Res.string.magpie_privacy_lists_sub),
+        ),
+        PrivacyFact(
+            privacyTone(!s.off),
+            stringResource(Res.string.magpie_privacy_when_found),
+            if (s.actions.isEmpty()) {
+                stringResource(Res.string.magpie_privacy_every_kind_masked)
+            } else {
+                s.actions.joinToString(", ") { it.kind + " " + when (it.action) { "block" -> blocks; "warn" -> warns; else -> it.action } }
+            },
+            stringResource(Res.string.magpie_privacy_when_found_sub),
+        ),
+        PrivacyFact(
+            privacyTone(s.routeTo.isNotBlank()),
+            stringResource(Res.string.magpie_privacy_instead),
+            s.routeTo.ifBlank { off },
+            stringResource(if (s.routeTo.isNotBlank()) Res.string.magpie_privacy_instead_on_sub else Res.string.magpie_privacy_instead_off_sub),
+        ),
+        PrivacyFact(
+            if (s.unmasked.isEmpty()) MagpieTone.Good else MagpieTone.Warn,
+            stringResource(Res.string.magpie_privacy_unmasked),
+            if (s.unmasked.isEmpty()) stringResource(Res.string.magpie_privacy_no_provider) else s.unmasked.joinToString(", "),
+            stringResource(Res.string.magpie_privacy_unmasked_sub),
+        ),
+    )
+}
+
+private fun privacyTone(on: Boolean): MagpieTone = if (on) MagpieTone.Good else MagpieTone.Neutral

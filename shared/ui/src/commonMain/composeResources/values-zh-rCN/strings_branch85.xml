@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="branch85_duplicate">复制对话</string>
+    <string name="branch85_copying">正在复制对话…</string>
+    <string name="branch85_copied">已复制对话</string>
+    <string name="branch85_detail">已复制保存的消息。正在进行的这一轮可能不包含在内。未发送新请求。</string>
+    <string name="branch85_unsupported">此网关不支持从历史记录复制对话。请尝试在原对话中使用 /branch。</string>
+    <string name="branch85_uncertain">无法确认是否已复制。请先查看对话列表，再决定是否重试。</string>
+    <string name="branch85_failed">无法复制此对话</string>
+    <string name="branch85_busy">请等回复完成后再试。</string>
+    <string name="branch85_changed">对话已更改。请检查后再试。</string>
+</resources>

@@ -97,7 +97,7 @@ object Messages4SmsLimit {
         val quota = koin.getOrNull<SmsQuota>() ?: return
         val limit = koin.getOrNull<SettingsStore>()?.settings?.value?.messages4?.smsDailyLimit ?: return
         val ok = quota.claim(id, limit)
-        if (!ok) throw PhoneToolException("Luna has sent its $limit texts for today (the daily limit in Settings › Phone › Messages and notifications); none was sent.")
+        if (!ok) throw PhoneToolException("Luna has sent its $limit texts for today (the daily limit in Settings › Phone › Messages & notifications); none was sent.")
     }
 
     suspend fun release(id: String) {

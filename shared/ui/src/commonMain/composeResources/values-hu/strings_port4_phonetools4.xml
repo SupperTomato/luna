@@ -38,7 +38,7 @@
     <string name="ptl4_at_arm_needs_code">Előbb állíts be lopásgátló kódot.</string>
     <string name="ptl4_at_section_tools">Eszközök</string>
     <string name="ptl4_at_tools_master_off">A telefoneszközök ki vannak kapcsolva: kapcsold be őket a Beállítások › Telefoneszközök alatt, hogy elérjék az ügynököt.</string>
-    <string name="ptl4_at_ask_note">Amíg egy eszköz Először kérdezzen beállítása be van kapcsolva (Beállítások › Telefoneszközök), minden használat előbb a telefonon kérdez. Aki zárolt telefont tart a kezében, semmit sem engedélyezhet: elveszett vagy ellopott telefonnál kapcsold ki az Először kérdezzen opciót azoknál az eszközöknél, amelyeknek azonnal kell működniük.</string>
+    <string name="ptl4_at_ask_note">Ezek az eszközök egyelőre nem működhetnek kérdezés nélkül. Elveszett telefonon a kérdéseik válasz nélkül maradnak.</string>
     <string name="ptl4_at_section_allow">Amit az Androidnak engedélyeznie kell</string>
     <string name="ptl4_at_allow_camera">Kamera engedélyezése</string>
     <string name="ptl4_at_allow_mic">Mikrofon engedélyezése</string>

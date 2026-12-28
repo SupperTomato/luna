@@ -10,14 +10,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PenLine
-import com.composables.icons.lucide.Trash2
+import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.PenLine
+import dev.hermeskotlin.designsystem.icons.Trash2
 import dev.hermeskotlin.core.chat.AttachmentKind
 import dev.hermeskotlin.core.chat.OutgoingAttachment
 import dev.hermeskotlin.core.chat.ReplyMedia
+import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.ui.chat.ImageViewer
 import dev.hermeskotlin.ui.chat.LocalMediaLoader
 import dev.hermeskotlin.ui.chat.ReplyImageGalleryState
@@ -119,9 +121,10 @@ fun rememberChatFinish5DraftViewer(
     }
 }
 
-/** The viewer's toolbar for a draft photo: Mark up and Remove, beside Close. */
+/** The viewer's keys for a draft photo, beside its name: Mark up and Remove. */
 @Composable
 internal fun ChatFinish5DraftButtons(draft: ViewerDraftActions, source: String?) {
-    IconButton(Lucide.PenLine, contentDescription = stringResource(Res.string.cf5_draft_markup), onClick = { source?.let(draft.markUp) }, tint = Color.White)
-    IconButton(Lucide.Trash2, contentDescription = stringResource(Res.string.cf5_draft_remove), onClick = { source?.let(draft.remove) }, tint = Color.White)
+    val ink = Theme[colors][text]
+    IconButton(Glyphs.PenLine, contentDescription = stringResource(Res.string.cf5_draft_markup), onClick = { source?.let(draft.markUp) }, tint = ink)
+    IconButton(Glyphs.Trash2, contentDescription = stringResource(Res.string.cf5_draft_remove), onClick = { source?.let(draft.remove) }, tint = ink)
 }

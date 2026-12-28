@@ -5,7 +5,7 @@
     <string name="luna_sky_stars">Estrellas en la pantalla de inicio</string>
     <string name="luna_sky_stars_detail">Titilan despacio; se apagan con el ahorro de batería</string>
     <string name="luna_sky_glow">Brillo de luna</string>
-    <string name="luna_sky_glow_detail">Luz suave detrás de la parte superior de cada pantalla</string>
+    <string name="luna_sky_glow_detail">Estrellas cálidas de noche y luz suave al amanecer.</string>
     <string name="luna_real_moon">Seguir la luna real</string>
     <string name="luna_real_moon_detail">La luna de Hermes muestra la fase de esta noche (%1$s)</string>
     <string name="luna_moon_new">Luna nueva</string>
@@ -16,7 +16,6 @@
     <string name="luna_moon_waning_gibbous">Gibosa menguante</string>
     <string name="luna_moon_last_quarter">Cuarto menguante</string>
     <string name="luna_moon_waning_crescent">Luna menguante</string>
-    <string name="luna_accent_gold">Oro</string>
     <string name="luna_accent_silver">Plata</string>
     <string name="luna_accent_rose">Rosa</string>
     <string name="luna_accent_aurora">Aurora</string>

@@ -1,27 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The cover-screen widget (CoverWidget); colors are the home-screen widget's (widget.xml). -->
-    <style name="CoverWidgetAction">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:background">@drawable/widget_gateway</item>
-        <item name="android:gravity">center</item>
-        <item name="android:orientation">vertical</item>
-        <item name="android:padding">8dp</item>
+    <!-- The cover-screen widget (CoverWidget); its colours, its pane and its Moon's lean are the other widgets' (widget.xml). -->
+    <style name="CoverWidgetMoon" parent="WidgetMoon">
+        <item name="android:layout_width">184dp</item>
+        <item name="android:layout_height">184dp</item>
+        <item name="android:layout_marginTop">-40dp</item>
+        <item name="android:layout_marginEnd">@dimen/widget_moon_large_end</item>
     </style>
 
+    <!-- One of the three controls: its glyph over its name, all of it the target. -->
+    <style name="CoverWidgetAction">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/widget_action</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+
+    <!-- As tall as the lit key beside it, so the three names stand on one line and the glyphs in the middle of it. -->
     <style name="CoverWidgetActionIcon">
-        <item name="android:layout_width">48dp</item>
-        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">96dp</item>
         <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">@color/widget_text</item>
     </style>
 
     <style name="CoverWidgetActionLabel">
-        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">6dp</item>
         <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center_horizontal</item>
         <item name="android:importantForAccessibility">no</item>
-        <item name="android:maxLines">1</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
         <item name="android:textColor">@color/widget_text</item>
         <item name="android:textSize">14sp</item>
     </style>

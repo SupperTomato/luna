@@ -11,22 +11,34 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
+import android.text.format.DateUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
+import android.widget.TextClock
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.atNight
+import dev.hermeskotlin.android.blackToTheEdges
+import dev.hermeskotlin.android.clearOfBars
+import dev.hermeskotlin.android.dp
+import dev.hermeskotlin.android.font
+import dev.hermeskotlin.android.horizon
+import dev.hermeskotlin.android.hungMoon
+import dev.hermeskotlin.android.key
+import dev.hermeskotlin.android.quiet
+import dev.hermeskotlin.android.serif
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -39,6 +51,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import dev.hermeskotlin.designsystem.R as Pictures
 
 /**
  * How Luna's own alarms ring: an exact alarm clock (AlarmManager.setAlarmClock, which also shows the next one in
@@ -163,11 +176,16 @@ class Tools3AlarmReceiver : BroadcastReceiver() {
 
 /**
  * The alarm over the lock screen while one rings, with Stop and Snooze; opened from the status bar's alarm clock,
- * the alarms and timers Luna keeps, each with Cancel. Plain views: it must draw at once, on any screen.
+ * the alarms and timers Luna keeps, each with Cancel. Black like the voice pages, at any hour. Plain views: it must draw at
+ * once, on any screen.
  */
 class Tools3AlarmActivity : Activity() {
     private val scope = MainScope()
     private var ringing: String? = null
+    private val night by lazy { atNight() }
+
+    /** A flip phone's cover screen, or a phone on its side: the sky gives way to the words and the keys. */
+    private val low get() = resources.configuration.screenHeightDp < 480
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -182,6 +200,7 @@ class Tools3AlarmActivity : Activity() {
             }
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
+        blackToTheEdges()
         open += this
         draw()
     }
@@ -196,38 +215,100 @@ class Tools3AlarmActivity : Activity() {
         val book = GlobalContext.getOrNull()?.getOrNull<Tools3AlarmBook>() ?: return finish()
         scope.launch {
             val kept = withContext(Dispatchers.IO) { book.list() }
-            val column = LinearLayout(this@Tools3AlarmActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(24), dp(48), dp(24), dp(24))
-                setBackgroundColor(Color.rgb(16, 16, 20))
-            }
-            val now = System.currentTimeMillis()
-            val zone = ZoneId.systemDefault()
-            val shown = ringing?.let { id -> kept.filter { it.id == id } } ?: kept
-            if (shown.isEmpty()) column.addView(text(getString(R.string.pt3_alarm_none), 18f))
-            for (alarm in shown) {
-                val name = alarm.label ?: getString(if (alarm.kind == Tools3AlarmBook.KIND_TIMER) R.string.pt3_alarm_timer else R.string.pt3_alarm_alarm)
-                column.addView(text(name, if (ringing != null) 34f else 22f, bold = true))
-                Tools3AlarmBook.nextRing(alarm, now, zone)?.takeIf { ringing == null }?.let { at ->
-                    val time = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(zone).format(Instant.ofEpochMilli(at))
-                    column.addView(text(time, 16f))
-                }
-                if (ringing != null) {
-                    column.addView(button(getString(R.string.pt3_alarm_stop)) { act { book.stop(alarm.id) } })
-                    column.addView(button(getString(R.string.pt3_alarm_snooze)) { act { book.snooze(alarm.id) } })
-                } else {
-                    column.addView(button(getString(R.string.pt3_alarm_cancel)) {
-                        scope.launch {
-                            withContext(Dispatchers.IO) { book.cancel(alarm.id) }
-                            draw()
-                        }
-                    })
-                }
-            }
-            setContentView(ScrollView(this@Tools3AlarmActivity).apply { addView(column); setBackgroundColor(Color.rgb(16, 16, 20)) })
+            val id = ringing
+            val page = if (id == null) keptPage(book, kept) else kept.firstOrNull { it.id == id }?.let { ringingPage(book, it) } ?: keptPage(book, emptyList())
+            setContentView(ScrollView(night).apply {
+                isFillViewport = true
+                addView(page)
+            })
         }
     }
+
+    /** The one that rings: what time it is and what for, under a large Moon; and on the horizon Stop, the one lit key, and Snooze. */
+    private fun ringingPage(book: Tools3AlarmBook, alarm: Tools3KeptAlarm): View {
+        val clock = TextClock(night).apply {
+            format12Hour = "h:mm"
+            format24Hour = "HH:mm"
+            typeface = night.font(Pictures.font.newsreader_display)
+            letterSpacing = -0.02f
+            includeFontPadding = false
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (low) 56f else 92f)
+            setTextColor(ContextCompat.getColor(night, R.color.widget_text))
+        }
+        val words = column().apply {
+            gravity = Gravity.BOTTOM
+            setPadding(dp(24), dp(24), dp(24), dp(20))
+            clearOfBars(bottom = false)
+            addView(clock)
+            addView(night.serif(nameOf(alarm), if (low) 24f else 32f), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+            addView(night.quiet(getString(R.string.pt3_alarm_from_agent)), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(4) })
+        }
+        val sky = FrameLayout(night).apply {
+            addView(night.hungMoon(if (low) 180 else 340))
+            addView(words, FrameLayout.LayoutParams(MATCH, MATCH))
+        }
+        val foot = night.horizon(
+            night.key(getString(R.string.pt3_alarm_stop), lit = true) { act { book.stop(alarm.id) } }.apply { minHeight = dp(64) },
+            night.key(getString(R.string.pt3_alarm_snooze), lit = false) { act { book.snooze(alarm.id) } },
+        ).apply { clearOfBars(top = false) }
+        return column().apply {
+            addView(sky, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(foot, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
+    }
+
+    /** What Luna keeps: each alarm by its time, its name and day under it, and Cancel beside it. */
+    private fun keptPage(book: Tools3AlarmBook, kept: List<Tools3KeptAlarm>): View {
+        val page = column().apply {
+            setPadding(dp(24), dp(if (low) 24 else 132), dp(24), dp(24))
+            clearOfBars()
+            addView(night.serif(getString(R.string.pt3_alarm_channel), 40f).also { ViewCompat.setAccessibilityHeading(it, true) })
+        }
+        if (kept.isEmpty()) {
+            page.addView(night.quiet(getString(R.string.pt3_alarm_none)), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(12) })
+        }
+        for (alarm in kept) page.addView(row(book, alarm), LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(24) })
+        return FrameLayout(night).apply {
+            addView(night.hungMoon(if (low) 120 else 200))
+            addView(page, FrameLayout.LayoutParams(MATCH, WRAP))
+        }
+    }
+
+    private fun row(book: Tools3AlarmBook, alarm: Tools3KeptAlarm): View {
+        val zone = ZoneId.systemDefault()
+        val at = Tools3AlarmBook.nextRing(alarm, System.currentTimeMillis(), zone)
+        val name = nameOf(alarm)
+        val separator = getString(R.string.phone_list_separator)
+        val words = column().apply {
+            if (at == null) {
+                addView(night.serif(name, 28f))
+            } else {
+                val day = DateUtils.formatDateTime(context, at, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
+                addView(night.serif(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone).format(Instant.ofEpochMilli(at)), 28f))
+                addView(night.quiet(name + separator + day))
+            }
+        }
+        val cancel = night.key(getString(R.string.pt3_alarm_cancel), lit = false) {
+            scope.launch {
+                withContext(Dispatchers.IO) { book.cancel(alarm.id) }
+                draw()
+            }
+        }.apply {
+            // A screen reader hears which one: every row has this key.
+            contentDescription = getString(R.string.pt3_alarm_cancel) + separator + name
+            setPadding(dp(18), 0, dp(18), 0)
+        }
+        return LinearLayout(night).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(words, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(cancel, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dp(16) })
+        }
+    }
+
+    private fun nameOf(alarm: Tools3KeptAlarm): String =
+        alarm.label ?: getString(if (alarm.kind == Tools3AlarmBook.KIND_TIMER) R.string.pt3_alarm_timer else R.string.pt3_alarm_alarm)
+
+    private fun column() = LinearLayout(night).apply { orientation = LinearLayout.VERTICAL }
 
     private fun act(what: suspend () -> Unit) {
         scope.launch {
@@ -236,26 +317,10 @@ class Tools3AlarmActivity : Activity() {
         }
     }
 
-    private fun text(value: String, sp: Float, bold: Boolean = false) = TextView(this).apply {
-        text = value
-        setTextColor(Color.WHITE)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-        gravity = Gravity.CENTER
-        if (bold) typeface = Typeface.DEFAULT_BOLD
-        setPadding(0, dp(8), 0, dp(8))
-    }
-
-    private fun button(label: String, onClick: () -> Unit) = Button(this).apply {
-        text = label
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-        minHeight = dp(64)
-        setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) }
-    }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-
     companion object {
+        private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+
         private val open = mutableSetOf<Tools3AlarmActivity>()
 
         /** The alarm screen for [ringing], or the list of kept alarms for null. */

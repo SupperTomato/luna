@@ -23,9 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowLeftRight
-import com.composables.icons.lucide.Lucide
 import dev.hermeskotlin.designsystem.components.Toast
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
 import dev.hermeskotlin.ui.FailoverNotice
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.MaxToastWidth
@@ -44,27 +43,27 @@ internal fun FailoverToast(notice: FailoverNotice?, onDismiss: () -> Unit) {
     if (notice != null) shown = notice
     val accessibility = LocalAccessibilityManager.current
     val timeout = remember(accessibility) {
-        accessibility?.calculateRecommendedTimeoutMillis(FAILOVER_MILLIS, containsIcons = true, containsText = true) ?: FAILOVER_MILLIS
+        accessibility?.calculateRecommendedTimeoutMillis(FAILOVER_MILLIS, containsText = true) ?: FAILOVER_MILLIS
     }
+    val moves = lunaMotionAllowed()
     LaunchedEffect(notice, timeout) {
         if (notice == null || timeout == Long.MAX_VALUE) return@LaunchedEffect
         delay(timeout)
         onDismiss()
     }
     Box(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
             visible = notice != null,
-            enter = fadeIn() + slideInVertically { it / 2 },
-            exit = fadeOut() + slideOutVertically { it / 2 },
+            enter = if (moves) fadeIn() + slideInVertically { it / 2 } else fadeIn(),
+            exit = if (moves) fadeOut() + slideOutVertically { it / 2 } else fadeOut(),
         ) {
             shown?.let {
                 Toast(
                     stringResource(Res.string.gateways_failed_over, it.from, it.to),
                     modifier = Modifier.widthIn(max = MaxToastWidth).fillMaxWidth(),
-                    icon = Lucide.ArrowLeftRight,
                     // It goes by itself, unless a screen reader keeps it until it's closed.
                     onDismiss = onDismiss.takeIf { timeout == Long.MAX_VALUE },
                 )

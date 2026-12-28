@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The launch screen's Moon by day: the porcelain one of the page it opens on (RealMoon.kt), leaning as it does there.
+    Android shows two thirds of this drawable, in a circle. At night it is the lit one in drawable-night.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="22%"
+    android:insetTop="22%"
+    android:insetRight="22%"
+    android:insetBottom="22%">
+    <rotate
+        android:drawable="@drawable/moon_d_10"
+        android:fromDegrees="-24"
+        android:toDegrees="-24" />
+</inset>

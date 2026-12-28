@@ -1,5 +1,6 @@
 package dev.hermeskotlin.ui.inbox
 
+import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.inbox.InboxRun
 import dev.hermeskotlin.core.inbox.InboxStore
 import dev.hermeskotlin.core.notify3.Notify3GatewayInbox
@@ -32,12 +33,18 @@ internal class Notify3InboxBridge(
     var profileErrors: Map<String, String> = emptyMap()
         private set
 
+    fun reset() {
+        sessions = emptyMap()
+        profileErrors = emptyMap()
+        active = false
+    }
+
     /**
      * Reads the gateway's Inbox into [store] for [url]: its runs, and which are unread. False when the gateway has
      * none (an older Hermes), and the page falls back to herald-push; also when it's empty and [pluginOn] (herald-push
      * is set up), whose runs then show as before.
      */
-    suspend fun load(store: InboxStore, url: String, pluginOn: Boolean = false): Boolean {
+    suspend fun load(store: InboxStore, url: String, pluginOn: Boolean, current: () -> Boolean): Boolean {
         val read = try {
             profiles.read(LIMIT)
         } catch (e: CancellationException) {
@@ -45,9 +52,9 @@ internal class Notify3InboxBridge(
         } catch (e: Exception) {
             null
         }
+        if (!current()) return false
         if (read == null || (read.runs.isEmpty() && read.errors.isEmpty() && pluginOn)) {
-            active = read != null && !pluginOn
-            profileErrors = emptyMap()
+            reset()
             return false
         }
         val runs = read.runs.map { it.run }
@@ -57,17 +64,20 @@ internal class Notify3InboxBridge(
         // A profile that couldn't be read keeps what was kept of it: it didn't say those reports are gone.
         val kept = if (read.errors.isEmpty() || store.bound != url) emptyList() else store.state.value.runs.filter { it.bot in read.errors }
         store.replace(url, (runs + kept).sortedByDescending { it.at }, complete = true)
+        if (!current()) return false
         store.notify3TakeReadState(url, runs, read.runs.filter { it.unread }.mapTo(HashSet()) { it.run.key })
+        if (!current()) return false
         active = true
         return true
     }
 
     /** Whether [run] came from the gateway's Inbox: read whole there is its chat, not a plugin's report. */
-    fun owns(run: InboxRun): Boolean = run.key in sessions
+    fun owns(run: InboxRun): Boolean = run.session != null && sessions[run.key]?.second == run.session
 
-    /** Tells the gateway [runs] were read (or one unread), in each run's own profile: every client sees it so. */
-    suspend fun markRead(runs: List<InboxRun>, read: Boolean = true) {
-        runs.mapNotNull { sessions[it.key] }.forEach { (profile, session) -> inbox.markRead(session, read, profile) }
+    /** A read is per session, on the connection and in the profile that own the report. */
+    suspend fun markRead(run: InboxRun, read: Boolean, link: ConnectionState.Connected): Boolean {
+        val (profile, session) = sessions[run.key] ?: return false
+        return session == run.session && inbox.markRead(session, read, profile, expected = link)
     }
 
     private companion object {

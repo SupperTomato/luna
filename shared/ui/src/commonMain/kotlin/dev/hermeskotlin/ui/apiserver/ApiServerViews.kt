@@ -1,106 +1,44 @@
 package dev.hermeskotlin.ui.apiserver
 
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.heightIn
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.X
-import dev.hermeskotlin.designsystem.components.DecisionButtons
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Cpu
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Send
-import com.composables.icons.lucide.Server
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.Square
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.core.apiserver.ApiServerApproval
 import dev.hermeskotlin.core.apiserver.ApiServerChatState
 import dev.hermeskotlin.core.apiserver.ApiServerEntry
 import dev.hermeskotlin.core.apiserver.ApiServerJob
 import dev.hermeskotlin.core.apiserver.ApiServerJobAction
-import dev.hermeskotlin.core.apiserver.ApiServerLine
 import dev.hermeskotlin.core.apiserver.ApiServerProbe
 import dev.hermeskotlin.core.apiserver.ApiServerSession
 import dev.hermeskotlin.core.apiserver.ApiServerTransport
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.MarkdownText
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.SegmentedControl
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.components.Surface
 import dev.hermeskotlin.designsystem.components.TextField
-import dev.hermeskotlin.designsystem.components.skyBackground
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.onAccent
-import dev.hermeskotlin.designsystem.onUserBubble
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.Server
 import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.userBubble
-import dev.hermeskotlin.designsystem.userBubbleStroke
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.connect.LunaOnbTint
 import dev.hermeskotlin.ui.connect.LunaOnboardingDivider
 import dev.hermeskotlin.ui.connect.LunaOnboardingGroup
-import dev.hermeskotlin.ui.connect.LunaOnboardingNotice
 import dev.hermeskotlin.ui.connect.LunaOnboardingOpened
 import dev.hermeskotlin.ui.connect.LunaOnboardingRow
 import dev.hermeskotlin.ui.isDesktop
@@ -109,7 +47,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /*
  * endpoints4: the API server's views, drawn from plain state so previews and snapshots need no server: the section
- * on the connect page, and the server's own page (Chat, Chats, Jobs, About).
+ * on the connect page, and the server's own pages. The chat (ApiServerLooks.kt) is the first of them; what the server has
+ * kept of others is a page over it (ApiServerRowLooks.kt), and its jobs (ApiServerJobLooks.kt) and what it is are over
+ * that one.
  */
 
 /** The "Hermes API server" card on the connect page: the servers added, then the form to add one. */
@@ -128,7 +68,7 @@ internal fun ApiServerConnectView(
     LunaOnboardingGroup(stringResource(Res.string.port4_endpoints4_api_group)) {
         for (entry in entries) {
             LunaOnboardingRow(
-                Lucide.Server, LunaOnbTint.connect, entry.label,
+                Glyphs.Server, LunaOnbTint.connect, entry.label,
                 detail = entry.url.substringAfter("://").takeIf { entry.name != null },
                 detailMono = true,
                 onClick = { onOpen(entry) },
@@ -138,7 +78,7 @@ internal fun ApiServerConnectView(
         var open by rememberSaveable { mutableStateOf(formOpenAtFirst) }
         LaunchedEffect(problem) { if (problem != null) open = true }
         LunaOnboardingRow(
-            if (entries.isEmpty()) Lucide.Server else Lucide.Plus, LunaOnbTint.connect,
+            if (entries.isEmpty()) Glyphs.Server else Glyphs.Plus, LunaOnbTint.connect,
             stringResource(Res.string.port4_endpoints4_api_add),
             onClick = { open = !open }, expanded = open,
         )
@@ -156,7 +96,7 @@ private fun ApiServerForm(
     onAdd: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Hint(stringResource(Res.string.port4_endpoints4_api_add_hint))
+        Text(stringResource(Res.string.port4_endpoints4_api_add_hint), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
         TextField(
             state = address,
             label = stringResource(Res.string.port4_endpoints4_api_address),
@@ -186,10 +126,11 @@ private fun ApiServerForm(
         Button(
             text = stringResource(if (checking) Res.string.port4_endpoints4_api_checking else Res.string.port4_endpoints4_api_check_add),
             onClick = onAdd,
+            modifier = Modifier.fillMaxWidth(),
+            // The one lit key is the connect page's own.
+            variant = ButtonVariant.Secondary,
             loading = checking,
             enabled = !checking,
-            // The form's own commit, so it reads as one.
-            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -233,9 +174,13 @@ internal interface ApiServerPageActions {
     fun jobAction(job: ApiServerJob, action: ApiServerJobAction)
 }
 
+/** The page this one stands over, which Back goes to; the chat is the last of them. */
+private val ApiServerTab.under: ApiServerTab get() = if (this == ApiServerTab.Chats) ApiServerTab.Chat else ApiServerTab.Chats
+
 /**
- * One API server's page over the sky: its name and Back, the tabs, and the tab. Until the server answers with its
- * key taken, only what's wrong and Try again. [voice]: gateway voice's controls (ApiServerVoiceUi.kt), or none.
+ * One API server's pages: its chat, and over it what else it has, each with a head of its own. Until the server answers
+ * with its key taken there is only what's wrong and Try again. [voice]: gateway voice's controls (ApiServerVoiceUi.kt),
+ * or none.
  */
 @Composable
 internal fun ApiServerPageView(
@@ -245,346 +190,20 @@ internal fun ApiServerPageView(
     onTab: (ApiServerTab) -> Unit,
     voice: ApiServerVoiceSlots = ApiServerVoiceSlots.None,
 ) {
-    BoxWithConstraints(
-        Modifier.fillMaxSize().skyBackground().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        // The cover screen with an approval waiting: the tabs step aside so the approval and its choices fit.
-        val tabsAside = maxHeight < 420.dp && tab == ApiServerTab.Chat && ui.chat.approval != null
-        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight()) {
-            val tabsShown = (ui.probe as? ApiServerLoad.Ready)?.value is ApiServerProbe.Ok
-            ApiServerPageBar(
-                ui.title, ui.address, onBack = actions::back,
-                action = { if (tabsShown && tab == ApiServerTab.Chat) ApiServerNewChatButton(enabled = !ui.chat.busy, onClick = actions::newChat) },
-            )
-            when (val probe = ui.probe) {
-                ApiServerLoad.Loading -> Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) { Spinner() }
-                is ApiServerLoad.Failed -> ProblemCard(probe.message, actions)
-                is ApiServerLoad.Ready -> if (probe.value !is ApiServerProbe.Ok) {
-                    ProblemCard(probeProblemText(probe.value), actions)
-                } else {
-                    val labels = mapOf(
-                        ApiServerTab.Chat to stringResource(Res.string.port4_endpoints4_api_tab_chat),
-                        ApiServerTab.Chats to stringResource(Res.string.port4_endpoints4_api_tab_chats),
-                        ApiServerTab.Jobs to stringResource(Res.string.port4_endpoints4_api_tab_jobs),
-                        ApiServerTab.About to stringResource(Res.string.port4_endpoints4_api_tab_about),
-                    )
-                    if (!tabsAside) SegmentedControl(
-                        options = ApiServerTab.entries,
-                        selected = tab,
-                        onSelect = onTab,
-                        optionLabel = { labels.getValue(it) },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        when (tab) {
-                            ApiServerTab.Chat -> ChatTab(ui, actions, voice)
-                            ApiServerTab.Chats -> SessionsTab(ui.sessions, actions)
-                            ApiServerTab.Jobs -> JobsTab(ui.jobs, ui.busyJob, actions)
-                            ApiServerTab.About -> AboutTab(ui, probe.value as ApiServerProbe.Ok, actions, voice)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProblemCard(message: String, actions: ApiServerPageActions) {
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)) {
-        ApiServerProblemNotice(message)
-        Button(stringResource(Res.string.port4_endpoints4_api_retry), onClick = actions::retry, leadingIcon = Lucide.RefreshCw, modifier = Modifier.fillMaxWidth().padding(top = 20.dp))
-        // Removing is the other way out: a button that says it removes, well apart from Try again (it asks first).
-        Button(
-            stringResource(Res.string.port4_endpoints4_api_remove), onClick = actions::remove, variant = ButtonVariant.Danger, size = ButtonSize.Small,
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 28.dp).heightIn(min = MinTouchTarget),
-        )
-    }
-}
-
-@Composable
-private fun ChatTab(ui: ApiServerPageUi, actions: ApiServerPageActions, voice: ApiServerVoiceSlots) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val chat = ui.chat
-    // The cover screen: the approval drops its description and keeps the command to two lines.
-    val compact = maxHeight < 420.dp
-    Column(Modifier.fillMaxSize()) {
-        val list = rememberLazyListState()
-        // Follows the reply as it's written: to the end of the last line, however tall it is. A request, as
-        // ChatScreen does, so the list moves at its next layout rather than being measured from the effect's thread.
-        LaunchedEffect(chat.lines.size, chat.lines.lastOrNull()?.text?.length) {
-            if (chat.lines.isNotEmpty()) list.requestScrollToItem(chat.lines.size - 1, 1_000_000)
-        }
-        // A short screen with an approval waiting gives the approval the room the chat had, so its choices and the
-        // message field both keep their size.
-        val approvalOnly = compact && chat.approval != null
-        if (!approvalOnly) LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            state = list,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            // Short chats sit down by the message field, as chats do, rather than leaving a gap over the approval.
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
-        ) {
-            if (chat.lines.isEmpty()) item("empty") { ApiServerEmptyChat(Modifier.fillParentMaxSize()) }
-            // The reply still being written while an approval waits: its last tool waits for that OK.
-            val waitingId = chat.lines.lastOrNull()?.takeIf { chat.approval != null && it.streaming }?.id
-            items(chat.lines, key = { it.id }) { line -> ChatLine(line, voice, waiting = line.id == waitingId) }
-        }
-        // Pinned over the message field, so its choices stay in view however short the screen (the cover screen).
-        chat.approval?.let { approval ->
-            if (approvalOnly) {
-                Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) { ApprovalCard(approval, actions, compact) }
-            } else {
-                // As much room under the card, by the message field, as over it.
-                Box(Modifier.padding(bottom = 6.dp)) { ApprovalCard(approval, actions, compact) }
-            }
-        }
-        val activity = chat.status ?: chat.thinking?.let { stringResource(Res.string.port4_endpoints4_api_thinking) }
-        if (chat.busy && activity != null) {
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spinner()
-                Text(activity, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        chat.error?.let { error ->
-            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(error, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.weight(1f))
-                Button(stringResource(Res.string.port4_endpoints4_api_dismiss), onClick = actions::dismissError, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            }
-        }
-        Composer(ui, actions, voice)
-    }
-}
-
-@Composable
-private fun ChatLine(line: ApiServerLine, voice: ApiServerVoiceSlots, waiting: Boolean = false) {
-    if (line.role == ApiServerLine.Role.User) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-            Box(
-                Modifier
-                    .widthIn(max = 320.dp)
-                    .background(Theme[colors][userBubble], shape)
-                    .border(1.dp, Theme[colors][userBubbleStroke], shape)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) {
-                Text(line.text, style = Theme[typography][body], color = Theme[colors][onUserBubble])
-            }
-        }
-        return
-    }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (line.tools.isNotEmpty()) ApiServerToolLine(line.tools, waiting)
-        if (line.text.isNotEmpty()) MarkdownText(line.text, streaming = line.streaming)
-        if (line.cut) Text(stringResource(Res.string.port4_endpoints4_api_cut), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        if (!line.streaming && line.text.isNotEmpty()) voice.replyActions(line.text)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ApprovalCard(approval: ApiServerApproval, actions: ApiServerPageActions, compact: Boolean) {
-    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                dev.hermeskotlin.designsystem.components.TintedIcon(Lucide.ShieldAlert, LunaOnbTint.key)
-                Text(stringResource(Res.string.port4_endpoints4_api_approval_title), style = Theme[typography][body], color = Theme[colors][textColor])
-            }
-            if (approval.description.isNotBlank() && !compact) Hint(approval.description)
-            if (approval.command.isNotBlank()) {
-                val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-                Text(
-                    approval.command,
-                    style = Theme[typography][code],
-                    color = Theme[colors][textColor],
-                    maxLines = if (compact) 2 else 6,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().background(Theme[colors][well], shape).border(1.dp, Theme[colors][stroke], shape).padding(10.dp),
-                )
-            }
-            // The other approval cards' pair: Deny first and Allow once, equal and side by side (DecisionButtons).
-            // Wider allowances follow as quieter text actions, so none is as easy to reach as a one-off yes.
-            val safe = "deny".takeIf { it in approval.choices }
-            val first = listOf("once", "session", "always").firstOrNull { it in approval.choices }
-            val rest = approval.choices.filter { it != safe && it != first }
-            if (safe != null && first != null) {
-                DecisionButtons(
-                    safe = choiceLabel(safe),
-                    onSafe = { actions.answer(safe) },
-                    confirm = choiceLabel(first),
-                    onConfirm = { actions.answer(first) },
-                    safeIcon = Lucide.X,
-                    confirmIcon = Lucide.Check,
-                )
-            }
-            val loose = if (safe != null && first != null) rest else approval.choices.sortedBy { if (it == "deny") 0 else 1 }
-            if (loose.isNotEmpty()) {
-                val paired = safe != null && first != null
-                // Text actions line their words up with the card's edge (a ghost pill's own inset pulled back).
-                FlowRow(
-                    if (paired) Modifier.offset(x = -ButtonSize.Small.horizontalPadding) else Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    for (choice in loose) {
-                        Button(
-                            text = choiceLabel(choice),
-                            onClick = { actions.answer(choice) },
-                            // Beside the pair they step back; without one, every answer weighs the same.
-                            variant = if (safe != null && first != null) ButtonVariant.Ghost else ButtonVariant.Tonal,
-                            size = ButtonSize.Small,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun choiceLabel(choice: String): String = when (choice) {
-    "once" -> stringResource(Res.string.port4_endpoints4_api_choice_once)
-    "session" -> stringResource(Res.string.port4_endpoints4_api_choice_session)
-    "always" -> stringResource(Res.string.port4_endpoints4_api_choice_always)
-    "deny" -> stringResource(Res.string.port4_endpoints4_api_choice_deny)
-    else -> choice
-}
-
-@Composable
-private fun Composer(ui: ApiServerPageUi, actions: ApiServerPageActions, voice: ApiServerVoiceSlots) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // New chat is in the page's bar, labelled.
-        ApiServerMessageField(
-            state = ui.composer,
-            placeholder = stringResource(Res.string.port4_endpoints4_api_message),
-            keyboardOptions = KeyboardOptions(imeAction = if (isDesktop) ImeAction.Send else ImeAction.Default),
-            onKeyboardAction = { if (isDesktop) actions.send() },
-            modifier = Modifier.weight(1f),
-        )
-        voice.composerAction()
-        if (ui.chat.busy) {
-            IconButton(Lucide.Square, contentDescription = stringResource(Res.string.port4_endpoints4_api_stop), onClick = actions::stop, tint = Theme[colors][onAccent], containerColor = Theme[colors][accent])
-        } else {
-            IconButton(Lucide.Send, contentDescription = stringResource(Res.string.port4_endpoints4_api_send), onClick = actions::send, tint = Theme[colors][onAccent], containerColor = Theme[colors][accent])
-        }
-    }
-}
-
-@Composable
-private fun SessionsTab(sessions: ApiServerLoad<List<ApiServerSession>>, actions: ApiServerPageActions) {
-    LaunchedEffect(Unit) { if (sessions !is ApiServerLoad.Ready) actions.loadSessions() }
-    ListTab(sessions, Res.string.port4_polish9_api_chats_heading, Res.string.port4_endpoints4_api_chats_empty, Res.string.port4_endpoints4_api_chats_failed, actions::loadSessions) { list ->
-        val use24 = dev.hermeskotlin.ui.components.uses24HourClock()
-        LunaOnboardingGroup(null) {
-            list.forEachIndexed { i, session ->
-                if (i > 0) LunaOnboardingDivider()
-                // Every row alike: when, at the title's end; under it the preview, or (when the title is the preview)
-                // how many messages.
-                ApiServerRow(
-                    Lucide.MessagesSquare, LunaOnbTint.chat,
-                    session.title ?: session.preview ?: session.id,
-                    detail = (session.preview.takeIf { session.title != null })?.take(120)
-                        ?: session.messageCount?.let { stringResource(Res.string.port4_endpoints4_api_messages, it) },
-                    meta = dev.hermeskotlin.ui.components.messageTime(session.lastActive, use24).takeIf { it.isNotEmpty() },
-                    onClick = { actions.openSession(session) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun JobsTab(jobs: ApiServerLoad<List<ApiServerJob>>, busy: String?, actions: ApiServerPageActions) {
-    LaunchedEffect(Unit) { if (jobs !is ApiServerLoad.Ready) actions.loadJobs() }
-    ListTab(jobs, Res.string.port4_polish9_api_jobs_heading, Res.string.port4_endpoints4_api_jobs_empty, Res.string.port4_endpoints4_api_jobs_failed, actions::loadJobs) { list ->
-        LunaOnboardingGroup(null) {
-            list.forEachIndexed { i, job ->
-                if (i > 0) LunaOnboardingDivider(inset = false)
-                ApiServerJobRow(job, busy) { action -> actions.jobAction(job, action) }
-            }
-        }
+    val ok = (ui.probe as? ApiServerLoad.Ready)?.value as? ApiServerProbe.Ok ?: return ApiServerClosedPage(ui, actions)
+    val up = { onTab(tab.under) }
+    PlatformBackHandler(enabled = tab != ApiServerTab.Chat, onBack = up)
+    when (tab) {
+        ApiServerTab.Chat -> ApiServerChatPage(ui, actions, voice, onHistory = { onTab(ApiServerTab.Chats) })
+        ApiServerTab.Chats -> ApiServerHistoryPage(ui, ok, actions, onBack = up, onOpen = onTab)
+        ApiServerTab.Jobs -> ApiServerJobsPage(ui, actions, onBack = up)
+        ApiServerTab.About -> ApiServerAboutPage(ui, ok, actions, voice, onBack = up)
     }
 }
 
 /** `2026-12-18T09:30:00+00:00` as `2026-12-18 09:30`; anything else as it came. */
 internal fun apiServerTime(iso: String): String =
     if (iso.length >= 16 && iso[10] == 'T') iso.substring(0, 10) + " " + iso.substring(11, 16) else iso
-
-@Composable
-private fun <T> ListTab(
-    load: ApiServerLoad<List<T>>,
-    heading: org.jetbrains.compose.resources.StringResource,
-    empty: org.jetbrains.compose.resources.StringResource,
-    failed: org.jetbrains.compose.resources.StringResource,
-    onRefresh: () -> Unit,
-    content: @Composable ColumnScope.(List<T>) -> Unit,
-) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        // Refresh on the list's own line, over it, where it reads as the list's.
-        ApiServerListHeader(stringResource(heading), onRefresh)
-        when (load) {
-            ApiServerLoad.Loading -> Box(Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) { Spinner() }
-            is ApiServerLoad.Failed -> Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { Hint(stringResource(failed, load.message)) }
-            is ApiServerLoad.Ready -> if (load.value.isEmpty()) {
-                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { Hint(stringResource(empty)) }
-            } else {
-                content(load.value)
-            }
-        }
-    }
-}
-
-@Composable
-private fun AboutTab(ui: ApiServerPageUi, ok: ApiServerProbe.Ok, actions: ApiServerPageActions, voice: ApiServerVoiceSlots) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        LunaOnboardingGroup(null) {
-            ApiServerRow(Lucide.Server, LunaOnbTint.connect, ok.version?.let { stringResource(Res.string.port4_endpoints4_api_version, it) } ?: stringResource(Res.string.port4_endpoints4_api_title), detail = ui.address, detailMono = true)
-            ok.model?.let {
-                LunaOnboardingDivider()
-                ApiServerRow(Lucide.Cpu, LunaOnbTint.plain, stringResource(Res.string.port4_endpoints4_api_model), detail = it, detailMono = true)
-            }
-            ui.transport?.let {
-                LunaOnboardingDivider()
-                ApiServerRow(Lucide.MessagesSquare, LunaOnbTint.chat, stringResource(Res.string.port4_endpoints4_api_transport), detail = transportText(it))
-            }
-        }
-        voice.about()
-        LunaOnboardingGroup(stringResource(Res.string.port4_endpoints4_api_missing)) {
-            Text(
-                stringResource(Res.string.port4_endpoints4_api_missing_detail),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textSecondary],
-                modifier = Modifier.padding(12.dp),
-            )
-        }
-        Button(stringResource(Res.string.port4_endpoints4_api_remove), onClick = actions::remove, variant = ButtonVariant.Danger, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-    }
-}
-
-@Composable
-private fun transportText(transport: ApiServerTransport): String = stringResource(
-    when (transport) {
-        ApiServerTransport.Runs -> Res.string.port4_endpoints4_api_transport_runs
-        ApiServerTransport.Responses -> Res.string.port4_endpoints4_api_transport_responses
-        ApiServerTransport.ChatCompletions -> Res.string.port4_endpoints4_api_transport_completions
-    },
-)
-
-@Composable
-private fun Hint(message: String) {
-    Text(message, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-}
 
 /** Where gateway voice (ApiServerVoiceUi.kt) puts its controls on the page; [None] for no voice. */
 internal interface ApiServerVoiceSlots {

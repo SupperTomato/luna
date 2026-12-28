@@ -3,7 +3,7 @@ package dev.hermeskotlin.ui.botscreen
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-/** What the viewer page tells the app about the stream it was opened for (Giton22/kyllene PR #319, MIT). */
+/** What the viewer page tells the app about the stream it was opened for (Giton22 PR #319, MIT). */
 sealed interface BotScreenViewerEvent {
     /** The screen shows. */
     data object Connected : BotScreenViewerEvent

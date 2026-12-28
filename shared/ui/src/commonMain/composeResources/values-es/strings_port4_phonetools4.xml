@@ -38,7 +38,7 @@
     <string name="ptl4_at_arm_needs_code">Primero fija un código antirrobo.</string>
     <string name="ptl4_at_section_tools">Herramientas</string>
     <string name="ptl4_at_tools_master_off">Las herramientas del teléfono están desactivadas: actívalas en Ajustes › Herramientas del teléfono para que lleguen al agente.</string>
-    <string name="ptl4_at_ask_note">Mientras Preguntar antes de una herramienta esté activado (Ajustes › Herramientas del teléfono), cada uso pregunta en el teléfono antes de actuar. Quien tenga un teléfono bloqueado no puede permitir nada: para un teléfono perdido o robado, desactiva Preguntar antes en las herramientas que quieras que actúen al momento.</string>
+    <string name="ptl4_at_ask_note">Todavía no hay forma de que estas herramientas actúen sin preguntar. En un teléfono perdido, sus preguntas quedan sin respuesta.</string>
     <string name="ptl4_at_section_allow">Lo que Android debe permitir</string>
     <string name="ptl4_at_allow_camera">Permitir la cámara</string>
     <string name="ptl4_at_allow_mic">Permitir el micrófono</string>

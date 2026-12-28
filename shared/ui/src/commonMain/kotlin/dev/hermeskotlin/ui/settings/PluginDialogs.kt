@@ -5,15 +5,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
+import androidx.compose.ui.Alignment
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RefreshCw
 import dev.hermeskotlin.core.plugins.NextPromptApi
 import dev.hermeskotlin.core.push.PluginUpdate
 import dev.hermeskotlin.core.push.PushApi
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.ui.admin.LunaHermesActions
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -26,21 +27,14 @@ private val PLUGIN_SOURCE = PushApi.PLUGIN_REPO.substringAfter("://")
  */
 @Composable
 internal fun PluginInstallDialog(visible: Boolean, feature: String, what: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    Dialog(
+    PluginQuestion(
         visible = visible,
-        onDismissRequest = onDismiss,
         title = stringResource(Res.string.plugin_install_title),
-        message = stringResource(
-            Res.string.plugin_install_message,
-            feature,
-            PushApi.PLUGIN_VERSION,
-            PLUGIN_SOURCE,
-            what,
-        ),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.common_turn_on), onClick = onConfirm, size = ButtonSize.Small)
-        },
+        message = stringResource(Res.string.plugin_install_message, feature, PushApi.PLUGIN_VERSION, PLUGIN_SOURCE, what),
+        no = stringResource(Res.string.common_cancel),
+        yes = stringResource(Res.string.common_turn_on),
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
     )
 }
 
@@ -50,19 +44,18 @@ internal fun PluginInstallDialog(visible: Boolean, feature: String, what: String
  */
 @Composable
 internal fun SuggestionsInstallDialog(visible: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    Dialog(
+    PluginQuestion(
         visible = visible,
-        onDismissRequest = onDismiss,
         title = stringResource(Res.string.plugin_next_prompt_title),
         message = stringResource(
             Res.string.plugin_next_prompt_message,
             NextPromptApi.PLUGIN_VERSION,
             NextPromptApi.PLUGIN_REPO.substringAfter("://"),
         ),
-        actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.common_install), onClick = onConfirm, size = ButtonSize.Small)
-        },
+        no = stringResource(Res.string.common_cancel),
+        yes = stringResource(Res.string.common_install),
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
     )
 }
 
@@ -74,29 +67,41 @@ internal fun PluginUpdateRow(update: PluginUpdate, onUpdate: () -> Unit) {
         if (update.needed) {
             stringResource(Res.string.plugin_update_needed_row, update.available)
         } else {
-            stringResource(Res.string.plugin_update_row, update.installed, update.available)
+            stringResource(Res.string.moon_settings_plugin_update, update.installed, update.available)
         },
-        Lucide.RefreshCw,
+        Glyphs.RefreshCw,
     ) { asking = true }
-    Dialog(
+    PluginQuestion(
         visible = asking,
-        onDismissRequest = { asking = false },
         title = stringResource(Res.string.plugin_update_title),
         // The closing sentence is its own line, so each language can end the paragraph its own way.
         message = stringResource(Res.string.plugin_update_message, update.available, PLUGIN_SOURCE) + " " +
             stringResource(
                 if (update.needed) Res.string.plugin_update_needs_it else Res.string.plugin_update_optional,
             ),
+        no = stringResource(Res.string.common_not_now),
+        yes = stringResource(Res.string.common_update),
+        onDismiss = { asking = false },
+        onConfirm = {
+            asking = false
+            onUpdate()
+        },
+    )
+}
+
+/** What Luna is about to put on the gateway and from where, with [no] and [yes]: on two lines where one can't hold both. */
+@Composable
+private fun PluginQuestion(visible: Boolean, title: String, message: String, no: String, yes: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    Dialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = title,
+        message = message,
         actions = {
-            Button(stringResource(Res.string.common_not_now), onClick = { asking = false }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(
-                stringResource(Res.string.common_update),
-                onClick = {
-                    asking = false
-                    onUpdate()
-                },
-                size = ButtonSize.Small,
-            )
+            LunaHermesActions(alignment = Alignment.End) {
+                Button(no, onClick = onDismiss, variant = ButtonVariant.Ghost)
+                Button(yes, onClick = onConfirm)
+            }
         },
     )
 }

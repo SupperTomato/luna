@@ -15,6 +15,8 @@ import dev.hermeskotlin.core.chat.SharedContent
 fun sharedContent(context: Context, intent: Intent): SharedContent? {
     val action = intent.action
     if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return null
+    // Recents can rebuild the task with its original share intent, even without saved activity state.
+    if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     val streams = buildList {
         if (action == Intent.ACTION_SEND) {
             IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let(::add)

@@ -1,40 +1,38 @@
 package dev.hermeskotlin.ui.memorybots
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.config.ConfigApi
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.memorybots.ChatPersonalities
 import dev.hermeskotlin.core.memorybots.ChatPersonality
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.errorMessage
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.SheetSection
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Sparkles
+import dev.hermeskotlin.ui.bots.DialogBody
+import dev.hermeskotlin.ui.chat.LunaChatSheet
+import dev.hermeskotlin.ui.chat.LunaSheetEmpty
+import dev.hermeskotlin.ui.chat.LunaSheetSkeleton
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.rooms.ChoiceRow
+import dev.hermeskotlin.ui.rooms.SheetWords
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
@@ -54,64 +52,68 @@ private fun configApi(): ConfigApi? = runCatching { KoinPlatform.getKoinOrNull()
 @Composable
 fun ChatPersonalityMenuAction(panel: ChatPersonalityPanel, dismiss: () -> Unit) {
     if (remember { configApi() } == null) return
-    SheetAction(stringResource(Res.string.mbots_personality_menu), Lucide.Sparkles, {
+    SheetAction(stringResource(Res.string.mbots_personality_menu), Glyphs.Sparkles, {
         dismiss()
         panel.open = true
     })
 }
 
 /**
- * The chat's personality sheet, after adebnar/hermes-android's persona sheet: the gateway's personalities (Hermes's
- * own and the profile's config `personalities`, with their descriptions), the one in use marked, and None. Picking
- * one runs `/personality <name>` in this chat ([run] takes the command's name and argument); Hermes applies it to
- * the chat at once and keeps it as the profile's default for new chats, which the sheet says.
+ * The chat's personality sheet: none at all, Hermes's own, and under them those of the profile's config, each with what it
+ * is like. Picking one runs `/personality <name>` in this chat ([run] takes the command's name and argument); Hermes
+ * applies it to the chat at once and keeps it as the profile's default for new chats, which the sheet says.
  */
 @Composable
 fun ChatPersonalityOverlay(panel: ChatPersonalityPanel, gateway: GatewayUrl, profile: String?, run: (String, String) -> Unit) {
     val api = remember { configApi() } ?: return
     var config by remember { mutableStateOf<ApiResult<JsonObject>?>(null) }
-    LaunchedEffect(panel.open, gateway, profile) {
+    var tries by remember { mutableIntStateOf(0) }
+    LaunchedEffect(panel.open, gateway, profile, tries) {
         if (panel.open) {
             config = null
             config = api.values(gateway, profile)
         }
     }
-    BottomSheet(visible = panel.open, onDismiss = { panel.open = false }) {
-        SheetHeader(stringResource(Res.string.mbots_personality_title), stringResource(Res.string.mbots_personality_detail))
-        when (val c = config) {
-            null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Spinner() }
-            is ApiResult.Success -> {
-                val list = remember(c.value) { ChatPersonalities.of(c.value) }
-                val current = panel.applied ?: ChatPersonalities.current(c.value)
-                val pick: (String) -> Unit = { name ->
-                    val (command, arg) = ChatPersonalities.command(name)
-                    run(command, arg)
-                    panel.applied = name
-                    panel.open = false
-                }
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
-                    item { PersonalityRow(stringResource(Res.string.mbots_personality_none), stringResource(Res.string.mbots_personality_none_detail), current.isEmpty()) { pick("") } }
-                    items(list, key = { it.name }) { p: ChatPersonality ->
-                        PersonalityRow(p.name, p.description + if (p.custom) " · " + stringResource(Res.string.mbots_personality_custom) else "", p.name == current) { pick(p.name) }
-                    }
+    LunaChatSheet(visible = panel.open, onDismiss = { panel.open = false }) {
+        LunaSheetTitle(stringResource(Res.string.mbots_personality_title))
+        DialogBody {
+            SheetWords(stringResource(Res.string.mbots_personality_detail))
+            when (val read = config) {
+                null -> LunaSheetSkeleton()
+                is ApiResult.Success -> Personalities(
+                    remember(read) { ChatPersonalities.of(read.value) },
+                    current = panel.applied ?: ChatPersonalities.current(read.value),
+                    onPick = { name ->
+                        val (command, arg) = ChatPersonalities.command(name)
+                        run(command, arg)
+                        panel.applied = name
+                        panel.open = false
+                    },
+                )
+                else -> LunaSheetEmpty(Glyphs.Sparkles, stringResource(Res.string.sessions_couldnt_load), read.errorMessage, error = true) {
+                    Button(stringResource(Res.string.app_try_again), onClick = { tries++ }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
                 }
             }
-            else -> Text(c.errorMessage.orEmpty(), style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(18.dp))
+        }
+    }
+}
+
+/** What there is to choose from, the [current] one picked out; an empty name is none. */
+@Composable
+private fun Personalities(all: List<ChatPersonality>, current: String, onPick: (String) -> Unit) {
+    val (own, given) = remember(all) { all.partition { it.custom } }
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        ChoiceRow(stringResource(Res.string.mbots_personality_none), stringResource(Res.string.mbots_personality_none_detail), selected = current.isEmpty()) { onPick("") }
+        given.forEach { PersonalityRow(it, current, onPick) }
+        SheetSection(stringResource(Res.string.moon_people_personality_config)) {
+            own.forEach { PersonalityRow(it, current, onPick) }
         }
     }
 }
 
 @Composable
-private fun PersonalityRow(name: String, detail: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(name.replaceFirstChar { it.uppercase() }, style = Theme[typography][body], color = Theme[colors][text])
-            if (detail.isNotBlank()) Text(detail, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 2)
-        }
-        if (selected) UnstyledIcon(Lucide.Check, contentDescription = stringResource(Res.string.mbots_personality_current), tint = Theme[colors][accent], modifier = Modifier.size(18.dp))
-    }
-}
+private fun PersonalityRow(personality: ChatPersonality, current: String, onPick: (String) -> Unit) = ChoiceRow(
+    personality.name.replaceFirstChar { it.uppercase() },
+    personality.description.ifBlank { null },
+    selected = personality.name == current,
+) { onPick(personality.name) }

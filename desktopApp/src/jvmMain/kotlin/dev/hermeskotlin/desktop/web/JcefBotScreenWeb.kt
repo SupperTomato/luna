@@ -26,7 +26,7 @@ import org.cef.network.CefRequest
 import java.io.File
 
 /**
- * A bot's screen in the Chromium JetBrains Runtime carries (Giton22/kyllene PR #319's desktop viewer, MIT). The page is
+ * A bot's screen in the Chromium JetBrains Runtime carries (Giton22 PR #319's desktop viewer, MIT). The page is
  * written to a temporary file, since the gateway takes a display stream only from a page without a web origin and a
  * `file:` address is the one Chromium gives; the file goes when the viewer does. It reaches the gateway as every
  * other page here does: only gateways saved when Chromium started.

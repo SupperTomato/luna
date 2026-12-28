@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="approvals85_expired">La aprobación caducó. Se rechazó la solicitud.</string>
+    <string name="approvals85_review">Revisar regla</string>
+    <string name="approvals85_title">¿Guardar una regla para la próxima vez?</string>
+    <string name="approvals85_scope">Perfil: %1$s · Puerta de enlace: %2$s</string>
+    <string name="approvals85_launch">Perfil de inicio de la puerta de enlace</string>
+    <string name="approvals85_impact">Hermes permitirá sin preguntar los comandos futuros que coincidan con estos patrones en todos los chats de este perfil hasta que elimines la regla. El comando caducado no se ejecutará.</string>
+    <string name="approvals85_command">Comando caducado (rechazado)</string>
+    <string name="approvals85_confirm">Guardar regla</string>
+    <string name="approvals85_auth">Guardar una regla permanente solo para comandos futuros.</string>
+    <string name="approvals85_failed">No se confirmó tu identidad. No se envió ninguna regla.</string>
+    <string name="approvals85_no_rule">La puerta de enlace no ofreció ninguna regla válida para esta solicitud.</string>
+    <string name="approvals85_saving">Guardando la regla para comandos futuros…</string>
+    <string name="approvals85_saved">Regla guardada para comandos futuros.</string>
+    <string name="approvals85_covered">Este perfil ya cubre estos patrones.</string>
+    <string name="approvals85_already">Esta regla ya estaba guardada.</string>
+    <string name="approvals85_pending">La solicitud sigue pendiente en la puerta de enlace. No se guardó ninguna regla.</string>
+    <string name="approvals85_unknown">La puerta de enlace ya no tiene esta solicitud caducada. No se guardó ninguna regla.</string>
+    <string name="approvals85_denied">La puerta de enlace no permite guardar esta regla.</string>
+    <string name="approvals85_gone">Este perfil ya no existe. No se guardó ninguna regla.</string>
+    <string name="approvals85_not_saved">La puerta de enlace no pudo guardar la regla. Vuelve a revisarla para reintentarlo.</string>
+    <string name="approvals85_unsupported">Esta puerta de enlace no permite guardar reglas de aprobaciones caducadas. No se guardó ninguna regla.</string>
+    <string name="approvals85_rejected">La puerta de enlace rechazó la solicitud de guardado. Revisa la sesión y el perfil.</string>
+    <string name="approvals85_unconfirmed">No se confirmó el guardado. Revisa las reglas de «Permitir siempre» del perfil.</string>
+</resources>

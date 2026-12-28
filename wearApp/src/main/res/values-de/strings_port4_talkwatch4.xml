@@ -2,7 +2,7 @@
 <!-- Talk on the watch, round 4 (talkwatch4): the wake phrase on the watch. -->
 <resources>
     <string name="port4_talkwatch4_wake_background">Im Hintergrund hören</string>
-    <string name="port4_talkwatch4_wake_background_detail">1 Std. · mehr Akku</string>
+    <string name="port4_talkwatch4_wake_background_detail">1 Std. lang, braucht mehr Akku</string>
     <string name="port4_talkwatch4_wake_unavailable">Keine Erkennung auf der Uhr</string>
     <string name="port4_talkwatch4_wake_channel">Aktivierungswort-Bereitschaft</string>
     <string name="port4_talkwatch4_wake_standby">Aktivierungswort bereit</string>

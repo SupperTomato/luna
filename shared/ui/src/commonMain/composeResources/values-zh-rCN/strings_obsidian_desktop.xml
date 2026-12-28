@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Obsidian / Dawn, desktop: the notes vault while its folder holds no notes. -->
+<resources>
+    <string name="obsidian_desktop_vault_empty">还没有笔记</string>
+    <string name="obsidian_desktop_vault_empty_detail">此文件夹中没有 Markdown 笔记。新建第一篇，或选择其他文件夹。</string>
+</resources>

@@ -154,7 +154,8 @@ class ChatOpeningPositionTest {
         val history = History(1..40)
         show(history, readUpTo = 150.0)
         onNodeWithText("Reply 16").assertIsDisplayed()
-        repeat(3) { onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() } }
+        // From over the composer, which keeps the touches on it to itself.
+        repeat(3) { onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = height * .65f) } }
         waitForIdle()
         onNodeWithText("Reply 16").assertDoesNotExist()
         runOnIdle { history.state = history.state.copy(messages = rows(1..45), savedCopyAt = null) }

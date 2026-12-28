@@ -1,6 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_surface">#1B1B1F</color>
-    <color name="widget_chip">#2A2A30</color>
-    <color name="widget_text">#EDEDF0</color>
+    <!-- Luna at night for what is drawn without Compose (values/widget.xml says what each is): moonlight on true black. -->
+    <color name="widget_surface">#000000</color>
+    <color name="widget_chip">#1A1917</color>
+    <color name="widget_text">#F7F2E8</color>
+    <color name="widget_text_quiet">#B8B2A6</color>
+
+    <color name="widget_lit">#F5EAD3</color>
+    <color name="widget_lit_high">#FFFBF1</color>
+    <color name="widget_lit_low">#D6C39D</color>
+    <color name="widget_on_lit">#17130B</color>
+    <color name="widget_lit_glow">#4DFFEECD</color>
+    <color name="widget_lit_glow_end">#00FFEECD</color>
+    <color name="widget_press">#2EFFF7E8</color>
+
+    <color name="widget_working">#B4C8DC</color>
+    <color name="widget_phase_dark">#1C1B19</color>
+    <color name="widget_danger">#FF8A80</color>
+
+    <color name="widget_highlight">#9EFFF1D2</color>
+    <color name="widget_highlight_end">#00FFF1D2</color>
+    <color name="widget_horizon_high">#23211D</color>
+    <color name="widget_horizon_mid">#121110</color>
+    <color name="widget_horizon_low">#0A0A0A</color>
+    <color name="widget_limb_high">#F2FFF1D2</color>
+    <color name="widget_limb_low">#73FFF1D2</color>
+    <color name="widget_limb_end">#00FFF1D2</color>
 </resources>

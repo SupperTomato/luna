@@ -11,34 +11,20 @@ import org.w3c.dom.Element
  * The app is called Luna. No string resource, in any of the app's catalogues and languages, may still call it by
  * its old names ([OLD_NAMES]), and every launcher label (`app_name`) is Luna.
  *
- * Allowed, because they aren't the app's name: the credit line on About (`luna_credit_based_on`), the support labels
- * that say whose app Luna is built on ([originalAppKeys]), and identifiers a string quotes as they are: the gateway
- * plugins' names (the push plugin and the gateway plugins named after the old app), files the app keeps on the
- * gateway, and the reply-tile token. Comments (translator notes, which may quote class names) aren't read here.
+ * Allowed, because it isn't the app's name: what the push plugin is called on the gateway. The credit line on About
+ * (`luna_credit_based_on`) names whose work Luna contains in every language, as the MIT licence asks. Comments
+ * (translator notes, which may quote class names) aren't read here.
  * The old names are built from their bytes, so this file doesn't name them (LunaRebrandGuardTest).
  */
 class LunaNameGuardTest {
     private val repo = File("../..").canonicalFile
 
-    private val old = OLD_NAMES[0].lowercase()
     private val older = OLD_NAMES[1].lowercase()
 
     private val oldName = Regex(OLD_NAMES.joinToString("|"), RegexOption.IGNORE_CASE)
 
-    /** Identifiers kept on purpose (see the class doc); everything else naming the old app fails. */
-    private val identifiers = listOf(
-        "$older-push",
-        "$old-reply-cards",
-        "$old-proactive",
-        "$old-approval-rules",
-        "$old-hook-push.py",
-        ".$old-phone/",
-        ".$old-sync/",
-        "\u27E6$old:",
-    )
-
-    /** Support labels that name the app Luna is built on, whose author the Ko-fi and Sponsors links support. */
-    private val originalAppKeys = setOf("settings_support_kofi_detail", "settings_support_sponsors_detail", "support_card_detail")
+    /** The one identifier kept on purpose (see the class doc); everything else naming the old app fails. */
+    private val identifiers = listOf("$older-push")
 
     private val creditKey = "luna_credit_based_on"
 
@@ -82,10 +68,8 @@ class LunaNameGuardTest {
             texts(file).forEach { (name, text) ->
                 if (name == creditKey) {
                     credits++
-                    if (oldName.findAll(text).count() != 1) problems += "${file.parentFile.name}/${file.name}: $name should name the old app once"
-                    return@forEach
+                    if ("Giton22" !in text || "MIT" !in text) problems += "${file.parentFile.name}/${file.name}: $name should name the author and the licence"
                 }
-                if (name in originalAppKeys) return@forEach
                 val rest = identifiers.fold(text) { acc, id -> acc.replace(id, "") }
                 if (oldName.containsMatchIn(rest)) problems += "${file.parentFile.name}/${file.name}: $name: $text"
             }

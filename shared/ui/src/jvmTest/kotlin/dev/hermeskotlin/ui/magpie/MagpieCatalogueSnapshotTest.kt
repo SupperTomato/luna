@@ -1,6 +1,9 @@
 package dev.hermeskotlin.ui.magpie
 
+import androidx.compose.foundation.layout.Column
+import dev.hermeskotlin.core.magpie.CatalogueCap
 import dev.hermeskotlin.core.magpie.CatalogueExtraReply
+import dev.hermeskotlin.core.magpie.CatalogueFilter
 import dev.hermeskotlin.core.magpie.CatalogueKindId
 import dev.hermeskotlin.core.magpie.CatalogueMetaReply
 import dev.hermeskotlin.core.magpie.CatalogueReply
@@ -9,7 +12,7 @@ import dev.hermeskotlin.core.magpie.decodeMagpie
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The Catalogue drawn from synthetic replies, phone light and dark, a desktop window and the list layout. */
+/** The Catalogue drawn from synthetic replies: phone light and dark, a desktop window, the short lines, and what its sheets hold. */
 class MagpieCatalogueSnapshotTest {
 
     private val data = MagpieApi.parseReply(
@@ -53,31 +56,48 @@ class MagpieCatalogueSnapshotTest {
 
     @Test
     fun phoneLight() {
-        val file = magpieLunaSnapshot("catalogue-phone-light", heightDp = 3400, page = MagpieTab.Catalogue) {
-            MagpieCatalogueView(data, meta, extra, initialCompare = listOf("acme/model-a", "beta/model-c"), initialKind = CatalogueKindId.Image)
+        val file = magpieLunaSnapshot("catalogue-phone-light", heightDp = 2000, page = MagpieTab.Catalogue) {
+            MagpieCatalogueView(data, meta, extra, initialCompare = listOf("acme/model-a", "beta/model-c"))
         }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun phoneDark() {
-        val file = magpieLunaSnapshot("catalogue-phone-dark", heightDp = 2400, dark = true, page = MagpieTab.Catalogue) { MagpieCatalogueView(data, meta, extra) }
+        val file = magpieLunaSnapshot("catalogue-phone-dark", heightDp = 2000, dark = true, page = MagpieTab.Catalogue) { MagpieCatalogueView(data, meta, extra) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun desktop() {
-        val file = magpieLunaSnapshot("catalogue-desktop", widthDp = 1100, heightDp = 2000) {
+        val file = magpieLunaSnapshot("catalogue-desktop", widthDp = 1100, heightDp = 1500) {
             MagpieCatalogueView(data, meta, extra, initialCompare = listOf("acme/model-a", "acme/model-b", "beta/model-c"))
         }
         assertTrue(file.length() > 1000)
     }
 
     @Test
-    fun listLayoutWhileExtrasLoad() {
-        val file = magpieLunaSnapshot("catalogue-list", heightDp = 1800) {
-            MagpieCatalogueView(data, meta, MagpieLoad(loading = true), initialLayout = MagpieCatalogueLayout.List)
+    fun namesAndPricesWhileExtrasLoad() {
+        val file = magpieLunaSnapshot("catalogue-short", heightDp = 1500) {
+            MagpieCatalogueView(data, meta, MagpieLoad(loading = true), initialLayout = MagpieCatalogueLayout.Short)
         }
         assertTrue(file.length() > 1000)
+    }
+
+    /** What the sheets hold, drawn on the page: a sheet stands in a window of its own, which a snapshot doesn't show. */
+    @Test
+    fun whatTheSheetsHold() {
+        val pages = listOf(
+            magpieLunaSnapshot("catalogue-compare", heightDp = 1200) {
+                Column { CatalogueCompare(data.models.filter { it.id in setOf("acme/model-a", "acme/model-b", "beta/model-c") }, meta, onRemove = {}) {} }
+            },
+            magpieLunaSnapshot("catalogue-compare-one", heightDp = 1000, dark = true) { Column { CatalogueCompare(data.models.take(1), meta, onRemove = {}) {} } },
+            magpieLunaSnapshot("catalogue-filter", heightDp = 900) {
+                Column { CatalogueFilters(data.models, CatalogueFilter(owner = "acme", caps = setOf(CatalogueCap.Vision)), {}, MagpieCatalogueLayout.Full) {} }
+            },
+            magpieLunaSnapshot("catalogue-model", heightDp = 1000) { MagpieCataloguePage(data.models[0], meta.of(data.models[0].id), hermes = true) },
+            magpieLunaSnapshot("catalogue-kind", heightDp = 500) { CatalogueKindPage(CatalogueKindId.Image, extra.value!!.of(CatalogueKindId.Image)) },
+        )
+        pages.forEach { assertTrue(it.length() > 1000, "nothing drawn to $it") }
     }
 }

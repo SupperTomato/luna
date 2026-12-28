@@ -4,23 +4,32 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -28,340 +37,217 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.replycards.MermaidDiagram
-import dev.hermeskotlin.core.replycards.MermaidDiagram.Shape
-import dev.hermeskotlin.core.replycards.MermaidLayout
+import dev.hermeskotlin.core.replycards.ReplyDataCard
 import dev.hermeskotlin.designsystem.*
-import kotlin.math.PI
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sin
+import dev.hermeskotlin.designsystem.components.HorizontalScrollbar
+import dev.hermeskotlin.ui.resources.*
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.round
 
-/** The theme's colours a diagram is drawn in; read from the tokens, so palettes and high contrast follow. */
-internal class DiagramInk(
-    val text: Color,
-    val muted: Color,
-    val line: Color,
-    val fill: Color,
-    val ground: Color,
-    val accent: Color,
-    val series: List<Color>,
-)
-
-@Composable
-internal fun rememberDiagramInk(): DiagramInk {
-    val ink = Theme[colors][text]
-    val quiet = Theme[colors][textTertiary]
-    val lines = Theme[colors][textSecondary]
-    val boxFill = Theme[colors][surface2]
-    val ground = Theme[colors][background]
-    val tint = Theme[colors][accent]
-    // Luna's chart palette: the accent, then the category tints (periwinkle, mint, rose, lilac, amber, sky).
-    val series = listOf(tint) + dev.hermeskotlin.designsystem.lunaSeriesTints.map { Theme[colors][it] }
-    return remember(ink, quiet, lines, boxFill, ground, tint, series) {
-        // Seven theme colours, then the same seven lighter, so fourteen slices or series stay apart.
-        DiagramInk(ink, quiet, lines, boxFill, ground, tint, series + series.map { it.copy(alpha = 0.55f) })
-    }
-}
-
-/** A diagram drawn at its natural size, shrunk to fit [maxWidth] down to 60 %, then scrolled sideways. */
+/**
+ * A diagram in the card's own hand: soft shapes with no outline, thin lines that bend, and words of the card's own size,
+ * which never shrink. In the chat ([fit]) one that is too wide wraps its words sooner, a flow turns to run the other way,
+ * and what is wider even so scrolls sideways. Without [fit] all of it stands in the room there is, for a viewer to zoom.
+ */
 @Composable
 internal fun MermaidDrawing(diagram: MermaidDiagram, fit: Boolean = true) {
-    val measurer = rememberTextMeasurer()
-    val ink = rememberDiagramInk()
-    val style = Theme[typography][caption].copy(color = ink.text, textAlign = TextAlign.Center)
-    val density = LocalDensity.current
-    val picture = remember(diagram, style, ink, density) {
-        with(density) { diagramPicture(diagram, measurer, style, ink, 8.dp.toPx(), 140.dp.toPx()) }
+    val step = stringResource(Res.string.moon_cards_diagram_step)
+    when (diagram) {
+        is MermaidDiagram.Pie -> ChartView(remember(diagram) { sharesOf(diagram) }, tall = !fit)
+        is MermaidDiagram.Flow ->
+            DiagramView(diagram, remember(diagram, step) { flowWords(diagram, step) }, fit) { pen, room -> flowPicture(diagram, pen, room) }
+        is MermaidDiagram.Sequence ->
+            DiagramView(diagram, remember(diagram, step) { sequenceWords(diagram, step) }, fit) { pen, room -> sequencePicture(diagram, pen, room) }
     }
-    BoxWithConstraints {
-        val natural = with(density) { Size(picture.width, picture.height) }
-        val room = with(density) { maxWidth.toPx() }
-        val scale = if (fit && natural.width > room) max(0.6f, room / natural.width) else 1f
-        val w = with(density) { (natural.width * scale).toDp() }
-        val h = with(density) { (natural.height * scale).toDp() }
-        Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            Canvas(Modifier.size(w, h)) {
-                drawContext.transform.scale(scale, scale, Offset.Zero)
-                picture.draw(this)
+}
+
+/** A pie as a chart of shares: in percent, or its own figures where it was written to show them. */
+private fun sharesOf(pie: MermaidDiagram.Pie): ReplyDataCard.Chart {
+    val whole = pie.slices.sumOf { it.value }
+    val values = pie.slices.map { if (pie.showData) it.value else round(it.value / whole * 1000) / 10 }
+    return ReplyDataCard.Chart(ReplyDataCard.ChartKind.Donut, "", pie.slices.map { it.label }, listOf(ReplyDataCard.Series("", values)), if (pie.showData) "" else "%")
+}
+
+/** Draws what [picture] makes of the room there is: how wide that is in the chat, or null where the whole is to be seen. */
+@Composable
+private fun DiagramView(diagram: MermaidDiagram, spoken: String, fit: Boolean, picture: (DiagramPen, Float?) -> DiagramPicture) {
+    val pen = rememberDiagramPen()
+    // A diagram runs the way it was written in every language, so one that scrolls starts at the left.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BoxWithConstraints {
+            if (fit) {
+                val room = constraints.maxWidth.toFloat()
+                val drawing = remember(diagram, pen, room) { picture(pen, room) }
+                val scroll = rememberScrollState()
+                val scrolls by rememberScrolls(scroll)
+                Column {
+                    Box(Modifier.fillMaxWidth().fadeWhereMore(scroll).horizontalScroll(scroll, enabled = scrolls), contentAlignment = Alignment.Center) {
+                        DiagramCanvas(drawing, 1f, spoken)
+                    }
+                    if (LocalDesktopLayout.current && scrolls) HorizontalScrollbar(scroll, Modifier.fillMaxWidth().padding(top = 4.dp))
+                }
+            } else {
+                val drawing = remember(diagram, pen) { picture(pen, null) }
+                DiagramCanvas(drawing, minOf(1f, constraints.maxWidth / drawing.width, constraints.maxHeight / drawing.height), spoken)
             }
         }
     }
 }
 
-/** A diagram measured and placed once, drawn on every frame from that. */
+@Composable
+private fun DiagramCanvas(picture: DiagramPicture, zoom: Float, spoken: String) {
+    val density = LocalDensity.current
+    val wide = with(density) { (picture.width * zoom).toDp() }
+    val high = with(density) { (picture.height * zoom).toDp() }
+    Canvas(Modifier.size(wide, high).semantics { contentDescription = spoken }) {
+        scale(zoom, Offset.Zero) { picture.draw(this) }
+    }
+}
+
+/** A diagram measured and placed once; every frame draws from that. */
 internal class DiagramPicture(val width: Float, val height: Float, val draw: DrawScope.() -> Unit)
 
-private fun measure(measurer: TextMeasurer, text: String, style: TextStyle, maxWidth: Float): TextLayoutResult =
-    measurer.measure(text, style, constraints = Constraints(maxWidth = maxWidth.toInt().coerceAtLeast(1)))
-
-internal fun diagramPicture(diagram: MermaidDiagram, measurer: TextMeasurer, style: TextStyle, ink: DiagramInk, pad: Float, labelWidth: Float): DiagramPicture =
-    when (diagram) {
-        is MermaidDiagram.Flow -> flowPicture(diagram, measurer, style, ink, pad, labelWidth)
-        is MermaidDiagram.Sequence -> sequencePicture(diagram, measurer, style, ink, pad, labelWidth)
-        is MermaidDiagram.Pie -> piePicture(diagram, measurer, style, ink, pad)
+/** The first of [tries] no wider than [room], or the narrowest of them all. */
+internal fun fitting(room: Float, tries: Sequence<DiagramPicture>): DiagramPicture {
+    val wider = ArrayList<DiagramPicture>()
+    for (picture in tries) {
+        if (picture.width <= room) return picture
+        wider += picture
     }
+    return wider.minBy { it.width }
+}
 
-private fun flowPicture(flow: MermaidDiagram.Flow, measurer: TextMeasurer, style: TextStyle, ink: DiagramInk, pad: Float, labelWidth: Float): DiagramPicture {
-    val labels = HashMap<String, TextLayoutResult>()
-    flow.nodes.forEach { labels[it.id] = measure(measurer, it.label, style, labelWidth) }
-    val placed = MermaidLayout.flow(flow, size = { node ->
-        val t = labels.getValue(node.id)
-        val w = t.size.width + pad * 2.4f
-        val h = t.size.height + pad * 1.6f
-        when (node.shape) {
-            Shape.Start, Shape.End -> pad * 2.4f to pad * 2.4f
-            Shape.Diamond -> w * 1.45f to h * 1.6f
-            Shape.Circle -> max(w, h).let { it to it }
-            Shape.Hexagon -> w + pad * 2 to h
-            else -> w to h
-        }
-    }, gap = pad * 3, layerGap = pad * 5.5f)
-    val edgeLabels = placed.lines.map { line -> line.edge.label.takeIf { it.isNotEmpty() }?.let { measure(measurer, it, style.copy(color = ink.muted), labelWidth) } }
-    val margin = pad
-    return DiagramPicture(placed.width + margin * 2, placed.height + margin * 2) {
-        translate(margin) {
-            placed.lines.forEachIndexed { i, line ->
-                val effect = if (line.edge.dotted) PathEffect.dashPathEffect(floatArrayOf(6f, 5f)) else null
-                val width = if (line.edge.thick) 3f else 1.4f
-                val (mx, my) = edgeMiddle(line, pad)
-                if (line.edge.from == line.edge.to) {
-                    val path = Path().apply {
-                        moveTo(line.x1, line.y1)
-                        cubicTo(line.x1 + pad * 3, line.y1 - pad * 2, line.x2 + pad * 3, line.y2 + pad * 2, line.x2, line.y2)
-                    }
-                    drawPath(path, ink.line, style = Stroke(width, pathEffect = effect))
-                    if (line.edge.arrow) arrowHead(ink.line, line.x2 + pad, line.y2 + pad / 2, line.x2, line.y2, pad)
-                } else if (line.back) {
-                    // A way back bows out to the side, so it doesn't lie on the way there.
-                    val cx = 2 * mx - (line.x1 + line.x2) / 2
-                    val cy = 2 * my - (line.y1 + line.y2) / 2
-                    val path = Path().apply { moveTo(line.x1, line.y1); quadraticTo(cx, cy, line.x2, line.y2) }
-                    drawPath(path, ink.line, style = Stroke(width, pathEffect = effect))
-                    if (line.edge.arrow) arrowHead(ink.line, cx, cy, line.x2, line.y2, pad)
-                    if (line.edge.bothEnds) arrowHead(ink.line, cx, cy, line.x1, line.y1, pad)
-                } else {
-                    drawLine(ink.line, Offset(line.x1, line.y1), Offset(line.x2, line.y2), width, pathEffect = effect)
-                    if (line.edge.arrow) arrowHead(ink.line, line.x1, line.y1, line.x2, line.y2, pad)
-                    if (line.edge.bothEnds) arrowHead(ink.line, line.x2, line.y2, line.x1, line.y1, pad)
-                }
-            }
-            // Labels after every line, so no line crosses one.
-            placed.lines.forEachIndexed { i, line ->
-                edgeLabels[i]?.let { t ->
-                    val (cx, cy) = edgeMiddle(line, pad)
-                    val tl = Offset(cx - t.size.width / 2f, cy - t.size.height / 2f)
-                    drawRoundRect(ink.ground, tl - Offset(3f, 1f), Size(t.size.width + 6f, t.size.height + 2f), CornerRadius(4f))
-                    drawText(t, topLeft = tl)
-                }
-            }
-            placed.boxes.forEach { box -> nodeShape(box, ink, pad); labels[box.node.id]?.let { t -> if (box.node.label.isNotEmpty()) drawText(t, topLeft = Offset(box.cx - t.size.width / 2f, box.cy - t.size.height / 2f)) } }
-        }
+// ── What it is drawn with ────────────────────────────────────────────────────────────────────────────────────────
+
+/** The width a name may take before it wraps, the widest first. */
+internal val DiagramNameWidths = listOf(152.dp, 116.dp, 88.dp)
+
+/** How many words are kept measured, so the tries at a width and the other way round share them. */
+private const val WORDS_KEPT = 256
+
+/** The theme's colours a diagram is drawn in, read from the tokens, so every scheme and high contrast follow. */
+internal data class DiagramInk(val line: Color, val rail: Color, val fill: Color, val edge: Color, val note: Color, val lit: Color)
+
+/** Words as they were set: [width] is that of their longest line, which can be less than the room they had. */
+internal class DiagramText(val layout: TextLayoutResult) {
+    val width: Float = (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) }
+    val height: Float = layout.size.height.toFloat()
+    val size: Size get() = Size(width, height)
+}
+
+/** Sets a diagram's words and holds its colours, in the pixels of one screen. */
+internal class DiagramPen(density: Density, private val measurer: TextMeasurer, private val names: TextStyle, private val quiet: TextStyle, val ink: DiagramInk) :
+    Density by density {
+    /** The name of a box or of somebody. */
+    fun name(words: String, most: Dp) = set(words, names, most)
+
+    /** What is said on a line, between two, or in a note. */
+    fun quiet(words: String, most: Dp) = set(words, quiet, most)
+
+    /** Wraps at [most], but never within a word: one that is longer has its own width, up to twice that. */
+    private fun set(words: String, style: TextStyle, most: Dp): DiagramText {
+        val room = most.roundToPx()
+        val wrapped = measurer.measure(words, style, constraints = Constraints(maxWidth = room))
+        val word = ceil(wrapped.multiParagraph.minIntrinsicWidth).toInt()
+        return DiagramText(if (word <= room) wrapped else measurer.measure(words, style, constraints = Constraints(maxWidth = minOf(word, room * 2))))
     }
 }
 
-/** Where an edge's label goes: its middle, or for a way back the top of its bow. */
-private fun edgeMiddle(line: MermaidLayout.Line, pad: Float): Pair<Float, Float> {
-    val mx = (line.x1 + line.x2) / 2
-    val my = (line.y1 + line.y2) / 2
-    if (!line.back || line.edge.from == line.edge.to) return mx to my
-    val dx = line.x2 - line.x1
-    val dy = line.y2 - line.y1
-    val len = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
-    // Perpendicular, a fixed distance out.
-    return (mx - dy / len * pad * 4) to (my + dx / len * pad * 4)
+@Composable
+private fun rememberDiagramPen(): DiagramPen {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer(cacheSize = WORDS_KEPT)
+    val names = Theme[typography][label].copy(color = Theme[colors][text], textAlign = TextAlign.Center)
+    val quiet = Theme[typography][caption].copy(color = Theme[colors][textSecondary], textAlign = TextAlign.Center)
+    val ink = DiagramInk(
+        line = Theme[colors][textTertiary],
+        rail = Theme[colors][strokeStrong],
+        fill = Theme[colors][surface3],
+        edge = softEdge(),
+        note = Theme[colors][accentSoft],
+        lit = Theme[colors][accent],
+    )
+    return remember(density, measurer, names, quiet, ink) { DiagramPen(density, measurer, names, quiet, ink) }
 }
 
-private inline fun DrawScope.translate(by: Float, block: DrawScope.() -> Unit) {
-    drawContext.transform.translate(by, by)
-    block()
-    drawContext.transform.translate(-by, -by)
+/** Draws [words] around their middle. */
+internal fun DrawScope.drawWords(words: DiagramText, middle: Offset) =
+    drawText(words.layout, topLeft = Offset(middle.x - words.layout.size.width / 2f, middle.y - words.height / 2))
+
+/** A soft shape: its fill, and an edge only in the looks that outline things. */
+internal fun DrawScope.drawSoft(shape: Path, fill: Color, edge: Color) {
+    drawPath(shape, fill)
+    if (edge != Color.Transparent) drawPath(shape, edge, style = Stroke(1.dp.toPx()))
 }
 
-private fun DrawScope.nodeShape(box: MermaidLayout.Box, ink: DiagramInk, pad: Float) {
-    val tl = Offset(box.x, box.y)
-    val size = Size(box.width, box.height)
-    val stroke = Stroke(1.3f)
-    when (box.node.shape) {
-        Shape.Start -> drawCircle(ink.text, box.width / 2, Offset(box.cx, box.cy))
-        Shape.End -> {
-            drawCircle(ink.text, box.width / 2, Offset(box.cx, box.cy), style = stroke)
-            drawCircle(ink.text, box.width / 3, Offset(box.cx, box.cy))
-        }
-        Shape.Circle -> {
-            drawCircle(ink.fill, box.width / 2, Offset(box.cx, box.cy))
-            drawCircle(ink.accent, box.width / 2, Offset(box.cx, box.cy), style = stroke)
-        }
-        Shape.Diamond, Shape.Hexagon, Shape.Slant -> {
-            val path = Path().apply {
-                when (box.node.shape) {
-                    Shape.Diamond -> { moveTo(box.cx, box.y); lineTo(box.x + box.width, box.cy); lineTo(box.cx, box.y + box.height); lineTo(box.x, box.cy) }
-                    Shape.Hexagon -> {
-                        moveTo(box.x + pad, box.y); lineTo(box.x + box.width - pad, box.y); lineTo(box.x + box.width, box.cy)
-                        lineTo(box.x + box.width - pad, box.y + box.height); lineTo(box.x + pad, box.y + box.height); lineTo(box.x, box.cy)
-                    }
-                    else -> { moveTo(box.x + pad, box.y); lineTo(box.x + box.width, box.y); lineTo(box.x + box.width - pad, box.y + box.height); lineTo(box.x, box.y + box.height) }
-                }
-                close()
-            }
-            drawPath(path, ink.fill, style = Fill)
-            drawPath(path, ink.accent, style = stroke)
-        }
-        else -> {
-            val radius = when (box.node.shape) {
-                Shape.Round -> CornerRadius(pad * 1.2f)
-                Shape.Stadium -> CornerRadius(box.height / 2)
-                Shape.Cylinder -> CornerRadius(pad * 1.6f, pad)
-                else -> CornerRadius(3f)
-            }
-            drawRoundRect(ink.fill, tl, size, radius)
-            drawRoundRect(ink.accent, tl, size, radius, style = stroke)
-            if (box.node.shape == Shape.Subroutine) {
-                drawLine(ink.accent, Offset(box.x + pad / 2, box.y), Offset(box.x + pad / 2, box.y + box.height), 1.2f)
-                drawLine(ink.accent, Offset(box.x + box.width - pad / 2, box.y), Offset(box.x + box.width - pad / 2, box.y + box.height), 1.2f)
-            }
-        }
-    }
+/** A diagram's thin line: dots where it was written dotted, round at its ends and corners. */
+internal fun DrawScope.diagramStroke(dotted: Boolean = false, thick: Boolean = false): Stroke {
+    val width = if (thick) 2.25.dp else if (dotted) 1.6.dp else 1.25.dp
+    val dots = if (dotted) PathEffect.dashPathEffect(floatArrayOf(0.5f, 4.5.dp.toPx())) else null
+    return Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dots)
 }
 
-private fun DrawScope.arrowHead(color: Color, x1: Float, y1: Float, x2: Float, y2: Float, pad: Float) {
-    val angle = atan2(y2 - y1, x2 - x1)
-    val len = pad * 1.1f
-    val spread = PI.toFloat() / 7
-    val path = Path().apply {
-        moveTo(x2, y2)
-        lineTo(x2 - len * cos(angle - spread), y2 - len * sin(angle - spread))
-        lineTo(x2 - len * cos(angle + spread), y2 - len * sin(angle + spread))
-        close()
-    }
-    drawPath(path, color)
+/** An open arrowhead with its tip at [tip], pointing along [way], which is one step along one axis. */
+internal fun Path.addArrow(density: Density, tip: Offset, way: Offset) = with(density) {
+    val back = tip - way * 6.dp.toPx()
+    val aside = Offset(-way.y, way.x) * 3.75.dp.toPx()
+    moveTo((back + aside).x, (back + aside).y)
+    lineTo(tip.x, tip.y)
+    lineTo((back - aside).x, (back - aside).y)
 }
 
-private fun sequencePicture(seq: MermaidDiagram.Sequence, measurer: TextMeasurer, style: TextStyle, ink: DiagramInk, pad: Float, labelWidth: Float): DiagramPicture {
-    val heads = seq.participants.map { measure(measurer, it.label, style, labelWidth * 0.8f) }
-    val texts = seq.steps.map { step ->
-        when (step) {
-            is MermaidDiagram.MessageStep -> measure(measurer, step.message.text, style, labelWidth * 1.4f)
-            is MermaidDiagram.NoteStep -> measure(measurer, step.note.text, style, labelWidth * 1.2f)
-        }
-    }
-    val column = HashMap<String, Int>()
-    seq.participants.forEachIndexed { i, p -> column[p.id] = i }
-    // Columns wide enough for their heads and for the messages between neighbours.
-    val headWidth = heads.map { it.size.width + pad * 3 }
-    var colWidth = max(headWidth.maxOrNull() ?: 0f, pad * 10)
-    seq.steps.forEachIndexed { i, step ->
-        if (step is MermaidDiagram.MessageStep) {
-            val a = column[step.message.from] ?: 0
-            val b = column[step.message.to] ?: 0
-            val span = max(1, kotlin.math.abs(a - b))
-            colWidth = max(colWidth, (texts[i].size.width + pad * 3) / span)
-        }
-    }
-    colWidth = min(colWidth, labelWidth * 2)
-    val headHeight = (heads.maxOfOrNull { it.size.height } ?: 0) + pad * 1.6f
-    val centers = seq.participants.indices.map { colWidth * it + colWidth / 2 }
-    var y = headHeight + pad * 2
-    val rows = ArrayList<Float>()
-    seq.steps.forEachIndexed { i, step ->
-        rows += y
-        y += texts[i].size.height + pad * (if (step is MermaidDiagram.NoteStep) 3f else 3.2f) + if (step is MermaidDiagram.MessageStep && step.message.from == step.message.to) pad * 2 else 0f
-    }
-    val bottom = y + pad
-    val width = colWidth * seq.participants.size
-    val height = bottom + headHeight
-    return DiagramPicture(width, height) {
-        val dash = PathEffect.dashPathEffect(floatArrayOf(5f, 5f))
-        centers.forEach { cx -> drawLine(ink.muted, Offset(cx, headHeight), Offset(cx, bottom), 1f, pathEffect = dash) }
-        fun head(top: Float) = seq.participants.forEachIndexed { i, _ ->
-            val t = heads[i]
-            val w = t.size.width + pad * 2
-            val tl = Offset(centers[i] - w / 2, top)
-            drawRoundRect(ink.fill, tl, Size(w, headHeight), CornerRadius(4f))
-            drawRoundRect(ink.accent, tl, Size(w, headHeight), CornerRadius(4f), style = Stroke(1.3f))
-            drawText(t, topLeft = Offset(centers[i] - t.size.width / 2f, top + pad * 0.8f))
-        }
-        head(0f)
-        head(bottom)
-        seq.steps.forEachIndexed { i, step ->
-            val t = texts[i]
-            val top = rows[i]
-            when (step) {
-                is MermaidDiagram.MessageStep -> {
-                    val m = step.message
-                    val a = centers[column[m.from] ?: 0]
-                    val b = centers[column[m.to] ?: 0]
-                    val lineY = top + t.size.height + pad * 0.8f
-                    val effect = if (m.dashed) dash else null
-                    if (a == b) {
-                        val path = Path().apply { moveTo(a, lineY); lineTo(a + pad * 4, lineY); lineTo(a + pad * 4, lineY + pad * 2); lineTo(a, lineY + pad * 2) }
-                        drawPath(path, ink.line, style = Stroke(1.4f, pathEffect = effect))
-                        if (m.arrow) arrowHead(ink.line, a + pad * 4, lineY + pad * 2, a, lineY + pad * 2, pad)
-                        drawText(t, topLeft = Offset(a + pad, top))
-                    } else {
-                        drawLine(ink.line, Offset(a, lineY), Offset(b, lineY), 1.4f, pathEffect = effect)
-                        if (m.arrow) arrowHead(ink.line, a, lineY, b, lineY, pad)
-                        drawText(t, topLeft = Offset((a + b) / 2 - t.size.width / 2f, top))
-                    }
-                }
-                is MermaidDiagram.NoteStep -> {
-                    val cols = step.note.over.mapNotNull { column[it] }.ifEmpty { listOf(0) }
-                    val left = centers[cols.min()] - colWidth * 0.4f
-                    val right = centers[cols.max()] + colWidth * 0.4f
-                    val w = max(right - left, t.size.width + pad * 2f)
-                    val cx = (left + right) / 2
-                    val rect = Rect(cx - w / 2, top, cx + w / 2, top + t.size.height + pad * 1.4f)
-                    drawRoundRect(ink.series[2].copy(alpha = 0.18f), rect.topLeft, rect.size, CornerRadius(3f))
-                    drawRoundRect(ink.series[2], rect.topLeft, rect.size, CornerRadius(3f), style = Stroke(1f))
-                    drawText(t, topLeft = Offset(cx - t.size.width / 2f, top + pad * 0.7f))
-                }
-            }
-        }
-    }
+/** The ground of [size] around [middle]. */
+internal fun groundOf(middle: Offset, size: Size): Rect = Rect(Offset(middle.x - size.width / 2, middle.y - size.height / 2), size)
+
+/** The smallest ground that holds all of [grounds]. */
+internal fun boundsOf(grounds: List<Rect>): Rect = Rect(grounds.minOf { it.left }, grounds.minOf { it.top }, grounds.maxOf { it.right }, grounds.maxOf { it.bottom })
+
+// ── What it says ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A flow line by line, for whoever can't see it: "from Order to Pay: yes; …", and the boxes no line leads to or from by
+ * their names. [step] is how the reader's language says it, with %1$s and %2$s for the two ends.
+ */
+internal fun flowWords(flow: MermaidDiagram.Flow, step: String): String {
+    val names = flow.nodes.associate { it.id to it.label }
+    val joined = flow.edges.flatMapTo(HashSet()) { listOf(it.from, it.to) }
+    val lines = flow.edges.map { stepWords(names[it.from].orEmpty(), names[it.to].orEmpty(), it.label, step) }
+    return (lines + flow.nodes.filter { it.id !in joined }.map { it.label }).filter { it.isNotEmpty() }.joinToString("; ", transform = ::oneLine)
 }
 
-private fun piePicture(pie: MermaidDiagram.Pie, measurer: TextMeasurer, style: TextStyle, ink: DiagramInk, pad: Float): DiagramPicture {
-    val total = pie.slices.sumOf { it.value }
-    val legend = pie.slices.map { s ->
-        val percent = (s.value / total * 100)
-        val shown = if (pie.showData) "${s.label}  ${trimNumber(s.value)} (${trimNumber(percent, 1)} %)" else "${s.label}  ${trimNumber(percent, 1)} %"
-        measure(measurer, shown, style.copy(textAlign = TextAlign.Start), pad * 30)
-    }
-    val title = pie.title.takeIf { it.isNotEmpty() }?.let { measure(measurer, it, style, pad * 40) }
-    val diameter = pad * 18
-    val top = (title?.size?.height ?: 0) + if (title != null) pad else 0f
-    val legendWidth = legend.maxOfOrNull { it.size.width } ?: 0
-    val legendHeight = legend.sumOf { it.size.height + (pad / 2).toInt() }
-    val width = diameter + pad * 4 + legendWidth
-    val height = top + max(diameter, legendHeight.toFloat())
-    return DiagramPicture(width, height) {
-        title?.let { drawText(it, topLeft = Offset((width - it.size.width) / 2, 0f)) }
-        var start = -90f
-        pie.slices.forEachIndexed { i, s ->
-            val sweep = (s.value / total * 360).toFloat()
-            drawArc(ink.series[i % ink.series.size], start, sweep, useCenter = true, topLeft = Offset(0f, top), size = Size(diameter, diameter))
-            drawArc(ink.ground, start, sweep, useCenter = true, topLeft = Offset(0f, top), size = Size(diameter, diameter), style = Stroke(1.5f))
-            start += sweep
+/** A sequence step by step, in the same words, with its notes where they stand. */
+internal fun sequenceWords(sequence: MermaidDiagram.Sequence, step: String): String {
+    val names = sequence.participants.associate { it.id to it.label }
+    return sequence.steps.map {
+        when (it) {
+            is MermaidDiagram.MessageStep -> stepWords(names[it.message.from].orEmpty(), names[it.message.to].orEmpty(), it.message.text, step)
+            is MermaidDiagram.NoteStep -> it.note.text
         }
-        var y = top
-        legend.forEachIndexed { i, t ->
-            drawRoundRect(ink.series[i % ink.series.size], Offset(diameter + pad * 2, y + t.size.height / 2f - pad / 2), Size(pad, pad), CornerRadius(2f))
-            drawText(t, topLeft = Offset(diameter + pad * 3.5f, y))
-            y += t.size.height + pad / 2
-        }
-    }
+    }.ifEmpty { sequence.participants.map { it.label } }.filter { it.isNotEmpty() }.joinToString("; ", transform = ::oneLine)
 }
+
+/** Where a flow starts and ends has no name: a line from there is only where it leads. */
+private fun stepWords(from: String, to: String, said: String, step: String): String {
+    val way = if (from.isEmpty() || to.isEmpty()) from + to else step.replace("%1\$s", from).replace("%2\$s", to)
+    return if (said.isEmpty()) way else "$way: $said"
+}
+
+private fun oneLine(words: String): String = words.replace('\n', ' ')
 
 /** 12, 12.5, not 12.0 or 12.500000001. */
 internal fun trimNumber(value: Double, decimals: Int = 2): String {
     if (value.isNaN() || value.isInfinite()) return value.toString()
     var factor = 1.0
     repeat(decimals) { factor *= 10 }
-    val rounded = kotlin.math.round(value * factor) / factor
-    val text = if (rounded == kotlin.math.floor(rounded) && kotlin.math.abs(rounded) < 1e15) rounded.toLong().toString() else rounded.toString()
-    return text
+    val rounded = round(value * factor) / factor
+    return if (rounded == floor(rounded) && abs(rounded) < 1e15) rounded.toLong().toString() else rounded.toString()
 }

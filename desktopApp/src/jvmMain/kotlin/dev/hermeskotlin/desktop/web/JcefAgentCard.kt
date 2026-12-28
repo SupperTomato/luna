@@ -1,7 +1,9 @@
 package dev.hermeskotlin.desktop.web
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,8 +30,10 @@ import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.AgentScreen
 import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import dev.hermeskotlin.designsystem.danger
 import dev.hermeskotlin.designsystem.input
 import dev.hermeskotlin.designsystem.onAccent
@@ -37,8 +41,8 @@ import dev.hermeskotlin.designsystem.strokeStrong
 import dev.hermeskotlin.designsystem.surface
 import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
 import dev.hermeskotlin.desktop.resources.Res
 import dev.hermeskotlin.desktop.resources.agent_card_answer_too_large
 import dev.hermeskotlin.desktop.resources.agent_card_draft_lost
@@ -128,10 +132,13 @@ private val scriptHash by lazy {
     Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(renderer.encodeToByteArray()))
 }
 
-/** The card page's own style. A card that takes no clicks looks it, after a moment: each new drawing is briefly inert. */
+/**
+ * The card page's own style: words of the size a reply's have. A card that takes no clicks looks it, after a moment: each
+ * new drawing is briefly inert.
+ */
 internal val AGENT_CARD_STYLE = """
-    body { margin: 0; font: 14px system-ui; overflow-wrap: anywhere }
-    main { display: grid; gap: 8px; transition: filter .15s, opacity .15s }
+    body { margin: 0; font: 16px/1.5 system-ui; overflow-wrap: anywhere }
+    main { display: grid; gap: 12px; transition: filter .15s, opacity .15s }
     main[inert] { filter: grayscale(1); opacity: .7; transition-delay: .25s }
 """.trimIndent()
 
@@ -316,7 +323,7 @@ internal fun JcefAgentCard(
             if (down) canScrollDown else canScrollUp
         }
         if (takesTaps && answerTooLarge) {
-            AgentCardNotice(stringResource(Res.string.agent_card_answer_too_large))
+            AgentCardNotice(stringResource(Res.string.agent_card_answer_too_large), waits = true)
         }
         when (draftNotice) {
             DraftNotice.TooLarge -> AgentCardNotice(stringResource(Res.string.agent_card_draft_too_large))
@@ -326,12 +333,20 @@ internal fun JcefAgentCard(
     }
 }
 
+/**
+ * A quiet line under the card about what was typed into it, with the copper moon before it where the card [waits] for the
+ * user to change that.
+ */
 @Composable
-private fun AgentCardNotice(message: String) {
-    Text(
-        text = message,
-        style = Theme[typography][caption],
-        color = Theme[colors][warning],
-        modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
-    )
+private fun AgentCardNotice(message: String, waits: Boolean = false) {
+    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Level with the first line, however many there are.
+        if (waits) PhaseMark(1f, Modifier.padding(top = 4.dp), tone = PhaseTone.NeedsYou)
+        Text(
+            text = message,
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][if (waits) text else textSecondary],
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
 }

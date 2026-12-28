@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Hermes asks for: approvals, questions, passwords, permissions, and what was decided about them. -->
+<resources>
+    <string name="moon_asks_this_chat">此对话</string>
+    <string name="moon_asks_always">始终</string>
+    <string name="moon_asks_run">Hermes 想运行它。</string>
+    <string name="moon_asks_run_on">%1$s 上的 Hermes 想运行它。</string>
+    <string name="moon_asks_run_with_on">%1$s 上的 Hermes 想用 %2$s 运行它。</string>
+    <string name="moon_asks_wider_one">“%1$s”还会让类似命令不经询问就运行。</string>
+    <string name="moon_asks_wider_two">“%1$s”和“%2$s”还会让类似命令不经询问就运行。</string>
+    <string name="moon_asks_pick_sends">选中后立即发送。也可以写下自己的回答。</string>
+    <string name="moon_asks_pick_one">选择一项，或写下自己的回答。</string>
+    <string name="moon_asks_pick_some">可选择多项，或写下自己的回答。</string>
+    <string name="moon_asks_rule_scope">适用于 %2$s 上的配置 %1$s。</string>
+    <string name="moon_asks_rule_scope_launch">适用于 %1$s 上网关启动时的配置。</string>
+    <string name="moon_asks_here_on">在 %1$s 上，以你的身份。</string>
+    <string name="moon_asks_here_in">在 %1$s 上，以你的身份，位于 %2$s。</string>
+    <string name="moon_asks_step_command">第 %1$d 步，共 %2$d 步，命令</string>
+    <string name="moon_asks_step_write">第 %1$d 步，共 %2$d 步，写入文件</string>
+    <plurals name="moon_asks_setup_todo">
+        <item quantity="other">有 %1$d 项需要你处理</item>
+    </plurals>
+    <plurals name="moon_asks_works_here">
+        <item quantity="other">%2$d 项中有 %1$d 项可用</item>
+    </plurals>
+    <string name="moon_asks_not_here">在此不可用</string>
+    <string name="moon_asks_in_part">部分可用</string>
+    <plurals name="moon_asks_in_control">
+        <item quantity="other">剩余 %1$d 分钟，已执行 %2$d 步</item>
+    </plurals>
+</resources>

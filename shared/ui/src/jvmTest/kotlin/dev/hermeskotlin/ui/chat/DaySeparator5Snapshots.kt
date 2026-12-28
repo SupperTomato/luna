@@ -30,7 +30,7 @@ class DaySeparator5Snapshots {
     }
 
     @Composable
-    private fun Themed(content: @Composable () -> Unit) = hermesTheme(AccentPalette.Gold)(MoonlightNight) { content() }
+    private fun Themed(content: @Composable () -> Unit) = hermesTheme(AccentPalette.Moonlight)(MoonlightNight) { content() }
 
     @Test
     fun screenReadersHearAHeading() = runDesktopComposeUiTest(width = 360, height = 120) {

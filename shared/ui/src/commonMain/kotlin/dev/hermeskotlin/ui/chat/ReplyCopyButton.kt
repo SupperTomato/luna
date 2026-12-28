@@ -4,9 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,26 +28,19 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Image
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.Check
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.Image
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ReplyMedia
 import dev.hermeskotlin.designsystem.LocalDesignWords
-import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.ContextMenu
-import dev.hermeskotlin.designsystem.components.CopyButton
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MenuRow
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.labelledIconWidth
 import dev.hermeskotlin.designsystem.components.plainTextClipEntry
 import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.textSecondary
@@ -74,7 +65,7 @@ internal const val REPLY_COPY_LOADED_THUMBNAIL_TAG = "ReplyCopyLoadedThumbnail"
 /**
  * Copy under a reply, for what the reply holds: its text alone is copied at once, as is a lone picture; text and
  * pictures together, or several pictures, ask which first. [images] are the reply's gallery, so a picture is the
- * same source, and the same consent, as the one shown above.
+ * same source, and the same consent, as the one shown above. The key turns into a check for a moment once it is done.
  */
 @Composable
 internal fun ReplyCopyButton(
@@ -82,19 +73,11 @@ internal fun ReplyCopyButton(
     images: List<ReplyMedia>,
     imageState: ReplyImageGalleryState,
     label: String,
-    labelled: Boolean,
+    glyph: Dp,
     modifier: Modifier = Modifier,
     mediaScope: String? = null,
 ) {
-    if (images.isEmpty()) {
-        if (labelled) CopyButton(text, visibleLabel = label) else CopyButton(text, modifier = modifier, label = label)
-        return
-    }
     val clipboard = LocalClipboard.current
-    val load = rememberReplyLoader(mediaScope, images)
-    val openImage = LocalOpenImage.current
-    val notify = LocalNotice.current
-    val actions = rememberMediaActions()
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
@@ -103,6 +86,20 @@ internal fun ReplyCopyButton(
             copied = false
         }
     }
+    // Only a reply with pictures needs the means to load and to share them.
+    if (images.isEmpty()) {
+        CopyGlyph(copied, label, glyph, modifier) {
+            scope.launch {
+                clipboard.setClipEntry(plainTextClipEntry(text))
+                copied = true
+            }
+        }
+        return
+    }
+    val load = rememberReplyLoader(mediaScope, images)
+    val openImage = LocalOpenImage.current
+    val notify = LocalNotice.current
+    val actions = rememberMediaActions()
     var menuAnchor by remember { mutableStateOf<Rect?>(null) }
     var pendingCopy by remember { mutableStateOf<Job?>(null) }
     // A platform write already in progress must finish before a later choice writes.
@@ -139,41 +136,18 @@ internal fun ReplyCopyButton(
         }
     }
 
-    val onClick = {
-        if (text.isBlank() && images.size == 1) copyImage(images.single())
-        else menuAnchor = button[0]?.takeIf { it.isAttached }?.boundsInWindow() ?: Rect.Zero
-    }
-    val words = LocalDesignWords.current
     Box(Modifier.onGloballyPositioned { button[0] = it }) {
-        if (labelled) {
-            val size = ButtonSize.Small
-            val width = maxOf(size.labelledIconWidth(label), size.labelledIconWidth(words.copied))
-            Button(
-                text = if (copied) words.copied else label,
-                onClick = onClick,
-                modifier = Modifier.widthIn(min = width).then(if (LocalDesktopLayout.current) Modifier else Modifier.heightIn(min = MinTouchTarget)),
-                variant = ButtonVariant.Ghost,
-                size = size,
-                leadingIcon = if (copied) Lucide.Check else Lucide.Copy,
-                accessibleLabel = if (copied) words.copied else label,
-            )
-        } else {
-            IconButton(
-                icon = if (copied) Lucide.Check else Lucide.Copy,
-                contentDescription = if (copied) words.copied else label,
-                onClick = onClick,
-                modifier = modifier.size(32.dp),
-                tint = Theme[colors][textTertiary],
-                iconSize = 16.dp,
-            )
+        CopyGlyph(copied, label, glyph, modifier) {
+            if (text.isBlank() && images.size == 1) copyImage(images.single())
+            else menuAnchor = button[0]?.takeIf { it.isAttached }?.boundsInWindow() ?: Rect.Zero
         }
     }
     ContextMenu(menuAnchor != null, onDismiss = { menuAnchor = null }, anchor = menuAnchor) {
         val thumbnailSlot = remember { Semaphore(1) }
         if (text.isNotBlank()) {
-            MenuRow(stringResource(Res.string.chat_copy_text), Lucide.FileText, leading = if (images.size > 1) ({
+            MenuRow(stringResource(Res.string.chat_copy_text), Glyphs.FileText, leading = if (images.size > 1) ({
                 Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-                    UnstyledIcon(Lucide.FileText, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(16.dp))
+                    UnstyledIcon(Glyphs.FileText, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(16.dp))
                 }
             }) else null, onClick = {
                 menuAnchor = null
@@ -181,7 +155,7 @@ internal fun ReplyCopyButton(
             })
         }
         if (images.size == 1) {
-            MenuRow(stringResource(Res.string.chat_copy_image), Lucide.Image, onClick = {
+            MenuRow(stringResource(Res.string.chat_copy_image), Glyphs.Image, onClick = {
                 menuAnchor = null
                 copyImage(images.single())
             })
@@ -201,6 +175,17 @@ internal fun ReplyCopyButton(
         }
     }
 }
+
+/** The key itself: the sheets, or a check while the copy is fresh, [glyph] big as the reply's other keys are. */
+@Composable
+private fun CopyGlyph(copied: Boolean, label: String, glyph: Dp, modifier: Modifier, onClick: () -> Unit) = IconButton(
+    icon = if (copied) Glyphs.Check else Glyphs.Copy,
+    contentDescription = if (copied) LocalDesignWords.current.copied else label,
+    onClick = onClick,
+    modifier = modifier,
+    tint = Theme[colors][textTertiary],
+    iconSize = glyph,
+)
 
 /** Tells pictures apart in the menu; a web picture not yet allowed shows only a placeholder, unfetched. */
 @Composable
@@ -232,6 +217,6 @@ private fun CopyThumbnail(
     ) {
         val image = bitmap.takeIf { canLoad }
         if (image != null) Image(image, null, Modifier.fillMaxSize().testTag(REPLY_COPY_LOADED_THUMBNAIL_TAG), contentScale = ContentScale.Crop)
-        else UnstyledIcon(Lucide.Image, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
+        else UnstyledIcon(Glyphs.Image, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
     }
 }

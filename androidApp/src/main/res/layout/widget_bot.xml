@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A bot in line with others on the bot status widget (ea3_bot_widget.xml): its world with the small moon of its state, and
+    under it, where there is height, its name and the state in words. Its place has what a screen reader says of it.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:importantForAccessibility="noHideDescendants"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/widget_bot_world"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="2dp"
+            android:contentDescription="@null" />
+
+        <ImageView
+            android:id="@+id/widget_bot_mark"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_gravity="bottom|end"
+            android:contentDescription="@null" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/widget_bot_name"
+        style="@style/WidgetQuiet"
+        android:layout_marginTop="4dp"
+        android:textAlignment="center"
+        android:textColor="@color/widget_text" />
+
+    <TextView
+        android:id="@+id/widget_bot_state"
+        style="@style/WidgetQuiet"
+        android:textAlignment="center" />
+
+    <TextView
+        android:id="@+id/widget_bot_needs"
+        style="@style/WidgetQuiet.NeedsYou"
+        android:textAlignment="center" />
+</LinearLayout>

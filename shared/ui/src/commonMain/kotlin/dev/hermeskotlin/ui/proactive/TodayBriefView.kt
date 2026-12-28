@@ -2,16 +2,19 @@ package dev.hermeskotlin.ui.proactive
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,23 +22,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.CalendarDays
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.Hourglass
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Newspaper
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Repeat
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.Sunrise
-import com.composables.icons.lucide.Wallet
+import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ComposeDraft
@@ -49,28 +40,38 @@ import dev.hermeskotlin.core.proactive.ProactiveBriefItem
 import dev.hermeskotlin.core.proactive.ProactiveBriefJob
 import dev.hermeskotlin.core.proactive.ProactiveBriefPlan
 import dev.hermeskotlin.core.proactive.ProactiveBriefReader
+import dev.hermeskotlin.core.proactive.ProactiveBriefSection
 import dev.hermeskotlin.core.proactive.ProactiveStore
 import dev.hermeskotlin.core.proactive.proactiveSummaryModel
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RefreshCw
 import dev.hermeskotlin.ui.components.messageTime
 import dev.hermeskotlin.ui.components.uses24HourClock
-import dev.hermeskotlin.ui.inbox.LunaFeedCard
-import dev.hermeskotlin.ui.inbox.LunaFeedDivider
+import dev.hermeskotlin.ui.inbox.LunaAskAir
+import dev.hermeskotlin.ui.inbox.LunaAskFace
+import dev.hermeskotlin.ui.inbox.LunaAskKey
+import dev.hermeskotlin.ui.inbox.LunaAskKeys
+import dev.hermeskotlin.ui.inbox.LunaAskPane
+import dev.hermeskotlin.ui.inbox.LunaFeedInset
 import dev.hermeskotlin.ui.inbox.LunaFeedLabel
-import dev.hermeskotlin.ui.inbox.LunaFeedRow
+import dev.hermeskotlin.ui.inbox.LunaFeedLine
+import dev.hermeskotlin.ui.inbox.LunaFeedNotice
 import dev.hermeskotlin.ui.inbox.LunaFeedSkeleton
+import dev.hermeskotlin.ui.inbox.lunaFeedKey
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.readableScheduleText
+import dev.hermeskotlin.ui.settings.Divider
+import dev.hermeskotlin.ui.settings.Field
+import dev.hermeskotlin.ui.settings.LunaGroupColumn
+import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import com.composables.icons.lucide.CloudRain
-import com.composables.icons.lucide.Package
-import com.composables.icons.lucide.Users
 
-/** The brief tab's state. */
+/** What is known of the brief. */
 internal sealed interface BriefTabState {
     data object Loading : BriefTabState
     data object Offline : BriefTabState
@@ -80,19 +81,26 @@ internal sealed interface BriefTabState {
     data class Ready(val job: CronJob, val brief: ProactiveBrief?, val running: Boolean = false) : BriefTabState
 }
 
+/** The brief on a page of its own, whole: every part of it, and all that is said of each item. */
+@Composable
+internal fun TodayBriefPage(gateway: GatewayUrl, profile: String?, opener: ProactiveOpener, onBack: () -> Unit) {
+    val held = remember(gateway) { mutableStateOf<BriefTabState>(BriefTabState.Loading) }
+    TodaySubpage(TodayTab.Brief, onBack) { TodayBriefView(gateway, profile, opener, held) }
+}
+
 /**
- * The daily brief as cards: decisions waiting on the user first, then today, due soon, suggestions (with Do it),
- * coming up and what changed. Tapping an item discusses it: a chat opens with the item quoted. The brief is written by
- * an ordinary cron job the user creates here, after a confirmation that says when it runs and that each run is a paid
- * model turn. [embedded]: drawn inside Today's own scrolling page, without a scroll of its own.
+ * The daily brief, read from the gateway into [held]: on its own page, or, with [day], as the part of Today that says what
+ * the day holds. A tap on an item discusses it: a chat opens with the item quoted. The brief is written by an ordinary
+ * cron job the user creates here, after a confirmation that says when it runs and that each run is a paid model turn.
  */
 @Composable
 internal fun TodayBriefView(
     gateway: GatewayUrl,
     profile: String?,
     opener: ProactiveOpener,
-    embedded: Boolean = false,
-    /** Opens the brief on its own page, from the overview's card; null there. */
+    held: MutableState<BriefTabState>,
+    day: TodayDay? = null,
+    /** Opens the brief on its own page, from Today; null there. */
     onReadAll: (() -> Unit)? = null,
 ) {
     val reader = remember { proactiveKoin<ProactiveBriefReader>() }
@@ -102,12 +110,12 @@ internal fun TodayBriefView(
     val settings = rememberProactiveSettingsStore()?.settings?.value ?: AppSettings()
     val scope = rememberCoroutineScope()
     val voice = rememberProactiveReadAloud()
-    var state by remember(gateway) { mutableStateOf<BriefTabState>(BriefTabState.Loading) }
+    var state by held
     var loads by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf<ProactiveBriefPlan?>(null) }
     var plan by remember { mutableStateOf(ProactiveBriefPlan()) }
     var problem by remember { mutableStateOf<String?>(null) }
-    if (reader == null || cron == null) return ProactiveNote(stringResource(Res.string.proactive_unavailable))
+    if (reader == null || cron == null) return TodayNote(stringResource(Res.string.proactive_unavailable))
 
     suspend fun load() {
         state = when (val job = reader.job(gateway)) {
@@ -122,49 +130,43 @@ internal fun TodayBriefView(
     }
     LaunchedEffect(gateway, loads) { load() }
 
-    val content: @Composable () -> Unit = {
-        BriefStateView(
-            state = state,
-            plan = plan,
-            problem = problem,
-            onPlan = { plan = it },
-            onCreate = { confirm = plan },
-            onRetry = { loads++ },
-            onRefresh = { s ->
-                scope.launch {
-                    // Runs the job now (a paid turn the user asked for), then looks for its answer a while.
-                    if (cron.trigger(gateway, s.job.id, s.job.profile) !is ApiResult.Success) {
-                        problem = null
+    BriefStateView(
+        state = state,
+        plan = plan,
+        problem = problem,
+        onPlan = { plan = it },
+        onCreate = { confirm = plan },
+        onRetry = { loads++ },
+        onRefresh = { s ->
+            scope.launch {
+                // Runs the job now (a paid turn the user asked for), then looks for its answer a while.
+                if (cron.trigger(gateway, s.job.id, s.job.profile) !is ApiResult.Success) {
+                    problem = null
+                    loads++
+                    return@launch
+                }
+                state = s.copy(running = true)
+                val before = s.brief?.at
+                repeat(REFRESH_POLLS) {
+                    delay(REFRESH_POLL_MS)
+                    val latest = reader.latest(gateway, s.job)
+                    if (latest != null && latest.at != before) {
                         loads++
                         return@launch
                     }
-                    state = s.copy(running = true)
-                    val before = s.brief?.at
-                    repeat(REFRESH_POLLS) {
-                        delay(REFRESH_POLL_MS)
-                        val latest = reader.latest(gateway, s.job)
-                        if (latest != null && latest.at != before) {
-                            loads++
-                            return@launch
-                        }
-                    }
-                    loads++
                 }
-            },
-            onDoIt = { job, item -> opener.open(job.profile, null, item.title, ComposeDraft(briefYes(item), start = DraftStart.Send)) },
-            onDiscuss = { job, item -> opener.open(job.profile, null, item.title, ComposeDraft(briefQuote(item), start = DraftStart.Typing)) },
-            play = { brief ->
-                val spoken = listOfNotNull(brief.greeting, brief.headline, brief.summary).joinToString(". ")
-                if (spoken.isNotBlank()) ProactivePlayButton(voice, "proactive-brief", spoken, gateway, profile)
-            },
-            onReadAll = onReadAll,
-        )
-    }
-    if (embedded) {
-        content()
-    } else {
-        Column(Modifier.fillMaxSize().verticalScrollWithBar().then(TodayListPadding)) { content() }
-    }
+                loads++
+            }
+        },
+        onDoIt = { job, item -> opener.open(job.profile, null, item.title, ComposeDraft(briefYes(item), start = DraftStart.Send)) },
+        onDiscuss = { job, item -> opener.open(job.profile, null, item.title, ComposeDraft(briefQuote(item), start = DraftStart.Typing)) },
+        play = { brief ->
+            val spoken = listOfNotNull(brief.greeting, brief.headline, brief.summary).joinToString(". ")
+            if (spoken.isNotBlank()) ProactivePlayButton(voice, "proactive-brief", spoken, gateway, profile)
+        },
+        onReadAll = onReadAll,
+        day = day,
+    )
     val pending = confirm
     if (pending != null) {
         Dialog(
@@ -173,7 +175,7 @@ internal fun TodayBriefView(
             title = stringResource(Res.string.proactive_brief_confirm_title),
             message = stringResource(
                 if (pending.evening) Res.string.proactive_brief_confirm_two else Res.string.proactive_brief_confirm_one,
-                clock(pending.morningHour), clock(pending.eveningHour),
+                todayClock(pending.morningHour * 60), todayClock(pending.eveningHour * 60),
             ),
             actions = {
                 Button(stringResource(Res.string.proactive_cancel), onClick = { confirm = null }, variant = ButtonVariant.Ghost)
@@ -195,8 +197,9 @@ internal fun TodayBriefView(
 }
 
 /**
- * The brief part of Today, from its state: a skeleton while it loads, a retry when the gateway can't be reached, the
- * setup card on first run, else the brief's cards. [play] draws the read-aloud button for a brief (none in pictures).
+ * The brief from its state, for its page, for Today ([day]) and for pictures of either: its lines on their way, a way to try
+ * again when the gateway can't be reached, how to have one written where there is none, else what it says. [play] draws
+ * the key that reads it aloud (none in pictures).
  */
 @Composable
 internal fun BriefStateView(
@@ -210,32 +213,47 @@ internal fun BriefStateView(
     onDoIt: (CronJob, ProactiveBriefItem) -> Unit,
     onDiscuss: (CronJob, ProactiveBriefItem) -> Unit,
     play: @Composable (ProactiveBrief) -> Unit = {},
-    /** Opens the whole brief on a page of its own (the overview's link). */
+    /** Opens the whole brief on a page of its own; without it this is that page. */
     onReadAll: (() -> Unit)? = null,
+    day: TodayDay? = null,
 ) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        problem?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(horizontal = 12.dp)) }
+    Column(Modifier.fillMaxWidth()) {
+        TodayProblem(problem)
         when (state) {
-            BriefTabState.Loading -> LunaFeedSkeleton(cards = 1, rows = 3, inset = false)
-            BriefTabState.Offline -> LunaFeedCard {
-                ProactiveNote(stringResource(Res.string.proactive_offline)) {
-                    Button(stringResource(Res.string.proactive_retry), onClick = onRetry, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
-                }
+            BriefTabState.Loading -> {
+                WordsSkeleton()
+                LunaFeedSkeleton(cards = 1, rows = 3, inset = false)
             }
-            BriefTabState.NoJob -> BriefSetup(plan, onPlan = onPlan, onCreate = onCreate)
-            is BriefTabState.Ready -> {
-                BriefHeaderCard(state, onRefresh = { onRefresh(state) }, play = play)
-                state.brief?.let { brief ->
-                    BriefCards(
-                        brief,
-                        onDoIt = { onDoIt(state.job, it) },
-                        onDiscuss = { onDiscuss(state.job, it) },
-                        itemLimit = if (onReadAll != null) 3 else Int.MAX_VALUE,
-                    )
+            // What the day holds isn't known, so nothing is said of it.
+            BriefTabState.Offline -> LunaFeedNotice(stringResource(Res.string.proactive_offline), stringResource(Res.string.proactive_retry), onRetry, Modifier.padding(top = 8.dp))
+            BriefTabState.NoJob -> {
+                if (day != null) {
+                    TodayWords(day)
+                    TodayAhead(day.ahead, onDiscuss = null)
                 }
-                if (onReadAll != null && state.brief != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Button(stringResource(Res.string.luna_today_read_brief), onClick = onReadAll, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+                BriefSetup(plan, onPlan = onPlan, onCreate = onCreate)
+            }
+            is BriefTabState.Ready -> {
+                val refresh = { onRefresh(state) }
+                val doIt = { item: ProactiveBriefItem -> onDoIt(state.job, item) }
+                val discuss = { item: ProactiveBriefItem -> onDiscuss(state.job, item) }
+                val brief = state.brief
+                when {
+                    day != null && day.brief == null -> {
+                        TodayWords(day)
+                        TodayAhead(day.ahead, onDiscuss = null)
+                        // The last one is about a day gone by: it is there to be read, and says nothing here.
+                        LunaFeedLabel(stringResource(Res.string.luna_today_brief_title), Modifier.padding(top = 8.dp))
+                        BriefToCome(state, refresh, onReadAll.takeIf { brief != null })
+                    }
+                    brief == null -> BriefToCome(state, refresh, onReadAll = null)
+                    else -> {
+                        if (day != null) TodayWords(day) else BriefWords(brief)
+                        BriefFoot(state, refresh) { play(brief) }
+                        BriefDecisions(brief.decisions, whole = onReadAll == null, onDiscuss = discuss)
+                        if (day != null) TodayAhead(day.ahead, onDiscuss = discuss)
+                        BriefSections(brief, day, whole = onReadAll == null, onDoIt = doIt, onDiscuss = discuss)
+                        if (onReadAll != null) ReadAll(onReadAll)
                     }
                 }
             }
@@ -243,196 +261,203 @@ internal fun BriefStateView(
     }
 }
 
-/** The brief's own card: the moon, its greeting, when it was written (Play and Refresh), its headline and summary. */
+/** The day's words on their way, as the two lines of serif they mostly are. */
 @Composable
-private fun BriefHeaderCard(s: BriefTabState.Ready, onRefresh: () -> Unit, play: @Composable (ProactiveBrief) -> Unit) {
-    val brief = s.brief
-    LunaFeedCard {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MoonOrb(30.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    brief?.greeting?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.luna_today_brief_title),
-                    style = Theme[typography][dev.hermeskotlin.designsystem.heading],
-                    color = Theme[colors][text],
-                    maxLines = 1,
-                )
-                val at = brief?.at
-                Text(
-                    when {
-                        s.running -> stringResource(Res.string.proactive_brief_running)
-                        at != null -> stringResource(Res.string.proactive_brief_written, messageTime(at, uses24HourClock()))
-                        else -> stringResource(Res.string.proactive_brief_none_yet)
-                    },
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textTertiary],
-                )
-            }
-            if (s.job.paused) Tag(stringResource(Res.string.proactive_paused))
-            if (brief != null) play(brief)
-            IconButton(
-                Lucide.RefreshCw,
-                contentDescription = stringResource(Res.string.proactive_brief_refresh),
-                enabled = !s.running,
-                onClick = onRefresh,
-                tint = Theme[colors][textSecondary],
-            )
-        }
-        Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (brief == null) {
-                Text(stringResource(Res.string.proactive_brief_none_yet_detail, readableScheduleText(s.job.scheduleDisplay)), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            } else {
-                brief.headline?.let { Text(it, style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text]) }
-                brief.summary?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) }
-            }
-        }
+private fun WordsSkeleton() {
+    Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(start = LunaFeedInset, end = LunaFeedInset, top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Skeleton(Modifier.fillMaxWidth(0.94f).height(17.dp), CircleShape)
+        Skeleton(Modifier.fillMaxWidth(0.58f).height(17.dp), CircleShape)
     }
 }
 
-/** The first-run card: what the brief is, when it runs (a morning hour, an optional evening one), and Set up. */
+/** How the brief opens on its own page: its greeting, what matters most in the page's serif, and the rest of its words. */
 @Composable
-private fun BriefSetup(plan: ProactiveBriefPlan, onPlan: (ProactiveBriefPlan) -> Unit, onCreate: () -> Unit) {
-    LunaFeedCard {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TintedIcon(Lucide.Sunrise, Theme[colors][tintAmber], size = TintedIconSize.Large)
-                Text(
-                    stringResource(Res.string.proactive_brief_setup_title),
-                    style = Theme[typography][dev.hermeskotlin.designsystem.heading],
-                    color = Theme[colors][text],
-                    modifier = Modifier.weight(1f),
-                )
+private fun BriefWords(brief: ProactiveBrief) {
+    Column(Modifier.widthIn(max = TodayWordsMost).fillMaxWidth().padding(horizontal = LunaFeedInset)) {
+        brief.greeting?.let { Text(it, style = Theme[typography][eyebrow], color = Theme[colors][textTertiary], modifier = Modifier.padding(bottom = 4.dp)) }
+        brief.headline?.let { Text(it, style = Theme[typography][dev.hermeskotlin.designsystem.heading].copy(fontSize = 23.sp, lineHeight = 31.sp), color = Theme[colors][text]) }
+        brief.summary?.let { Text(it, style = Theme[typography][body], color = Theme[colors][textSecondary], modifier = Modifier.padding(top = if (brief.headline != null) 8.dp else 0.dp)) }
+    }
+}
+
+/** Under the brief's words: when they were written, and at the line's end the keys that read them out and have new ones written. */
+@Composable
+private fun BriefFoot(s: BriefTabState.Ready, onRefresh: () -> Unit, play: @Composable () -> Unit) {
+    // The keys' glyphs stand on the margin, their targets reach past it.
+    Row(Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).padding(start = LunaFeedInset), verticalAlignment = Alignment.CenterVertically) {
+        BriefStanding(s, Modifier.weight(1f).padding(vertical = 4.dp))
+        play()
+        if (!s.running) IconButton(Glyphs.RefreshCw, contentDescription = stringResource(Res.string.proactive_brief_refresh), onClick = onRefresh)
+    }
+}
+
+/** Where the brief's job stands: running, or when it last wrote one, and that it is paused while it is. */
+@Composable
+private fun BriefStanding(s: BriefTabState.Ready, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val at = s.brief?.at
+        val style = Theme[typography][bodySmall]
+        val quiet = Theme[colors][textTertiary]
+        if (s.running) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                PhaseMark(0.5f, tone = PhaseTone.Working)
+                Text(stringResource(Res.string.proactive_brief_running), style = style, color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
             }
-            Text(stringResource(Res.string.proactive_brief_setup_detail), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            Text(stringResource(Res.string.proactive_brief_morning), style = Theme[typography][label], color = Theme[colors][textSecondary])
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (hour in listOf(6, 7, 8, 9)) Chip(clock(hour), selected = plan.morningHour == hour, onClick = { onPlan(plan.copy(morningHour = hour)) })
+        } else if (at != null) {
+            Text(stringResource(Res.string.proactive_brief_written, messageTime(at, uses24HourClock())), style = style, color = quiet)
+        }
+        if (s.job.paused) Text(stringResource(Res.string.moon_feed_brief_paused), style = style, color = quiet)
+    }
+}
+
+/** The brief's part of the page until there is one of today: when its job writes the next, and the key to have it now. */
+@Composable
+private fun BriefToCome(s: BriefTabState.Ready, onRefresh: () -> Unit, onReadAll: (() -> Unit)?) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = LunaFeedInset, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val words = stringResource(if (s.brief == null) Res.string.moon_feed_brief_waits else Res.string.moon_feed_brief_next, readableScheduleText(s.job.scheduleDisplay))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (!s.running && !s.job.paused) Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+            BriefStanding(s)
+        }
+        if (!s.running) Button(stringResource(Res.string.proactive_brief_refresh), onClick = onRefresh, variant = ButtonVariant.Secondary, size = ButtonSize.Small, modifier = Modifier.heightIn(min = MinTouchTarget))
+    }
+    if (onReadAll != null) ReadAll(onReadAll)
+}
+
+/** The way to the whole brief: words on the margin, as quiet as the lines they end. */
+@Composable
+private fun ReadAll(onReadAll: () -> Unit) {
+    // A small key keeps 16dp round its words, 4 more than the margin is in.
+    Button(
+        stringResource(Res.string.luna_today_read_brief), onClick = onReadAll, variant = ButtonVariant.Ghost, size = ButtonSize.Small,
+        modifier = Modifier.offset(x = LunaFeedInset - ButtonSize.Small.horizontalPadding).heightIn(min = MinTouchTarget),
+    )
+}
+
+/** What the brief leaves for the user to decide, each on a pane as in the Inbox; answered in a chat about it. */
+@Composable
+private fun BriefDecisions(decisions: List<ProactiveBriefItem>, whole: Boolean, onDiscuss: (ProactiveBriefItem) -> Unit) {
+    if (decisions.isEmpty()) return
+    LunaFeedLabel(stringResource(Res.string.proactive_brief_needs_you), Modifier.padding(top = 8.dp, bottom = 6.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(LunaAskAir)) {
+        decisions.forEachIndexed { i, item ->
+            val clock = item.time?.let { time -> briefMinute(time)?.let { todayClock(it) } ?: time }
+            LunaAskPane(
+                title = item.title,
+                where = listOfNotNull(item.detail, item.area?.asWord()?.takeIf { whole || item.detail == null }).joinToString("\n"),
+                face = { World(item.area ?: ProactiveBriefJob.NAME, size = LunaAskFace, mark = WorldMark(1f, PhaseTone.NeedsYou)) },
+                time = listOfNotNull(item.`when`, clock).joinToString(" "),
+                lead = i == 0,
+                whereLines = if (whole) Int.MAX_VALUE else 2,
+            ) {
+                LunaAskKeys { LunaAskKey(stringResource(Res.string.proactive_discuss), onClick = { onDiscuss(item) }, lit = i == 0) }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(Res.string.proactive_brief_evening), style = Theme[typography][label], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
-                Chip(stringResource(Res.string.proactive_off), selected = !plan.evening, onClick = { onPlan(plan.copy(evening = false)) })
-                Chip(clock(plan.eveningHour), selected = plan.evening, onClick = { onPlan(plan.copy(evening = true)) })
-            }
-            Text(stringResource(Res.string.proactive_paid_note), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-            Button(stringResource(Res.string.proactive_brief_setup_button), onClick = onCreate, modifier = Modifier.fillMaxWidth())
         }
     }
 }
 
 /**
- * The brief's sections as cards, decisions waiting on the user first (under Needs you): each item a row with an icon
- * for its kind, its time or when it's due (overdue in the warning colour), and its detail. Tapping an item discusses
- * it; a suggestion with an action also has Do it.
+ * The brief's other items as lines under the names it gave its parts. On Today ([day]) those with a time stand on the day's
+ * path and in its list already, and unless [whole] only the first few of the rest are there.
  */
 @Composable
-internal fun BriefCards(
-    brief: ProactiveBrief,
+private fun BriefSections(brief: ProactiveBrief, day: TodayDay?, whole: Boolean, onDoIt: (ProactiveBriefItem) -> Unit, onDiscuss: (ProactiveBriefItem) -> Unit) {
+    for (section in remember(brief, day, whole) { briefRest(brief, day?.placed.orEmpty(), if (whole) Int.MAX_VALUE else PREVIEW_ITEMS) }) key(section.id) {
+        // On Today itself a part named "Today" would be the whole page.
+        LunaFeedLabel(if (day != null && section.id == "today") stringResource(Res.string.moon_feed_also_today) else section.title, Modifier.padding(top = 8.dp))
+        val timed = section.items.any { it.time != null }
+        for (item in section.items) BriefItemLine(item, timed, whole, suggestion = section.id == "suggestions", onDoIt, onDiscuss)
+    }
+}
+
+/** The parts of [brief] without its decisions and what is [placed] elsewhere, at most [most] items of them in all. */
+internal fun briefRest(brief: ProactiveBrief, placed: Set<ProactiveBriefItem>, most: Int): List<ProactiveBriefSection> {
+    var room = most
+    return brief.sections.mapNotNull { section ->
+        val items = section.items.filter { !it.decision && it !in placed }.take(room)
+        room -= items.size
+        if (items.isEmpty()) null else section.copy(items = items)
+    }
+}
+
+/**
+ * One item: its time in the column a part with times has, what it is, when it is due at the line's end, and what is said of
+ * it. A suggestion says what Hermes would do, with the key that has it done.
+ */
+@Composable
+private fun BriefItemLine(
+    item: ProactiveBriefItem,
+    timed: Boolean,
+    whole: Boolean,
+    suggestion: Boolean,
     onDoIt: (ProactiveBriefItem) -> Unit,
     onDiscuss: (ProactiveBriefItem) -> Unit,
-    itemLimit: Int = Int.MAX_VALUE,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val decisions = brief.decisions
-        if (decisions.isNotEmpty()) {
-            LunaFeedLabel(stringResource(Res.string.proactive_brief_needs_you))
-            LunaFeedCard {
-                decisions.forEachIndexed { i, item ->
-                    if (i > 0) LunaFeedDivider()
-                    BriefItemRow(item, sectionId = "needs", suggestion = false, onDoIt, onDiscuss)
-                }
-            }
+    val due = item.`when`
+    val dueColor = Theme[colors][if (item.overdue) warning else textTertiary]
+    // "Tomorrow" ends the line; words of any length go under it.
+    val beside = due != null && due.length <= DUE_BESIDE
+    LunaFeedLine(
+        time = if (timed) item.time?.asClock().orEmpty() else null,
+        title = item.title,
+        modifier = Modifier.lunaFeedKey({ onDiscuss(item) }, label = stringResource(Res.string.proactive_discuss)),
+        mark = if (due != null && beside) ({ Text(due, style = Theme[typography][caption], color = dueColor, singleLine = true) }) else null,
+    ) {
+        val quiet = Theme[typography][bodySmall]
+        if (due != null && !beside) Text(due, style = quiet, color = dueColor)
+        item.detail?.let { Text(it, style = quiet, color = Theme[colors][textTertiary], maxLines = if (whole) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis) }
+        item.area?.let { Text(it.asWord(), style = Theme[typography][caption], color = Theme[colors][textMuted]) }
+        val action = item.action
+        if (suggestion && action != null) {
+            Text(action, style = quiet, color = Theme[colors][textSecondary], modifier = Modifier.padding(top = 4.dp))
+            Button(
+                stringResource(Res.string.moon_feed_yes), onClick = { onDoIt(item) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary,
+                modifier = Modifier.padding(top = 8.dp).heightIn(min = MinTouchTarget),
+            )
         }
-        // The overview keeps decisions visible and leaves room for the schedule and the rest of Today.
-        var remaining = itemLimit
-        for (section in brief.sections) {
-            if (remaining == 0) break
-            val items = section.items.filterNot { it.decision }.take(remaining)
-            if (items.isEmpty()) continue
-            remaining -= items.size
-            LunaFeedLabel(section.title)
-            LunaFeedCard {
-                items.forEachIndexed { i, item ->
-                    if (i > 0) LunaFeedDivider()
-                    BriefItemRow(item, sectionId = section.id, suggestion = section.id == "suggestions", onDoIt, onDiscuss)
-                }
+    }
+}
+
+/** A brief item's time as the ledger's column has it; as the brief wrote it where that isn't a time. */
+@Composable
+private fun String.asClock(): String = briefMinute(this)?.let { todayLedgerClock(it) } ?: this
+
+/** A part of life ("work") as a word by itself. */
+private fun String.asWord(): String = replaceFirstChar { it.uppercase() }
+
+/** How many of a brief's items Today shows beside its decisions and what has a time. */
+private const val PREVIEW_ITEMS = 3
+private const val DUE_BESIDE = 16
+
+/** On the first run: what the brief is, when it is to be written (in the morning, and looking at tomorrow in the evening), and the key that sets it up. */
+@Composable
+private fun BriefSetup(plan: ProactiveBriefPlan, onPlan: (ProactiveBriefPlan) -> Unit, onCreate: () -> Unit) {
+    val clocks = BRIEF_HOURS.associateWith { todayClock(it * 60) }
+    Surface(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        LunaGroupColumn {
+            Column(Modifier.fillMaxWidth().padding(start = LunaFeedInset, end = LunaFeedInset, top = 18.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    stringResource(Res.string.proactive_brief_setup_title), style = Theme[typography][dev.hermeskotlin.designsystem.heading],
+                    color = Theme[colors][text], modifier = Modifier.semantics { heading() },
+                )
+                Text(stringResource(Res.string.moon_feed_brief_setup), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+            }
+            Field(stringResource(Res.string.proactive_brief_morning)) {
+                SegmentedControl(BRIEF_HOURS, plan.morningHour, { onPlan(plan.copy(morningHour = it)) }, optionLabel = { clocks.getValue(it) })
+            }
+            Divider()
+            SwitchRow(stringResource(Res.string.proactive_brief_evening), todayClock(plan.eveningHour * 60), plan.evening, { onPlan(plan.copy(evening = it)) })
+            Column(Modifier.fillMaxWidth().padding(start = LunaFeedInset, end = LunaFeedInset, top = 8.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(stringResource(Res.string.proactive_paid_note), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+                Button(stringResource(Res.string.proactive_brief_setup_button), onClick = onCreate, modifier = Modifier.fillMaxWidth())
             }
         }
     }
 }
 
-@Composable
-private fun BriefItemRow(item: ProactiveBriefItem, sectionId: String, suggestion: Boolean, onDoIt: (ProactiveBriefItem) -> Unit, onDiscuss: (ProactiveBriefItem) -> Unit) {
-    val (icon, tint) = briefItemLook(item, sectionId)
-    val area = item.area
-    val action = item.action.takeIf { suggestion }
-    LunaFeedRow(
-        headline = item.title,
-        detail = item.detail,
-        icon = icon,
-        tint = tint,
-        time = item.time ?: item.`when`,
-        timeColor = when {
-            item.overdue -> Theme[colors][warning]
-            item.time != null -> Theme[colors][accentText]
-            else -> Theme[colors][textTertiary]
-        },
-        onClick = { onDiscuss(item) },
-        onClickLabel = stringResource(Res.string.proactive_discuss),
-        detailLines = 3,
-        extra = if (area != null || action != null) {
-            {
-                if (area != null) Text(area, style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                if (action != null) {
-                    Row(Modifier.padding(top = 6.dp)) {
-                        Button(stringResource(Res.string.proactive_do_it), onClick = { onDoIt(item) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.Play)
-                    }
-                }
-            }
-        } else {
-            null
-        },
-    )
-}
+private val BRIEF_HOURS = listOf(6, 7, 8, 9)
 
-/** An item's icon and tint: by its kind when it says, else by its section. */
-@Composable
-private fun briefItemLook(item: ProactiveBriefItem, sectionId: String): Pair<ImageVector, Color> = when {
-    item.decision || sectionId == "needs" -> Lucide.ShieldAlert to Theme[colors][accent]
-    else -> briefWordLook(item.title + " " + item.detail.orEmpty()) ?: briefKindLook(item, sectionId)
-}
-
-/** An icon for what an item says (weather, a parcel, a meeting, a payment), when it says one of those. */
-@Composable
-private fun briefWordLook(words: String): Pair<ImageVector, Color>? {
-    val w = words.lowercase()
-    return when {
-        listOf("rain", "snow", "storm", "umbrella", "weather").any { it in w } -> Lucide.CloudRain to Theme[colors][tintSky]
-        listOf("parcel", "package", "delivery", "courier").any { it in w } -> Lucide.Package to Theme[colors][tintAmber]
-        listOf("meeting", "review", "call", "interview").any { it in w } -> Lucide.Users to Theme[colors][tintPeriwinkle]
-        listOf("pay", "invoice", "bill", "rent").any { it in w } -> Lucide.Wallet to Theme[colors][tintMint]
-        else -> null
-    }
-}
-
-/** An item's icon and tint by its kind when it says, else by its section. */
-@Composable
-private fun briefKindLook(item: ProactiveBriefItem, sectionId: String): Pair<ImageVector, Color> = when {
-    item.kind == "schedule" -> Lucide.CalendarClock to Theme[colors][tintPeriwinkle]
-    item.kind == "follow_up" -> Lucide.Clock to Theme[colors][tintAmber]
-    item.kind == "change" -> Lucide.Repeat to Theme[colors][tintSky]
-    sectionId == "today" -> Lucide.CalendarClock to Theme[colors][tintPeriwinkle]
-    sectionId == "due" -> Lucide.Hourglass to Theme[colors][tintRose]
-    sectionId == "suggestions" -> Lucide.Sparkles to Theme[colors][tintLilac]
-    sectionId == "coming_up" -> Lucide.CalendarDays to Theme[colors][tintPeriwinkle]
-    sectionId == "money" -> Lucide.Wallet to Theme[colors][tintMint]
-    else -> Lucide.Newspaper to Theme[colors][tintSilver]
-}
-
-/** What Do it sends: a yes to the suggestion's action. */
+/** What a yes sends: the suggestion's action, for the bot to carry out. */
 internal fun briefYes(item: ProactiveBriefItem): String =
     "Yes, please go ahead with this from my daily brief: ${item.action ?: item.title}"
 
@@ -442,8 +467,6 @@ internal fun briefQuote(item: ProactiveBriefItem): String = buildString {
     item.detail?.let { append("\n> ").append(it) }
     append("\n\n")
 }
-
-private fun clock(hour: Int) = "${hour.toString().padStart(2, '0')}:00"
 
 private const val REFRESH_POLLS = 18
 private const val REFRESH_POLL_MS = 10_000L

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects85_manage">Gerenciar projeto</string>
+    <string name="projects85_archived">Projetos arquivados</string>
+    <string name="projects85_empty">Nenhum projeto arquivado.</string>
+    <string name="projects85_folders">Pastas do projeto</string>
+    <string name="projects85_hint">Novas conversas começam na pasta principal. As mudanças afetam todos os perfis que compartilham o projeto.</string>
+    <string name="projects85_primary">Pasta principal</string>
+    <string name="projects85_make_primary">Tornar principal</string>
+    <string name="projects85_add">Adicionar pasta</string>
+    <string name="projects85_label">Rótulo (opcional)</string>
+    <string name="projects85_path_hint">Digite um caminho absoluto ou comece com ~/.</string>
+    <string name="projects85_remove">Remover pasta</string>
+    <string name="projects85_remove_detail">Remover esta pasta de “%1$s”? Os arquivos e as conversas não serão excluídos.</string>
+    <string name="projects85_add_detail">Adicionar esta pasta do gateway a “%1$s”?</string>
+    <string name="projects85_primary_detail">Iniciar novas conversas de “%1$s” nesta pasta?</string>
+    <string name="projects85_folder_note">Cada pasta mantém suas instruções do projeto e seus itens fixados. Alterar a pasta principal não move esses dados.</string>
+    <string name="projects85_archive">Arquivar projeto</string>
+    <string name="projects85_archive_detail">Ocultar “%1$s” de todos os perfis que compartilham o projeto? As conversas continuam disponíveis. Você pode restaurar o projeto em Projetos arquivados.</string>
+    <string name="projects85_restore">Restaurar projeto</string>
+    <string name="projects85_restore_detail">Mostrar “%1$s” novamente para todos os perfis que compartilham o projeto?</string>
+    <string name="projects85_unsupported">Este gateway não oferece suporte a esta ação.</string>
+    <string name="projects85_no_archive">Este gateway não consegue listar projetos arquivados. O arquivamento está indisponível.</string>
+    <string name="projects85_missing">Este projeto não está mais disponível.</string>
+    <string name="projects85_refresh_failed">Projeto atualizado, mas não foi possível atualizar a lista de conversas. Puxe para atualizar.</string>
+</resources>

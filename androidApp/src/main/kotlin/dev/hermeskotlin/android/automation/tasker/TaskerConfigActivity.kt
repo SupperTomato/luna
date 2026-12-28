@@ -6,9 +6,9 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import dev.hermeskotlin.android.automation.automationAllows
+import dev.hermeskotlin.android.groundOfLuna
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.ui.automation.TaskerActionForm
 import dev.hermeskotlin.ui.automation.TaskerActionScreen
@@ -25,7 +25,7 @@ class TaskerConfigActivity : ComponentActivity() {
     private val settings: SettingsStore by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        groundOfLuna()
         super.onCreate(savedInstanceState)
         setResult(Activity.RESULT_CANCELED)
         lifecycleScope.launch { if (!automationAllows(settings) { it.automationTasker }) finish() }

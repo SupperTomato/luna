@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scratch86_title">Bloc-notes privé</string>
+    <string name="scratch86_locked">Connectez-vous pour vérifier ce compte et ce profil avant d’ouvrir les notes privées.</string>
+    <string name="scratch86_verify">Vérifier auprès de la passerelle</string>
+    <string name="scratch86_ask_upload">Envoyer cette note à la passerelle en remplaçant la copie affichée ? L’utilisateur du serveur pourra la lire.</string>
+    <string name="scratch86_ask_use">Remplacer le brouillon sur cet appareil par la copie de la passerelle que vous venez de voir ?</string>
+    <string name="scratch86_ask_delete">Supprimer la copie sur la passerelle ? La note sur cet appareil sera conservée.</string>
+    <string name="scratch86_ask_clear">Supprimer la note sur cet appareil ? La copie sur la passerelle ne sera pas supprimée.</string>
+    <string name="scratch86_ask_discard">Ignorer les modifications non enregistrées et rouvrir la dernière note enregistrée sur cet appareil ?</string>
+    <string name="scratch86_load_error">Impossible de lire la note sur cet appareil. Rien n’a été remplacé.</string>
+    <string name="scratch86_retry">Réessayer</string>
+    <string name="scratch86_loading">Ouverture de la note…</string>
+    <string name="scratch86_upload">Envoyer ma note</string>
+    <string name="scratch86_use">Utiliser la copie de la passerelle</string>
+    <string name="scratch86_clear">Supprimer sur cet appareil</string>
+    <string name="scratch86_delete">Supprimer la copie de la passerelle</string>
+    <string name="scratch86_discard">Ignorer les modifications</string>
+    <string name="scratch86_local">Sur cet appareil</string>
+    <string name="scratch86_private">Pour cette discussion uniquement. Enregistrée sur cet appareil, exclue des requêtes au modèle, des exports et des sauvegardes.</string>
+    <string name="scratch86_limit">Modification non appliquée. Limitez le texte UTF-8 à 16 Kio.</string>
+    <string name="scratch86_local_error">Note non enregistrée. Stockage indisponible ou note modifiée dans une autre fenêtre. Réessayez ou ignorez vos modifications.</string>
+    <string name="scratch86_saving">Enregistrement sur cet appareil…</string>
+    <string name="scratch86_match">Identique à la dernière copie vérifiée sur la passerelle.</string>
+    <string name="scratch86_last_sync">Déjà synchronisée. Vérifiez les modifications manuellement.</string>
+    <string name="scratch86_saved">Enregistrée sur cet appareil.</string>
+    <string name="scratch86_manual">Synchronisation manuelle</string>
+    <string name="scratch86_server">La vérification lit la copie sur la passerelle sans envoyer votre brouillon. Si vous l’envoyez, l’utilisateur du serveur pourra le lire. Aucune synchronisation automatique.</string>
+    <string name="scratch86_access">Accès non vérifié. Vérifiez votre connexion et l’adresse sécurisée de la passerelle.</string>
+    <string name="scratch86_unsupported">Cette passerelle ne prend pas en charge les notes ou la discussion n’est plus disponible. La note locale reste intacte.</string>
+    <string name="scratch86_offline">Passerelle indisponible. Votre brouillon est conservé ici. Réessayez pour vérifier la copie distante.</string>
+    <string name="scratch86_invalid">Réponse inattendue de la passerelle. La note locale reste intacte.</string>
+    <string name="scratch86_check">Vérifier la passerelle</string>
+    <string name="scratch86_conflict">Un autre appareil a modifié la note. Votre brouillon est conservé. Examinez la dernière copie avant de choisir.</string>
+    <string name="scratch86_none">Aucune note sur la passerelle.</string>
+    <string name="scratch86_copy">Copie de la passerelle</string>
+</resources>

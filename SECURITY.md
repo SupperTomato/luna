@@ -5,7 +5,7 @@
 Luna publishes no releases. Only the current `master` branch is supported: build from it, and check that a problem
 still happens there before you report it.
 
-Luna is a client for [Hermes Agent](https://github.com/NousResearch/hermes-agent). If a vulnerability affects Hermes Agent or `hermes dashboard` rather than Luna itself, report it directly to the Hermes Agent project. If it is in code Luna shares with [Kyllene](https://github.com/Giton22/kyllene), the app Luna is based on, consider telling that project too.
+Luna is a client for [Hermes Agent](https://github.com/NousResearch/hermes-agent). If a vulnerability affects Hermes Agent or `hermes dashboard` rather than Luna itself, report it directly to the Hermes Agent project.
 
 ## Reporting a Vulnerability
 

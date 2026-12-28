@@ -37,15 +37,15 @@ data class Listening(
 )
 
 /**
- * The talk screen keeps the screen on while Talk records on it, or while a call runs that isn't held in front
+ * The app keeps the screen on while Talk records in it, or while a call runs that isn't held in front
  * ([CallService.holding]): with the screen off the activity stops, which drops either.
  */
 internal fun keepTalkScreenOn(call: WatchCallState?, callHeld: Boolean, mic: Listening): Boolean =
     mic.recording || call?.active == true && !callHeld
 
 /**
- * The talk screen. A tap on the mic records one request here until it's sent (the orb, Done talking) or dropped
- * (leaving the screen), and the gateway transcribes it. Launched with
+ * Luna on the watch ([LunaWatchApp]). A tap on the key that talks records one request here until it's sent (Done talking)
+ * or dropped (leaving the talk page, or the app), and the gateway transcribes it. Launched with
  * [EXTRA_CALL] (the tile, the complication) it resolves the phone’s default target and calls.
  * With [EXTRA_LISTEN], or as the watch's assistant (`ACTION_ASSIST`), it starts listening at once.
  */
@@ -102,8 +102,11 @@ class MainActivity : ComponentActivity() {
                 store = app.store,
                 speech = app.speech,
                 listening = listening,
+                ringing = app.rings.ringing,
+                onRing = { startActivity(RingActivity.intent(this, it, answer = false)) },
                 onMic = ::talk,
                 onFinishRecording = recorder::finish,
+                onDropRecording = { recordingJob?.cancel() },
                 onDismissListeningError = { listening.value = Listening() },
             )
         }
@@ -113,7 +116,7 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(wakeWindow)
         // The watch's own microphone in use: no reply from the phone is taken meanwhile (talkwatch4).
         lifecycleScope.launch { listening.collect { app.link.micInUse = it.recording || it.waiting } }
-        // How the phone stands, for the dot at the top edge: asked again now and then while the app is in sight.
+        // How the phone stands, for the small moon beside the clock: asked again now and then while the app is in sight.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 if (app.link.synchronizeProfile()) app.link.refreshChats()
@@ -371,7 +374,7 @@ class MainActivity : ComponentActivity() {
 
         fun listenIntent(context: Context): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_LISTEN, true)
 
-        /** The talk screen as it was, from an Ongoing Activity: brought back, nothing started. */
+        /** The app as it was, from an Ongoing Activity: brought back, nothing started. */
         fun openIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
 
         /** [openIntent]'s request code, apart from [callIntent]'s (0), so neither's PendingIntent takes the other's place. */

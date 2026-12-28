@@ -1,114 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The status widgets (widget/Widgets4.kt): Now, Chats, Tasks and Scheduled, drawn like the bot status widget. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    The status widgets (widget/Widgets4.kt): Now, Chats, Tasks and Scheduled. What comes first is set as a headline under a
+    line that says how it stands, at the foot of a sky whose Moon is in eclipse while something waits for the user; the rest
+    are rows of the ledger under it, as many as the height has room for whole, and at the foot how many there are of each.
+    Until it is drawn it says no more than whose it is.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w4_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:orientation="vertical"
-    android:padding="12dp">
+    style="@style/WidgetPane">
 
-    <TextView
-        android:id="@+id/w4_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/widget_text"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+    <include layout="@layout/widget_sky" />
 
-    <TextView
-        android:id="@+id/w4_counts"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
-        android:alpha="0.7"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textColor="@color/widget_text"
-        android:textSize="11sp"
-        android:visibility="gone" />
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="8dp">
 
-    <TextView
-        android:id="@+id/w4_empty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp" />
+        <LinearLayout
+            android:id="@+id/w4_row1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_action"
+            android:gravity="bottom"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/widget_side"
+            android:paddingEnd="@dimen/widget_side">
 
-    <TextView
-        android:id="@+id/w4_row1"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+            <TextView
+                android:id="@+id/w4_kicker"
+                style="@style/WidgetQuiet"
+                android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/w4_row2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+            <TextView
+                android:id="@+id/w4_kicker_needs"
+                style="@style/WidgetQuiet.NeedsYou" />
 
-    <TextView
-        android:id="@+id/w4_row3"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+            <TextView
+                android:id="@+id/w4_title"
+                style="@style/WidgetSays"
+                android:layout_marginTop="2dp"
+                android:text="@string/app_name" />
+        </LinearLayout>
 
-    <TextView
-        android:id="@+id/w4_row4"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/w4_row2"
+            style="@style/WidgetRowPlace" />
 
-    <TextView
-        android:id="@+id/w4_row5"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/w4_row3"
+            style="@style/WidgetRowPlace" />
 
-    <TextView
-        android:id="@+id/w4_row6"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingVertical="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/w4_row4"
+            style="@style/WidgetRowPlace" />
 
-    <TextView
-        android:id="@+id/w4_footer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:alpha="0.6"
-        android:textColor="@color/widget_text"
-        android:textSize="11sp"
-        android:visibility="gone" />
-</LinearLayout>
+        <FrameLayout
+            android:id="@+id/w4_row5"
+            style="@style/WidgetRowPlace" />
+
+        <FrameLayout
+            android:id="@+id/w4_row6"
+            style="@style/WidgetRowPlace" />
+
+        <TextView
+            android:id="@+id/w4_footer"
+            style="@style/WidgetQuiet"
+            android:paddingStart="@dimen/widget_side"
+            android:paddingTop="4dp"
+            android:paddingEnd="@dimen/widget_side"
+            android:paddingBottom="4dp"
+            android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route86_title">Automatikus modellválasztás</string>
+    <string name="route86_setup">Fiók ellenőrzése és beállítás</string>
+    <string name="route86_intro">A Luna az átjárón ellenőrzi a fiókodat, és helyben választ a szabályaid alapján. Nincs külön modellhívás. A kiválasztott szolgáltatók megkaphatják a csevegést és a fájlokat, a díjak eltérhetnek.</string>
+    <string name="route86_scope">Válassz legalább egy modellt. Csak a szerkesztőből küldött üzenetekre vonatkozik, amikor épp nem készül válasz. Az első illeszkedő szabály érvényes. Ha nincs hozzárendelés, marad az aktuális modell. A váltás csak erre a csevegésre érvényes. A kézi modellválasztás kikapcsolja az automatikus választást.</string>
+    <string name="route86_on">Automatikus modellválasztás ebben a csevegésben</string>
+    <string name="route86_current">Aktuális modell megtartása</string>
+    <string name="route86_simple">Hétköznapi kérdések</string>
+    <string name="route86_code">Programozás és hibakeresés</string>
+    <string name="route86_complex">Összetett kérések</string>
+    <string name="route86_long">Hosszú üzenetek vagy csevegések</string>
+    <string name="route86_attachment">Mellékletek</string>
+    <string name="route86_preview">Auto · %1$s → %2$s</string>
+    <string name="route86_unavailable">Nem érhető el: %1$s</string>
+    <string name="route86_failed">Az üzenet nem ment el. Ellenőrizd a szabályokat, vagy válassz kézzel modellt. A piszkozatod megmaradt.</string>
+    <string name="route86_auth">Az automatikus választáshoz csatlakozz olyan átjáróhoz, amely ellenőrizni tudja a fiókodat.</string>
+    <string name="route86_confirm">Az üzenet nem ment el. Erősítsd meg a modellváltást, majd küldd el újra a piszkozatot.</string>
+    <string name="route86_keep">Auto · aktuális modell</string>
+    <string name="route86_paused">Az automatikus választás szünetel</string>
+</resources>

@@ -1,35 +1,49 @@
 package dev.hermeskotlin.ui.admin
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.composables.icons.lucide.CirclePlay
-import com.composables.icons.lucide.CircleStop
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Package
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.ScrollText
-import com.composables.icons.lucide.X
+import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.Docker5Action
 import dev.hermeskotlin.core.admin.Docker5Container
 import dev.hermeskotlin.core.admin.Docker5Exception
 import dev.hermeskotlin.core.admin.Docker5Failure
 import dev.hermeskotlin.core.admin.Docker5Host
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.SheetTiles
+import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.icons.CirclePlay
+import dev.hermeskotlin.designsystem.icons.CircleStop
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RotateCcw
+import dev.hermeskotlin.designsystem.icons.ScrollText
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.chat.LunaSheetCard
+import dev.hermeskotlin.ui.chat.LunaSheetDivider
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -188,10 +202,15 @@ internal fun Docker5Page(gateway: String, onBack: () -> Unit, model: Docker5View
         confirm = confirm,
         onAct = model::act,
     )
-    AdminConfirmDialog(confirm)
+    AdminConfirmSheet(confirm, commandLast = true)
 }
 
-/** The panel drawn from plain data (also for the snapshots). */
+/** The ports of Docker's own list that are open on the computer itself ("0.0.0.0:8080->80/tcp" is 8080), each once; one that is only open between containers isn't. */
+internal fun docker5HostPorts(ports: String): List<String> = HOST_PORT.findAll(ports).map { it.groupValues[1] }.distinct().toList()
+
+private val HOST_PORT = Regex(""":(\d+(?:-\d+)?)->""")
+
+/** The panel drawn from plain data (also for the snapshots): the containers, or over them the log of the one it's open for. */
 @Composable
 internal fun Docker5View(
     state: Docker5UiState,
@@ -204,89 +223,110 @@ internal fun Docker5View(
     confirm: AdminConfirmState,
     onAct: (Docker5Action, String) -> Unit,
 ) {
-    // The load error (EmptyState) scrolls on its own, so the page scrolls only once there is a list.
-    AdminScaffold(stringResource(Res.string.dk5_title), onBack, subtitle = state.sshLabel, loading = state.loading, onRefresh = onRefresh, scroll = state.containers != null) {
-        AdminHint(stringResource(Res.string.dk5_intro))
-        state.done?.let { done ->
-            AdminNoticeLine(
-                if (done.problem == null) AdminNotice(raw = stringResource(Res.string.dk5_done, docker5Verb(done.action), done.container))
-                else AdminNotice(raw = docker5ProblemText(done.problem), error = true),
-            )
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    AdminEntryOver(state.logsFor, onClose = onCloseLogs, entry = { Docker5Logs(it, state, onRefreshLogs, onCloseLogs) }) {
+        AdminScaffold(stringResource(Res.string.dk5_title), onBack, subtitle = state.sshLabel, loading = state.loading, onRefresh = onRefresh) {
+            val list = state.containers
+            val problem = state.problem
+            if (list == null) {
+                if (problem != null) AdminLoadError(AdminNotice(raw = docker5ProblemText(problem), error = true), onRefresh) else AdminRowsLoading()
+                return@AdminScaffold
+            }
+            if (problem != null) AdminNoticeLine(AdminNotice(raw = docker5ProblemText(problem), error = true))
+            if (list.isEmpty()) {
+                AdminStatement(stringResource(Res.string.dk5_none), stringResource(Res.string.dk5_none_detail))
+            } else {
+                AdminStatement(stringResource(Res.string.moon_admin_containers_running, list.count { it.running }, list.size))
+            }
+            Column {
+                for (c in list) {
+                    Docker5Row(c, state.acting, onClick = { picked = c.name })
+                    state.done?.takeIf { it.container == c.name }?.let { AdminSaid(docker5Notice(it), start = AdminWorldWords) }
+                }
+            }
+            // A change to one that is gone since has no row to stand under.
+            state.done?.takeIf { done -> list.none { it.name == done.container } }?.let { AdminNoticeLine(docker5Notice(it)) }
+            AdminHint(stringResource(Res.string.dk5_intro))
         }
-        val list = state.containers
-        val problem = state.problem
-        if (list == null) {
-            if (problem != null) AdminLoadError(AdminNotice(raw = docker5ProblemText(problem), error = true), onRefresh) else AdminLoading()
-            return@AdminScaffold
+    }
+    AdminSheet(state.containers?.firstOrNull { it.name == picked }, onDismiss = { picked = null }) { c ->
+        LunaSheetTitle(c.name, c.status, leading = { World(c.name, size = 44.dp, mark = docker5Mark(c)) })
+        val actions = if (state.acting != null) emptyList() else if (c.running) listOf(Docker5Action.Restart, Docker5Action.Stop) else listOf(Docker5Action.Start)
+        SheetTiles {
+            SheetAction(stringResource(Res.string.dk5_logs), Glyphs.ScrollText, onClick = {
+                picked = null
+                onLogs(c.name)
+            })
+            for (action in actions) {
+                val command = commandFor(action, c.name) ?: continue
+                val verb = docker5Verb(action)
+                val ask = AdminAsk(
+                    stringResource(Res.string.dk5_ask_title, verb, c.name), stringResource(Res.string.dk5_ask_message, command), verb,
+                    destructive = action != Docker5Action.Start,
+                ) { onAct(action, c.name) }
+                SheetAction(verb, action.icon, onClick = {
+                    picked = null
+                    confirm.ask(ask)
+                })
+            }
         }
-        if (problem != null) AdminNoticeLine(AdminNotice(raw = docker5ProblemText(problem), error = true))
-        state.logsFor?.let { name -> Docker5Logs(name, state, onRefreshLogs, onCloseLogs) }
-        Section(stringResource(Res.string.dk5_section, list.count { it.running }, list.size)) {
-            if (list.isEmpty()) AdminValueRow(stringResource(Res.string.dk5_none), stringResource(Res.string.dk5_none_detail))
-            list.forEachIndexed { i, c ->
-                if (i > 0) Divider()
-                Docker5Row(c, state.acting, commandFor, confirm, onLogs, onAct)
+        LunaSheetCard(Modifier.padding(top = 10.dp)) {
+            AdminValueRow(stringResource(Res.string.moon_admin_container_image), c.image, mono = true)
+            if (c.ports.isNotBlank()) {
+                LunaSheetDivider(start = LunaHermesInset)
+                AdminValueRow(stringResource(Res.string.moon_admin_container_ports), c.ports.split(", ").joinToString("\n"), mono = true)
             }
         }
     }
 }
 
+/** A container: what Docker says of it, and at the end the ports it is reached at. While something is done to it, it says so there instead. */
 @Composable
-private fun Docker5Row(
-    c: Docker5Container,
-    acting: String?,
-    commandFor: (Docker5Action, String) -> String?,
-    confirm: AdminConfirmState,
-    onLogs: (String) -> Unit,
-    onAct: (Docker5Action, String) -> Unit,
-) {
-    val facts = listOf(c.status, c.ports.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" · ")
-    AdminItemRow(
-        title = c.name,
-        detail = c.image,
-        icon = Lucide.Package,
-        extra = facts,
-        extraColor = if (c.running) Theme[colors][success] else Theme[colors][textTertiary],
-    ) {
-        val busy = acting != null
-        Button(stringResource(Res.string.dk5_logs), onClick = { onLogs(c.name) }, size = ButtonSize.Small, variant = ButtonVariant.Ghost, leadingIcon = Lucide.ScrollText)
-        val actions = if (c.running) listOf(Docker5Action.Restart, Docker5Action.Stop) else listOf(Docker5Action.Start)
-        for (action in actions) {
-            val command = commandFor(action, c.name) ?: continue
-            val title = stringResource(Res.string.dk5_ask_title, docker5Verb(action), c.name)
-            val message = stringResource(Res.string.dk5_ask_message, command)
-            val ask = AdminAsk(title, message, docker5Verb(action), destructive = action != Docker5Action.Start) { onAct(action, c.name) }
-            Button(
-                docker5Verb(action),
-                onClick = { confirm.ask(ask) },
-                size = ButtonSize.Small,
-                variant = if (action == Docker5Action.Start) ButtonVariant.Secondary else ButtonVariant.Ghost,
-                leadingIcon = when (action) {
-                    Docker5Action.Start -> Lucide.CirclePlay
-                    Docker5Action.Stop -> Lucide.CircleStop
-                    Docker5Action.Restart -> Lucide.RotateCcw
-                },
-                enabled = !busy,
-                loading = acting == c.name,
-            )
-        }
-    }
+private fun Docker5Row(c: Docker5Container, acting: String?, onClick: () -> Unit) {
+    val ports = remember(c.ports) { docker5HostPorts(c.ports).joinToString(", ") }
+    AdminRow(
+        c.name, c.status.ifBlank { c.state }, seed = c.name, state = docker5Mark(c),
+        end = when {
+            acting == c.name -> { { Spinner(Modifier.size(18.dp)) } }
+            ports.isNotEmpty() -> { { Text(ports, style = Theme[typography][bodySmall].tabular(), color = Theme[colors][textSecondary], modifier = Modifier.padding(start = 4.dp)) } }
+            else -> null
+        },
+        onClick = onClick,
+    )
 }
 
+/** Lit while it runs, half while Docker starts it again, dark once it has stopped. */
+private fun docker5Mark(c: Docker5Container): WorldMark = when (c.state) {
+    "running" -> WorldMark(1f, PhaseTone.Lit)
+    "restarting" -> WorldMark(0.5f, PhaseTone.Working)
+    else -> WorldMark(0f, PhaseTone.Quiet)
+}
+
+private val Docker5Action.icon: ImageVector
+    get() = when (this) {
+        Docker5Action.Start -> Glyphs.CirclePlay
+        Docker5Action.Stop -> Glyphs.CircleStop
+        Docker5Action.Restart -> Glyphs.RotateCcw
+    }
+
+@Composable
+private fun docker5Notice(done: Docker5Done): AdminNotice =
+    if (done.problem == null) AdminNotice(raw = stringResource(Res.string.dk5_done, docker5Verb(done.action), done.container))
+    else AdminNotice(raw = docker5ProblemText(done.problem), error = true)
+
+/** The last lines of one container's log, as the whole page. */
 @Composable
 private fun Docker5Logs(name: String, state: Docker5UiState, onRefresh: () -> Unit, onClose: () -> Unit) {
-    Section(stringResource(Res.string.dk5_logs_of, name)) {
-        AdminButtons {
-            Button(stringResource(Res.string.gwadmin_refresh), onClick = onRefresh, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw, loading = state.logsLoading)
-            Button(stringResource(Res.string.dk5_logs_close), onClick = onClose, size = ButtonSize.Small, variant = ButtonVariant.Ghost, leadingIcon = Lucide.X)
-        }
-        Divider()
+    AdminTextPage(name, onBack = onClose, subtitle = stringResource(Res.string.dk5_logs), loading = state.logsLoading, onRefresh = onRefresh) { end ->
         val logs = state.logs
         when {
-            state.logsProblem != null -> AdminValueRow(stringResource(Res.string.dk5_logs_failed), docker5ProblemText(state.logsProblem), valueColor = Theme[colors][danger])
-            logs == null -> AdminValueRow(stringResource(Res.string.dk5_logs_reading), "")
-            logs.isEmpty() -> AdminValueRow(stringResource(Res.string.dk5_logs_empty), "")
-            else -> AdminOutput(logs)
+            state.logsProblem != null -> AdminOutcome(
+                "${stringResource(Res.string.dk5_logs_failed)}. ${docker5ProblemText(state.logsProblem)}",
+                running = false, failed = true, modifier = Modifier.padding(horizontal = PageGutter, vertical = 22.dp),
+            )
+            logs == null -> AdminTextLoading()
+            logs.isEmpty() -> AdminTextNote(stringResource(Res.string.dk5_logs_empty))
+            else -> AdminLogText(logs, end)
         }
     }
 }

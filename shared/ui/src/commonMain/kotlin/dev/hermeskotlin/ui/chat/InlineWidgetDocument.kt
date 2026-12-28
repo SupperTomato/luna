@@ -33,6 +33,12 @@ internal data class WidgetTheme(
     val card: String,
     val dark: Boolean,
     val fontSize: Float,
+    /** Words on the accent, which is nearly white at night: a page that takes white for granted there can't be read. */
+    val onAccent: String = if (dark) "#000000" else "#ffffff",
+    /** What the looks that outline things draw their lines in; null where a line is only a share of the ink. */
+    val outline: String? = null,
+    /** How round keys and fields are, in CSS px. */
+    val radius: Float = 12f,
 )
 
 /** A CSS `#rrggbbaa` color for [argb]: Luna's lines and muted text are translucent, and lose that as `#rrggbb`. */
@@ -156,15 +162,57 @@ internal fun widgetKeepsDrag(report: WidgetReport, x: Float, y: Float, dx: Float
     else -> !report.atBottom
 }
 
+/** A key, a field or a table the page left to the browser: one with a class or a style of its own is the page's work. */
+private const val PLAIN = ":not([class],[style])"
+
+/** Everything typed into or pressed, without the inputs the browser draws as a thing of their own. */
+private const val KEYS = ":is(button,select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=image],[type=file]))"
+
+/**
+ * What a page leaves to the browser, drawn like the app: keys and fields as soft shapes, tables as rows with hairlines
+ * between them, code in the code's face, links in the ink of their sentence. Every rule stands in `:where()`, which
+ * weighs nothing, so whatever a page sets wins. Fills and lines are a share of the ink around them rather than one of
+ * the app's colours: they show on a ground the page chose as well.
+ */
+internal const val PLAIN_PARTS = ":where(html){-webkit-tap-highlight-color:color-mix(in srgb,currentColor 12%,transparent)}" +
+    ":where(a[href]){color:inherit;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:.2em}" +
+    // The browser's own sizes for these two are too small to read.
+    ":where(h5,h6){font-size:1em}" +
+    ":where(hr){border:0;border-top:1px solid var(--luna-line);color:inherit}" +
+    ":where(code,kbd,samp,pre){font-family:var(--font-mono);font-size:.93em}" +
+    ":where(pre code){font-size:1em}" +
+    ":where(pre){overflow:auto;padding:.8em 1em;border-radius:var(--radius);background:color-mix(in srgb,currentColor 5%,transparent)}" +
+    ":where(table$PLAIN){border-collapse:collapse;font-variant-numeric:tabular-nums}" +
+    ":where(table$PLAIN :is(th,td)){padding-block:.6em;padding-inline:0 1.2em;vertical-align:top}" +
+    ":where(table$PLAIN th){color:color-mix(in srgb,currentColor 62%,transparent);font-weight:400;text-align:inherit}" +
+    ":where(table$PLAIN tr){border-bottom:1px solid var(--luna-line)}" +
+    ":where(table$PLAIN tbody>tr:last-child){border-bottom:0}" +
+    ":where(button,input,select,textarea){font-family:inherit}" +
+    ":where(button,select,summary){cursor:pointer}" +
+    ":where([type=checkbox],[type=radio],[type=range],progress){color:inherit;accent-color:currentColor}" +
+    ":where($KEYS$PLAIN){font:inherit;color:inherit;background:color-mix(in srgb,currentColor 9%,transparent);" +
+    "border:1px solid var(--luna-edge);border-radius:var(--radius);padding:.5em .8em}" +
+    ":where(button:active$PLAIN){background:color-mix(in srgb,currentColor 16%,transparent)}" +
+    ":where($KEYS:disabled$PLAIN){opacity:.45}" +
+    // The list a field opens has the browser's own ground, so its words need the ink that goes with it.
+    ":where(option,optgroup){color:fieldtext;background-color:field}"
+
+/** The app's colours, rounding and faces as a page reads them, words in [sans], and with them the parts a page left plain. */
+private fun lookStyle(theme: WidgetTheme, sans: String): String =
+    ":root{color-scheme:${if (theme.dark) "dark" else "light"};--foreground:${theme.foreground};" +
+        "--muted-foreground:${theme.muted};--accent:${theme.accent};--accent-foreground:${theme.onAccent};" +
+        "--border:${theme.border};--card:${theme.card};--radius:${theme.radius}px;" +
+        "--font-sans:$sans;--font-mono:ui-monospace,Menlo,Consolas,monospace;" +
+        "--luna-line:${theme.outline ?: "color-mix(in srgb,currentColor 12%,transparent)"};--luna-edge:${theme.outline ?: "transparent"}}" +
+        PLAIN_PARTS
+
 /** A separate, opaque-origin document: HTML cannot escape srcdoc into the app-owned wrapper. */
 internal fun widgetDocument(html: String, theme: WidgetTheme, font: String): String {
     val prelude = "<meta http-equiv=\"Content-Security-Policy\" content=\"frame-src 'none'\">" +
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" + REPORT_SCRIPT +
-        "<style>@font-face{font-family:Luna;src:url(data:font/ttf;base64,$font)}" +
-        ":root{color-scheme:${if (theme.dark) "dark" else "light"};--foreground:${theme.foreground};" +
-        "--muted-foreground:${theme.muted};--accent:${theme.accent};--border:${theme.border};--card:${theme.card}}" +
+        "<style>@font-face{font-family:Luna;src:url(data:font/ttf;base64,$font)}" + lookStyle(theme, "Luna,sans-serif") +
         "html,body{margin:0;padding:0;background:transparent;color:var(--foreground);" +
-        "font-family:Luna,sans-serif;font-size:${theme.fontSize}px}" +
+        "font-family:var(--font-sans);font-size:${theme.fontSize}px}" +
         "canvas{max-width:100%;height:auto}</style>"
     val content = ("<!doctype html>" + prelude + html).replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
     return "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
@@ -183,12 +231,11 @@ internal fun widgetDocument(html: String, theme: WidgetTheme, font: String): Str
  */
 internal fun htmlDocument(html: String, theme: WidgetTheme): String {
     val prelude = "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
-        "<style>:root{color-scheme:${if (theme.dark) "dark" else "light"};--foreground:${theme.foreground};" +
-        "--muted-foreground:${theme.muted};--accent:${theme.accent};--border:${theme.border};--card:${theme.card}}" +
-        "html,body{margin:0;padding:16px;background:transparent;color:var(--foreground);" +
-        "font-family:system-ui,sans-serif;font-size:${theme.fontSize}px;line-height:1.5}" +
-        "a{color:var(--accent)}img{max-width:100%;height:auto}" +
-        "table{border-collapse:collapse}td,th{border:1px solid var(--border);padding:4px 8px}</style>"
+        "<style>" + lookStyle(theme, "system-ui,sans-serif") +
+        "html,body{margin:0;background:transparent;color:var(--foreground);" +
+        "font-family:var(--font-sans);font-size:${theme.fontSize}px;line-height:1.5}" +
+        // Its words stand as far from the side as those of the app's own pages.
+        "body{padding:16px 24px}img{max-width:100%;height:auto}</style>"
     // `<header>` and `<heading>` begin the same way, hence the whitespace-or-end after head.
     val head = Regex("<head(\\s[^>]*)?>", RegexOption.IGNORE_CASE).find(html)
     if (head != null) return html.substring(0, head.range.last + 1) + prelude + html.substring(head.range.last + 1)

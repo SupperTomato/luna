@@ -1,7 +1,7 @@
 # herald-push: wire protocol v1
 
 Notifications that reach the phone when it can't reach the gateway (off the tailnet, on mobile data). The
-gateway runs the **herald-push** Hermes plugin (its name, routes, fields and the `herald-push/v1` labels below are shared with the gateway and the original Kyllene app, so they keep the old name). The gateway and the phone talk only through an **ntfy** server
+gateway runs the **herald-push** Hermes plugin (its name, routes, fields and the `herald-push/v1` labels below are what the plugin on the gateway answers to, so they stay as they are). The gateway and the phone talk only through an **ntfy** server
 (public `https://ntfy.sh` by default, or the user's own), and both of them connect to it **outbound**.
 Everything is end-to-end encrypted and signed, so the ntfy server only carries opaque envelopes.
 

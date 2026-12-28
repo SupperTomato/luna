@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem85_check_failed">Couldn’t check the latest text. Nothing was saved.</string>
+    <string name="mem85_delete_changed">The text changed. Nothing was removed. Reopen the entry to review it.</string>
+    <string name="mem85_merge">Merge changes</string>
+    <string name="mem85_partial">This version is incomplete and can’t be restored.</string>
+    <string name="mem85_chars">%1$s characters</string>
+    <string name="mem85_history_failed">Couldn’t access the version history on this device.</string>
+    <string name="mem85_unconfirmed">The gateway didn’t confirm the change. Check the latest version before retrying.</string>
+</resources>

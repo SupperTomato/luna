@@ -10,10 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Shield
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.ShieldOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Shield
+import dev.hermeskotlin.designsystem.icons.ShieldCheck
+import dev.hermeskotlin.designsystem.icons.ShieldOff
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ApprovalMode
 import dev.hermeskotlin.core.chat.ChatHost
@@ -58,6 +58,7 @@ internal fun ApprovalModeButton() {
         expanded = open,
         onExpandedChange = { open = it },
         items = {
+            MenuHeading(stringResource(Res.string.config_label_approvals_mode))
             for ((choice, text) in listOf(ApprovalMode.Manual to manual, ApprovalMode.Smart to smart, ApprovalMode.Off to off)) {
                 MenuChoice(text, approvalModeIcon(choice), selected = choice == shown, onClick = {
                     open = false
@@ -92,7 +93,7 @@ private fun approvalModeLabel(mode: ApprovalMode): String = stringResource(
 )
 
 private fun approvalModeIcon(mode: ApprovalMode): ImageVector = when (mode) {
-    ApprovalMode.Manual -> Lucide.Shield
-    ApprovalMode.Smart -> Lucide.ShieldCheck
-    ApprovalMode.Off -> Lucide.ShieldOff
+    ApprovalMode.Manual -> Glyphs.Shield
+    ApprovalMode.Smart -> Glyphs.ShieldCheck
+    ApprovalMode.Off -> Glyphs.ShieldOff
 }

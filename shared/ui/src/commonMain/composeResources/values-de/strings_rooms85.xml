@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms85_browse">Alle Profile durchsuchen</string>
+    <string name="rooms85_hosted">Gehostete Räume</string>
+    <string name="rooms85_launch">Startprofil des Gateways</string>
+    <string name="rooms85_unsupported">Dieses Gateway listet Räume nur für jeweils ein Profil auf.</string>
+    <string name="rooms85_restricted">Keine Berechtigung für alle Profile. Nur das gewählte Profil wird angezeigt.</string>
+    <string name="rooms85_partial">Räume konnten nicht gelesen werden für: %1$s</string>
+    <string name="rooms85_empty">Keine gehosteten Räume gefunden.</string>
+    <string name="rooms85_failed">Gehostete Räume konnten nicht geladen werden.</string>
+    <string name="rooms85_disconnected">Verbindung geändert. Verbinde dich neu und versuche es erneut.</string>
+    <string name="rooms85_read_only">Der Raumdienst ist für dieses Profil aus. Nur Lesen möglich.</string>
+</resources>

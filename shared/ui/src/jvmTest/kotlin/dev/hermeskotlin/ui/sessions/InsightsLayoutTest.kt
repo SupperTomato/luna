@@ -6,10 +6,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.insights.ModelUsage
@@ -19,72 +22,57 @@ import dev.hermeskotlin.core.insights.UsageTotals
 import dev.hermeskotlin.designsystem.HermesTheme
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.ui.ProvideAppLanguage
+import dev.hermeskotlin.ui.chat.usd
 import dev.hermeskotlin.ui.preview.LunaPreview
 import dev.hermeskotlin.ui.preview.PageSamples
 import dev.hermeskotlin.ui.preview.PreviewScene
-import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Layout checks for [InsightsView]: KPI strip density, narrow fit, and mixed priced/unpriced models. */
+/** Layout checks for [InsightsView]: the cost and the days in a narrow pane, two columns in a wide one, and mixed priced/unpriced models. */
 @OptIn(ExperimentalTestApi::class)
 class InsightsLayoutTest {
 
+    /** The page's one figure is set smaller rather than cut or broken, however long it is and however large the text. */
     @Test
-    fun metricStripStaysThreeColumnsAt304dpAnd310dp() {
-        for (widthDp in listOf(304f, 310f)) {
-            runSkikoComposeUiTest(size = Size(widthDp, 800f), density = Density(1f)) {
-                setContent {
-                    ProvideAppLanguage("en") {
-                        CompositionLocalProvider(LocalDesktopLayout provides (widthDp == 304f)) {
-                            HermesTheme(ColorScheme.Dark) {
-                                Box(Modifier.fillMaxSize()) {
-                                    InsightsView(PageSamples.insights(), onBack = {}, onSelectPeriod = {}, onRetry = {}, place = "homelab")
+    fun theCostStaysWholeOnOneLineAndTheDaysFitANarrowPane() {
+        val sample = PageSamples.insights()
+        val report = requireNotNull(sample.report)
+        for (cost in listOf(report.totals.cost, 1_234_567.89)) {
+            for ((widthDp, desktop, fontScale) in listOf(Triple(304f, true, 1f), Triple(304f, true, 1.25f), Triple(310f, false, 1f), Triple(320f, false, 1.3f))) {
+                val at = "${widthDp}dp and ${fontScale}x"
+                val density = Density(1f, fontScale)
+                runSkikoComposeUiTest(size = Size(widthDp, 800f), density = density) {
+                    setContent {
+                        ProvideAppLanguage("en") {
+                            CompositionLocalProvider(LocalDesktopLayout provides desktop, LocalDensity provides density) {
+                                HermesTheme(if (desktop) ColorScheme.Light else ColorScheme.Dark) {
+                                    Box(Modifier.fillMaxSize()) {
+                                        InsightsView(
+                                            sample.copy(report = report.copy(totals = report.totals.copy(estimatedCost = cost))),
+                                            onBack = {}, onSelectPeriod = {}, onRetry = {}, place = "homelab",
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
+                    waitUntil { onAllNodes(hasText("in 101 chats", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+                    val figure = mutableListOf<TextLayoutResult>()
+                    onNode(hasText(usd(cost)), useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(figure)
+                    assertEquals(1, figure.single().lineCount, "${usd(cost)} broke at $at")
+                    assertFalse(figure.single().hasVisualOverflow, "${usd(cost)} was cut at $at")
+                    val days = onNode(hasContentDescription("Tokens by day")).fetchSemanticsNode().boundsInRoot
+                    assertTrue(days.left >= 0f && days.right <= widthDp, "The days overflowed at $at")
                 }
-                waitUntil { onAllNodes(hasText("chats", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-                val chats = onNode(hasText("chats", substring = true)).fetchSemanticsNode().boundsInRoot
-                val tokens = onNode(hasText("tokens in and out", substring = true)).fetchSemanticsNode().boundsInRoot
-                val cache = onNode(hasText("prompt from cache", substring = true)).fetchSemanticsNode().boundsInRoot
-                assertTrue(abs(chats.top - tokens.top) < 2f && abs(tokens.top - cache.top) < 2f, "KPI strip stacked unexpectedly at ${widthDp}dp")
-                assertTrue(chats.right <= tokens.left + 2f && tokens.right <= cache.left + 2f, "KPI cells overlapped at ${widthDp}dp")
-                assertTrue(cache.right <= widthDp, "KPI strip overflowed ${widthDp}dp")
             }
         }
     }
 
     @Test
-    fun metricStripStacksWhenFontScaleCrowds304dpSidebar() {
-        val widthDp = 304f
-        runSkikoComposeUiTest(size = Size(widthDp, 800f), density = Density(1f, fontScale = 1.25f)) {
-            setContent {
-                ProvideAppLanguage("en") {
-                    CompositionLocalProvider(
-                        LocalDesktopLayout provides true,
-                        LocalDensity provides Density(1f, fontScale = 1.25f),
-                    ) {
-                        HermesTheme(ColorScheme.Light) {
-                            Box(Modifier.fillMaxSize()) {
-                                InsightsView(PageSamples.insights(), onBack = {}, onSelectPeriod = {}, onRetry = {}, place = "homelab")
-                            }
-                        }
-                    }
-                }
-            }
-            waitUntil { onAllNodes(hasText("chats", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-            val chats = onNode(hasText("chats", substring = true)).fetchSemanticsNode().boundsInRoot
-            val tokens = onNode(hasText("tokens in and out", substring = true)).fetchSemanticsNode().boundsInRoot
-            val cache = onNode(hasText("prompt from cache", substring = true)).fetchSemanticsNode().boundsInRoot
-            assertTrue(tokens.top >= chats.bottom - 1f, "Expected stacked KPI strip at 304dp and 1.25x font scale")
-            assertTrue(cache.top >= tokens.bottom - 1f, "Expected stacked KPI strip at 304dp and 1.25x font scale")
-        }
-    }
-
-    @Test
-    fun modelsCardOmitsZeroPercentForUnpricedModel() {
+    fun modelsOmitZeroPercentForUnpricedModel() {
         val report = UsageReport(
             daily = listOf(UsageDay(day = "2026-10-03", inputTokens = 1_000_000, estimatedCost = 9.0, sessions = 2, apiCalls = 4)),
             byModel = listOf(
@@ -123,9 +111,9 @@ class InsightsLayoutTest {
                         LunaPreview(PreviewScene.Insights, dark = dark)
                     }
                 }
-                waitUntil { onAllNodes(hasText("Tokens by day", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-                val chart = onNode(hasText("Tokens by day", substring = true)).fetchSemanticsNode().boundsInRoot
-                assertTrue(chart.left >= 0f && chart.right <= 360f, "Chart overflowed 360dp phone drawer (dark=$dark)")
+                waitUntil { onAllNodes(hasContentDescription("Tokens by day")).fetchSemanticsNodes().isNotEmpty() }
+                val days = onNode(hasContentDescription("Tokens by day")).fetchSemanticsNode().boundsInRoot
+                assertTrue(days.left >= 0f && days.right <= 360f, "The days overflowed 360dp phone drawer (dark=$dark)")
             }
 
             runSkikoComposeUiTest(size = Size(1280f, 800f), density = Density(1f)) {
@@ -141,9 +129,9 @@ class InsightsLayoutTest {
                     }
                 }
                 waitUntil { onAllNodes(hasText("Models", ignoreCase = true)).fetchSemanticsNodes().isNotEmpty() }
-                val chart = onNode(hasText("Tokens by day", substring = true)).fetchSemanticsNode().boundsInRoot
+                val days = onNode(hasContentDescription("Tokens by day")).fetchSemanticsNode().boundsInRoot
                 val models = onNode(hasText("Models", ignoreCase = true)).fetchSemanticsNode().boundsInRoot
-                assertTrue(models.left > chart.right, "Expected two-column desktop layout at 1280dp (dark=$dark)")
+                assertTrue(models.left > days.right, "Expected two-column desktop layout at 1280dp (dark=$dark)")
                 assertTrue(models.right <= 1280f, "Models column overflowed 1280dp desktop width (dark=$dark)")
             }
         }

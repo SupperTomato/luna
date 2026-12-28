@@ -56,7 +56,10 @@ class ChatHost(
     val ownerVersion: StateFlow<Long> = _ownerVersion.asStateFlow()
 
     /** Revokes external actions for the previous context without stopping its work. */
-    fun invalidateOwner() = _ownerVersion.update { it + 1 }
+    fun invalidateOwner() {
+        _ownerVersion.update { it + 1 }
+        _session.value?.timeline?.invalidateOwner()
+    }
 
     private val _sideChats = MutableStateFlow<Set<String>>(emptySet())
 

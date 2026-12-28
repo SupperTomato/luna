@@ -1,15 +1,21 @@
 package dev.hermeskotlin.wear
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,106 +23,275 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import dev.hermeskotlin.wearlink.WatchAccent
 
 /*
- * Luna's Moonlight look on the watch: the Night side of the design (DESIGN.md), drawn on an OLED black so the round
- * screen's edge disappears, with the moonglow at the top right and a periwinkle wash at the top left, as the mockup's
- * watch (luna-moonlight.html, `.watch`). The watch has no Dawn: it is always dark.
+ * Luna on the wrist: the night side of the phone's look, a real Moon over true black. One light, the Moon's, on the one
+ * key a page is for; words in two steps of ink; soft panes without a rim. The watch has no design system of its own, so
+ * the values are the phone's (designsystem MoonlightColors.kt and AccentPalette.kt), and both draw one picture.
  */
 
-/** The watch face's ground: the mockup's `#05070C`, nearly black, so the screen's edge doesn't show. */
-internal val LunaWatchSky = Color(0xFF05070C)
+/** True black: its pixels are off, right up to the edge of whatever stands on it. */
+internal val WatchNight = Color(0xFF000000)
 
-/** Moonlight gold (`--gold`), its light and deep ends (`--gold-hi`, `--gold-lo`), and what's written on it. */
-internal val LunaGold = Color(0xFFF2CE86)
-internal val LunaGoldHigh = Color(0xFFFFEFCB)
-internal val LunaGoldLow = Color(0xFFC2913F)
-internal val LunaOnGold = Color(0xFF1D1405)
+/** Words, in two steps: what is said, and what is said about it. */
+internal val Ink = Color(0xFFF7F2E8)
+internal val InkQuiet = Color(0xFFB8B2A6)
 
-/** Gold as text on the dark (`--gold-text`). */
-internal val LunaGoldText = Color(0xFFF6DBA5)
+/** The Moon's light, near white and warm: its own colour, its highlight and its shade, itself as words, and the ink on it. */
+internal val Moonlight = Color(0xFFF5EAD3)
+internal val MoonlightHigh = Color(0xFFFFFBF1)
+internal val MoonlightLow = Color(0xFFD6C39D)
+internal val MoonlightText = Color(0xFFF8E9CB)
+internal val OnMoonlight = Color(0xFF17130B)
 
-/** Gold at 13 % on the watch's ground, opaque (`--gold-soft`): a picked row or tab. */
-internal val LunaGoldSoft = Color(0xFF26231C)
+/** A pane is moonlight at a few percent. [SoftKey] is the step above it that a finger presses. */
+internal val Pane = Color(0xFFFFF7E8).copy(alpha = 0.10f)
+internal val SoftKey = Color(0xFFFFF7E8).copy(alpha = 0.17f)
 
-/** Glass on the watch: white at 8 % over the ground, opaque so the list's scaling keeps it even (`.wchip`). */
-internal val LunaWatchGlass = Color(0xFF191B21)
+/** Something waits for the user: the copper of an eclipsed Moon. This and the colours below never follow the phone's accent. */
+internal val Eclipse = Color(0xFFF2906A)
 
-/** A step up from [LunaWatchGlass], for a control on glass. */
-internal val LunaWatchGlass2 = Color(0xFF23262E)
+/** Something is under way: the cool light the Earth throws on the Moon's dark side. */
+internal val Earthshine = Color(0xFFB4C8DC)
+internal val Danger = Color(0xFFFF8A80)
+internal val Warning = Color(0xFFEBBE7C)
 
-/** Night's success (`--success`): answering a ring. */
-internal val LunaSuccess = Color(0xFF7BD8A4)
-
-/** What's written on the danger and success fills. */
-internal val LunaOnDanger = Color(0xFF3A0B0B)
-internal val LunaOnSuccess = Color(0xFF062414)
-
-/** Sora, the design's heading face: the watch's titles and the tile's name. */
-internal val Sora = FontFamily(Font(R.font.sora_semibold, FontWeight.SemiBold))
-
-/** A heading in Sora, as the phone's `heading` style (18/22 there; a watch's are a little smaller). */
-internal fun sora(size: Int, color: Color = Text1, line: Int = 0) =
-    TextStyle(fontFamily = Sora, fontSize = size.sp, fontWeight = FontWeight.SemiBold, color = color, lineHeight = if (line > 0) line.sp else (size * 1.25f).sp)
-
-/** A gold sphere, lit from the top left (the mockup's `.wbig` and the phone's Talk button). */
-internal fun goldSphere(size: Float): Brush = Brush.radialGradient(
-    0f to Color(0xFFFFF6DC), 0.52f to LunaGold, 1f to LunaGoldLow,
-    center = Offset(size * 0.34f, size * 0.28f), radius = size * 0.85f,
+internal val LunaWatchColors = ColorScheme(
+    primary = MoonlightText,
+    primaryDim = MoonlightLow,
+    primaryContainer = Moonlight,
+    onPrimary = OnMoonlight,
+    onPrimaryContainer = OnMoonlight,
+    background = WatchNight,
+    onBackground = Ink,
+    surfaceContainerLow = Pane.compositeOver(WatchNight),
+    surfaceContainer = Pane.compositeOver(WatchNight),
+    surfaceContainerHigh = SoftKey.compositeOver(WatchNight),
+    onSurface = Ink,
+    onSurfaceVariant = InkQuiet,
+    error = Danger,
 )
 
-/** The gold fill of a primary pill, lit from the top left (the design's `.btn.gold`, `.wpill`). */
-internal fun goldPillBrush(width: Float, height: Float): Brush = Brush.radialGradient(
-    0f to LunaGoldHigh, 0.58f to LunaGold, 1f to LunaGoldLow,
-    center = Offset(width * 0.3f, 0f), radius = maxOf(width, height) * 0.95f,
-)
+/** The watch's colours: moonlight until the phone sends an accent of its own, which then takes the light's place. */
+internal fun watchColors(accent: WatchAccent?): ColorScheme =
+    if (accent == null) LunaWatchColors else LunaWatchColors.copy(
+        primary = Color(accent.text),
+        primaryDim = Color(accent.dim),
+        primaryContainer = Color(accent.fill),
+        onPrimaryContainer = Color(accent.onFill),
+    )
+
+/** Everything the watch draws stands in here: the app, the assistant over the watch face, and a ring. */
+@Composable
+internal fun LunaWatchTheme(accent: WatchAccent?, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = watchColors(accent)) { content() }
+}
+
+// ── The dial ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The sky behind every watch screen: [LunaWatchSky] with the warm moonglow at the top right and the periwinkle wash at
- * the top left, as the mockup's watch draws them (`radial-gradient(80% 60% at 72% 4%, …)` and `(70% 50% at 10% 10%, …)`).
+ * How much larger this dial is than the smallest round one ([SmallestDial]), by a fifth at most. Words, keys and margins
+ * grow with it, so that every watch shows the same page rather than the same page with more black round it.
  */
-internal fun Modifier.lunaWatchSky(): Modifier = drawBehind {
-    drawRect(LunaWatchSky)
-    val w = size.width
-    val h = size.height
-    drawRect(Brush.radialGradient(listOf(LunaGold.copy(alpha = 0.2f), Color.Transparent), center = Offset(w * 0.72f, h * 0.04f), radius = w * 0.62f))
-    drawRect(Brush.radialGradient(listOf(Color(0xFF7888FF).copy(alpha = 0.14f), Color.Transparent), center = Offset(w * 0.10f, h * 0.10f), radius = w * 0.5f))
+internal val LocalDial = compositionLocalOf { 1f }
+
+/** This length, given for the smallest dial, on the one at hand. */
+internal val Dp.onDial: Dp
+    @Composable @ReadOnlyComposable get() = this * LocalDial.current
+
+/** One screen of the watch: black to its edge, with [LocalDial] set from its width. */
+@Composable
+internal fun WatchPage(modifier: Modifier = Modifier, content: @Composable BoxWithConstraintsScope.() -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize().background(WatchNight)) {
+        val dial = (maxWidth / SmallestDial).coerceIn(1f, 1.2f)
+        CompositionLocalProvider(LocalDial provides dial) { content() }
+    }
+}
+
+private val SmallestDial = 192.dp
+
+/** The least a finger is given to hit. */
+internal val WatchTarget = 48.dp
+
+/**
+ * The page's one margin: names, quiet lines and headings start on it, and small moons end on it. At 15 % of the dial a
+ * line of words clears the bezel all the way from the clock down to the Moon's edge.
+ */
+internal val WatchGutter = 29.dp
+
+/** How far beyond the words the light of a pressed row reaches, on each side. */
+internal val RowReach = 10.dp
+
+internal val WatchKeyShape = RoundedCornerShape(18.dp)
+internal val WatchRowShape = RoundedCornerShape(16.dp)
+
+// ── Type ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Hanken Grotesk: every word that is read or tapped, as on the phone. */
+internal val WatchText = FontFamily(
+    Font(R.font.hanken_regular, FontWeight.Normal),
+    Font(R.font.hanken_medium, FontWeight.Medium),
+    Font(R.font.hanken_semibold, FontWeight.SemiBold),
+)
+
+/** Newsreader: what a page or a person says. Never under 16 sp, where its hairlines thin out. */
+internal val WatchSerif = FontFamily(Font(R.font.newsreader_display, FontWeight.Normal))
+
+/** A line in the sans; [size] and [line] are sp on the smallest dial ([LocalDial]). */
+@Composable
+@ReadOnlyComposable
+internal fun sans(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = Ink, line: Int = size * 13 / 10): TextStyle = TextStyle(
+    color = color,
+    fontSize = (size * LocalDial.current).sp,
+    fontWeight = weight,
+    fontFamily = WatchText,
+    textDirection = TextDirection.Content,
+    lineHeight = (line * LocalDial.current).sp,
+)
+
+/** A line in the book serif, broken so that its lines come out about as long as each other. Sizes as in [sans]. */
+@Composable
+@ReadOnlyComposable
+internal fun serif(size: Int, color: Color = Ink, line: Int = size * 5 / 4): TextStyle = TextStyle(
+    color = color,
+    fontSize = (size * LocalDial.current).sp,
+    fontWeight = FontWeight.Normal,
+    fontFamily = WatchSerif,
+    letterSpacing = (-0.014).em,
+    textDirection = TextDirection.Content,
+    lineHeight = (line * LocalDial.current).sp,
+    lineBreak = LineBreak.Heading,
+)
+
+// ── Keys ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** How a key stands on the page: [Lit], the one thing the page is for; [Soft], a pane to press; [Bare], its sign alone. */
+internal enum class KeyLook { Lit, Soft, Bare }
+
+@Composable
+private fun keyInk(look: KeyLook, enabled: Boolean): Color = when {
+    !enabled -> InkQuiet
+    look == KeyLook.Lit -> MaterialTheme.colorScheme.onPrimaryContainer
+    else -> Ink
 }
 
 /**
- * The home's one primary action, "Tap to talk": a 36dp gold pill with a mic, as the mockup's watch draws it (`.wpill`).
- * [gold] false draws it as glass, for Stop while Hermes works or speaks.
+ * Light falls on a lit key from above. An accent the phone sent stays flat: its ink is only known to read on the accent
+ * itself, not on a lighter step of it.
+ */
+private fun litFace(fill: Color): Brush =
+    if (fill != Moonlight) SolidColor(fill)
+    else Brush.verticalGradient(listOf(lerp(Moonlight, MoonlightHigh, 0.85f), lerp(Moonlight, MoonlightLow, 0.22f)))
+
+/**
+ * A key with a word on it. The whole word shows, over as many lines as large type needs: the page scrolls, the key never
+ * cuts. With an [icon] the word is only said to a screen reader.
  */
 @Composable
-internal fun LunaWatchPill(label: String, icon: Int?, gold: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(50)
-    val ink = if (gold) LunaOnGold else Text1
+internal fun WatchKey(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    look: KeyLook = KeyLook.Soft,
+    enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
+    shape: Shape = WatchKeyShape,
+) {
+    val face = when {
+        look == KeyLook.Bare -> SolidColor(Color.Transparent)
+        look == KeyLook.Lit && enabled -> litFace(MaterialTheme.colorScheme.primaryContainer)
+        else -> SolidColor(SoftKey)
+    }
+    val ink = if (look == KeyLook.Bare && enabled) MaterialTheme.colorScheme.primary else keyInk(look, enabled)
     Box(
         modifier
-            .heightIn(min = 36.dp)
+            .sizeIn(minWidth = WatchTarget.onDial, minHeight = WatchTarget.onDial)
             .clip(shape)
-            .then(
-                if (gold) Modifier.drawBehind { drawRect(goldPillBrush(size.width, size.height)) }
-                else Modifier.background(LunaWatchGlass2),
-            )
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .background(face)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
-            Text(label, style = geist(13, FontWeight.SemiBold, ink, line = 16), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        if (icon != null) Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(24.dp.onDial), tint = ink)
+        else Text(label, style = sans(14, FontWeight.SemiBold, ink), textAlign = TextAlign.Center)
     }
+}
+
+/**
+ * A round key with a sign on it. [KeyLook.Lit] is a full moon to press, with a little of its light on the ground round it.
+ * [label] is what a screen reader says.
+ */
+@Composable
+internal fun MoonKey(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    look: KeyLook = KeyLook.Soft,
+    enabled: Boolean = true,
+) {
+    val fill = MaterialTheme.colorScheme.primaryContainer
+    val disc = 42.dp.onDial
+    Box(
+        modifier
+            .size(WatchTarget.onDial)
+            // Outside the clip: the glow is wider than what a finger hits.
+            .drawBehind { if (look == KeyLook.Lit) drawKeyGlow(fill, disc.toPx() / 2) }
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(disc).drawBehind {
+                when (look) {
+                    KeyLook.Lit -> drawLitDisc(fill)
+                    KeyLook.Soft -> drawCircle(SoftKey)
+                    KeyLook.Bare -> Unit
+                }
+            },
+        )
+        Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(22.dp.onDial), tint = keyInk(look, enabled))
+    }
+}
+
+private fun DrawScope.drawLitDisc(fill: Color) {
+    if (fill != Moonlight) return drawCircle(fill)
+    val across = size.minDimension
+    drawCircle(
+        Brush.radialGradient(
+            0f to MoonlightHigh, 0.55f to Moonlight, 1f to MoonlightLow,
+            center = Offset(across * 0.34f, across * 0.28f), radius = across * 0.86f,
+        ),
+    )
+}
+
+private fun DrawScope.drawKeyGlow(fill: Color, disc: Float) {
+    val reach = disc * 1.7f
+    drawCircle(
+        Brush.radialGradient(0.5f to fill.copy(alpha = 0.28f), 0.72f to fill.copy(alpha = 0.10f), 1f to fill.copy(alpha = 0f), center = center, radius = reach),
+        radius = reach,
+    )
 }

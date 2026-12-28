@@ -1,7 +1,7 @@
 package dev.hermeskotlin.android.proactive
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -9,6 +9,10 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -16,10 +20,24 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.clearOfBars
+import dev.hermeskotlin.android.dp
+import dev.hermeskotlin.android.groundOfLuna
+import dev.hermeskotlin.android.horizon
+import dev.hermeskotlin.android.inLunasLight
+import dev.hermeskotlin.android.key
+import dev.hermeskotlin.android.notify.WorldIcons
+import dev.hermeskotlin.android.quiet
+import dev.hermeskotlin.android.serif
+import dev.hermeskotlin.android.toTheEdges
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.GatewayRepository
@@ -42,7 +60,8 @@ import java.io.ByteArrayInputStream
  * cookies across sites, no navigation away, its own origin (so its storage is its own), and no network at all unless
  * the user allowed it for this app; even then the saved gateways' hosts are refused. The page never gets the app's
  * sign-in, cookies, gateway address or files. Its script may only ask the bot (confirmed the first time per app, each
- * question a paid model turn), speak, show a toast and vibrate, through [MiniAppBridge].
+ * question a paid model turn), speak, show a toast and vibrate, through [MiniAppBridge]. Until the page draws, the app has a
+ * cover in Luna's own light: its world and its name.
  */
 class MiniAppActivity : ComponentActivity() {
     private var web: WebView? = null
@@ -52,6 +71,7 @@ class MiniAppActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        groundOfLuna()
         val id = intent.getStringExtra(EXTRA_ID)
         val koin = getKoin()
         val store = koin.getOrNull<ProactiveMiniAppStore>()
@@ -92,7 +112,13 @@ class MiniAppActivity : ComponentActivity() {
             cacheMode = if (app.network) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_CACHE_ONLY
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
+        val cover = cover()
         view.webViewClient = object : WebViewClient() {
+            // The page is on screen: the cover has done its work. A page that draws nothing at all still finishes.
+            override fun onPageCommitVisible(view: WebView, url: String?) = lift(cover)
+
+            override fun onPageFinished(view: WebView, url: String?) = lift(cover)
+
             // Nothing navigates the app away: a link to elsewhere is the agent's page leaving its box.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
 
@@ -105,7 +131,35 @@ class MiniAppActivity : ComponentActivity() {
         }
         view.addJavascriptInterface(MiniAppBridge(this), BRIDGE)
         view.loadDataWithBaseURL(baseUrl(), withShim(html), "text/html", "utf-8", null)
-        setContentView(view)
+        setContentView(FrameLayout(this).apply {
+            clearOfBars(keyboard = true)
+            addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(cover, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        })
+    }
+
+    /** What opens on the way to the page: the app's own world, and its name in the book serif, on Luna's ground. */
+    private fun cover(): View {
+        val luna = inLunasLight()
+        return LinearLayout(luna).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(24), dp(24), dp(24), dp(96))
+            setBackgroundResource(R.color.window_background)
+            addView(ImageView(luna).apply {
+                setImageBitmap(WorldIcons.world(luna, app.id, dp(112)))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(112), dp(112)))
+            addView(
+                luna.serif(app.title, 34f),
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20) },
+            )
+        }
+    }
+
+    /** Takes the [cover] off the page; with the phone's animations off, at once. */
+    private fun lift(cover: View) {
+        cover.animate().alpha(0f).setDuration(180).withEndAction { (cover.parent as? ViewGroup)?.removeView(cover) }
     }
 
     /** Each app's own origin, so what it keeps in its storage is its own and nothing of the app's matches it. */
@@ -138,16 +192,39 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
+    /** The question, on a sheet that comes up over the page: Allow, the one lit key, or Not now, which a tap beside it says too. */
     private suspend fun confirmAsk(): Boolean {
         val answer = CompletableDeferred<Boolean>()
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.proactive_app_ask_title, app.title))
-            .setMessage(R.string.proactive_app_ask_detail)
-            .setPositiveButton(R.string.proactive_app_ask_allow) { _, _ -> answer.complete(true) }
-            .setNegativeButton(R.string.proactive_app_ask_deny) { _, _ -> answer.complete(false) }
-            .setOnCancelListener { answer.complete(false) }
-            .show()
-        return answer.await()
+        val luna = inLunasLight()
+        val question = Dialog(luna, android.R.style.Theme_Translucent_NoTitleBar)
+        val sheet = luna.horizon(
+            luna.serif(getString(R.string.proactive_app_ask_title, app.title), 28f).also { ViewCompat.setAccessibilityHeading(it, true) },
+            luna.quiet(getString(R.string.proactive_app_ask_detail)),
+            luna.key(getString(R.string.proactive_app_ask_allow), lit = true) { answer.complete(true) },
+            luna.key(getString(R.string.proactive_app_ask_deny), lit = false) { answer.complete(false) },
+        ).apply {
+            clearOfBars(top = false)
+            // A tap on the sheet itself isn't one beside it; for a screen reader neither is anything to press.
+            isClickable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        question.setContentView(FrameLayout(luna).apply {
+            setOnClickListener { question.cancel() }
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            addView(sheet, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        })
+        question.setOnCancelListener { answer.complete(false) }
+        question.window?.apply {
+            toTheEdges()
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.6f)
+        }
+        question.show()
+        return try {
+            answer.await()
+        } finally {
+            question.dismiss()
+        }
     }
 
     private var speaker: VoiceController? = null

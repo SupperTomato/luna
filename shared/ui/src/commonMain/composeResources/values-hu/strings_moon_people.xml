@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Bots page, a bot's own page, rooms and what bots remember. -->
+<resources>
+    <string-array name="moon_people_numbers">
+        <item>egy</item>
+        <item>kettő</item>
+        <item>három</item>
+        <item>négy</item>
+        <item>öt</item>
+        <item>hat</item>
+        <item>hét</item>
+        <item>nyolc</item>
+        <item>kilenc</item>
+    </string-array>
+    <plurals name="moon_people_waiting">
+        <item quantity="one">%1$s rád vár</item>
+        <item quantity="other">%1$s rád vár</item>
+    </plurals>
+    <plurals name="moon_people_working">
+        <item quantity="one">%1$s dolgozik</item>
+        <item quantity="other">%1$s dolgozik</item>
+    </plurals>
+    <plurals name="moon_people_resting">
+        <item quantity="one">%1$s pihen</item>
+        <item quantity="other">%1$s pihen</item>
+    </plurals>
+    <string name="moon_people_add">Új bot vagy szoba</string>
+    <string name="moon_people_resting_section">Pihennek</string>
+    <string name="moon_people_talk">Beszélgetés: %1$s</string>
+
+    <!-- A bot's own page. -->
+    <string name="moon_people_who">Ki ő</string>
+    <string name="moon_people_may">Mit tehet</string>
+    <string name="moon_people_sound">Hogyan szól</string>
+    <string name="moon_people_routines_detail">Mikor szólal meg magától</string>
+    <string name="moon_people_look">Kinézet</string>
+    <string name="moon_people_look_world">A világ, amelyet a neve ad neki</string>
+    <string name="moon_people_look_moon">A Hold</string>
+    <string name="moon_people_look_own">Saját forma és szín</string>
+    <string name="moon_people_look_photo">Fotó</string>
+    <string name="moon_people_look_another">Másik kinézet</string>
+    <string name="moon_people_photo_later">Ha elkészült, adhatsz neki fotót.</string>
+    <string name="moon_people_title_default">A nevén szólítják</string>
+    <string name="moon_people_persona_default">A névből, a címből és a leírásból készül</string>
+    <string name="moon_people_persona_none">Még nincs semmi leírva</string>
+    <string name="moon_people_unread">Nem sikerült beolvasni a leírását és a personáját.</string>
+    <string name="moon_people_new_intro">Egy botnak saját csevegése, emlékezete és képességei vannak.</string>
+    <string name="moon_people_start_from">Vagy kezdd ezzel</string>
+    <string name="moon_people_catalog_detail">Kész szerepek, amelyeket átírhatsz</string>
+    <string name="moon_people_import_detail">Itt vagy egy másik Hermesen exportált bot</string>
+    <string name="moon_people_remembers">Amire emlékszik</string>
+    <string name="moon_people_remembers_none">Még semmi. Amit a csevegésekből megtanul, itt jelenik meg.</string>
+    <string name="moon_people_remembers_failed">Nem sikerült beolvasni az emlékeit.</string>
+    <string name="moon_people_remembers_all">Összes megjelenítése (%1$s)</string>
+    <string name="moon_people_remembers_fewer">Kevesebb megjelenítése</string>
+    <string name="moon_people_memory_about_you">Rólad</string>
+    <string name="moon_people_memory_kept">Amit észben tart</string>
+    <string name="moon_people_correct">Javítás</string>
+    <string name="moon_people_memory_unanswered">A gateway nem válaszolt, ezért ezt most nem lehet módosítani.</string>
+    <string name="moon_people_check_answered">Válaszol, %1$s s alatt</string>
+    <string name="moon_people_check_failed">Nem válaszolt: %1$s</string>
+
+    <!-- Rooms. -->
+    <string name="moon_people_pick_bots">Válassz %1$s–%2$s botot</string>
+    <string name="moon_people_replying_then">%1$s válaszol, utána %2$s</string>
+    <string name="moon_people_tokens">%1$s token be, %2$s ki, %3$s a gyorsítótárból</string>
+    <string name="moon_people_note_settings">A szoba beállításai módosultak. Ki válaszol: %1$s</string>
+    <string name="moon_people_note_follow_up">Automatikus rákérdezés: %1$s</string>
+
+    <!-- The Fleet and the Arena. -->
+    <string name="moon_people_fleet_empty">Amint egy botnak van csevegése, itt jelenik meg.</string>
+    <string name="moon_people_arena_how">Hogyan dolgozzanak</string>
+    <string name="moon_people_arena_done">%2$s körből %1$s kész</string>
+    <string name="moon_people_arena_again">Új kérdés</string>
+
+    <!-- The Memory page, what waits for a yes, and a chat's personality. -->
+    <string name="moon_people_fill">%2$s karakterből %1$s foglalt itt: %3$s, még %4$s fér bele</string>
+    <string name="moon_people_waiting_detail">Amit az ügynök megjegyezne vagy módosítana. Semmi nem történik, amíg igent nem mondasz.</string>
+    <string name="moon_people_pending_intro">Semmi nem történik, amíg igent nem mondasz. A jóváhagyás pontosan azt hajtja végre, ami itt áll, az elutasítás elveti.</string>
+    <string name="moon_people_pending_clear">Ha az ügynök kérdez, mielőtt elment valamit, az itt vár a válaszodra.</string>
+    <string name="moon_people_pending_adds">Hozzáír ehhez: „%1$s”</string>
+    <string name="moon_people_pending_changes">Módosítja ezt: „%1$s”</string>
+    <string name="moon_people_pending_removes">Töröl ebből: „%1$s”</string>
+    <string name="moon_people_pending_skill">Megírja ezt a skillt: „%1$s”</string>
+    <string name="moon_people_pending_skill_gone">Törli ezt a skillt: „%1$s”</string>
+    <string name="moon_people_pending_was">Eddig: %1$s</string>
+    <string name="moon_people_tool_saved">Memóriába mentve, %1$s</string>
+    <string name="moon_people_personality_config">A bot saját beállításaiból</string>
+    <string name="moon_people_apply_detail">%1$s értéke %2$s lesz itt: %3$s. Ez felülírja a mostani értéket a botok beállításaiban a gatewayen.</string>
+</resources>

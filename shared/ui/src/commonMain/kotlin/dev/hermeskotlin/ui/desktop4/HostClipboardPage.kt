@@ -1,24 +1,11 @@
 package dev.hermeskotlin.ui.desktop4
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.font.FontWeight
-import com.composables.icons.lucide.CircleAlert
-import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Plug
-import com.composeunstyled.UnstyledIcon
-import dev.hermeskotlin.designsystem.dangerSoft
-import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.successSoft
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,11 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MonitorDown
-import com.composables.icons.lucide.MonitorUp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.connection.ConnectionState
@@ -45,28 +35,39 @@ import dev.hermeskotlin.core.desktop4.HostClipboardException
 import dev.hermeskotlin.core.desktop4.HostClipboardFailure
 import dev.hermeskotlin.core.desktop4.HostClipboardWays
 import dev.hermeskotlin.core.gateway.GatewayUrl
+import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import dev.hermeskotlin.designsystem.components.sensitiveTextClipEntry
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.success
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.KeyRound
+import dev.hermeskotlin.designsystem.icons.MonitorDown
+import dev.hermeskotlin.designsystem.icons.MonitorUp
+import dev.hermeskotlin.designsystem.icons.Plug
+import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.InfoRow
-import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaIconTile
+import dev.hermeskotlin.ui.settings.LunaMarkGap
 import dev.hermeskotlin.ui.terminal.terminalClipText
+import dev.hermeskotlin.ui.workspace.PartName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
-import dev.hermeskotlin.designsystem.text as textColor
 
 /** The last text moved either way, kept in memory only (never on disk), until Luna closes. */
 internal data class HostClipboardLast(val direction: HostClipboardDirection, val text: String)
@@ -141,7 +142,13 @@ internal fun HostClipboardPage(gateway: String) {
     }
 }
 
-/** The page's rows, drawn from plain data (also for the snapshots). */
+/** From the page's pane edge to its words. */
+private val CLIP_INSET = PageGutter - PageCardSide
+
+/**
+ * The page from plain data (also for the snapshots): the text last moved, large, for a glance to say what is on the other
+ * side; the two keys; how the last tap went; and which way in they take, or what one needs.
+ */
 @Composable
 internal fun HostClipboardView(
     ways: HostClipboardWays?,
@@ -153,90 +160,88 @@ internal fun HostClipboardView(
     onFrom: () -> Unit,
 ) {
     val none = ways != null && !ways.plugin && !ways.ssh
-    Text(stringResource(Res.string.d4_clip_intro), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.padding(horizontal = 6.dp))
-    LunaGroup(null) {
-        InfoRow(
-            stringResource(Res.string.d4_clip_way),
-            when {
-                ways == null -> stringResource(Res.string.d4_clip_way_checking)
-                ways.plugin -> stringResource(Res.string.d4_clip_way_plugin)
-                ways.ssh -> stringResource(Res.string.d4_clip_way_ssh, sshHost.orEmpty())
-                else -> stringResource(Res.string.d4_clip_way_none)
-            },
+    val ready = ways != null && !none && busy == null
+    HostClipboardText(last)
+    // One above the other: each label whole in every language, at phone width and on the cover screen.
+    Column(Modifier.fillMaxWidth().padding(horizontal = CLIP_INSET), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            stringResource(Res.string.d4_clip_from), onClick = onFrom, modifier = Modifier.fillMaxWidth(), size = ButtonSize.Large,
+            leadingIcon = Glyphs.MonitorDown, enabled = ready, loading = busy == HostClipboardDirection.FromDesktop,
         )
-        // No way in yet: the two ways to set one up, each on its own line.
-        if (none) HostClipboardNeeds()
-        Divider()
-        // One above the other: each label whole in every language, at phone width and on the cover screen.
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-                stringResource(Res.string.d4_clip_to),
-                onClick = onTo,
-                modifier = Modifier.fillMaxWidth(),
-                leadingIcon = Lucide.MonitorUp,
-                enabled = ways != null && !none && busy == null,
-                loading = busy == HostClipboardDirection.ToDesktop,
-            )
-            Button(
-                stringResource(Res.string.d4_clip_from),
-                onClick = onFrom,
-                modifier = Modifier.fillMaxWidth(),
-                variant = ButtonVariant.Secondary,
-                leadingIcon = Lucide.MonitorDown,
-                enabled = ways != null && !none && busy == null,
-                loading = busy == HostClipboardDirection.FromDesktop,
-            )
-        }
-        if (notice != null) {
-            val (words, ok) = when (notice) {
-                is HostClipboardNotice.Done -> stringResource(
-                    if (notice.direction == HostClipboardDirection.ToDesktop) Res.string.d4_clip_sent else Res.string.d4_clip_got,
-                    notice.count,
-                ) to true
-                is HostClipboardNotice.Failed -> hostClipboardFailureText(notice.kind, notice.detail) to false
-            }
-            // Done or not, said by an icon and a tint as well as the colour, in the text colour for contrast.
-            Row(
-                Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
-                    .background(Theme[colors][if (ok) successSoft else dangerSoft], RoundedCornerShape(Theme[radii][radiusMedium]))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                UnstyledIcon(
-                    if (ok) Lucide.CircleCheck else Lucide.CircleAlert,
-                    contentDescription = null,
-                    tint = Theme[colors][if (ok) success else danger],
-                    modifier = Modifier.padding(top = 1.dp).size(16.dp),
-                )
-                Text(words, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][textColor])
-            }
-        }
+        Button(
+            stringResource(Res.string.d4_clip_to), onClick = onTo, modifier = Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary, size = ButtonSize.Large,
+            leadingIcon = Glyphs.MonitorUp, enabled = ready, loading = busy == HostClipboardDirection.ToDesktop,
+        )
     }
-    if (last != null) {
-        LunaGroup(stringResource(if (last.direction == HostClipboardDirection.ToDesktop) Res.string.d4_clip_last_to else Res.string.d4_clip_last_from)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(last.text.take(600) + if (last.text.length > 600) "…" else "", style = Theme[typography][code], color = Theme[colors][textColor], maxLines = 12)
-                Text(stringResource(Res.string.d4_clip_kept), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            }
+    if (notice != null) HostClipboardSaid(notice)
+    // Under the keys, so that they stay where they were while the page looks for a way.
+    if (none) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = CLIP_INSET), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PartName(stringResource(Res.string.d4_clip_need_title))
+            HostClipboardNeed(Glyphs.Plug, stringResource(Res.string.d4_clip_need_plugin))
+            HostClipboardNeed(Glyphs.KeyRound, stringResource(Res.string.d4_clip_need_ssh))
         }
+    } else {
+        val way = when {
+            ways == null -> stringResource(Res.string.d4_clip_way_checking)
+            ways.plugin -> stringResource(Res.string.d4_clip_way_plugin)
+            else -> stringResource(Res.string.d4_clip_way_ssh, sshHost.orEmpty())
+        }
+        Text(
+            stringResource(Res.string.moon_workspace_clip_way, stringResource(Res.string.d4_clip_way), way),
+            style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(horizontal = CLIP_INSET),
+        )
     }
 }
 
-/** What a way in to the gateway PC's clipboard needs: the plugin, or SSH. */
+/** The text last moved, as large as its length allows, and which way it went; before anything was, what the page does. */
 @Composable
-private fun HostClipboardNeeds() {
-    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(Res.string.d4_clip_need_title), style = Theme[typography][label], color = Theme[colors][textColor])
-        HostClipboardNeed(Lucide.Plug, stringResource(Res.string.d4_clip_need_plugin))
-        HostClipboardNeed(Lucide.KeyRound, stringResource(Res.string.d4_clip_need_ssh))
+private fun HostClipboardText(last: HostClipboardLast?) {
+    // Room for a few lines in any case, so a first short text doesn't push the keys from under the finger.
+    Column(Modifier.fillMaxWidth().heightIn(min = 124.dp).padding(horizontal = CLIP_INSET), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (last == null) {
+            Text(stringResource(Res.string.moon_workspace_clip_nothing), style = Theme[typography][headingStyle], color = Theme[colors][textColor], modifier = Modifier.semantics { heading() })
+            Text(stringResource(Res.string.d4_clip_intro), style = Theme[typography][body], color = Theme[colors][textSecondary])
+            return@Column
+        }
+        PartName(stringResource(if (last.direction == HostClipboardDirection.ToDesktop) Res.string.d4_clip_last_to else Res.string.d4_clip_last_from))
+        CopyableOnDesktop {
+            Text(
+                last.text.take(CLIP_SHOWN) + if (last.text.length > CLIP_SHOWN) "…" else "",
+                style = Theme[typography][if (last.text.length <= CLIP_LARGE) headingStyle else body],
+                color = Theme[colors][textColor], maxLines = 14, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(stringResource(Res.string.d4_clip_kept), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
     }
 }
 
+/** How much of a long text is shown, and up to where it's set in the page's serif. */
+private const val CLIP_SHOWN = 600
+private const val CLIP_LARGE = 160
+
+/** How the last tap went, in a sentence after its small moon, read aloud when it comes. */
 @Composable
-private fun HostClipboardNeed(icon: androidx.compose.ui.graphics.vector.ImageVector, words: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-        UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.padding(top = 2.dp).size(15.dp))
+private fun HostClipboardSaid(notice: HostClipboardNotice) {
+    val done = notice is HostClipboardNotice.Done
+    val words = when (notice) {
+        is HostClipboardNotice.Done -> stringResource(if (notice.direction == HostClipboardDirection.ToDesktop) Res.string.d4_clip_sent else Res.string.d4_clip_got, notice.count)
+        is HostClipboardNotice.Failed -> hostClipboardFailureText(notice.kind, notice.detail)
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = CLIP_INSET).semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.padding(top = 4.dp)) { PhaseMark(1f, tone = if (done) PhaseTone.Good else PhaseTone.NeedsYou) }
+        Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textColor], modifier = Modifier.weight(1f))
+    }
+}
+
+/** One thing that would be a way in to the gateway PC's clipboard: the plugin, or SSH. */
+@Composable
+private fun HostClipboardNeed(icon: ImageVector, words: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LunaMarkGap)) {
+        LunaIconTile(icon)
         Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
     }
 }
@@ -244,7 +249,7 @@ private fun HostClipboardNeed(icon: androidx.compose.ui.graphics.vector.ImageVec
 @Composable
 private fun hostClipboardFailureText(kind: HostClipboardFailure, detail: String): String {
     val res: StringResource = when (kind) {
-        HostClipboardFailure.NoWay -> Res.string.d4_clip_fail_noway
+        HostClipboardFailure.NoWay -> Res.string.moon_workspace_clip_no_way
         HostClipboardFailure.PhoneEmpty -> Res.string.d4_clip_fail_phone_empty
         HostClipboardFailure.TooLarge -> return stringResource(Res.string.d4_clip_fail_too_large, detail.toIntOrNull()?.toString() ?: (HOST_CLIPBOARD_SEND_MAX / 1024).toString())
         HostClipboardFailure.Unreachable -> Res.string.d4_clip_fail_unreachable

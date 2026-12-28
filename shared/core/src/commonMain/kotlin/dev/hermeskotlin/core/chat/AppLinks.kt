@@ -11,8 +11,8 @@ sealed interface AppLink {
     /** `hermes://voice-chat`: calls the destination selected in Default Call Target. */
     data object VoiceChat : AppLink
 
-    /** `hermes://session/<id>`: a stored chat. */
-    data class Session(val id: String) : AppLink
+    /** A stored chat in the selected list unless the link explicitly names the gateway's launch profile. */
+    data class Session(val id: String, val launchProfile: Boolean = false) : AppLink
 
     /** `hermes://bot/<profile>`: that bot's permanent chat, the link Hermes Desktop uses for a bot. */
     data class Bot(val profile: String) : AppLink
@@ -27,6 +27,7 @@ sealed interface AppLink {
 
     companion object {
         const val SCHEME = "hermes"
+        internal const val SESSION_LAUNCH_PROFILE = "launch_profile=1"
 
         /**
          * Luna's own scheme (`luna://session/<id>`). The desktop registers only this one (Hermes Desktop owns
@@ -51,7 +52,9 @@ sealed interface AppLink {
                 "new-chat" -> if (segments.isEmpty()) NewChatLinks.parse(query) else null
                 "new-chat-voice" -> NewChatVoice.takeIf { segments.isEmpty() }
                 "voice-chat" -> VoiceChat.takeIf { segments.isEmpty() }
-                "session" -> segments.singleOrNull()?.takeIf { it.isNotBlank() }?.let(::Session)
+                "session" -> segments.singleOrNull()?.takeIf { it.isNotBlank() }?.let {
+                    Session(it, launchProfile = SESSION_LAUNCH_PROFILE in query.split('&'))
+                }
                 "bot" -> segments.singleOrNull()?.takeIf { it.isNotBlank() }?.let(::Bot)
                 else -> null
             }

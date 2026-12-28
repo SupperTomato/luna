@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Inbox and Today: what waits for the user, what came earlier, and the day as the Moon's path. -->
+<resources>
+    <string-array name="moon_feed_things_need_you">
+        <item>有一件事需要你处理</item>
+        <item>有两件事需要你处理</item>
+        <item>有三件事需要你处理</item>
+        <item>有四件事需要你处理</item>
+        <item>有五件事需要你处理</item>
+        <item>有六件事需要你处理</item>
+        <item>有七件事需要你处理</item>
+        <item>有八件事需要你处理</item>
+        <item>有九件事需要你处理</item>
+    </string-array>
+    <string name="moon_feed_many_need_you">有 %1$d 件事需要你处理</string>
+    <plurals name="moon_feed_new_reports">
+        <item quantity="other">%1$d 份新报告</item>
+    </plurals>
+    <string name="moon_feed_nothing_new">没有新内容</string>
+    <string name="moon_feed_type_answer">输入回答</string>
+    <string name="moon_feed_earlier">更早</string>
+    <string name="moon_feed_failed_because">失败：%1$s</string>
+    <string name="moon_feed_failed_when">失败，%1$s</string>
+    <string name="moon_feed_select_several">选择多个</string>
+    <string name="moon_feed_filters_are">筛选按</string>
+    <string name="moon_feed_groups_hint">把任务放进你自己的分组，例如“工作”或“个人”。还没有分组时，每个任务各自独立。</string>
+    <string name="moon_feed_follow_off_detail">它的报告不进收件箱</string>
+    <string name="moon_feed_follow_inbox_detail">它的报告安静地在这里等你</string>
+    <string name="moon_feed_follow_notify_detail">它的报告会到这里，并通知你</string>
+    <string name="moon_feed_month_day">%1$s%2$d日</string>
+    <string name="moon_feed_date_and_moon">%1$s。%2$s</string>
+    <string name="moon_feed_day_from_to">这一天从 %1$s 到 %2$s，现在 %3$s</string>
+    <string-array name="moon_feed_things_left">
+        <item>还有一件事。</item>
+        <item>还有两件事。</item>
+        <item>还有三件事。</item>
+        <item>还有四件事。</item>
+        <item>还有五件事。</item>
+        <item>还有六件事。</item>
+        <item>还有七件事。</item>
+        <item>还有八件事。</item>
+        <item>还有九件事。</item>
+    </string-array>
+    <string name="moon_feed_many_left">还有 %1$d 件事。</string>
+    <string name="moon_feed_none_left">今天没有别的事了。</string>
+    <string name="moon_feed_nothing_planned">今天剩下的时间没有安排。</string>
+    <string name="moon_feed_next_is">接下来，%2$s：%1$s。</string>
+    <string name="moon_feed_hermes_runs">Hermes 将在 %2$s 运行：%1$s。</string>
+    <string name="moon_feed_still_to_come">接下来</string>
+    <string name="moon_feed_done_by_hermes">Hermes 已完成</string>
+    <string name="moon_feed_runs_alone">自动运行</string>
+    <string name="moon_feed_runs_alone_on">%1$s，自动运行</string>
+    <string name="moon_feed_brief_paused">它的任务已暂停，不会自动生成新的简报。</string>
+    <string name="moon_feed_brief_waits">任务运行后，第一份简报会显示在这里。计划：%1$s。现在运行是一次付费的模型调用。</string>
+    <string name="moon_feed_brief_next">上一份说的是已经过去的一天。计划：%1$s。现在运行是一次付费的模型调用。</string>
+    <string name="moon_feed_brief_setup">Hermes 会把你的一天写得一目了然：待你决定的事、即将到期的事、可以同意的建议，以及接下来的安排。主屏幕上的小部件也用它的内容。</string>
+    <string name="moon_feed_also_today">今天还有</string>
+    <string name="moon_feed_yes">好，去做吧</string>
+    <string name="moon_feed_percent">%1$d%</string>
+    <string name="moon_feed_goal_due">截止 %1$s</string>
+    <string name="moon_feed_goal_led_by">由 %1$s 负责</string>
+    <string name="moon_feed_goal_milestones">里程碑</string>
+    <string name="moon_feed_goal_delete_detail">它会连同里程碑一起从网关删除。</string>
+    <string name="moon_feed_goal_whose">这是谁的目标</string>
+    <string name="moon_feed_goal_stands">进展</string>
+    <string name="moon_feed_recap_away">离开了 %1$s</string>
+</resources>

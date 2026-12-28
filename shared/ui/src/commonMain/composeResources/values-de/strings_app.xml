@@ -340,6 +340,7 @@
     <string name="check_state_skipped">Übersprungen</string>
     <string name="check_state_not_checked">Nicht geprüft</string>
     <string name="check_what_to_do">Was tun</string>
+    <string name="check_server_answers_without_version">Hermes antwortet unter %1$s.</string>
     <string name="check_server_answers">Hermes %1$s antwortet unter %2$s.</string>
     <string name="check_signed_in_as">Angemeldet als %1$s.</string>
     <string name="check_live_ready">Die Chat-Verbindung ist offen und das Gateway hat gemeldet, dass es bereit ist.</string>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moon_desktop_tray_ask">Poser une question rapide</string>
+
+    <string name="moon_desktop_window_minimize">Réduire</string>
+    <string name="moon_desktop_window_maximize">Agrandir</string>
+    <string name="moon_desktop_window_restore">Restaurer</string>
+    <string name="moon_desktop_window_close">Fermer la fenêtre</string>
+
+    <string name="moon_desktop_quick_open">pour ouvrir</string>
+
+    <string name="moon_desktop_about_free">Libre et open source. La Lune est dessinée d’après les cartes de la NASA.</string>
+
+    <string name="moon_desktop_web_opening">Ouverture de la page</string>
+    <string name="moon_desktop_web_failed_title">Cette page ne s’est pas ouverte</string>
+    <string name="moon_desktop_web_failed_body">Le Gateway est peut-être injoignable, le plugin a peut-être disparu, ou vous êtes peut-être déconnecté.</string>
+
+    <string name="moon_desktop_startup_not_allowed">Votre bureau ne l’a pas autorisé.</string>
+    <string name="moon_desktop_startup_unchanged">Votre bureau n’a rien changé.</string>
+    <string name="moon_desktop_startup_shows_window">Luna ouvrira sa fenêtre à la connexion.</string>
+    <string name="moon_desktop_startup_not_saved">C’est réglé, mais Luna n’a pas pu enregistrer ce choix.</string>
+    <string name="moon_desktop_startup_incomplete">Cela n’a pas marché. Réessayez.</string>
+    <string name="moon_desktop_startup_no_answer">Votre bureau n’a pas répondu. Réessayez.</string>
+</resources>

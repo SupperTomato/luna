@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scratch86_title">Privater Notizblock</string>
+    <string name="scratch86_locked">Verbinde dich, um das Konto und Profil vor dem Öffnen privater Notizen zu prüfen.</string>
+    <string name="scratch86_verify">Am Gateway prüfen</string>
+    <string name="scratch86_ask_upload">Diese Notiz zum Gateway senden und die angezeigte Kopie ersetzen? Wer das Serverkonto nutzt, kann sie lesen.</string>
+    <string name="scratch86_ask_use">Deinen Entwurf auf diesem Gerät durch die eben gezeigte Gateway-Kopie ersetzen?</string>
+    <string name="scratch86_ask_delete">Die Kopie auf dem Gateway löschen? Die Notiz auf diesem Gerät bleibt erhalten.</string>
+    <string name="scratch86_ask_clear">Die Notiz auf diesem Gerät löschen? Eine Kopie auf dem Gateway wird nicht gelöscht.</string>
+    <string name="scratch86_ask_discard">Ungespeicherte Änderungen verwerfen und die zuletzt auf diesem Gerät gespeicherte Notiz öffnen?</string>
+    <string name="scratch86_load_error">Die Notiz auf diesem Gerät konnte nicht gelesen werden. Nichts wurde ersetzt.</string>
+    <string name="scratch86_retry">Erneut versuchen</string>
+    <string name="scratch86_loading">Notiz wird geöffnet…</string>
+    <string name="scratch86_upload">Meine Notiz hochladen</string>
+    <string name="scratch86_use">Gateway-Kopie verwenden</string>
+    <string name="scratch86_clear">Auf diesem Gerät löschen</string>
+    <string name="scratch86_delete">Gateway-Kopie löschen</string>
+    <string name="scratch86_discard">Änderungen verwerfen</string>
+    <string name="scratch86_local">Auf diesem Gerät</string>
+    <string name="scratch86_private">Nur für diesen Chat. Auf diesem Gerät gespeichert, nicht in Prompts, Chat-Exporten oder Sicherungen enthalten.</string>
+    <string name="scratch86_limit">Änderung nicht übernommen. Verwende höchstens 16 KiB UTF-8-Text.</string>
+    <string name="scratch86_local_error">Nicht gespeichert. Der Speicher ist nicht verfügbar oder ein anderes Fenster hat die Notiz geändert. Erneut versuchen oder Änderungen verwerfen.</string>
+    <string name="scratch86_saving">Wird auf diesem Gerät gespeichert…</string>
+    <string name="scratch86_match">Entspricht der zuletzt geprüften Gateway-Kopie.</string>
+    <string name="scratch86_last_sync">Zuvor synchronisiert. Änderungen manuell prüfen.</string>
+    <string name="scratch86_saved">Auf diesem Gerät gespeichert.</string>
+    <string name="scratch86_manual">Manuell synchronisieren</string>
+    <string name="scratch86_server">Beim Prüfen wird die Gateway-Kopie gelesen, ohne deinen Entwurf hochzuladen. Nach dem Hochladen kann ihn der Serverbenutzer lesen. Kein automatischer Abgleich.</string>
+    <string name="scratch86_access">Zugriff nicht bestätigt. Prüfe deine Anmeldung und die sichere Gateway-Adresse.</string>
+    <string name="scratch86_unsupported">Dieses Gateway unterstützt keine Notizen oder der Chat ist nicht mehr verfügbar. Deine lokale Notiz bleibt unverändert.</string>
+    <string name="scratch86_offline">Gateway nicht erreichbar. Dein Entwurf bleibt hier gespeichert. Versuche es erneut, um die Gateway-Kopie zu prüfen.</string>
+    <string name="scratch86_invalid">Unerwartete Gateway-Antwort. Deine lokale Notiz bleibt unverändert.</string>
+    <string name="scratch86_check">Gateway prüfen</string>
+    <string name="scratch86_conflict">Ein anderes Gerät hat die Notiz geändert. Dein Entwurf blieb erhalten. Prüfe vor der Auswahl die neueste Kopie.</string>
+    <string name="scratch86_none">Keine Notiz auf dem Gateway.</string>
+    <string name="scratch86_copy">Gateway-Kopie</string>
+</resources>

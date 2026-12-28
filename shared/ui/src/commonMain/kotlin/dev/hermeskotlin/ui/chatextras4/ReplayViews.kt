@@ -1,16 +1,13 @@
 package dev.hermeskotlin.ui.chatextras4
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,42 +24,56 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.FileCode
-import com.composables.icons.lucide.FileJson
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Image as ImageIcon
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.chatextras4.ChatReplay
 import dev.hermeskotlin.core.chatextras4.ChatReplays
 import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.fade
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.BottomSheet
+import dev.hermeskotlin.designsystem.components.SheetHeader
+import dev.hermeskotlin.designsystem.icons.FileCode
+import dev.hermeskotlin.designsystem.icons.FileJson
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Image as ImageIcon
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
 import dev.hermeskotlin.designsystem.skyBottom
 import dev.hermeskotlin.designsystem.skyTop
+import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.title as titleStyle
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.chat.LunaSheetCardEdge
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
+import dev.hermeskotlin.ui.chat.LunaSheetLabel
 import dev.hermeskotlin.ui.chat.rememberMediaActions
+import dev.hermeskotlin.ui.composer3.ComposerChoice
+import dev.hermeskotlin.ui.composer3.ComposerSheetKey
+import dev.hermeskotlin.ui.composer3.ComposerSheetList
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -82,14 +93,18 @@ internal fun ReplaySheet(visible: Boolean, state: ChatState, title: String, sess
         val measurer = rememberTextMeasurer()
         val card = ReplayCardColors(
             top = Theme[colors][skyTop], bottom = Theme[colors][skyBottom], accent = Theme[colors][accentText],
-            ink = Theme[colors][dev.hermeskotlin.designsystem.text], dim = Theme[colors][textSecondary],
+            ink = Theme[colors][textColor], dim = Theme[colors][textSecondary],
         )
         val labels = ReplayCardWords(
             eyebrow = stringResource(Res.string.cx4_replay_card_eyebrow),
-            counts = replay?.let { stringResource(Res.string.cx4_replay_card_counts, it.prompts, it.replies, it.toolCalls) }.orEmpty(),
+            counts = replay?.let { stringResource(Res.string.moon_composer_replay_counts, it.prompts, it.replies, it.toolCalls) }.orEmpty(),
             safe = stringResource(Res.string.cx4_replay_card_safe),
         )
-        val image = remember(replay, card, labels) { replay?.let { runCatching { drawReplayCard(it, measurer, card, labels) }.getOrNull() } }
+        val serif = Theme[typography][titleStyle]
+        val sans = Theme[typography][body]
+        val image = remember(replay, card, labels, serif, sans) {
+            replay?.let { runCatching { drawReplayCard(it, measurer, card, labels, serif, sans) }.getOrNull() }
+        }
         var notice by remember { mutableStateOf<String?>(null) }
         fun export(bytes: ByteArray, name: String) {
             scope.launch {
@@ -114,9 +129,15 @@ internal fun ReplaySheet(visible: Boolean, state: ChatState, title: String, sess
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** What a replay can go out as, the likeliest first. */
+private enum class ReplayFormat { Page, Picture, Markdown, Json }
+
+/**
+ * The sheet, pure: the replay's picture, what Safe Share does with it, and the format it goes out in, which the one key at
+ * the foot shares (saves, on a desktop).
+ */
 @Composable
-internal fun ReplaySheetView(
+internal fun ColumnScope.ReplaySheetView(
     safe: Boolean,
     onSafe: (Boolean) -> Unit,
     replay: ChatReplay?,
@@ -127,59 +148,114 @@ internal fun ReplaySheetView(
     onJson: () -> Unit,
     onCard: () -> Unit,
 ) {
-    SheetHeader(stringResource(Res.string.cx4_replay_title), stringResource(Res.string.cx4_replay_subtitle))
-    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SwitchRow(stringResource(Res.string.cx4_replay_safe), stringResource(if (safe) Res.string.cx4_replay_safe_on else Res.string.cx4_replay_safe_off), safe, onSafe)
+    var format by remember { mutableStateOf(ReplayFormat.Page) }
+    ComposerSheetList(
+        top = { SheetHeader(stringResource(Res.string.cx4_replay_title), stringResource(Res.string.cx4_replay_subtitle)) },
+        foot = {
+            if (notice != null) {
+                Text(
+                    notice,
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][textSecondary],
+                    modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            ComposerSheetKey(
+                stringResource(if (isDesktop) Res.string.chat_save else Res.string.chat_share),
+                onClick = when (format) {
+                    ReplayFormat.Page -> onHtml
+                    ReplayFormat.Picture -> onCard
+                    ReplayFormat.Markdown -> onMarkdown
+                    ReplayFormat.Json -> onJson
+                },
+                enabled = replay != null && replay.events.isNotEmpty() && (format != ReplayFormat.Picture || card != null),
+            )
+        },
+        most = Dp.Unspecified,
+    ) {
         if (card != null) {
-            Image(card, contentDescription = stringResource(Res.string.cx4_replay_card_preview), modifier = Modifier.fillMaxWidth().aspectRatio(1200f / 630f).clip(RoundedCornerShape(14.dp)))
+            Image(
+                card,
+                contentDescription = stringResource(Res.string.cx4_replay_card_preview),
+                modifier = Modifier
+                    .padding(horizontal = LunaSheetEdge)
+                    .fillMaxWidth()
+                    .aspectRatio(CARD_WIDTH.toFloat() / CARD_HEIGHT)
+                    .clip(RoundedCornerShape(Theme[radii][radiusMedium])),
+            )
+        }
+        Column(Modifier.padding(start = LunaSheetCardEdge, end = LunaSheetCardEdge, top = 8.dp)) {
+            SwitchRow(stringResource(Res.string.cx4_replay_safe), stringResource(if (safe) Res.string.cx4_replay_safe_on else Res.string.cx4_replay_safe_off), safe, onSafe)
         }
         val found = replay?.redactions?.total ?: 0
         Text(
-            if (!safe) stringResource(Res.string.cx4_replay_unsafe_warning)
-            else if (found > 0) stringResource(Res.string.cx4_replay_redacted, found)
-            else stringResource(Res.string.cx4_replay_nothing_found),
-            style = Theme[typography][caption],
-            color = Theme[colors][textTertiary],
+            when {
+                !safe -> stringResource(Res.string.cx4_replay_unsafe_warning)
+                found > 0 -> pluralStringResource(Res.plurals.moon_composer_replay_replaced, found, found)
+                else -> stringResource(Res.string.cx4_replay_nothing_found)
+            },
+            style = Theme[typography][bodySmall],
+            // What one has to know before sharing stands out; that all is well doesn't.
+            color = Theme[colors][if (safe) textSecondary else textColor],
+            modifier = Modifier.padding(horizontal = LunaSheetEdge),
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val enabled = replay != null && replay.events.isNotEmpty()
-            Button(stringResource(Res.string.cx4_replay_html), onClick = onHtml, enabled = enabled, size = ButtonSize.Small, leadingIcon = Lucide.FileCode)
-            Button(stringResource(Res.string.cx4_replay_markdown), onClick = onMarkdown, enabled = enabled, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.FileText)
-            Button(stringResource(Res.string.cx4_replay_json), onClick = onJson, enabled = enabled, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.FileJson)
-            Button(stringResource(Res.string.cx4_replay_card), onClick = onCard, enabled = enabled && card != null, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.ImageIcon)
+        LunaSheetLabel(stringResource(Res.string.moon_composer_replay_format), Modifier.padding(top = 6.dp))
+        Column(Modifier.selectableGroup()) {
+            ReplayFormat.entries.forEach { one ->
+                val (name, detail, icon) = when (one) {
+                    ReplayFormat.Page -> Triple(Res.string.cx4_replay_html, Res.string.moon_composer_replay_page, Glyphs.FileCode)
+                    ReplayFormat.Picture -> Triple(Res.string.cx4_replay_card, Res.string.moon_composer_replay_picture, Glyphs.ImageIcon)
+                    ReplayFormat.Markdown -> Triple(Res.string.cx4_replay_markdown, Res.string.moon_composer_replay_markdown, Glyphs.FileText)
+                    ReplayFormat.Json -> Triple(Res.string.cx4_replay_json, Res.string.moon_composer_replay_json, Glyphs.FileJson)
+                }
+                ComposerChoice(stringResource(name), picked = one == format, onPick = { format = one }, detail = stringResource(detail), icon = icon)
+            }
         }
-        if (notice != null) Text(notice, style = Theme[typography][caption], color = Theme[colors][textSecondary])
     }
 }
 
 internal data class ReplayCardColors(val top: Color, val bottom: Color, val accent: Color, val ink: Color, val dim: Color)
 internal data class ReplayCardWords(val eyebrow: String, val counts: String, val safe: String)
 
-/** The 1200x630 share card: the night sky, the chat's title, its counts and the Safe Share mark. */
-internal fun drawReplayCard(replay: ChatReplay, measurer: TextMeasurer, colors: ReplayCardColors, words: ReplayCardWords): ImageBitmap {
-    val width = 1200
-    val height = 630
-    val image = ImageBitmap(width, height)
+private const val CARD_WIDTH = 1200
+private const val CARD_HEIGHT = 630
+
+/**
+ * The 1200x630 share card: a young moon in the page's sky, the chat's title in the [serif], and at its foot, in the
+ * [sans], its counts and the Safe Share mark.
+ */
+internal fun drawReplayCard(
+    replay: ChatReplay,
+    measurer: TextMeasurer,
+    colors: ReplayCardColors,
+    words: ReplayCardWords,
+    serif: TextStyle = TextStyle.Default,
+    sans: TextStyle = TextStyle.Default,
+): ImageBitmap {
+    val image = ImageBitmap(CARD_WIDTH, CARD_HEIGHT)
     val cardDensity = Density(1f)
-    CanvasDrawScope().draw(cardDensity, LayoutDirection.Ltr, Canvas(image), Size(width.toFloat(), height.toFloat())) {
+    CanvasDrawScope().draw(cardDensity, LayoutDirection.Ltr, Canvas(image), Size(CARD_WIDTH.toFloat(), CARD_HEIGHT.toFloat())) {
         drawRect(Brush.verticalGradient(listOf(colors.top, colors.bottom)))
-        // The moon: a disc with its lit edge in the accent, top right.
-        drawCircle(colors.accent.fade(0.18f), radius = 150f, center = Offset(1030f, 150f))
-        drawCircle(colors.accent, radius = 70f, center = Offset(1030f, 150f))
-        drawCircle(colors.top, radius = 64f, center = Offset(1056f, 132f))
+        // Lit from the right, as it is while it grows: the disc, and its own shadow over the rest of it.
+        val moon = Offset(1064f, 136f)
+        drawCircle(colors.accent, radius = 64f, center = moon)
+        drawCircle(colors.top, radius = 62f, center = moon + Offset(-26f, -8f))
         val margin = 72f
         // Measured at the card's own scale (1 px = 1 unit), not the screen's, so the layout is the same on every device.
         fun line(text: String, style: TextStyle, maxLines: Int = 1) = measurer.measure(
             text, style, overflow = TextOverflow.Ellipsis, maxLines = maxLines, density = cardDensity,
-            // Clear of the moon and its glow (from x = 880).
-            constraints = Constraints(maxWidth = (880 - 40 - margin).toInt()),
+            // Clear of the moon.
+            constraints = Constraints(maxWidth = (moon.x - 64f - 40f - margin).toInt()),
         )
-        drawText(line(words.eyebrow.uppercase(), TextStyle(color = colors.accent, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)), topLeft = Offset(margin, 72f))
-        // Two lines at most: the counts and the Safe Share mark keep their own band at the bottom.
-        drawText(line(replay.title, TextStyle(color = colors.ink, fontSize = 64.sp, fontWeight = FontWeight.SemiBold, lineHeight = 76.sp), maxLines = 2), topLeft = Offset(margin, 140f))
-        drawText(line(words.counts, TextStyle(color = colors.dim, fontSize = 32.sp)), topLeft = Offset(margin, height - 160f))
-        if (replay.safeShare) {
-            drawText(line(words.safe, TextStyle(color = colors.accent, fontSize = 30.sp, fontWeight = FontWeight.Medium)), topLeft = Offset(margin, height - 108f))
+        fun small(text: String, color: Color) = line(text, sans.copy(color = color, fontSize = 28.sp, lineHeight = 38.sp))
+        drawText(small(words.eyebrow, colors.dim), topLeft = Offset(margin, margin))
+        drawText(line(replay.title, serif.copy(color = colors.ink, fontSize = 72.sp, lineHeight = 82.sp), maxLines = 3), topLeft = Offset(margin, 136f))
+        // From the foot up: without the Safe Share mark the counts take its place.
+        var foot = CARD_HEIGHT - margin
+        val last = if (replay.safeShare) listOf(small(words.safe, colors.accent), small(words.counts, colors.dim)) else listOf(small(words.counts, colors.dim))
+        for (text in last) {
+            foot -= text.size.height
+            drawText(text, topLeft = Offset(margin, foot))
         }
     }
     return image

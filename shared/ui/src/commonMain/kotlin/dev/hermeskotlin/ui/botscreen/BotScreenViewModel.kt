@@ -95,7 +95,7 @@ fun botScreenPaneStage(state: BotScreenUiState): BotScreenPaneStage {
 }
 
 /**
- * A bot's screen as this app watches it (Giton22/kyllene PR #319's view model, MIT, with PR #321's clipboard). It owns
+ * A bot's screen as this app watches it (Giton22 PR #319's view model, MIT, with PR #321's clipboard). It owns
  * the [BotScreenSession] for the bot in hand and puts it away when the bot changes or the pane goes, handing the
  * screen back if the user held it. Nothing opens by itself: [watch] and [start] are taps, [takeOver] another one.
  */

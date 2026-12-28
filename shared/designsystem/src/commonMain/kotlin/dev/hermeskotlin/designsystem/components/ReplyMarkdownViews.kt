@@ -1,9 +1,7 @@
 package dev.hermeskotlin.designsystem.components
 
-import dev.hermeskotlin.designsystem.fade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,17 +46,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.Lightbulb
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquareWarning
-import com.composables.icons.lucide.OctagonAlert
-import com.composables.icons.lucide.TriangleAlert
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -69,10 +56,22 @@ import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import com.mikepenz.markdown.model.MarkdownAlertType
 import com.mikepenz.markdown.utils.findAlertType
 import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.designsystem.icons.Check
+import dev.hermeskotlin.designsystem.icons.ChevronRight
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Info
+import dev.hermeskotlin.designsystem.icons.Lightbulb
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.designsystem.icons.MessageSquareWarning
+import dev.hermeskotlin.designsystem.icons.OctagonAlert
+import dev.hermeskotlin.designsystem.icons.TriangleAlert
+import dev.hermeskotlin.designsystem.surface
+import kotlinx.coroutines.launch
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.getTextInNode
-import kotlinx.coroutines.launch
 
 /** The words the reply renderer says itself; the app provides them in its language, English until then. */
 @Immutable
@@ -282,7 +281,7 @@ fun ReplySourcesSheet(visible: Boolean, sources: List<ReplySource>, onDismiss: (
                         Text(line, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                if (url != null) UnstyledIcon(Lucide.ExternalLink, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
+                if (url != null) UnstyledIcon(Glyphs.ExternalLink, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
             }
         }
     }
@@ -299,13 +298,13 @@ internal fun ReplyAlert(model: MarkdownComponentModel) {
     val type = remember(model.node, model.content) { model.node.findAlertType(model.content) } ?: MarkdownAlertType.NOTE
     val words = LocalReplyMarkdownWords.current
     val dark = Theme[colors][background].luminance() < 0.5f
-    // Each kind in its category tint: a soft panel of it, and its title and icon in the tint's glyph colour.
+    // Each kind in its category tint: a pane lit in it, and its title and icon in the tint's ink.
     val (hue, icon, title) = when (type) {
-        MarkdownAlertType.NOTE -> Triple(Theme[colors][tintPeriwinkle], Lucide.Info, words.note)
-        MarkdownAlertType.TIP -> Triple(Theme[colors][tintMint], Lucide.Lightbulb, words.tip)
-        MarkdownAlertType.IMPORTANT -> Triple(Theme[colors][tintLilac], Lucide.MessageSquareWarning, words.important)
-        MarkdownAlertType.WARNING -> Triple(Theme[colors][tintAmber], Lucide.TriangleAlert, words.warning)
-        MarkdownAlertType.CAUTION -> Triple(Theme[colors][tintRose], Lucide.OctagonAlert, words.caution)
+        MarkdownAlertType.NOTE -> Triple(Theme[colors][tintPeriwinkle], Glyphs.Info, words.note)
+        MarkdownAlertType.TIP -> Triple(Theme[colors][tintMint], Glyphs.Lightbulb, words.tip)
+        MarkdownAlertType.IMPORTANT -> Triple(Theme[colors][tintLilac], Glyphs.MessageSquareWarning, words.important)
+        MarkdownAlertType.WARNING -> Triple(Theme[colors][tintAmber], Glyphs.TriangleAlert, words.warning)
+        MarkdownAlertType.CAUTION -> Triple(Theme[colors][tintRose], Glyphs.OctagonAlert, words.caution)
     }
     val tint = tintedIconColors(hue, dark, Theme[colors][text], Theme[colors][surface2]).second
     val shape = RoundedCornerShape(Theme[radii][radiusMedium])
@@ -314,8 +313,9 @@ internal fun ReplyAlert(model: MarkdownComponentModel) {
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(shape)
-            .background(hue.copy(alpha = if (dark) 0.10f else 0.14f))
-            .border(1.dp, hue.copy(alpha = if (dark) 0.30f else 0.45f), shape),
+            .background(hue.copy(alpha = if (dark) 0.11f else 0.16f))
+            // The light along its top is its own colour's.
+            .litFromAbove(if (dark) hue.copy(alpha = 0.75f) else Color.Transparent),
     ) {
         MarkdownAlert(
             model.content,
@@ -401,7 +401,7 @@ internal fun DetailsSection(summary: String, content: String, startsOpen: Boolea
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(shape)
-            .border(1.dp, Theme[colors][stroke], shape)
+            .background(Theme[colors][surface])
             .animateContentSize(),
     ) {
         DisableSelection {
@@ -417,7 +417,7 @@ internal fun DetailsSection(summary: String, content: String, startsOpen: Boolea
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 UnstyledIcon(
-                    Lucide.ChevronRight,
+                    Glyphs.ChevronRight,
                     contentDescription = null,
                     tint = Theme[colors][textTertiary],
                     modifier = Modifier.size(16.dp).rotate(if (open) 90f else 0f),
@@ -432,7 +432,7 @@ internal fun DetailsSection(summary: String, content: String, startsOpen: Boolea
             }
         }
         if (open) {
-            Box(Modifier.fillMaxWidth().background(Theme[colors][surface2].fade(0.4f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                 MarkdownText(content, streaming = streaming)
             }
         }
@@ -448,13 +448,12 @@ private fun UrlBlock(url: String, target: String) {
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(shape)
-            .background(Theme[colors][well])
-            .border(1.dp, Theme[colors][stroke], shape)
-            .padding(start = 12.dp, end = 4.dp),
+            .background(Theme[colors][surface])
+            .padding(start = 16.dp, end = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UnstyledIcon(Lucide.Link, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
+        UnstyledIcon(Glyphs.Link, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
         val linkStyle = Theme[typography][code].copy(color = Theme[colors][accentText], textDecoration = TextDecoration.Underline)
         BasicText(
             buildAnnotatedLink(url, target, linkStyle.toSpanStyle()),
@@ -525,7 +524,7 @@ internal object ReplyTableText {
 }
 
 /**
- * A table's Copy pills, over its end: Markdown, and on a desktop tab-separated text for a spreadsheet too. [leading]
+ * A table's Copy keys, over its end: Markdown, and on a desktop tab-separated text for a spreadsheet too. [leading]
  * goes just before them (a sorted table's "Sorted by" chip).
  */
 @Composable
@@ -554,14 +553,13 @@ private fun LabelledCopyPill(value: String, label: String, atEnd: Boolean) {
         onClick = copy,
         modifier = Modifier.heightIn(min = 32.dp).handCursor().clip(RoundedCornerShape(Theme[radii][radiusSmall])),
         indication = rememberHoverIndication(tint),
-        contentPadding = PaddingValues(start = 4.dp, end = if (atEnd) 0.dp else 4.dp),
+        contentPadding = PaddingValues(start = 8.dp, end = if (atEnd) 2.dp else 8.dp),
     ) {
         Row(
-            Modifier.background(Theme[colors][surface3], CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(if (copied) Lucide.Check else Lucide.Copy, contentDescription = null, tint = tint, modifier = Modifier.size(11.dp))
+            UnstyledIcon(if (copied) Glyphs.Check else Glyphs.Copy, contentDescription = null, tint = tint, modifier = Modifier.size(13.dp))
             Text(if (copied) words.copied else label, style = Theme[typography][caption], color = tint)
         }
     }

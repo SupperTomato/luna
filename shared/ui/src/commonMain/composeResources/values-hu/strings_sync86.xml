@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync86_title">Átvitel eszközök között</string>
+    <string name="sync86_intro">A frissítés ellenőrzi az adatvédelmet, és listázza a beszélgetés átviteleit. A visszaállítás nem módosítja a piszkozatot. Nincs automatikus küldés.</string>
+    <string name="sync86_new">Az azonos profilú új beszélgetések közös beérkező listát használnak. A küldés új beszélgetést indít ezen az eszközön.</string>
+    <string name="sync86_refresh">Átvitelek frissítése</string>
+    <string name="sync86_offline">A frissítéshez csatlakozz újra. Előtte szüneteltesd itt a várakozó üzenet küldését, hogy ne menjen el automatikusan.</string>
+    <string name="sync86_move">Jelenlegi piszkozat áthelyezése…</string>
+    <string name="sync86_move_detail">A szöveg és a fájlok feltöltése az átjáróra (összesen 4 MB). Eltűnnek a szerkesztőből vagy a kimenő üzenetek közül. Ha nem törlöd őket, 24 óráig elérhetők maradnak, küldés után is.</string>
+    <string name="sync86_publish">Feltöltés és áthelyezés</string>
+    <string name="sync86_published">Átvitel kész. Frissítsd ezt a beszélgetést a másik eszközödön.</string>
+    <string name="sync86_finish">Megszakadt átvitel befejezése</string>
+    <string name="sync86_pending">Várakozó üzenet</string>
+    <string name="sync86_pause">Szüneteltetés az átvitelhez</string>
+    <string name="sync86_paused">Szüneteltetve. A beszélgetésben a Szerkesztés gombbal veheted vissza.</string>
+    <string name="sync86_move_pending">Várakozó üzenet áthelyezése…</string>
+    <string name="sync86_empty">Nincs átvitel ehhez a beszélgetéshez.</string>
+    <string name="sync86_files">Fájlok: %1$d · %2$s</string>
+    <string name="sync86_restore">Visszaállítás ellenőrzésre</string>
+    <string name="sync86_review">Ellenőrizd a szöveget és a fájlokat. Normál kérésként lesz elküldve, nem parancsként. Csak egy eszköz küldheti el.</string>
+    <string name="sync86_send">Küldés egyszer</string>
+    <string name="sync86_claimed">Már lefoglalták küldésre. Ellenőrizd az előzményeket, mielőtt újra megírod. Ez a példány csak olvasható.</string>
+    <string name="sync86_busy">Küldés előtt várd meg, amíg a beszélgetés befejezi a munkát.</string>
+    <string name="sync86_delete_detail">Törlöd az átvitelt minden eszközről? Az elküldött üzenetet ez nem vonja vissza.</string>
+    <string name="sync86_delete">Törlés az átjáróról</string>
+    <string name="sync86_private">Privát profilban, ideiglenes vagy inkognitóbeszélgetésben és új projektbeszélgetésben az átvitel le van tiltva.</string>
+    <string name="sync86_plain">Csak egyszerű szöveges vagy fájlos piszkozat vihető át. Fejezd be a szerkesztést, és kapcsold ki a piszkozatok automatikus megosztását.</string>
+    <string name="sync86_changed">A piszkozat, a beszélgetés vagy az átvitel megváltozott. Frissíts, mielőtt újrapróbálod.</string>
+    <string name="sync86_invalid">Érvénytelen vagy túl nagy átvitel. Ellenőrizd a fájlokat és a nevüket (összesen 4 MB), vagy frissíts.</string>
+    <string name="sync86_unsupported">A beszélgetéshez biztonságos, eszközök közötti átvitelt támogató átjáró kell.</string>
+    <string name="sync86_unavailable">Az átvitel nincs megerősítve. Ellenőrizd a kapcsolatot és a bejelentkezést, majd frissíts a folytatáshoz.</string>
+    <string name="sync86_uncertain">A küldés nincs megerősítve. Ellenőrizd az előzményeket és frissíts. A Luna nem próbálkozik újra automatikusan.</string>
+</resources>

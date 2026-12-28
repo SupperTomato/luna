@@ -1,5 +1,7 @@
 package dev.hermeskotlin.core.widgets4
 
+import dev.hermeskotlin.core.chat.AppLink
+import dev.hermeskotlin.core.chat.ChatLinks
 import dev.hermeskotlin.core.cron.CronJob
 import dev.hermeskotlin.core.kanban4.Kanban4BoardView
 import dev.hermeskotlin.core.kanban4.Kanban4Column
@@ -8,6 +10,7 @@ import dev.hermeskotlin.core.sessions.SessionSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class Widgets4Test {
@@ -22,10 +25,23 @@ class Widgets4Test {
         )
         assertEquals(listOf("Older", "Newest", "c"), s.rows.map { it.title })
         assertEquals(Widgets4Mark.NeedsYou, s.rows[0].mark)
-        assertEquals("hermes://session/a", s.rows[0].link)
+        assertEquals(widgets4ChatLink("a"), s.rows[0].link)
         assertEquals("1m", s.rows[1].detail)
         assertEquals(1, s.counts[Widgets4Counts.NEEDS_YOU])
-        assertEquals("hermes://session/a%2Fb%20c", widgets4ChatLink("a/b c"))
+    }
+
+    @Test
+    fun aSavedChatRowNamesTheLaunchProfileAndEscapesTheWholeSessionId() {
+        val id = "a/b c?#"
+        val chats = widgets4Chats(listOf(chat(id, "Chat", 1.0)), setOf(id), 10.0, 1)
+        for (snapshot in listOf(chats, widgets4Now(chats, null, null, 1))) {
+            val row = assertNotNull(Widgets4Snapshot.decode(snapshot.encode())).rows.single()
+            val links = ChatLinks()
+            links.follow(assertNotNull(AppLink.parse(assertNotNull(row.link))))
+            val tap = assertNotNull(links.pending.value)
+            assertEquals(id, tap.storedSessionId)
+            assertEquals("", tap.profile)
+        }
     }
 
     @Test

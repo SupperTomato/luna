@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds the page Luna loads to show a bot's screen (adapted from Giton22/kyllene PR #319, MIT).
+# Rebuilds the page Luna loads to show a bot's screen (adapted from Giton22 PR #319, MIT).
 #
 # The page is noVNC (the RFB client) plus the glue in src/entry.js, bundled into one file: the app serves it
 # from a file:// address, and a browser won't load a module script from there.
@@ -89,7 +89,7 @@ const page = `<!DOCTYPE html>
     pako 1.0.3 (MIT License) https://github.com/nodeca/pako
 
   Their licence texts and authors travel with this page: LICENSE.noVNC.txt, AUTHORS.noVNC.txt and
-  LICENSE.pako.txt, in the same place as this file. The glue is adapted from Giton22/kyllene PR #319 (MIT).
+  LICENSE.pako.txt, in the same place as this file. The glue is adapted from Giton22 PR #319 (MIT).
 -->
 <style>
   /* Transparent: the app draws the theme's surface behind the page, so any room around the picture is the app's. */

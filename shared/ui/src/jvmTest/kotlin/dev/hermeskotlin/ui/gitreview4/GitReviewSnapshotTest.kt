@@ -47,9 +47,9 @@ class GitReviewSnapshotTest {
         val errors = mutableListOf<Throwable>()
         val handler = CoroutineExceptionHandler { _, e -> errors += e }
         ImageComposeScene((widthDp * scale).toInt(), (heightDp * scale).toInt(), Density(scale), coroutineContext = Dispatchers.Unconfined + handler) {
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
                 CompositionLocalProvider(
-                    LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold,
+                    LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Moonlight,
                     LocalAppSettings provides AppSettings(showPet = false), LocalLunaSheetInline provides true,
                 ) {
                     SkyBackground(Modifier.fillMaxSize()) { content() }
@@ -116,22 +116,48 @@ class GitReviewSnapshotTest {
 
     private val ready = GitReviewState(
         phase = GitReviewPhase.Ready, folder = folder, status = status, files = files,
-        diffs = mapOf(GitReviewModel.diffKey("src/Parser.kt", true) to GitDiffLoad(text = diff)),
+        diffs = mapOf(
+            GitReviewModel.diffKey("src/Parser.kt", true) to GitDiffLoad(text = diff),
+            GitReviewModel.diffKey("src/Parser.kt", false) to GitDiffLoad(text = diff),
+        ),
         ship = GitShipInfo(ghReady = true),
     )
 
     @Composable
-    private fun Sheet(state: GitReviewState, tab: GitReviewTab = GitReviewTab.Changes, expanded: String? = null, ask: GitAsk? = null) {
+    private fun Sheet(state: GitReviewState, tab: GitReviewTab = GitReviewTab.Changes, file: String? = null, ask: GitAsk? = null, message: String = "") {
         GitReviewSheetView(
             visible = true, state = state, onAction = {}, onDiff = { _, _ -> }, onTab = {}, onRefresh = {}, onDismissMessages = {},
-            onOpenUrl = {}, onDismiss = {}, initialTab = tab, initiallyExpanded = expanded, initialAsk = ask,
+            onOpenUrl = {}, onDismiss = {}, initialTab = tab, initialFile = file, initialAsk = ask, initialMessage = message,
         )
     }
 
     @Test
     fun changes() {
-        each("changes", cover = true) { Sheet(ready, expanded = "src/Parser.kt") }
+        each("changes", cover = true) { Sheet(ready) }
         each("changes-pr") { Sheet(ready.copy(ship = GitShipInfo(true, GitPullRequest("https://git.fixture.example/team/fixture-app/pull/42", "OPEN", 42)))) }
+        // Read again after an action: what was there stays, at rest.
+        each("changes-again", cover = false) { Sheet(ready.copy(phase = GitReviewPhase.Loading)) }
+    }
+
+    @Test
+    fun aFilesOwnPage() {
+        each("file", cover = true) { Sheet(ready, file = "src/Parser.kt") }
+        val both = status.files.map { if (it.path == "src/Parser.kt") it.copy(unstaged = true) else it }
+        each("file-both-sides") { Sheet(ready.copy(status = status.copy(files = both)), file = "src/Parser.kt") }
+        each("file-on-its-way", cover = false) { Sheet(ready, file = "README.md") }
+    }
+
+    @Test
+    fun theLitKeySaysWhatComesNext() {
+        val nothingStaged = ready.copy(
+            status = status.copy(staged = 0, files = status.files.map { it.copy(staged = false, unstaged = true) }),
+            files = files.map { it.copy(staged = false) },
+        )
+        each("commit-everything", cover = true) { Sheet(nothingStaged, message = "Trim blank lines") }
+        each("commit-staged") { Sheet(ready, message = "Trim blank lines") }
+        val clean = ready.copy(status = status.copy(changed = 0, staged = 0, unstaged = 0, untracked = 0, files = emptyList()), files = emptyList())
+        each("push-next") { Sheet(clean) }
+        each("pull-request-next", cover = false) { Sheet(clean.copy(status = clean.status?.copy(ahead = 0))) }
     }
 
     @Test
@@ -164,21 +190,11 @@ class GitReviewSnapshotTest {
     @Test
     fun confirmDialogs() {
         val target = GitPushTarget.Known("origin", "https://git.fixture.example/team/fixture-app.git", "fix/blank-lines", "origin/fix/blank-lines")
-        val nothingStaged = ready.copy(
-            status = status.copy(staged = 0, files = status.files.map { it.copy(staged = false, unstaged = true) }),
-            files = files.map { it.copy(staged = false) },
-        )
-        each("commit-everything", cover = true) { Sheet(nothingStaged, ask = GitAsk.Commit) }
-        each("commit-staged") { Sheet(ready, ask = GitAsk.Commit) }
         each("discard-all", cover = true) { Sheet(ready, ask = GitAsk.Discard(null)) }
         each("delete-file") { Sheet(ready, ask = GitAsk.Discard("notes/todo.txt")) }
         each("discard-file") { Sheet(ready, ask = GitAsk.Discard("README.md")) }
         each("push") { Sheet(ready, ask = GitAsk.Push(target)) }
         each("pull-request") { Sheet(ready, ask = GitAsk.PullRequest(target.copy(upstream = null))) }
-        each("stage-all") { Sheet(ready, ask = GitAsk.Stage(null)) }
-        each("stage-file") { Sheet(ready, ask = GitAsk.Stage("README.md")) }
-        each("unstage-all") { Sheet(ready, ask = GitAsk.Unstage(null)) }
-        each("unstage-file") { Sheet(ready, ask = GitAsk.Unstage("src/Parser.kt")) }
         each("remove-worktree") { Sheet(ready, tab = GitReviewTab.Worktrees, ask = GitAsk.RemoveWorktree("$folder/.worktrees/try-cache")) }
         each("low-disk") {
             Sheet(ready.copy(lowDiskWorktree = dev.hermeskotlin.core.gitreview4.GitAction.AddWorktree("try-cache")), tab = GitReviewTab.Worktrees)

@@ -71,7 +71,7 @@ class AndroidModelPickerTest {
         compose.onNodeWithText("Fixture Favorite").assertIsDisplayed()
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(26)
         compose.onNodeWithContentDescription("Favorites").assertIsNotDisplayed()
-        compose.onNodeWithText("Models").assertIsDisplayed()
+        // The moons have scrolled away with the list, so the head says what they are set to.
         compose.onNodeWithText("GPT-5.4").assertIsDisplayed()
         compose.onNodeWithText("Medium", substring = true).assertIsDisplayed()
     }
@@ -101,8 +101,11 @@ class AndroidModelPickerTest {
     }
 
     @Test
-    fun backFromTheModelListReturnsToEffortBeforeClosingTheSheet() {
+    fun backFromASearchClearsItBeforeClosingTheSheet() {
         openModels(listOf(current), emptyList())
+        compose.onNode(hasSetTextAction()).performTextInput("gpt")
+        // A search has the sheet to itself.
+        compose.onNodeWithContentDescription("Reasoning effort").assertDoesNotExist()
         fun pressBack() {
             compose.runOnUiThread {
                 (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed()
@@ -112,7 +115,6 @@ class AndroidModelPickerTest {
 
         pressBack()
         compose.onNodeWithContentDescription("Reasoning effort").assertIsDisplayed()
-        compose.onNodeWithText("Models").assertDoesNotExist()
         pressBack()
         compose.onNodeWithContentDescription("Reasoning effort").assertDoesNotExist()
     }
@@ -157,8 +159,6 @@ class AndroidModelPickerTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithContentDescription("Reasoning effort").assertIsDisplayed()
-        compose.onNodeWithText("GPT-5.4").performClick()
-        compose.waitForIdle()
     }
 
     private companion object {

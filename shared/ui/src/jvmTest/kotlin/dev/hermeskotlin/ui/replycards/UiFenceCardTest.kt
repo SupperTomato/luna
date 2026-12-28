@@ -25,7 +25,7 @@ class UiFenceCardTest {
         val sent = mutableListOf<String>()
         val host = ReplyCardsHost({ sent.add(it) }, {}, questionOpen = false, running = false, sessionId = "fixture", messages = emptyList())
         setContent {
-            hermesTheme(AccentPalette.Gold)(MoonlightNight) {
+            hermesTheme(AccentPalette.Moonlight)(MoonlightNight) {
                 CompositionLocalProvider(LocalReplyFenceRenderers provides listOf(UiFenceCardRenderer), LocalReplyCardsHost provides host) {
                     MarkdownText("```ui\n$CARD\n```")
                 }

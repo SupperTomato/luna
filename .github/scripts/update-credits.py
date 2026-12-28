@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Adds new people to the credits: `Credits` in SupportScreen.kt (Settings › Contributors and supporters) and the
-"Support Luna" part of the README.
+"""Adds new people to the credits: `Credits` in SupportScreen.kt (Settings › Contributors) and the README's Credits.
 
-    update-credits.py <contributors file> <sponsors file>
+    update-credits.py <contributors file>
 
-Each file holds GitHub logins, one per line, in the order GitHub gives them. A login not yet on its list is added at
-the end, so no one moves and no one is dropped. Maintainers are never added, and neither is anyone in LEAVE_OFF: add
-a login there when its owner asks to be taken off the page, or the next run adds them back. Both files are then
-rewritten from `Credits`, so they always match. Prints a Markdown list of who was added.
+The file holds GitHub logins, one per line, in the order GitHub gives them. A login not yet on the list is added at the
+end, so no one moves and no one is dropped. Maintainers are never added, and neither is anyone in LEAVE_OFF: add a login
+there when its owner asks to be taken off the page, or the next run adds them back. Both files are then rewritten from
+`Credits`, so they always match. Prints a Markdown list of who was added.
 """
 
 import re
@@ -32,7 +31,7 @@ def write(path, text):
 
 
 def read_logins(path):
-    # jq prints "null" for a sponsor whose account is gone; it's no one to credit.
+    # jq prints "null" for someone whose account is gone; there is no one to credit.
     logins = (line.strip() for line in read(Path(path)).splitlines())
     return [login for login in logins if LOGIN.match(login) and login != "null"]
 
@@ -94,33 +93,21 @@ def added(have, found, skip):
     return new
 
 
-def main(contributors_file, sponsors_file):
+def main(contributors_file):
     source = read(KOTLIN)
-    maintainers = current(source, "maintainers")
     contributors = current(source, "contributors")
-    supporters = current(source, "supporters")
+    new = added(contributors, read_logins(contributors_file), set(current(source, "maintainers")) | LEAVE_OFF)
+    contributors += new
 
-    left_off = set(maintainers) | LEAVE_OFF
-    new_contributors = added(contributors, read_logins(contributors_file), left_off)
-    new_supporters = added(supporters, read_logins(sponsors_file), left_off)
-    contributors += new_contributors
-    supporters += new_supporters
-
-    for name, logins in (("contributors", contributors), ("supporters", supporters)):
-        source = kotlin_list_pattern(name).sub(lambda _: kotlin_list(name, logins), source, count=1)
-    readme = read(README)
-    readme = replace_paragraph(readme, "Contributors", paragraph("Contributors", links(contributors)))
-    thanks = links(supporters) + ". Thank you!" if supporters else "none yet."
-    readme = replace_paragraph(readme, "Supporters", paragraph("Supporters", thanks))
+    source = kotlin_list_pattern("contributors").sub(lambda _: kotlin_list("contributors", contributors), source, count=1)
+    readme = replace_paragraph(read(README), "Contributors", paragraph("Contributors", links(contributors)))
     write(KOTLIN, source)
     write(README, readme)
-
-    for label, logins in (("Contributors", new_contributors), ("Supporters", new_supporters)):
-        if logins:
-            print(f"**{label}:** " + ", ".join(f"[{login}](https://github.com/{login})" for login in logins))
+    if new:
+        print("**Contributors:** " + ", ".join(f"[{login}](https://github.com/{login})" for login in new))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 2:
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1])

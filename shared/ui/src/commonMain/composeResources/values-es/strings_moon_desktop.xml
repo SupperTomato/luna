@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the desktop shows of the shared screens: the shortcuts overview and the client certificate’s import. -->
+<resources>
+    <string name="moon_desktop_keys_find">Buscar un atajo</string>
+    <string name="moon_desktop_keys_none">Prueba con otra palabra para lo que quieres hacer, o con una tecla, como Ctrl.</string>
+    <string name="moon_desktop_cert_detail">Escribe la contraseña de «%1$s». Luna guarda su clave cifrada en este ordenador y la usa solo con %2$s. Los gateways de esa dirección la comparten, sea cual sea el puerto o la ruta.</string>
+</resources>

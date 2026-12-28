@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice: the voice screen's ground and hints, calls and what is left of them, a voice message in parts. -->
+<resources>
+    <!-- Two facts in one quiet line. -->
+    <string name="moon_voice_pair">%1$s, %2$s</string>
+    <string name="moon_voice_tap_to_send">Koppints a küldéshez</string>
+    <string name="moon_voice_tap_to_cut_in">Koppints a közbeszóláshoz</string>
+    <string name="moon_voice_ready_hint">A fülhallgatód gombja is megteszi.</string>
+    <string name="moon_voice_send_hint">Beszélj nyugodtan. Amíg nem koppintasz, semmi sem megy el.</string>
+    <string name="moon_voice_just_talk">Csak beszélj. A befejezéshez mondd: „stop”.</string>
+    <string name="moon_voice_how_it_listens">Hogyan figyel</string>
+    <string name="moon_voice_volume_low">A hangerő majdnem nulla.</string>
+    <string name="moon_voice_kokoro_short">Kokoro hang, %1$s</string>
+    <string name="moon_voice_handoff_confirm">Egyezik, befejezés itt</string>
+    <!-- The call Hermes made: what it wanted to ask was never asked. -->
+    <string name="moon_voice_call_still_open">A hívás oka még nyitott. Az értesítések között vár rád.</string>
+    <!-- After a live call: how long it was, followed by why it ended. -->
+    <string name="moon_voice_summary_moment">Egy percnél rövidebb ideig beszélgettetek.</string>
+    <plurals name="moon_voice_summary_minutes">
+        <item quantity="one">Egy percig beszélgettetek.</item>
+        <item quantity="other">%1$d percig beszélgettetek.</item>
+    </plurals>
+    <!-- Its exact length, whose voice it was, what it cost. -->
+    <string name="moon_voice_summary_figures">%1$s, %2$s, kb. %3$s</string>
+    <string name="moon_voice_record">Hanghívás</string>
+    <string name="moon_voice_marker_start">Hanghívás, %1$s</string>
+    <string name="moon_voice_marker_end">A hívás %1$s után véget ért</string>
+    <string name="moon_voice_task_working">Dolgozik rajta</string>
+    <string name="moon_voice_task_done">Kész</string>
+    <string name="moon_voice_task_stopped">Leállt</string>
+    <string name="moon_voice_draft_recording">Felvétel</string>
+    <plurals name="moon_voice_draft_parts">
+        <item quantity="one">Egy rész felvéve</item>
+        <item quantity="other">%1$d rész felvéve</item>
+    </plurals>
+    <string name="moon_voice_draft_playing">Visszajátszás</string>
+</resources>

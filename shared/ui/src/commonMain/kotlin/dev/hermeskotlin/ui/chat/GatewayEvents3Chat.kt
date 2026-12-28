@@ -1,21 +1,20 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -32,29 +31,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CircleAlert
-import com.composables.icons.lucide.HardDrive
-import com.composables.icons.lucide.Hourglass
-import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Layers
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.Terminal
-import com.composables.icons.lucide.TriangleAlert
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.ChevronRight
+import dev.hermeskotlin.designsystem.icons.CircleAlert
+import dev.hermeskotlin.designsystem.icons.HardDrive
+import dev.hermeskotlin.designsystem.icons.Hourglass
+import dev.hermeskotlin.designsystem.icons.KeyRound
+import dev.hermeskotlin.designsystem.icons.Layers
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.TriangleAlert
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
@@ -69,8 +71,10 @@ import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.ui.admin.ProvidersPage
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.magpie.liveClockTime
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.lunaMirrored
 import dev.hermeskotlin.ui.terminal.TerminalWorkspace
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,6 +88,9 @@ import kotlin.time.Clock
  * its Stop, a turn a restart or a drop stopped partway, a broken provider key, the gateway's computer short of memory or
  * disk, a reclaimed session, the agent's background processes as they print, its terminal read and a usage limit to ask
  * again after. Quiet: shown here only, never as a notification. Nothing without the app's chat host (a preview).
+ *
+ * However many there are, they stand on one pane, what waits for the user first: in a short window the pane scrolls
+ * rather than press the composer out of it.
  *
  * [onStop] is this chat's own Stop (the reply only, as the task card's), not an app-wide stop.
  */
@@ -101,20 +108,41 @@ internal fun GevChatBanners(onStop: () -> Unit, connected: Boolean) {
     val state by chat.state.collectAsState()
     val stored = sources.settings?.settings?.collectAsState()?.value
     val settings = stored?.gatewayEvents ?: GatewayEventsSettings()
-    Column {
-        GevResumeLine(chat, state)
-        GevCredentialBanner(chat, state)
-        if (settings.hostPressureBanner) sources.hostApi?.let { GevPressureBanner(chat, it) }
-        GevStallNotice(state, settings.stallSeconds, connected, onStop)
-        GevMoaReferences(state)
-        if (settings.processOutputCards) GevProcessCards(chat, state)
-        state.gev.terminalReads.firstOrNull()?.let { read -> key(read.id) { GevTerminalReadCard(chat, read, connected, sources.terminals) } }
-        GevInterruptedCard(chat, state, connected)
-        GevLimitCard(chat, state, settings.askAgainOnLimit)
+    DockPane(Modifier.goneWhileEmpty()) {
+        Column(Modifier.fillMaxWidth().heightIn(max = noticesHeight()).verticalScrollWithBar()) {
+            state.gev.terminalReads.firstOrNull()?.let { read -> key(read.id) { GevTerminalReadCard(chat, read, connected, sources.terminals) } }
+            GevInterruptedCard(chat, state, connected)
+            GevStallNotice(state, settings.stallSeconds, connected, onStop)
+            GevLimitCard(chat, state, settings.askAgainOnLimit)
+            GevCredentialBanner(chat, state)
+            GevResumeLine(chat, state)
+            if (settings.hostPressureBanner) sources.hostApi?.let { GevPressureBanner(chat, it) }
+            GevMoaReferences(state)
+            if (settings.processOutputCards) GevProcessCards(chat, state)
+        }
     }
 }
 
 private class GevSources(val host: ChatHost?, val settings: SettingsStore?, val hostApi: GevHostApi?, val terminals: TerminalWorkspace?)
+
+/**
+ * Neither drawn nor given room while the pane holds nothing. Each notice decides for itself whether it stands, so only
+ * the pane's height tells: empty, it is no more than its own margin.
+ */
+private fun Modifier.goneWhileEmpty(): Modifier = layout { measurable, constraints ->
+    val pane = measurable.measure(constraints)
+    if (pane.height <= DockGap.roundToPx()) layout(0, 0) {} else layout(pane.width, pane.height) { pane.place(0, 0) }
+}
+
+/** How tall the notices may stand together: two fifths of the window, which leaves the chat and the composer the rest. */
+@Composable
+private fun noticesHeight(): Dp {
+    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    // 0 is a window that hasn't been measured.
+    return if (window <= 0.dp) MOST_NOTICES else (window * 0.4f).coerceAtMost(MOST_NOTICES)
+}
+
+private val MOST_NOTICES = 360.dp
 
 /** Dismissals that hold app-wide until the gateway reports something else. */
 internal object GevDismissed {
@@ -136,7 +164,7 @@ internal fun gevMoaStep(state: ChatState): LiveStep? {
     return LiveStep(Words.Of(Res.string.gev_moa_refs, listOf(done, total)), moa.label?.takeIf { it.isNotBlank() })
 }
 
-/** One line card in the chat's colours: an [icon] in [tint], words, then [actions] or a ×. */
+/** A notice on a pane of its own, for one that stands apart from [GevChatBanners]: an [icon] in [tint], words, then [actions] or a ×. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GevBanner(
@@ -146,30 +174,41 @@ internal fun GevBanner(
     detail: String? = null,
     onDismiss: (() -> Unit)? = null,
     live: Boolean = false,
+    actions: (@Composable FlowRowScope.() -> Unit)? = null,
+) {
+    DockPane { GevNotice({ NoticeGlyph(icon, tint) }, message, detail, onDismiss = onDismiss, live = live, actions = actions) }
+}
+
+/**
+ * One notice: what happened, a quiet [detail] and what went wrong with it since ([problem]), then what stands [below]
+ * and its keys, all on one edge after the [mark]. The mark is a copper moon where the user is waited for, a half one for
+ * what is under way, and a glyph for what is only so. [live] has a screen reader say it as it changes.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GevNotice(
+    mark: @Composable () -> Unit,
+    message: String,
+    detail: String? = null,
+    problem: String? = null,
+    onDismiss: (() -> Unit)? = null,
+    live: Boolean = false,
     below: (@Composable ColumnScope.() -> Unit)? = null,
     actions: (@Composable FlowRowScope.() -> Unit)? = null,
 ) {
-    Surface(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()) {
-        Column(
-            Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
-                .let { if (live) it.semantics { liveRegion = LiveRegionMode.Polite } else it },
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                UnstyledIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-                Column(Modifier.weight(1f).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(message, style = Theme[typography][bodySmall], color = Theme[colors][textColor])
-                    detail?.let { Text(it, style = Theme[typography][caption], color = Theme[colors][textTertiary]) }
-                }
-                if (onDismiss != null) IconButton(Lucide.X, contentDescription = stringResource(Res.string.gev_dismiss), onClick = onDismiss)
-            }
+    Column(if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier) {
+        NoticeHead(mark, onDismiss) {
+            NoticeTitle(message)
+            detail?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) }
+            problem?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
+        }
+        if (below != null || actions != null) NoticeBody {
             below?.invoke(this)
             if (actions != null) {
                 // Wraps rather than scrolls: a design-system Button in a scrolling row shrinks to one letter.
                 FlowRow(
-                    Modifier.fillMaxWidth().padding(end = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     content = actions,
                 )
             }
@@ -177,32 +216,126 @@ internal fun GevBanner(
     }
 }
 
+/** A notice whose words open and fold what it holds. Folded, a [glimpse] of what was printed last stands under them. */
+@Composable
+private fun FoldedNotice(
+    mark: @Composable () -> Unit,
+    message: String,
+    glimpse: String? = null,
+    onDismiss: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val said = stringResource(if (open) Res.string.chat_expanded else Res.string.chat_collapsed)
+    val fold = Modifier
+        .handCursor()
+        .clickable(onClickLabel = stringResource(if (open) Res.string.gev_hide else Res.string.gev_show), role = Role.Button) { open = !open }
+        .semantics { stateDescription = said }
+    Column {
+        NoticeHead(mark, onDismiss, fold) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                NoticeTitle(message, Modifier.weight(1f, fill = false))
+                UnstyledIcon(
+                    if (open) Glyphs.ChevronDown else Glyphs.ChevronRight,
+                    contentDescription = null,
+                    tint = Theme[colors][textTertiary],
+                    modifier = Modifier.size(12.dp).lunaMirrored(),
+                )
+            }
+            if (!open && glimpse != null) {
+                Text(glimpse, style = Theme[typography][code], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (open) NoticeBody(content)
+    }
+}
+
+/** The [mark] level with the first line of the [words], and the × at the end if the notice can be put away. [modifier] is the words'. */
+@Composable
+private fun NoticeHead(
+    mark: @Composable () -> Unit,
+    onDismiss: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    words: @Composable ColumnScope.() -> Unit,
+) {
+    val line = Theme[typography][bodySmall].lineHeightDp()
+    // The first line stands in the middle of a key's height, level with the ×.
+    val above = ((MinTouchTarget - line) / 2).coerceAtLeast(6.dp)
+    Row(Modifier.fillMaxWidth()) {
+        Row(
+            modifier.weight(1f).heightIn(min = MinTouchTarget)
+                .padding(start = PageCardSide, end = if (onDismiss == null) PageCardSide else 0.dp),
+        ) {
+            Box(Modifier.padding(top = above).width(WorkMark).heightIn(min = line), contentAlignment = Alignment.Center) { mark() }
+            Column(
+                Modifier.weight(1f).padding(start = WorkGap, top = above, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                content = words,
+            )
+        }
+        if (onDismiss != null) IconButton(Glyphs.X, contentDescription = stringResource(Res.string.gev_dismiss), onClick = onDismiss)
+    }
+}
+
+@Composable
+private fun NoticeTitle(words: String, modifier: Modifier = Modifier) {
+    Text(words, modifier = modifier, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][textColor])
+}
+
+/** What stands under a notice's words, on their edge: a choice, what was printed, the keys. */
+@Composable
+private fun NoticeBody(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = PageCardSide + WorkMark + WorkGap, end = PageCardSide * 2, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun NoticeGlyph(icon: ImageVector, tint: Color = Theme[colors][textTertiary]) {
+    TintedIcon(icon, tint, Modifier.size(WorkMark), TintedIconSize.Small)
+}
+
+/** Text as it was printed, its lines on the notice's own edge. With [follow] it keeps to its end as more is printed. */
+@Composable
+private fun NoticeWell(printed: AnnotatedString, follow: Boolean = false) {
+    Text(
+        printed,
+        modifier = Modifier
+            .workWell()
+            .heightIn(max = 200.dp)
+            .verticalScroll(rememberScrollState(), reverseScrolling = follow)
+            .padding(horizontal = PageCardSide, vertical = 10.dp),
+        style = Theme[typography][code],
+        color = Theme[colors][textColor],
+    )
+}
+
 /** A deferred resume loading the history on the gateway, or a reclaimed session being opened again. */
 @Composable
 private fun GevResumeLine(chat: ChatSession, state: ChatState) {
     val reclaim = state.gev.reclaim
     when {
-        reclaim?.failed == true -> GevBanner(
+        reclaim?.failed == true -> GevNotice(
+            { NoticeGlyph(Glyphs.CircleAlert, Theme[colors][danger]) },
             stringResource(Res.string.gev_reclaim_failed),
-            Lucide.CircleAlert,
-            Theme[colors][warning],
             detail = gevReclaimWhy(reclaim.reason),
             onDismiss = chat::gevDismissReclaim,
         ) {
-            Button(stringResource(Res.string.gev_reconnect), onClick = { chat.gevDismissReclaim(); chat.retry() }, variant = ButtonVariant.Ghost, size = ButtonSize.Small, leadingIcon = Lucide.RefreshCw)
+            Button(stringResource(Res.string.gev_reconnect), onClick = { chat.gevDismissReclaim(); chat.retry() }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
         }
-        reclaim != null -> GevBanner(stringResource(Res.string.gev_reclaim_resuming), Lucide.RefreshCw, Theme[colors][accentText], detail = gevReclaimWhy(reclaim.reason), live = true)
+        reclaim != null -> GevNotice({ WorkMoon(WorkState.UnderWay) }, stringResource(Res.string.gev_reclaim_resuming), detail = gevReclaimWhy(reclaim.reason), live = true)
         else -> state.gev.resumeProgress?.let { progress ->
             if (progress.failed) {
-                GevBanner(
+                GevNotice(
+                    { NoticeGlyph(Glyphs.CircleAlert, Theme[colors][danger]) },
                     stringResource(Res.string.gev_resume_failed),
-                    Lucide.CircleAlert,
-                    Theme[colors][danger],
                     detail = progress.message,
                     onDismiss = chat::gevDismissResumeProgress,
                 )
             } else {
-                GevBanner(stringResource(Res.string.gev_resume_loading), Lucide.RefreshCw, Theme[colors][accentText], live = true)
+                GevNotice({ WorkMoon(WorkState.UnderWay) }, stringResource(Res.string.gev_resume_loading), live = true)
             }
         }
     }
@@ -223,14 +356,13 @@ private fun GevCredentialBanner(chat: ChatSession, state: ChatState) {
     val dismissed by GevDismissed.credential.collectAsState()
     var fixing by remember { mutableStateOf(false) }
     if (dismissed != problem) {
-        GevBanner(
+        GevNotice(
+            { NoticeGlyph(Glyphs.KeyRound, Theme[colors][danger]) },
             stringResource(Res.string.gev_credential_title),
-            Lucide.KeyRound,
-            Theme[colors][warning],
             detail = problem,
             onDismiss = { GevDismissed.credential.value = problem },
         ) {
-            Button(stringResource(Res.string.gev_credential_fix), onClick = { fixing = true }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            Button(stringResource(Res.string.gev_credential_fix), onClick = { fixing = true }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
         }
     }
     BottomSheet(visible = fixing, onDismiss = { fixing = false }) {
@@ -277,10 +409,10 @@ private fun GevPressureBanner(chat: ChatSession, api: GevHostApi) {
             pressure.memoryAvailableMb?.let { stringResource(Res.string.gev_pressure_memory_free, gevMegabytes(it)) }
         GevPressureTrigger.OomRestart -> stringResource(Res.string.gev_pressure_oom_detail)
     }
-    GevBanner(
+    val icon = if (trigger == GevPressureTrigger.DiskCritical || trigger == GevPressureTrigger.DiskElevated) Glyphs.HardDrive else Glyphs.TriangleAlert
+    GevNotice(
+        { NoticeGlyph(icon, if (critical) Theme[colors][danger] else Theme[colors][warning]) },
         message,
-        if (trigger == GevPressureTrigger.DiskCritical || trigger == GevPressureTrigger.DiskElevated) Lucide.HardDrive else Lucide.TriangleAlert,
-        if (critical) Theme[colors][danger] else Theme[colors][warning],
         detail = detail,
         onDismiss = { GevDismissed.pressure.value = pressure.dismissKey },
     )
@@ -308,14 +440,13 @@ private fun GevStallNotice(state: ChatState, thresholdSeconds: Int, connected: B
     }
     val silence = state.gevSilenceMillis(now) ?: return
     if (silence < thresholdSeconds * 1_000L) return
-    GevBanner(
+    GevNotice(
+        { NoticeGlyph(Glyphs.Hourglass, Theme[colors][warning]) },
         stringResource(Res.string.gev_stall_title, runningTime(silence / 1_000)),
-        Lucide.Hourglass,
-        Theme[colors][warning],
         detail = stringResource(Res.string.gev_stall_detail),
         live = true,
     ) {
-        Button(stringResource(Res.string.gev_stall_stop), onClick = onStop, variant = ButtonVariant.Danger, size = ButtonSize.Small)
+        Button(stringResource(Res.string.gev_stall_stop), onClick = onStop, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
     }
 }
 
@@ -323,30 +454,15 @@ private fun GevStallNotice(state: ChatState, thresholdSeconds: Int, connected: B
 @Composable
 private fun GevMoaReferences(state: ChatState) {
     val refs = state.gev.moa?.references?.takeIf { state.running && it.isNotEmpty() } ?: return
-    var open by remember { mutableStateOf(false) }
-    GevBanner(
-        stringResource(Res.string.gev_moa_references, refs.size),
-        Lucide.Layers,
-        Theme[colors][accentText],
-        below = if (!open) null else ({
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(end = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                refs.forEach { ref ->
+    FoldedNotice({ NoticeGlyph(Glyphs.Layers) }, stringResource(Res.string.gev_moa_references, refs.size)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScrollWithBar(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            refs.forEach { ref ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(ref.label, style = Theme[typography][label], color = Theme[colors][textSecondary])
                     Text(ref.text, style = Theme[typography][bodySmall], color = Theme[colors][textColor])
                 }
             }
-        }),
-    ) {
-        Button(
-            stringResource(if (open) Res.string.gev_hide else Res.string.gev_show),
-            onClick = { open = !open },
-            variant = ButtonVariant.Ghost,
-            size = ButtonSize.Small,
-            leadingIcon = if (open) Lucide.ChevronDown else Lucide.ChevronRight,
-        )
+        }
     }
 }
 
@@ -358,32 +474,16 @@ private fun GevProcessCards(chat: ChatSession, state: ChatState) {
 
 @Composable
 private fun GevProcessCard(chat: ChatSession, process: GevProcessOutput) {
-    var open by remember { mutableStateOf(false) }
-    GevBanner(
-        stringResource(if (process.closed) Res.string.gev_process_closed else Res.string.gev_process_running, process.processId.removePrefix("proc_").take(12)),
-        Lucide.Terminal,
-        if (process.closed) Theme[colors][textTertiary] else Theme[colors][success],
-        detail = process.lastLine?.take(160),
-        onDismiss = { chat.gevDismissProcess(process.processId) },
-        below = if (!open) null else ({
-            Box(
-                Modifier.fillMaxWidth().padding(end = 10.dp)
-                    .background(Theme[colors][well], RoundedCornerShape(8.dp))
-                    .heightIn(max = 220.dp)
-                    .verticalScroll(rememberScrollState(), reverseScrolling = true)
-                    .padding(8.dp),
-            ) {
-                Text(process.tail, style = Theme[typography][caption].copy(fontFamily = FontFamily.Monospace), color = Theme[colors][textColor])
-            }
-        }),
-    ) {
-        Button(
-            stringResource(if (open) Res.string.gev_hide else Res.string.gev_process_output),
-            onClick = { open = !open },
-            variant = ButtonVariant.Ghost,
-            size = ButtonSize.Small,
-            leadingIcon = if (open) Lucide.ChevronDown else Lucide.ChevronRight,
-        )
+    // Closed says that it ended, not how: its moon is full, but in the quiet tone.
+    val mark: @Composable () -> Unit = { WorkMoon(if (process.closed) WorkState.Unknown else WorkState.UnderWay, breathes = false) }
+    val message = stringResource(if (process.closed) Res.string.gev_process_closed else Res.string.gev_process_running, process.processId.removePrefix("proc_").take(12))
+    val onDismiss: () -> Unit = { chat.gevDismissProcess(process.processId) }
+    if (process.tail.isBlank()) {
+        GevNotice(mark, message, onDismiss = onDismiss)
+    } else {
+        FoldedNotice(mark, message, glimpse = process.lastLine?.let { stripAnsi(it).take(160) }, onDismiss = onDismiss) {
+            NoticeWell(rememberAnsiText(process.tail.trimEnd()), follow = true)
+        }
     }
 }
 
@@ -414,52 +514,43 @@ private fun GevTerminalReadCard(chat: ChatSession, read: GevTerminalRead, connec
     val pasted = rememberTextFieldState()
     val screen = terminals?.active?.session?.emulator
     val value = if (pasting) gevTerminalReadPasted(pasted.text.toString()) else picked
-    GevBanner(
+    GevNotice(
+        { WorkMoon(WorkState.NeedsYou) },
         stringResource(Res.string.gev_terminal_read_title),
-        Lucide.Terminal,
-        Theme[colors][accentText],
-        detail = failure ?: stringResource(Res.string.gev_terminal_read_detail, left.toInt()),
+        detail = stringResource(Res.string.gev_terminal_read_detail, left.toInt()),
+        problem = failure,
         live = true,
         below = {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (screen != null) {
+                    Chip(stringResource(Res.string.gev_terminal_read_screen), selected = !pasting && !picked.isNullOrEmpty(), neutral = true, onClick = {
+                        pasting = false
+                        picked = gevTerminalReadValue(screen.screenText(), read.start, read.count, screen.rows)
+                    })
+                }
+                Chip(stringResource(Res.string.gev_terminal_read_paste), selected = pasting, neutral = true, onClick = { pasting = true })
+                Chip(stringResource(Res.string.gev_terminal_read_nothing), selected = !pasting && picked == "", neutral = true, onClick = {
+                    pasting = false
+                    picked = ""
+                })
+            }
             if (pasting) {
-                TextField(state = pasted, placeholder = stringResource(Res.string.gev_terminal_read_paste_hint), singleLine = false, maxLines = 6, modifier = Modifier.fillMaxWidth().padding(end = 10.dp))
+                TextField(state = pasted, placeholder = stringResource(Res.string.gev_terminal_read_paste_hint), singleLine = false, maxLines = 6, modifier = Modifier.fillMaxWidth())
             }
             value?.let { shown ->
                 Text(
                     if (shown.isEmpty()) stringResource(Res.string.gev_terminal_read_gets_nothing) else stringResource(Res.string.gev_terminal_read_gets),
-                    style = Theme[typography][caption],
+                    style = Theme[typography][bodySmall],
                     color = Theme[colors][textSecondary],
                 )
-                if (shown.isNotEmpty()) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(end = 10.dp)
-                            .background(Theme[colors][well], RoundedCornerShape(8.dp))
-                            .heightIn(max = 180.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(8.dp),
-                    ) {
-                        Text(shown, style = Theme[typography][caption].copy(fontFamily = FontFamily.Monospace), color = Theme[colors][textColor])
-                    }
-                }
+                if (shown.isNotEmpty()) NoticeWell(AnnotatedString(shown))
             }
         },
     ) {
-        if (screen != null) {
-            Button(stringResource(Res.string.gev_terminal_read_screen), onClick = {
-                pasting = false
-                picked = gevTerminalReadValue(screen.screenText(), read.start, read.count, screen.rows)
-            }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-        }
-        Button(stringResource(Res.string.gev_terminal_read_paste), onClick = { pasting = true }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-        Button(stringResource(Res.string.gev_terminal_read_nothing), onClick = {
-            pasting = false
-            picked = ""
-        }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-        val chosen = value
         Button(
             stringResource(Res.string.gev_terminal_read_send),
-            onClick = { if (chosen != null) scope.launch { failure = chat.gevAnswerTerminalRead(read, chosen) } },
-            enabled = connected && chosen != null,
+            onClick = { if (value != null) scope.launch { failure = chat.gevAnswerTerminalRead(read, value) } },
+            enabled = connected && value != null,
             size = ButtonSize.Small,
         )
     }
@@ -473,42 +564,40 @@ private fun GevTerminalReadCard(chat: ChatSession, read: GevTerminalRead, connec
 private fun GevInterruptedCard(chat: ChatSession, state: ChatState, connected: Boolean) {
     val scope = rememberCoroutineScope()
     var failure by remember { mutableStateOf<String?>(null) }
+    // One lit key on the pane: the agent's own question goes before what can be carried on with.
+    val first = if (state.gev.terminalReads.isEmpty()) ButtonVariant.Primary else ButtonVariant.Secondary
     val card = state.gev.interrupted?.takeIf { state.gevShowsInterrupted() }
     if (card != null) {
         val lost = state.gev.lostTurns.size
-        val step = card.lastStep?.let { tool ->
-            val done = toolDone(tool)
-            val title = done.title.text()
-            stringResource(Res.string.gev_interrupted_last_step, done.detail?.let { "$title · $it" } ?: title)
-        } ?: card.lastTodo?.let { stringResource(Res.string.gev_interrupted_last_todo, it) }
-        val detail = listOfNotNull(failure, step, if (lost > 0) stringResource(Res.string.gev_interrupted_lost, lost) else null).joinToString("\n").ifBlank { null }
-        GevBanner(
+        val step = card.lastStep?.let { stringResource(Res.string.gev_interrupted_last_step, toolStepTitle(it)) }
+            ?: card.lastTodo?.let { stringResource(Res.string.gev_interrupted_last_todo, it) }
+        val detail = listOfNotNull(step, if (lost > 0) stringResource(Res.string.gev_interrupted_lost, lost) else null).joinToString("\n").ifBlank { null }
+        GevNotice(
+            { WorkMoon(WorkState.NeedsYou) },
             stringResource(if (card.restart) Res.string.gev_interrupted_restart else Res.string.gev_interrupted_title),
-            Lucide.RotateCcw,
-            Theme[colors][warning],
             detail = detail,
+            problem = failure,
             onDismiss = if (lost > 0) null else chat::gevDismissInterrupted,
         ) {
+            Button(stringResource(Res.string.gev_interrupted_continue), onClick = {
+                scope.launch { if (chat.gevContinue() == SendOutcome.NotSent) failure = chat.state.value.error }
+            }, variant = first, size = ButtonSize.Small, enabled = connected)
             if (lost > 0) {
                 Button(stringResource(Res.string.gev_interrupted_discard), onClick = {
                     scope.launch { failure = chat.gevDiscardLostTurns() }
                 }, variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = connected)
             }
-            Button(stringResource(Res.string.gev_interrupted_continue), onClick = {
-                scope.launch { if (chat.gevContinue() == SendOutcome.NotSent) failure = chat.state.value.error }
-            }, size = ButtonSize.Small, enabled = connected)
         }
     }
     if (state.gev.queueHeld && !state.running) {
-        GevBanner(
+        GevNotice(
+            { WorkMoon(WorkState.NeedsYou) },
             stringResource(Res.string.gev_queue_held, state.gev.heldCount),
-            Lucide.Info,
-            Theme[colors][accentText],
-            detail = failure.takeIf { card == null },
+            problem = failure.takeIf { card == null },
         ) {
             Button(stringResource(Res.string.gev_queue_send_now), onClick = {
                 scope.launch { failure = chat.gevResumeQueue() }
-            }, size = ButtonSize.Small, enabled = connected)
+            }, variant = if (card == null) first else ButtonVariant.Secondary, size = ButtonSize.Small, enabled = connected)
         }
     }
 }
@@ -525,25 +614,22 @@ private fun GevLimitCard(chat: ChatSession, state: ChatState, auto: Boolean) {
     }
     val lifts = liveClockTime(hit.resetsAtMillis)
     if (hit.armed) {
-        GevBanner(
+        GevNotice(
+            { NoticeGlyph(Glyphs.Hourglass) },
             stringResource(Res.string.gev_limit_armed, liveClockTime(hit.askAgainAtMillis())),
-            Lucide.Hourglass,
-            Theme[colors][accentText],
             detail = stringResource(Res.string.gev_limit_armed_detail, hit.promptText.orEmpty().take(200)),
         ) {
-            Button(stringResource(Res.string.gev_limit_cancel), onClick = chat::gevCancelAskAgain, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            Button(stringResource(Res.string.gev_limit_cancel), onClick = chat::gevCancelAskAgain, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
         }
     } else {
-        GevBanner(
+        GevNotice(
+            { NoticeGlyph(Glyphs.Hourglass) },
             stringResource(Res.string.gev_limit_title, lifts),
-            Lucide.Hourglass,
-            Theme[colors][warning],
             detail = hit.message?.takeIf { it.isNotBlank() },
             onDismiss = chat::gevDismissLimit,
-        ) {
-            if (hit.promptText != null) {
-                Button(stringResource(Res.string.gev_limit_ask_again), onClick = { chat.gevArmAskAgain() }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            }
-        }
+            actions = if (hit.promptText == null) null else ({
+                Button(stringResource(Res.string.gev_limit_ask_again), onClick = { chat.gevArmAskAgain() }, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
+            }),
+        )
     }
 }

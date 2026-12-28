@@ -4,6 +4,7 @@ import dev.hermeskotlin.core.magpie.MagpieApi
 import dev.hermeskotlin.core.magpie.MagpieVoiceReply
 import dev.hermeskotlin.core.magpie.decodeMagpie
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -77,5 +78,30 @@ class MagpieVoiceSnapshotTest {
         val empty = MagpieApi.parseReply("""{"errors":["voice: timed out"]}""").decodeMagpie<MagpieVoiceReply>()
         val file = magpieLunaSnapshot("voice-empty", heightDp = 900) { MagpieVoiceView(empty, notes = listOf("voice: timed out"), now = now) }
         assertTrue(file.length() > 1000)
+    }
+
+    /** The pages the list opens: one with a meter that runs low, one that only tells what was used. */
+    @Test
+    fun aProvidersPage() {
+        listOf("acme-voice", "gamma-live").forEach { id ->
+            val file = magpieLunaSnapshot("voice-page-$id", heightDp = 900) { MagpieVoiceProviderPage(reply.providers.first { it.id == id }, now.toEpochMilliseconds()) }
+            assertTrue(file.length() > 1000)
+        }
+    }
+
+    @Test
+    fun whatNeedsALookStandsFirst() {
+        assertEquals(
+            listOf("beta-tts", "acme-voice", "bright-agent", "gamma-live", "delta-rt", "free-tts", "quiet-rt", "echo-stt"),
+            voiceInOrder(reply.providers, now.toEpochMilliseconds()).map { it.id },
+        )
+    }
+
+    /** Credit that is gone before it's renewed needs a look, though there is plenty of it today. */
+    @Test
+    fun creditThatRunsOutEarlyNeedsALook() {
+        val slow = reply.providers.first { it.id == "bright-agent" }
+        val quick = slow.copy(id = "quick-agent", pct = 60.0)
+        assertEquals(listOf("quick-agent", "bright-agent"), voiceInOrder(listOf(slow, quick), now.toEpochMilliseconds()).map { it.id })
     }
 }

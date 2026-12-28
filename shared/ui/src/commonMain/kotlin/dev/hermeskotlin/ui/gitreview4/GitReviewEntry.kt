@@ -10,8 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
-import com.composables.icons.lucide.GitBranch
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.GitBranch
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.gateway.*
 import dev.hermeskotlin.core.gitreview4.GitReviewApi
 import dev.hermeskotlin.core.gitreview4.GitReviewModel
@@ -45,7 +45,7 @@ internal fun GitReviewMenuAction(panel: GitReviewPanel, dismiss: () -> Unit) {
     remember { gitReviewApiOrNull() } ?: return
     SheetAction(
         stringResource(Res.string.port4_gitreview4_menu),
-        Lucide.GitBranch,
+        Glyphs.GitBranch,
         {
             dismiss()
             panel.open = true

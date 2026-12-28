@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Luna: finding and grouping on the admin and tool pages, and the scheduled jobs' groups. -->
+<resources>
+    <string name="obsidian_workspace_commands">Commandes et fichiers</string>
+    <string name="obsidian_workspace_find_admin">Rechercher dans l’administration</string>
+    <string name="obsidian_workspace_find_plugin">Rechercher un plugin</string>
+    <string name="obsidian_workspace_ops_apps">Applications et messagerie</string>
+    <string name="obsidian_workspace_ops_work">Travail et discussions</string>
+    <string name="obsidian_workspace_not_ready">Pas encore configuré</string>
+    <string name="obsidian_workspace_checks">Vérifier et sauvegarder</string>
+    <string name="obsidian_workspace_jobs_active">Actives</string>
+    <string name="obsidian_workspace_jobs_paused">En pause</string>
+    <string name="obsidian_workspace_jobs_finished">Terminées</string>
+</resources>

@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.hermeskotlin.core.auth.AuthApi
 import dev.hermeskotlin.core.auth.AuthUser
+import dev.hermeskotlin.core.auth.SignInGate
+import dev.hermeskotlin.ui.scratch.ScratchLogin
 import dev.hermeskotlin.core.cache.OfflineCache
 import dev.hermeskotlin.core.chat.AttentionTracker
 import dev.hermeskotlin.core.chat.BackgroundWork
@@ -33,6 +35,8 @@ import dev.hermeskotlin.core.rpc.RpcException
 import dev.hermeskotlin.core.sessions.SessionListFilter
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.sessions.SessionsApi
+import dev.hermeskotlin.core.sessions.branchStored
+import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.threads.ChatThread
 import dev.hermeskotlin.core.threads.FreshChat
 import dev.hermeskotlin.core.threads.ThreadsRepository
@@ -59,7 +63,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -241,6 +245,7 @@ class SessionsViewModel(
     private val gateways: GatewayRepository? = null,
     /** The profile picked on each gateway, whose other gateways' chats are listed. */
     private val profileStore: ProfileStore? = null,
+    settings: SettingsStore? = null,
 ) : ViewModel() {
 
     /** Stamps an archive's undo offer, so it runs out on time even if the screen goes and comes back. */
@@ -289,6 +294,18 @@ class SessionsViewModel(
         _state.update { it.copy(sort = ChatSort.Recent, model = null, hideScheduled = false, pinsFirst = true) }
     }
 
+    private val _scratchLogin = MutableStateFlow<ScratchLogin?>(null)
+    internal val scratchLogin = _scratchLogin.asStateFlow()
+
+    internal suspend fun verifyScratchLogin(at: GatewayUrl) {
+        val selected = gateway?.takeIf { it.gatewayUrl == at } ?: return
+        val epoch = SignInGate.holding { it }
+        val user = (auth.me(at) as? ApiResult.Success)?.value ?: return
+        if (gateway != selected || SignInGate.epochs.value != epoch) return
+        _user.value = user
+        _scratchLogin.value = ScratchLogin(at, user, epoch)
+    }
+
     private val _user = MutableStateFlow<AuthUser?>(null)
     val user: StateFlow<AuthUser?> = _user.asStateFlow()
 
@@ -304,6 +321,16 @@ class SessionsViewModel(
 
     /** Whether the list is on screen ([setVisible]): the sidebar stays composed while closed. */
     private val visible = MutableStateFlow(false)
+
+    private val background = attention.background
+    internal val backgroundRoster = combine(visible, bound) { shown, target -> target.takeIf { shown } }
+        .distinctUntilChanged().flatMapLatest { target ->
+            if (target == null) flowOf(null) else background.observe(target.first, target.second).map { target to it }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
+
+    internal fun refreshBackground() {
+        bound.value?.let { (url, profile) -> background.refresh(url, profile) }
+    }
 
     private val _otherGateways = MutableStateFlow<List<GatewayChats>>(emptyList())
 
@@ -334,24 +361,28 @@ class SessionsViewModel(
     /**
      * Each listed chat's status by id; chats with nothing to say are left out. Only listed chats get one:
      * the gateway's live list spans every profile. Worked out only while the list shows, so the gateway is
-     * asked for live statuses only then; hidden, the last statuses stand.
+     * asked for live statuses only then; hidden, keep the last marks but not live background badges.
      */
     val statuses: StateFlow<Map<String, RowStatus>> = visible.flatMapLatest { shown ->
-        if (!shown) return@flatMapLatest emptyFlow()
-        combine(_state, waiting, seen, running, attention.background) { state, waiting, seen, running, background ->
+        if (!shown) return@flatMapLatest flowOf(null)
+        combine(_state, waiting, seen, running, backgroundRoster) { state, waiting, seen, running, snapshot ->
+            val roster = snapshot?.takeIf { it.first == bound.value }?.second
             (state.sessions + state.searchResults.orEmpty() + state.projectSessions.orEmpty()).mapNotNull { session ->
                 // A chat whose turn runs isn't "New reply" too: what it says is still being written (as on Desktop).
                 val isRunning = running[session.id] == true
-                RowStatus(waiting[session.id], !isRunning && seen?.isUnread(session) == true, isRunning, background[session.id] ?: BackgroundWork())
+                RowStatus(waiting[session.id], !isRunning && seen?.isUnread(session) == true, isRunning, roster?.forSession(session)?.work ?: BackgroundWork())
                     .takeIf { it.needsAttention || it.running || it.background.any }?.let { session.id to it }
             }.toMap()
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), emptyMap())
+    }.scan(emptyMap<String, RowStatus>()) { last, current -> current ?: last.withoutBackground() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), emptyMap())
 
     private val _binding = MutableStateFlow<ListBinding?>(null)
 
     /** The gateway and profile whose chats are listed ([bind]); null until bound. */
     val binding: StateFlow<ListBinding?> = _binding.asStateFlow()
+
+    internal val duplicateChat = DuplicateChatController(viewModelScope, binding, connectionState, api::branchStored, ::refreshQuietly)
 
     private val _listReads = MutableSharedFlow<ListRead>(extraBufferCapacity = 16)
 
@@ -482,6 +513,7 @@ class SessionsViewModel(
     /** Idempotent: binds to [gateway] and [profile] and loads the first page once. */
     fun bind(gateway: SavedGateway, profile: String? = null) {
         if (this.gateway == gateway && this.profile == profile) return
+        duplicateChat.reset()
         val newGateway = this.gateway != gateway
         this.gateway = gateway
         this.profile = profile
@@ -491,6 +523,8 @@ class SessionsViewModel(
         _state.value = SessionsUiState(sort = _state.value.sort, pinsFirst = _state.value.pinsFirst, hideScheduled = _state.value.hideScheduled)
         savedShownAt = null
         // The last list's projects mean nothing here; ask afresh.
+        projectEditor.reset()
+        projectsLater?.cancel()
         projectsJob?.cancel()
         projectSessionsJob?.cancel()
         projectsAskedAt = 0
@@ -504,10 +538,8 @@ class SessionsViewModel(
             refreshOtherGateways()
             _user.value = null
             _roster.value = null
-            viewModelScope.launch {
-                val user = (auth.me(gateway.gatewayUrl) as? ApiResult.Success)?.value ?: return@launch
-                if (this@SessionsViewModel.gateway == gateway) _user.value = user
-            }
+            _scratchLogin.value = null
+            viewModelScope.launch { verifyScratchLogin(gateway.gatewayUrl) }
             refreshProfiles()
         }
     }
@@ -526,6 +558,7 @@ class SessionsViewModel(
     }
 
     fun refresh() {
+        refreshBackground()
         refreshOtherGateways()
         load(refresh = true)
     }
@@ -663,6 +696,16 @@ class SessionsViewModel(
         }
     }
 
+    internal val projectEditor = ProjectEditor(viewModelScope, listedFor, connectionState) { before, saved ->
+        settings?.followProjectEdit(before.owner, before.current, saved)
+        // A pre-edit tree must not bring an archived project or an old primary back, even briefly.
+        projectsJob?.cancel()
+        projectSessionsJob?.cancel()
+        projectsAgain = false
+        _state.update { it.afterProjectEdit(saved) }
+        loadProjects(force = true, afterEdit = true)
+    }
+
     /** The folders in [dir] on the gateway's machine starting with [prefix], for picking a project's folder; throws when it can't ask. */
     suspend fun projectFolders(dir: String, prefix: String): FolderListing =
         projectsApi.folders(bound.value?.second, dir, prefix)
@@ -713,8 +756,10 @@ class SessionsViewModel(
      * newest sessions each time, so this is asked only while the list shows, at most every
      * [PROJECTS_EVERY_MS] for a change, and at once on connect, on opening the list, or with [force].
      */
-    private fun loadProjects(force: Boolean = false) {
-        if (connection.state.value !is ConnectionState.Connected) return
+    private fun loadProjects(force: Boolean = false, afterEdit: Boolean = false) {
+        val scope = bound.value ?: return
+        val socket = connection.state.value as? ConnectionState.Connected ?: return
+        if (socket.gateway != scope.first) return
         if (!force && !visible.value && _state.value.projects.isNotEmpty()) {
             projectsStale = true
             return
@@ -735,20 +780,23 @@ class SessionsViewModel(
             projectsAgain = true
             return
         }
-        val scope = bound.value
         projectsAskedAt = now
         projectsJob = viewModelScope.launch {
             val projects = try {
-                projectsApi.projects(scope?.second)
+                if (connection.state.value === socket) projectsApi.projects(scope.second) else null
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                // A failed read keeps what shows.
+            } catch (e: Exception) {
+                // A failed read keeps what shows. After a write, say that the grouping may be stale.
+                if (afterEdit && bound.value == scope) _state.update {
+                    it.copy(message = said(Res.string.projects85_refresh_failed, detail = e.message),
+                        projectSessions = if (it.project != null) it.projectSessions.orEmpty() else null)
+                }
                 null
             }
-            if (projects != null && bound.value == scope) {
+            if (projects != null && bound.value == scope && connection.state.value === socket) {
                 // Which profiles share the projects, for their rows (projects5).
-                if (projects.any { it.isUserMade }) dev.hermeskotlin.ui.projects5.projects5RefreshAgents(scope?.second)
+                if (projects.any { it.isUserMade }) dev.hermeskotlin.ui.projects5.projects5RefreshAgents(scope.second)
                 // Only worth a filter when some chats are in a project, not all in Home.
                 val shown = projects.takeIf { list -> list.any { !it.isNoProject } }.orEmpty()
                 val made = selectAfterLoad
@@ -1490,13 +1538,15 @@ class SessionsViewModel(
                 .map { it.takeIf { q -> q.length >= MIN_QUERY } }
                 .debounce { if (it == null) 0 else 300 }
                 .collectLatest { q ->
-                    val url = gateway?.gatewayUrl
-                    if (q == null || url == null) {
+                    val owner = bound.value
+                    if (q == null || owner == null) {
                         _state.update { it.copy(searchResults = null, searchedFor = null, searching = false) }
                         return@collectLatest
                     }
                     _state.update { it.copy(searching = true) }
-                    val result = api.search(url, q, profile = profile)
+                    val result = api.search(owner.first, q, profile = owner.second)
+                    // A late hit must never offer actions on an identically named id in the next list.
+                    if (bound.value !== owner) return@collectLatest
                     _state.update {
                         when (result) {
                             is ApiResult.Success -> it.copy(searchResults = result.value, searchedFor = q, searching = false)

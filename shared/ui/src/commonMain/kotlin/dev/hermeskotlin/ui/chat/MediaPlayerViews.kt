@@ -1,6 +1,5 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.components.glass
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
@@ -8,8 +7,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,9 +17,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -35,78 +37,106 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Ellipsis
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Maximize2
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.PictureInPicture2
-import com.composables.icons.lucide.Minimize2
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.Share2
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.Download
+import dev.hermeskotlin.designsystem.icons.Ellipsis
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Maximize2
+import dev.hermeskotlin.designsystem.icons.Pause
+import dev.hermeskotlin.designsystem.icons.PictureInPicture2
+import dev.hermeskotlin.designsystem.icons.Minimize2
+import dev.hermeskotlin.designsystem.icons.Play
+import dev.hermeskotlin.designsystem.icons.RotateCcw
+import dev.hermeskotlin.designsystem.icons.Share2
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import com.composeunstyled.theme.rememberColoredIndication
 import dev.hermeskotlin.core.media.MediaType
 import dev.hermeskotlin.core.media.PlaySource
 import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.DropdownMenu
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MenuAction
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.Spinner
 import dev.hermeskotlin.designsystem.danger
 import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.onAccent
 import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusLarge
 import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.section
+import dev.hermeskotlin.designsystem.surface2
 import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textMuted
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.KeepScreenOn
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.fullScreenDialogProperties
+import dev.hermeskotlin.ui.home.reach
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlinx.coroutines.launch
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+/** The seek bar's thumb, by its radius. */
+private val SEEK_THUMB = 5.dp
+
+/** The line a clip is played along: how thick it is, and the height a finger finds it by. */
+private val SEEK_LINE = 3.dp
+private val SEEK_ROOM = 28.dp
+
+/** A play key's disc stands this far inside the 48dp that take a touch; it is the disc that stands on the margin. */
+private val PLAY_INSET = 4.dp
+
+/** How far the keys beside a clip's name reach over the gaps above and below, so the two lines of a sound read as one thing. */
+private val NAME_REACH = 6.dp
+
+/** How long the name and the key over a full-screen video stay after a touch while it plays. */
+private const val VIEWER_BAR_MS = 3_000L
+
 /**
- * A clip in a message: audio as a compact player row, video inline on Android or in a window over the chat
- * (from where it goes full screen). Save and Share
- * stay on it, fetched the way the file card fetches them; [save] is null where there's nothing to fetch.
+ * A clip in a message, on the page itself. A sound is its name and, under it, one line: play, how far it is, the time. A
+ * video is its picture, played inline on Android or in a window over the chat (from where it goes full screen), with its
+ * name and keys under it like a caption. Save and Share stay on both, fetched the way a file's row fetches them; [save]
+ * is null where there's nothing to fetch.
  */
 @Composable
 internal fun MediaCard(
@@ -123,10 +153,8 @@ internal fun MediaCard(
     val shown = player.video.collectAsStateWithLifecycle().value?.takeIf { it.media.key == media.key }
     val resolve: (suspend () -> PlaySource)? = media.source?.let { source -> sources?.let { find -> suspend { find(source) } } }
     val canPlay = media.bytes != null || resolve != null
-    val thumbnail = if (media.type == MediaType.Video) rememberVideoThumbnail(media) else null
     val inlineCard = media.type == MediaType.Video && player.inlineVideo && rows != null
-    val verticalInset = 6.dp
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val started = state.key != null && state.phase != PlaybackPhase.Failed
     val actions = rememberMediaActions()
     val notify = LocalNotice.current
     val scope = rememberCoroutineScope()
@@ -161,88 +189,152 @@ internal fun MediaCard(
     // The dock stands in for audio and video only once their row has left the readable viewport.
     val message = LocalMessageKey.current
     val row = remember { Any() }
-    // An audio clip's waveform and measured length (VoiceOutput3Waves.kt).
-    val wave = if (media.type == MediaType.Audio) rememberAudioWave(media, resolve, started = state.key != null) else null
-
     if (rows != null) DisposableEffect(rows, row) { onDispose { rows.forget(row) } }
-    Column(
-        Modifier
-            .then(
-                if (rows == null) Modifier else Modifier.onGloballyPositioned { coordinates ->
-                    // Unclipped, so a row half under the composer reads as half seen.
-                    rows.report(row, media.key, message, Rect(coordinates.positionInWindow(), coordinates.size.toSize()))
-                },
+    val place = Modifier
+        .then(
+            if (rows == null) Modifier else Modifier.onGloballyPositioned { coordinates ->
+                // Unclipped, so a row half under the composer reads as half seen.
+                rows.report(row, media.key, message, Rect(coordinates.positionInWindow(), coordinates.size.toSize()))
+            },
+        )
+        .widthIn(max = MediaRowWidth)
+        .fillMaxWidth()
+    val trouble = clipTrouble(state, canPlay)
+    val troubleInk = Theme[colors][if (canPlay) danger else textTertiary]
+    val fileKeys = @Composable {
+        if (save != null) {
+            ClipFileKeys(
+                media.name,
+                busy = busy,
+                folded = inlineCard,
+                onSave = { withBytes { notify(actions.save(it, media.name)) } },
+                onShare = { withBytes { actions.share(it, media.name) } },
             )
-            .widthIn(max = 420.dp)
-            .fillMaxWidth()
-            // Luna's glass: the clip's card is a glass panel with the hairline and the top highlight.
-            .glass(shape)
-            .padding(start = 6.dp, end = 4.dp, top = verticalInset, bottom = verticalInset),
-    ) {
-
-        val reportVideo = if (rows == null) Modifier else {
-            val report: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit = { coordinates ->
-                rows.reportVideo(row, media.key, Rect(coordinates.positionInWindow(), coordinates.size.toSize()))
-            }
-            // Placement feeds the overlay early; global positioning also catches ancestor-layer moves.
-            Modifier.onPlaced(report).onGloballyPositioned(report)
         }
-        if (shown != null && inlineCard) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier.heightIn(max = 480.dp)
-                        .aspectRatio(state.videoAspect ?: (thumbnail?.let { it.width.toFloat() / it.height } ?: (16f / 9f)))
-                        .then(reportVideo).clip(shape).background(Color.Black),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (shown.mode == VideoMode.Full) thumbnail?.let {
-                        Image(it, media.name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+    }
+
+    if (media.type == MediaType.Audio) {
+        // Its waveform and measured length (VoiceOutput3Waves.kt).
+        val wave = rememberAudioWave(media, resolve, started = state.key != null)
+        val peaks = wave?.peaks
+        val length = (state.durationMs ?: wave?.durationMs)?.takeIf { it > 0 }
+        Column(place) {
+            // As high before a sound is played as after, so playing one doesn't push the chat down.
+            Row(
+                Modifier.lunaReachOver(NAME_REACH).reach(0.dp, MediaRowLight).heightIn(min = MinTouchTarget),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(Modifier.weight(1f).padding(end = 8.dp)) {
+                    ClipName(media.name, Modifier.weight(1f, fill = false).alignByBaseline())
+                    if (length != null) {
+                        Text(
+                            formatPlayTime(length),
+                            style = Theme[typography][caption],
+                            color = Theme[colors][textTertiary],
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 8.dp).alignByBaseline(),
+                        )
                     }
+                }
+                if (started) SpeedButton(state.speed) { player.setSpeed(media.key, nextSpeed(state.speed)) }
+                fileKeys()
+            }
+            Row(Modifier.reach(PLAY_INSET, 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                PlayButton(media, state, enabled = canPlay, onClick = { toggle() })
+                Box(Modifier.weight(1f).padding(start = 4.dp)) {
+                    when {
+                        peaks != null && (started || state.key == null) ->
+                            AudioWaveBar(peaks, state, wave?.durationMs ?: 0L, onSeek = if (started) ({ player.seekTo(media.key, it) }) else null)
+                        started -> SeekBar(state, onSeek = { player.seekTo(media.key, it) })
+                        else -> RestingLine()
+                    }
+                }
+                if (started) {
+                    Text(
+                        formatPlayTime(state.positionMs),
+                        style = Theme[typography][caption],
+                        color = Theme[colors][textSecondary],
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+            if (trouble != null) {
+                Text(trouble, style = Theme[typography][bodySmall], color = troubleInk, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
+            }
+        }
+        return
+    }
+
+    val thumbnail = rememberVideoThumbnail(media)
+    // While the clip floats or fills the screen, its window has the controls.
+    val controlsHere = shown == null || shown.mode == VideoMode.Inline
+    // The playing picture is cut to the same corners (VideoPopup).
+    val pictureShape = RoundedCornerShape(Theme[radii][radiusLarge])
+    val reportVideo = if (rows == null) Modifier else {
+        val report: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit = { coordinates ->
+            rows.reportVideo(row, media.key, Rect(coordinates.positionInWindow(), coordinates.size.toSize()))
+        }
+        // Placement feeds the overlay early; global positioning also catches ancestor-layer moves.
+        Modifier.onPlaced(report).onGloballyPositioned(report)
+    }
+    Column(place) {
+        // The picture stands on the margin with the words under it, as wide as its own shape lets it be.
+        if (shown != null && inlineCard) {
+            Box(
+                Modifier.heightIn(max = 480.dp)
+                    .aspectRatio(state.videoAspect ?: (thumbnail?.let { it.width.toFloat() / it.height } ?: (16f / 9f)))
+                    .then(reportVideo).clip(pictureShape).background(MediaStage.backdrop),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (shown.mode == VideoMode.Full) thumbnail?.let {
+                    Image(it, media.name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                }
+                // The place a floating clip left says where it went, rather than looking like a picture that failed.
+                if (shown.mode == VideoMode.Popup || shown.mode == VideoMode.Detached) {
+                    UnstyledIcon(Glyphs.PictureInPicture2, contentDescription = null, tint = MediaStage.inkQuiet, modifier = Modifier.size(28.dp))
                 }
             }
         } else if (thumbnail != null) {
-            Box(Modifier.fillMaxWidth().then(if (inlineCard) Modifier else Modifier.clip(shape).clickable(enabled = canPlay, onClick = ::toggle)), contentAlignment = Alignment.Center) {
-                Image(
-                    bitmap = thumbnail, contentDescription = media.name, contentScale = ContentScale.Fit,
-                    modifier = Modifier.heightIn(max = 480.dp).aspectRatio(thumbnail.width.toFloat() / thumbnail.height).then(reportVideo)
-                        .then(if (inlineCard) Modifier.clip(shape).clickable(enabled = canPlay, onClick = ::toggle) else Modifier),
-                )
-                if (!inlineCard) PlayButton(media, state, enabled = canPlay, onClick = ::toggle)
+            Box(
+                Modifier.heightIn(max = 480.dp).aspectRatio(thumbnail.width.toFloat() / thumbnail.height).then(reportVideo)
+                    .clip(pictureShape).clickable(enabled = canPlay, onClick = { toggle() }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(bitmap = thumbnail, contentDescription = media.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                if (!inlineCard) PlayButton(media, state, enabled = canPlay, onClick = { toggle() }, overPicture = true)
             }
         }
+        val pictured = thumbnail != null || (shown != null && inlineCard)
+        val playHere = if (inlineCard) controlsHere else thumbnail == null
         Row(
-            Modifier.padding(top = if (inlineCard && (shown != null || thumbnail != null)) verticalInset else 0.dp),
+            Modifier.padding(top = if (pictured) 6.dp else 0.dp).reach(if (playHere || inlineCard) PLAY_INSET else 0.dp, MediaRowLight),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (if (inlineCard) shown == null || shown.mode == VideoMode.Inline else thumbnail == null) {
-                PlayButton(media, state, enabled = canPlay, onClick = ::toggle, inlineVideo = inlineCard)
+            if (playHere) {
+                PlayButton(media, state, enabled = canPlay, onClick = { toggle() }, inlineVideo = inlineCard)
             } else if (inlineCard) {
                 Spacer(Modifier.size(48.dp)) // Keep the row steady while the controls are in the window.
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(media.name, style = Theme[typography][label], color = Theme[colors][textColor], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if ((media.type == MediaType.Audio || inlineCard && shown?.mode == VideoMode.Inline) &&
-                    state.key != null && state.phase != PlaybackPhase.Failed
-                ) {
-                    val peaks = wave?.peaks
-                    if (peaks != null) AudioWaveBar(peaks, state, wave.durationMs, onSeek = { player.seekTo(media.key, it) }) else SeekBar(state, onSeek = { player.seekTo(media.key, it) })
-                } else if (state.key == null) {
-                    wave?.peaks?.let { peaks -> AudioWaveBar(peaks, state, wave.durationMs, onSeek = null) }
+            Column(
+                Modifier.weight(1f).padding(start = if (playHere || inlineCard) 8.dp else 0.dp, end = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                ClipName(media.name)
+                if (inlineCard && started && shown?.mode == VideoMode.Inline) {
+                    SeekBar(state, onSeek = { player.seekTo(media.key, it) })
                 }
                 Text(
-                    statusWithLength(statusLine(media, state, canPlay, shown?.mode, failed = state.failure?.text()), state, wave),
+                    trouble ?: videoLine(state, shown?.mode),
                     style = Theme[typography][caption],
-                    color = if (state.phase == PlaybackPhase.Failed) Theme[colors][danger] else Theme[colors][textTertiary],
-                    maxLines = 2,
+                    color = if (trouble != null) troubleInk else Theme[colors][textTertiary],
+                    // Why a clip failed is worth its lines on a narrow phone.
+                    maxLines = if (trouble != null) 4 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (media.type == MediaType.Audio && state.key != null && state.phase != PlaybackPhase.Failed) {
-                SpeedButton(state.speed) { player.setSpeed(media.key, nextSpeed(state.speed)) }
-            }
-            if (inlineCard && (shown == null || shown.mode == VideoMode.Inline)) {
-                IconButton(Lucide.Maximize2, contentDescription = stringResource(Res.string.portmedia_media_full_screen), enabled = canPlay, onClick = {
+            if (inlineCard && controlsHere) {
+                IconButton(Glyphs.Maximize2, contentDescription = stringResource(Res.string.portmedia_media_full_screen), enabled = canPlay, onClick = {
                     when {
                         shown != null -> player.showVideo(VideoMode.Full)
                         starting() -> player.openVideo(media, resolve, VideoMode.Full)
@@ -250,28 +342,7 @@ internal fun MediaCard(
                     }
                 })
             }
-            if (save != null) {
-                if (busy) {
-                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
-                } else if (inlineCard) {
-                    var menuOpen by remember(media.key) { mutableStateOf(false) }
-                    DropdownMenu(expanded = menuOpen, onExpandedChange = { menuOpen = it }, above = true, items = {
-                        MenuAction(stringResource(Res.string.common_download), Lucide.Download) {
-                            menuOpen = false
-                            withBytes { notify(actions.save(it, media.name)) }
-                        }
-                        MenuAction(stringResource(Res.string.chat_share), Lucide.Share2) {
-                            menuOpen = false
-                            withBytes { actions.share(it, media.name) }
-                        }
-                    }) {
-                        IconButton(Lucide.Ellipsis, contentDescription = stringResource(Res.string.portmedia_media_actions, media.name), onClick = { menuOpen = true })
-                    }
-                } else {
-                    IconButton(Lucide.Download, contentDescription = stringResource(Res.string.chat_save_named, media.name), onClick = { withBytes { notify(actions.save(it, media.name)) } })
-                    IconButton(Lucide.Share2, contentDescription = stringResource(Res.string.chat_share_named, media.name), onClick = { withBytes { actions.share(it, media.name) } })
-                }
-            }
+            fileKeys()
         }
     }
 }
@@ -279,41 +350,105 @@ internal fun MediaCard(
 @Composable
 internal expect fun rememberVideoThumbnail(media: PlayableMedia): ImageBitmap?
 
-/** What the row says under the name: the time, or why it can't play ([failed], said already). */
+/** A clip's name in one line, cut in the middle so that it still ends in what kind of file it is. */
 @Composable
-private fun statusLine(media: PlayableMedia, state: PlaybackState, canPlay: Boolean, mode: VideoMode?, failed: String?): String {
-    val kind = stringResource(if (media.type == MediaType.Audio) Res.string.portmedia_kind_audio else Res.string.portmedia_kind_video)
-    val ext = media.name.substringAfterLast('.', "").uppercase()
-    val idle = listOf(kind, ext).filter { it.isNotEmpty() }.distinct().joinToString(" · ")
-    return when {
-        !canPlay -> stringResource(Res.string.portmedia_media_cant_play_here, idle)
-        state.phase == PlaybackPhase.Failed -> failed ?: stringResource(Res.string.portmedia_media_cant_play)
-        state.key == null -> idle
-        state.phase == PlaybackPhase.Loading && state.durationMs == null -> stringResource(Res.string.portmedia_media_loading)
-        media.type == MediaType.Video && mode != VideoMode.Inline -> {
-            val where = stringResource(if (mode == VideoMode.Full) Res.string.portmedia_media_full_screen else Res.string.portmedia_media_in_a_window)
-            "$where · ${playTimeLabel(state.positionMs, state.durationMs)}"
+private fun ClipName(name: String, modifier: Modifier = Modifier) = Text(
+    name,
+    style = lunaRowWords,
+    color = Theme[colors][textColor],
+    maxLines = 1,
+    overflow = TextOverflow.MiddleEllipsis,
+    modifier = modifier,
+)
+
+/** What can be done with a clip's file: Save and Share, or one menu of both where the row has a video's keys as well ([folded]). */
+@Composable
+private fun ClipFileKeys(name: String, busy: Boolean, folded: Boolean, onSave: () -> Unit, onShare: () -> Unit) {
+    if (busy) {
+        // As wide as the keys it stands in for, so the name doesn't move while the file is fetched.
+        Box(Modifier.size(if (folded) MinTouchTarget else MinTouchTarget * 2, MinTouchTarget), contentAlignment = Alignment.Center) {
+            Spinner(Modifier.size(18.dp))
         }
-        else -> playTimeLabel(state.positionMs, state.durationMs)
+    } else if (folded) {
+        var menuOpen by remember { mutableStateOf(false) }
+        DropdownMenu(expanded = menuOpen, onExpandedChange = { menuOpen = it }, above = true, items = {
+            MenuAction(stringResource(Res.string.common_download), Glyphs.Download) {
+                menuOpen = false
+                onSave()
+            }
+            MenuAction(stringResource(Res.string.chat_share), Glyphs.Share2) {
+                menuOpen = false
+                onShare()
+            }
+        }) {
+            IconButton(Glyphs.Ellipsis, contentDescription = stringResource(Res.string.portmedia_media_actions, name), onClick = { menuOpen = true })
+        }
+    } else {
+        IconButton(Glyphs.Download, contentDescription = stringResource(Res.string.chat_save_named, name), onClick = onSave)
+        IconButton(Glyphs.Share2, contentDescription = stringResource(Res.string.chat_share_named, name), onClick = onShare)
     }
 }
 
+/** Why a clip doesn't play, if it doesn't: there is no way to fetch it here, or the player gave up on it. */
 @Composable
-private fun PlayButton(media: PlayableMedia, state: PlaybackState, enabled: Boolean, onClick: () -> Unit, inlineVideo: Boolean = false) {
+private fun clipTrouble(state: PlaybackState, canPlay: Boolean): String? = when {
+    !canPlay -> stringResource(Res.string.moon_media_cant_play_here)
+    state.phase == PlaybackPhase.Failed -> state.failure?.text() ?: stringResource(Res.string.portmedia_media_cant_play)
+    else -> null
+}
+
+/** What the row says under a video's name: what it is and, once it has been started, the time and where it plays. */
+@Composable
+private fun videoLine(state: PlaybackState, mode: VideoMode?): String {
+    val time = playTimeLabel(state.positionMs, state.durationMs)
+    return when {
+        state.key == null -> stringResource(Res.string.portmedia_kind_video)
+        state.phase == PlaybackPhase.Loading && state.durationMs == null -> stringResource(Res.string.portmedia_media_loading)
+        mode == VideoMode.Inline -> time
+        else -> stringResource(if (mode == VideoMode.Full) Res.string.portmedia_media_full_screen else Res.string.portmedia_media_in_a_window) + ", " + time
+    }
+}
+
+/** A clip that ended or failed starts over, so its button shows the turning arrow instead of Play. */
+internal val PlaybackPhase.startsOver: Boolean get() = this == PlaybackPhase.Ended || this == PlaybackPhase.Failed
+
+/** How far through the clip is, from 0 to 1; 0 until it says how long it is. */
+internal val PlaybackState.played: Float
+    get() = durationMs?.takeIf { it > 0 }?.let { (positionMs.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
+
+/**
+ * A clip's play key. Only the clip the player holds has it lit, so of all that a chat shows one is; [overPicture] it is
+ * white on a dark disc, to read over a bright frame as well as a dark one.
+ */
+@Composable
+private fun PlayButton(
+    media: PlayableMedia,
+    state: PlaybackState,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    inlineVideo: Boolean = false,
+    overPicture: Boolean = false,
+) {
     val playing = state.phase == PlaybackPhase.Playing
     val loading = state.phase == PlaybackPhase.Loading
-    val videoStyle = media.type == MediaType.Video && !inlineVideo
-    val tint = if (videoStyle) Color.White else Theme[colors][onAccent]
-    val background = when {
-        videoStyle -> Color.Transparent
-        enabled -> Theme[colors][accent]
+    val lit = state.key != null && state.phase != PlaybackPhase.Failed
+    val tint = when {
+        overPicture -> MediaStage.ink
+        !enabled -> Theme[colors][textMuted]
+        lit -> Theme[colors][onAccent]
+        else -> Theme[colors][textColor]
+    }
+    val ground = when {
+        overPicture -> MediaStage.scrim
+        !enabled -> Theme[colors][surface2]
+        lit -> Theme[colors][accent]
         else -> Theme[colors][surface3]
     }
     val icon = when {
-        videoStyle -> videoPlayIcon(playing)
-        playing -> Lucide.Pause
-        state.phase == PlaybackPhase.Failed -> Lucide.RotateCcw
-        else -> Lucide.Play
+        state.phase.startsOver -> Glyphs.RotateCcw
+        overPicture -> videoPlayIcon(playing)
+        playing -> Glyphs.Pause
+        else -> Glyphs.Play
     }
     val description = stringResource(
         when {
@@ -328,31 +463,62 @@ private fun PlayButton(media: PlayableMedia, state: PlaybackState, enabled: Bool
     UnstyledButton(
         onClick = onClick,
         enabled = enabled && !(inlineVideo && loading),
-        modifier = Modifier.size(48.dp).padding(4.dp).clip(CircleShape).background(background),
-        indication = rememberColoredIndication(tint),
+        modifier = (if (overPicture) Modifier.size(56.dp) else Modifier.size(48.dp).padding(PLAY_INSET)).clip(CircleShape).background(ground),
+        indication = rememberHoverIndication(tint, CircleShape),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (loading) {
                 Spinner(Modifier.size(18.dp).semantics { contentDescription = description }, color = tint)
             } else {
-                UnstyledIcon(icon, contentDescription = description, tint = if (videoStyle || enabled) tint else Theme[colors][textTertiary], modifier = Modifier.size(if (videoStyle) 40.dp else 18.dp))
+                UnstyledIcon(
+                    icon, contentDescription = description,
+                    tint = tint,
+                    // The video's own Play glyph has wide margins inside it; the others fill their size.
+                    modifier = Modifier.size(if (overPicture && !state.phase.startsOver) 32.dp else 18.dp),
+                )
             }
         }
     }
 }
 
-/** How far through the clip, dragged or tapped to move; read by a screen reader as a slider. */
+/**
+ * How far along a seek bar [width] wide a touch at [x] is, from 0 at the start edge (the right one when [rtl]) to 1. The
+ * thumb keeps its radius, [inset], inside both ends, so it meets the touch instead of hanging over the line's end.
+ */
+internal fun seekFraction(x: Float, width: Float, inset: Float, rtl: Boolean): Float {
+    val track = width - 2 * inset
+    if (track <= 0f) return 0f
+    val fromLeft = ((x - inset) / track).coerceIn(0f, 1f)
+    return if (rtl) 1f - fromLeft else fromLeft
+}
+
+/** The line of a sound that isn't being played: there is nothing on it to move yet. */
+@Composable
+private fun RestingLine() {
+    val track = Theme[colors][surface3]
+    Canvas(Modifier.fillMaxWidth().height(SEEK_ROOM)) {
+        val height = SEEK_LINE.toPx()
+        drawRoundRect(track, Offset(0f, (size.height - height) / 2), Size(size.width, height), CornerRadius(height / 2))
+    }
+}
+
+/**
+ * How far through the clip, dragged or tapped to move; read by a screen reader as a slider. As tall as the waveform
+ * that takes its place once the clip is decoded, and only a track until the clip says how long it is.
+ */
 @Composable
 private fun SeekBar(state: PlaybackState, onSeek: (Long) -> Unit) {
     val duration = state.durationMs
     var dragging by remember { mutableStateOf<Float?>(null) }
-    val fraction = dragging ?: duration?.takeIf { it > 0 }?.let { (state.positionMs.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
+    val fraction = dragging ?: state.played
     val track = Theme[colors][surface3]
     val fill = Theme[colors][accent]
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val seek by rememberUpdatedState(onSeek)
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(20.dp)
+            .height(SEEK_ROOM)
             .semantics {
                 stateDescription = playTimeLabel(state.positionMs, duration)
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
@@ -363,39 +529,53 @@ private fun SeekBar(state: PlaybackState, onSeek: (Long) -> Unit) {
                     }
                 }
             }
-            .pointerInput(duration) {
-                detectTapGestures { offset -> seekPosition(offset.x / size.width, duration)?.let(onSeek) }
+            .pointerInput(duration, rtl) {
+                detectTapGestures { offset -> seekPosition(seekFraction(offset.x, size.width.toFloat(), SEEK_THUMB.toPx(), rtl), duration)?.let(seek) }
             }
-            .pointerInput(duration) {
+            .pointerInput(duration, rtl) {
+                fun at(x: Float) = seekFraction(x, size.width.toFloat(), SEEK_THUMB.toPx(), rtl)
                 detectHorizontalDragGestures(
-                    onDragStart = { dragging = (it.x / size.width).coerceIn(0f, 1f) },
+                    onDragStart = { dragging = at(it.x) },
                     onDragEnd = {
-                        dragging?.let { seekPosition(it, duration)?.let(onSeek) }
+                        dragging?.let { seekPosition(it, duration)?.let(seek) }
                         dragging = null
                     },
                     onDragCancel = { dragging = null },
-                    onHorizontalDrag = { change, _ -> dragging = (change.position.x / size.width).coerceIn(0f, 1f) },
+                    onHorizontalDrag = { change, _ -> dragging = at(change.position.x) },
                 )
             },
     ) {
-        val height = 4.dp.toPx()
+        val height = SEEK_LINE.toPx()
         val top = (size.height - height) / 2
-        drawRoundRect(track, Offset(0f, top), Size(size.width, height), CornerRadius(height / 2))
-        drawRoundRect(fill, Offset(0f, top), Size(size.width * fraction, height), CornerRadius(height / 2))
-        drawCircle(fill, radius = 6.dp.toPx(), center = Offset(size.width * fraction, size.height / 2))
+        val round = CornerRadius(height / 2)
+        drawRoundRect(track, Offset(0f, top), Size(size.width, height), round)
+        if (duration == null) return@Canvas
+        val inset = SEEK_THUMB.toPx()
+        val reached = inset + (size.width - 2 * inset).coerceAtLeast(0f) * fraction
+        val thumb = if (rtl) size.width - reached else reached
+        drawRoundRect(fill, Offset(if (rtl) thumb else 0f, top), Size(reached, height), round)
+        // It swells under the finger, which covers it.
+        drawCircle(fill, radius = if (dragging == null) inset else inset + 2.dp.toPx(), center = Offset(thumb, size.height / 2))
     }
 }
 
+/** Steps through the speeds: a word as quiet as the keys beside it, in full ink at any speed but the usual one. */
 @Composable
 private fun SpeedButton(speed: Float, onClick: () -> Unit) {
     val described = stringResource(Res.string.portmedia_media_speed, speedLabel(speed))
+    val ink = Theme[colors][if (speed != PLAYBACK_SPEEDS.first()) textColor else textSecondary]
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
     UnstyledButton(
         onClick = onClick,
-        modifier = Modifier.size(48.dp).padding(6.dp).clip(RoundedCornerShape(Theme[radii][radiusMedium])).background(Theme[colors][accentSoft]),
-        indication = rememberColoredIndication(Theme[colors][accentText]),
+        // Wider than its height when a large font needs it, never cut.
+        modifier = Modifier.height(MinTouchTarget).widthIn(min = MinTouchTarget).clip(shape),
+        indication = rememberHoverIndication(ink, shape),
     ) {
-        Box(Modifier.fillMaxSize().semantics { contentDescription = described }, contentAlignment = Alignment.Center) {
-            Text(speedLabel(speed), style = Theme[typography][caption], color = Theme[colors][accentText])
+        Box(
+            Modifier.fillMaxHeight().widthIn(min = MinTouchTarget).padding(horizontal = 4.dp).semantics { contentDescription = described },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(speedLabel(speed), style = Theme[typography][label].tabular(), color = ink, maxLines = 1)
         }
     }
 }
@@ -403,7 +583,9 @@ private fun SpeedButton(speed: Float, onClick: () -> Unit) {
 /**
  * The video the player shows full screen, over whatever is open. Its state lives in the player, so a turn of the
  * phone or a fold rebuilds the screen around the same playback. Back or Exit returns to the Android row;
- * viewport tracking detaches it if offscreen. Desktop returns to its window; Close ends playback.
+ * viewport tracking detaches it if offscreen. Desktop returns to its window; Close ends playback. Its name and those
+ * keys lie over the top of the film, the player's own controls over its foot; while it plays they go, and a touch
+ * brings them back.
  */
 @Composable
 internal fun VideoViewer() {
@@ -412,40 +594,60 @@ internal fun VideoViewer() {
     val state = player.state.collectAsStateWithLifecycle().value.of(media.key)
     KeepScreenOn(state.phase == PlaybackPhase.Playing)
     val exit = { player.showVideo(if (player.inlineVideo) VideoMode.Inline else VideoMode.Popup) }
+    val chrome = remember(media.key) { ViewerChrome() }
+    val exploring = rememberVideoTouchExploration()
+    // A film that stands still, or a finger that reads the screen, keeps the way out in sight.
+    val stays = state.phase != PlaybackPhase.Playing || exploring
+    AutoHideViewerChrome(chrome, controlsHovered = false, enabled = !stays, after = VIEWER_BAR_MS)
     Dialog(onDismissRequest = exit, properties = fullScreenDialogProperties()) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(
+            Modifier.fillMaxSize().background(MediaStage.backdrop).pointerInput(chrome) {
+                // Seen on their way to the player, which takes every touch for its own controls.
+                awaitPointerEventScope {
+                    while (true) {
+                        chrome.pointerDown = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
+                        if (chrome.pointerDown) chrome.show()
+                    }
+                }
+            },
+        ) {
             key(media.key) { VideoSurface(player, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) }
             if (state.phase == PlaybackPhase.Failed) {
                 Text(
                     state.failure?.text() ?: stringResource(Res.string.portmedia_media_video_failed),
-                    style = Theme[typography][label],
-                    color = Color.White,
-                    modifier = Modifier.align(Alignment.Center).padding(32.dp),
+                    style = Theme[typography][bodySmall],
+                    color = MediaStage.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.Center).padding(32.dp).widthIn(max = 420.dp),
                 )
             } else if (state.phase == PlaybackPhase.Loading && state.durationMs == null) {
-                Spinner(Modifier.align(Alignment.Center).size(32.dp), color = Color.White)
+                Spinner(Modifier.align(Alignment.Center).size(32.dp), color = MediaStage.ink)
             }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!player.inlineVideo) IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_close), onClick = player::closeVideo, tint = Color.White)
-                Text(
-                    media.name,
-                    style = Theme[typography][label],
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                )
-                if (player.inlineVideo) {
-                    IconButton(Lucide.Minimize2, contentDescription = stringResource(Res.string.portmedia_media_exit_full_screen), onClick = exit, tint = Color.White)
-                } else {
-                    IconButton(Lucide.PictureInPicture2, contentDescription = stringResource(Res.string.portmedia_media_play_in_window), onClick = exit, tint = Color.White)
+            ViewerControls(stays || chrome.visible, Modifier.align(Alignment.TopCenter)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .viewerShade(MediaStage.backdrop, top = true)
+                        // Not the bottom inset: it would stretch the shade down over the picture.
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .onFocusChanged { chrome.toolbarFocused = it.hasFocus }.focusGroup()
+                        .padding(start = if (player.inlineVideo) PageGutter else 6.dp, end = 10.dp, top = 6.dp, bottom = 32.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!player.inlineVideo) IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_close), onClick = player::closeVideo, tint = MediaStage.ink)
+                    Text(
+                        media.name,
+                        style = Theme[typography][section],
+                        color = MediaStage.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.MiddleEllipsis,
+                        modifier = Modifier.weight(1f).padding(start = if (player.inlineVideo) 0.dp else 4.dp, end = 8.dp),
+                    )
+                    if (player.inlineVideo) {
+                        IconButton(Glyphs.Minimize2, contentDescription = stringResource(Res.string.portmedia_media_exit_full_screen), onClick = exit, tint = MediaStage.ink)
+                    } else {
+                        IconButton(Glyphs.PictureInPicture2, contentDescription = stringResource(Res.string.portmedia_media_play_in_window), onClick = exit, tint = MediaStage.ink)
+                    }
                 }
             }
         }

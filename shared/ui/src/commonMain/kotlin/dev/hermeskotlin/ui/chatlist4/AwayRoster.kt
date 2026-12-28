@@ -1,13 +1,13 @@
 package dev.hermeskotlin.ui.chatlist4
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,16 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowUpRight
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.chatlist4.AwayBots
@@ -37,9 +31,18 @@ import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.profiles.Profile
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.ui.bots.BotAvatar
+import dev.hermeskotlin.ui.bots.PeopleFace
+import dev.hermeskotlin.ui.bots.PeopleHeader
+import dev.hermeskotlin.ui.bots.PeopleNotice
+import dev.hermeskotlin.ui.bots.peopleRowPadding
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.ChatAway
+import dev.hermeskotlin.ui.sessions.ListWords
+import dev.hermeskotlin.ui.sessions.onSecondaryPress
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
@@ -73,16 +76,12 @@ internal fun LazyListScope.awayBotSections(away: List<AwayBots>, onOpen: (ChatAw
     for (gateway in away) {
         if (gateway.bots.isEmpty() && !gateway.loading && !gateway.failed) continue
         item(key = "chatlist4-away:${gateway.gateway.url}") {
-            AwayHeader(stringResource(Res.string.port4_chatlist4_away_section, gateway.gateway.label))
+            PeopleHeader(stringResource(Res.string.port4_chatlist4_away_section, gateway.gateway.label), count = gateway.bots.size, top = 12.dp)
         }
         if (gateway.bots.isEmpty()) {
             item(key = "chatlist4-away-note:${gateway.gateway.url}") {
-                Text(
-                    stringResource(if (gateway.failed) Res.string.port4_chatlist4_away_failed else Res.string.port4_chatlist4_away_loading),
-                    style = Theme[typography][bodySmall],
-                    color = if (gateway.failed) Theme[colors][warning] else Theme[colors][textTertiary],
-                    modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
-                )
+                if (gateway.failed) PeopleNotice(Glyphs.CloudOff, stringResource(Res.string.port4_chatlist4_away_failed), trouble = true)
+                else ListWords(stringResource(Res.string.port4_chatlist4_away_loading))
             }
         }
         items(gateway.bots, key = { "chatlist4-away:${gateway.gateway.url}:${it.name}" }) { profile ->
@@ -93,57 +92,65 @@ internal fun LazyListScope.awayBotSections(away: List<AwayBots>, onOpen: (ChatAw
     }
 }
 
-/** A section's label, as the roster's own are: sentence case at the page's edge. */
-@Composable
-internal fun AwayHeader(title: String) {
-    Row(Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).padding(start = 12.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            style = Theme[typography][label],
-            color = Theme[colors][textTertiary],
-            modifier = Modifier.weight(1f).semantics {
-                heading()
-                contentDescription = title
-            },
-        )
-    }
-}
-
-/** Another gateway's bot: its face, its name and where it is; the arrow says a tap goes over to that gateway. */
+/** Another gateway's bot: its face, its name, and where it is, as a tap goes over to that gateway. */
 @Composable
 internal fun AwayBotRow(profile: Profile, gatewayLabel: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
     val bot = remember(profile) { Bot(name = profile.name, isDefault = profile.isDefault, displayName = profile.displayName, description = profile.description) }
-    val openLabel = stringResource(Res.string.port4_chatlist4_away_open, profile.label, gatewayLabel)
+    AcrossRow(
+        name = profile.label,
+        line = listOfNotNull(gatewayLabel, profile.description?.trim()?.takeIf { it.isNotEmpty() }).joinToString(", "),
+        onClick = onClick,
+        onClickLabel = stringResource(Res.string.port4_chatlist4_away_open, profile.label, gatewayLabel),
+    ) { BotAvatar(bot, null, size = PeopleFace) }
+}
+
+/**
+ * A row of the bots' page for what isn't on this gateway alone, a bot elsewhere or a room of several: its [face], its name
+ * with how long ago it last said something ([age]), and a quiet [line]. It lights up as the page's own rows do; a long press
+ * and the mouse's right button do the same ([onLongClick]).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun AcrossRow(
+    name: String,
+    line: String,
+    onClick: () -> Unit,
+    onClickLabel: String,
+    age: String = "",
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
+    face: @Composable () -> Unit,
+) {
+    val press = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val ink = Theme[colors][text]
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .heightIn(min = 60.dp)
-            .glass(shape)
             .clip(shape)
-            .clickable(onClickLabel = openLabel, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .background(pressFill(press))
+            .handCursor()
+            .then(if (onLongClick != null) Modifier.onSecondaryPress(onPress = onLongClick) else Modifier)
+            .combinedClickable(
+                interactionSource = press,
+                indication = rememberHoverIndication(ink, shape),
+                onClickLabel = onClickLabel,
+                role = Role.Button,
+                onLongClickLabel = onLongClickLabel,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
+            .peopleRowPadding(),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BotAvatar(bot, null, size = 36.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(
-                profile.label,
-                style = Theme[typography][body].copy(fontWeight = FontWeight.Medium),
-                color = Theme[colors][text],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                listOfNotNull(gatewayLabel, profile.description?.trim()?.takeIf { it.isNotEmpty() }).joinToString(" \u00B7 "),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        face()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(name, style = lunaRowWords, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
+                if (age.isNotEmpty()) Text(age, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, modifier = Modifier.alignByBaseline())
+            }
+            Text(line, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        UnstyledIcon(Lucide.ArrowUpRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
     }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach85_missing">O Hermes não encontrou esta conversa para retomá-la. Confira a lista de conversas.</string>
+    <string name="attach85_denied">Você não tem permissão para retomar esta conversa.</string>
+    <string name="attach85_profile">Esta conversa pertence a outro perfil. Troque de perfil para retomá-la.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="background85_refresh">Actualiser le travail en arrière-plan</string>
+    <string name="background85_empty">Aucun travail en arrière-plan dans ce profil.</string>
+    <string name="background85_stale">Actualisez pour voir ce qui est encore en cours.</string>
+    <string name="background85_failed">Impossible de vérifier le travail en arrière-plan. Essayez d’actualiser.</string>
+    <string name="background85_unsupported">Cette passerelle peut uniquement afficher le travail en arrière-plan de la discussion ouverte.</string>
+    <string name="background85_counts">Sous-agents : %1$d · Processus du terminal : %2$d</string>
+</resources>

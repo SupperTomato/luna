@@ -1,16 +1,10 @@
 package dev.hermeskotlin.ui.composer4
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -21,17 +15,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Calendar
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Mail
-import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.PlugZap
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.composer4.DESK_GLANCE_EVERY_MS
 import dev.hermeskotlin.core.composer4.DESK_GLANCE_PROMPT
@@ -39,13 +30,25 @@ import dev.hermeskotlin.core.composer4.DeskGlance
 import dev.hermeskotlin.core.composer4.DeskGlanceCache
 import dev.hermeskotlin.core.look4.Look4Slots
 import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.PlugZap
+import dev.hermeskotlin.designsystem.icons.Sparkles
+import dev.hermeskotlin.designsystem.label as labelStyle
+import dev.hermeskotlin.designsystem.section
+import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.bedside.bedsideNight
 import dev.hermeskotlin.ui.components.localMoment
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
+import dev.hermeskotlin.ui.settings.LunaRowInset
 import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
@@ -138,48 +141,45 @@ fun deskGlanceShown(settings: AppSettings): DeskGlance? {
 }
 
 /**
- * Under the clock: the next event and the unread mail, each on its line, as one group on one left edge. The event's
- * time is shown as Hermes gave it, so a day it names ("tomorrow 08:00") shows too, capitalised.
+ * Under the clock and centred like it: the next event in the page's serif with its time under it, then how much mail is
+ * unread. The time is shown as Hermes gave it, so a day it names ("tomorrow 08:00") shows too, capitalised. A short
+ * window ([compact]) has one line for each.
  */
 @Composable
 fun DeskGlanceLines(glance: DeskGlance?, compact: Boolean = false, dim: Boolean = false, modifier: Modifier = Modifier) {
     if (glance == null || glance.isEmpty) return
+    // At night below the clock's warm light, never brighter than it.
+    val ink = Theme[colors][if (dim) textSecondary else textColor]
+    val quiet = Theme[colors][if (dim) textTertiary else textSecondary]
+    val small = Theme[typography][if (compact) bodySmall else body]
     Column(
         modifier.widthIn(max = 360.dp),
-        horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 14.dp),
     ) {
-        glance.eventTitle?.let { title ->
+        glance.eventTitle?.let { event ->
             val start = glance.eventStart?.replaceFirstChar { it.uppercaseChar() }
-            DeskGlanceLine(Lucide.Calendar, listOfNotNull(start, title).joinToString(" · "), compact, dim)
+            if (compact) {
+                GlanceLine(listOfNotNull(start, event).joinToString(", "), small, ink, lines = 1)
+            } else {
+                Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    GlanceLine(event, Theme[typography][headingStyle], ink, lines = 2)
+                    if (start != null) GlanceLine(start, small, quiet, lines = 1)
+                }
+            }
         }
         glance.unreadMail?.let { count ->
-            DeskGlanceLine(
-                Lucide.Mail,
+            GlanceLine(
                 if (count == 0) stringResource(Res.string.composer4_desk_no_unread) else pluralStringResource(Res.plurals.composer4_desk_unread, count, count),
-                compact,
-                dim,
+                small, quiet, lines = 1,
             )
         }
     }
 }
 
 @Composable
-private fun DeskGlanceLine(icon: androidx.compose.ui.graphics.vector.ImageVector, words: String, compact: Boolean, dim: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
-        UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(if (compact) 16.dp else 20.dp))
-        Text(
-            words,
-            style = Theme[typography][body].copy(
-                fontSize = if (compact) 15.sp else 19.sp,
-                lineHeight = if (compact) 20.sp else 26.sp,
-            ),
-            // At night below the clock's warm gold, never brighter than it.
-            color = Theme[colors][if (dim) textSecondary else text],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+private fun GlanceLine(words: String, style: TextStyle, color: Color, lines: Int) {
+    Text(words, style = style, color = color, textAlign = TextAlign.Center, maxLines = lines, overflow = TextOverflow.Ellipsis)
 }
 
 /** Settings › Voice › Bedside mode: Hermes's glance (with the prompt it sends) and opening on charge. */
@@ -191,7 +191,7 @@ fun DeskScreenSettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -> Ap
         detail = stringResource(Res.string.composer4_desk_glance_detail),
         checked = settings.composer4.deskGlance,
         onCheckedChange = { on -> onUpdate { it.copy(composer4 = it.composer4.copy(deskGlance = on)) } },
-        icon = Lucide.Sparkles,
+        icon = Glyphs.Sparkles,
     )
     if (settings.composer4.deskGlance) DeskGlancePrompt()
     if (!isDesktop) {
@@ -201,30 +201,19 @@ fun DeskScreenSettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -> Ap
             detail = stringResource(Res.string.composer4_desk_on_charge_detail),
             checked = settings.composer4.deskOnCharge,
             onCheckedChange = { on -> onUpdate { it.copy(composer4 = it.composer4.copy(deskOnCharge = on)) } },
-            icon = Lucide.PlugZap,
+            icon = Glyphs.PlugZap,
         )
     }
 }
 
-/** What the glance asks Hermes, word for word: a quoted block on the row's own text edge. */
+/**
+ * What the glance asks Hermes, word for word, under the switch that turns it on: set in the serif as everything said is,
+ * on the rows' own edge, with no box inside the settings pane.
+ */
 @Composable
 internal fun DeskGlancePrompt() {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    // 14dp: SwitchRow's own side padding, so the label and the block line up with the row's title.
-    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            stringResource(Res.string.composer4_desk_prompt_label),
-            style = Theme[typography][caption].copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
-            color = Theme[colors][textSecondary],
-        )
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .background(Theme[colors][well], shape)
-                .border(1.dp, Theme[colors][stroke], shape)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        ) {
-            Text(DESK_GLANCE_PROMPT, style = Theme[typography][caption], color = Theme[colors][textSecondary])
-        }
+    Column(Modifier.fillMaxWidth().padding(start = LunaRowInset, end = LunaRowInset, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(Res.string.composer4_desk_prompt_label), style = Theme[typography][labelStyle], color = Theme[colors][textSecondary])
+        Text(DESK_GLANCE_PROMPT, style = Theme[typography][section].copy(fontSize = 16.sp, lineHeight = 23.sp), color = Theme[colors][textSecondary])
     }
 }

@@ -26,7 +26,7 @@ internal class Entry3SettingsTool(private val context: Context, private val conf
         val store = store()
         val now = store.settings.value ?: throw PhoneToolException("Luna's settings aren't read yet. Try again.")
         if (!now.entryAutomation3.agentSettings) {
-            throw PhoneToolException("The user hasn't let Hermes change Luna's settings (Settings › Phone › Triggers and shortcuts).")
+            throw PhoneToolException("The user hasn't let Hermes change Luna's settings (Settings › Phone › Triggers & shortcuts).")
         }
         val request = Entry3AgentSettings.parse(args)
             ?: throw PhoneToolException("Use {\"action\":\"list\"}, or {\"action\":\"set\",\"key\":…,\"value\":…}.")

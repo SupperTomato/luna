@@ -29,7 +29,7 @@ internal expect fun platformSystemAccent(): Color?
 
 /**
  * The palette for the stored [accent]: a preset's name, a custom `#RRGGBB`, or [SYSTEM_ACCENT_SETTING], which takes the
- * system's colour and falls back to blue where there is none.
+ * system's colour and falls back to moonlight, the app's own, where there is none.
  */
 @Composable
 fun rememberAppAccent(accent: String): AccentPalette {
@@ -39,7 +39,7 @@ fun rememberAppAccent(accent: String): AccentPalette {
 
 /** [rememberAppAccent] without the platform: [system] is the system's colour, when it has one. */
 internal fun appAccentPalette(accent: String, system: Color?): AccentPalette =
-    if (accent == SYSTEM_ACCENT_SETTING) system?.let(AccentPalette::custom) ?: AccentPalette.Blue else AccentPalette.named(accent)
+    if (accent == SYSTEM_ACCENT_SETTING) system?.let(AccentPalette::custom) ?: AccentPalette.Moonlight else AccentPalette.named(accent)
 
 /** The scheme a dark theme is drawn in: pure black wins, then the picked dark style, else graphite. */
 fun darkStyleScheme(settings: AppSettings): ColorScheme = when {

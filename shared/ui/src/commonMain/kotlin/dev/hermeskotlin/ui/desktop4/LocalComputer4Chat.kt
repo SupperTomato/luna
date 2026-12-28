@@ -1,27 +1,14 @@
 package dev.hermeskotlin.ui.desktop4
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import dev.hermeskotlin.core.desktop4.LocalComputer4Risk
-import dev.hermeskotlin.core.desktop4.localComputer4RiskReasons
-import dev.hermeskotlin.designsystem.components.scrollbar
-import dev.hermeskotlin.designsystem.LocalDesktopLayout
-import com.composables.icons.lucide.TriangleAlert
-import com.composeunstyled.UnstyledIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,42 +19,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.Unlink
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.desktop4.Desktop4Settings
 import dev.hermeskotlin.core.desktop4.LocalComputer4Outcome
+import dev.hermeskotlin.core.desktop4.LocalComputer4Risk
 import dev.hermeskotlin.core.desktop4.LocalComputer4Shells
 import dev.hermeskotlin.core.desktop4.LocalComputer4Step
 import dev.hermeskotlin.core.desktop4.localComputer4Asks
 import dev.hermeskotlin.core.desktop4.localComputer4ChatKey
 import dev.hermeskotlin.core.desktop4.localComputer4Result
+import dev.hermeskotlin.core.desktop4.localComputer4RiskReasons
 import dev.hermeskotlin.core.desktop4.localComputer4Risky
 import dev.hermeskotlin.core.desktop4.localComputer4Steps
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.SettingsStore
-import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.Dialog
-import dev.hermeskotlin.designsystem.components.DialogCard
 import dev.hermeskotlin.designsystem.components.SheetAction
-import dev.hermeskotlin.designsystem.components.Chip
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.ShieldCheck
+import dev.hermeskotlin.designsystem.icons.SquareTerminal
+import dev.hermeskotlin.designsystem.icons.Unlink
+import dev.hermeskotlin.ui.approvals3.AskAnswers
+import dev.hermeskotlin.ui.approvals3.AskDialog
+import dev.hermeskotlin.ui.approvals3.AskKey
+import dev.hermeskotlin.ui.approvals3.AskPane
+import dev.hermeskotlin.ui.approvals3.AskSaid
+import dev.hermeskotlin.ui.approvals3.AskTitle
+import dev.hermeskotlin.ui.approvals3.AskWord
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.ActionRow
@@ -78,7 +60,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
-import dev.hermeskotlin.designsystem.text as textColor
 
 private fun desktop4SettingsStore(): SettingsStore? =
     runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<SettingsStore>() }.getOrNull()
@@ -100,7 +81,7 @@ fun LocalComputer4MenuAction(gateway: String, profile: String?, sessionId: Strin
     val scope = rememberCoroutineScope()
     SheetAction(
         stringResource(if (linked) Res.string.d4_lc_menu_unlink else Res.string.d4_lc_menu_link),
-        if (linked) Lucide.Unlink else Lucide.SquareTerminal,
+        if (linked) Glyphs.Unlink else Glyphs.SquareTerminal,
         {
             dismiss()
             scope.launch {
@@ -203,7 +184,7 @@ fun LocalComputer4ChatOverlay(gateway: String, profile: String?, sessionId: Stri
         folder = localComputer4Shown(shells.forChat(chat).cwd, home),
         allowed = allow,
         running = running,
-        onRun = ::runAll,
+        onRun = { runAll() },
         onRefuse = { finish(steps.map { it to LocalComputer4Outcome.Refused }) },
         onStop = { shells.close(chat) },
         onUnlink = {
@@ -217,9 +198,9 @@ fun LocalComputer4ChatOverlay(gateway: String, profile: String?, sessionId: Stri
 }
 
 /**
- * The question before blocks run: where they run (the computer, as you, the shell's folder), each block as written
- * with a risky one's rule on it, and Refuse or Run, side by side and the same size. Run waits until the list has been
- * scrolled to its end once.
+ * The question before blocks run, on the pane everything is asked on: where they run (the computer, as you, the shell's
+ * folder), each block as written with what makes a risky one risky, then Run and, in plain words, Refuse. Run waits until
+ * the steps have been scrolled to their end once.
  */
 @Composable
 internal fun LocalComputer4Ask(
@@ -234,7 +215,7 @@ internal fun LocalComputer4Ask(
     onUnlink: () -> Unit,
     visible: Boolean = true,
     inPlace: Boolean = false,
-    /** The rules a risky step hit, for its badge (whether it is risky is [risky]'s answer alone). */
+    /** The rules a risky step hit, to say why (whether it is risky is [risky]'s answer alone). */
     reasons: (LocalComputer4Step) -> List<LocalComputer4Risk> = { emptyList() },
     /** The chat's shell's folder as shown (`~/Projects`), when known. */
     folder: String? = null,
@@ -242,56 +223,40 @@ internal fun LocalComputer4Ask(
     val title = stringResource(Res.string.d4_lc_ask_title)
     val intro = if (running != null) stringResource(Res.string.d4_lc_running, running + 1, steps.size)
     else stringResource(Res.string.d4_lc_ask_message)
-    // A short window (the cover screen): the words scroll with the steps, so more of the steps shows above the buttons.
-    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    val compact = window < 480.dp
-    // What the title, where it runs, the risk line, the hint and two stacked answers take, so Refuse always shows.
-    val listMax = (window - if (compact) 180.dp else 430.dp).coerceIn(72.dp, 440.dp)
+    // A short window (the cover screen) leaves out what the title says too, and the computer's name on Run.
+    val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     val scroll = rememberScrollState()
-    // Run waits until the list has been scrolled to its end once (at once when it all fits), so nothing runs unseen.
+    // Run waits until the steps have been scrolled to their end once (at once when they all fit), so nothing runs unseen.
     var reachedEnd by remember(steps) { mutableStateOf(false) }
-    val atEnd = scroll.maxValue == 0 || scroll.value >= scroll.maxValue
+    val atEnd by remember(scroll) { derivedStateOf { scroll.maxValue == 0 || scroll.value >= scroll.maxValue } }
     if (atEnd && !reachedEnd) reachedEnd = true
     val seenAll = reachedEnd || atEnd
-    val shortHost = localComputer4ShortHost(host)
-    val runLabel = if (steps.size > 1) stringResource(Res.string.d4_lc_run_all_on, steps.size, shortHost) else stringResource(Res.string.d4_lc_run_on, shortHost)
-    val runShort = if (steps.size > 1) stringResource(Res.string.d4_lc_run_all, steps.size) else stringResource(Res.string.d4_lc_run)
-    val actions: @Composable RowScope.() -> Unit = {
+    val foot: @Composable ColumnScope.() -> Unit = {
         if (running != null) {
-            Button(stringResource(Res.string.d4_lc_stop), onClick = onStop, modifier = Modifier.weight(1f), variant = ButtonVariant.Danger)
+            AskAnswers { AskKey(stringResource(Res.string.d4_lc_stop), onClick = onStop, variant = ButtonVariant.Danger) }
         } else {
-            // Refuse and Run the same size: side by side when Run's words fit half the width, else one above the other
-            // (the cover screen drops the computer's name, shown just above, instead).
-            LocalComputer4Answers(
-                refuse = stringResource(Res.string.d4_lc_refuse),
-                run = runLabel,
-                runShort = runShort,
-                compact = compact,
-                seenAll = seenAll,
-                onRefuse = onRefuse,
-                onRun = onRun,
-            )
+            val shortHost = localComputer4ShortHost(host)
+            LocalComputer4Before(steps.count(risky), steps.size, waits = !seenAll)
+            AskAnswers(words = { AskWord(stringResource(Res.string.d4_lc_refuse), onClick = onRefuse, color = Theme[colors][danger]) }) {
+                AskKey(
+                    when {
+                        steps.size > 1 && compact -> stringResource(Res.string.d4_lc_run_all, steps.size)
+                        steps.size > 1 -> stringResource(Res.string.d4_lc_run_all_on, steps.size, shortHost)
+                        compact -> stringResource(Res.string.d4_lc_run)
+                        else -> stringResource(Res.string.d4_lc_run_on, shortHost)
+                    },
+                    onClick = onRun,
+                    enabled = seenAll,
+                )
+            }
         }
     }
-    val header: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // On the cover screen the title says enough: where it runs comes first.
-            if (!compact || running != null) Text(intro, style = Theme[typography][bodySmall], color = Theme[colors][textColor])
-            LocalComputer4Where(host, folder, compact)
+    val body: @Composable ColumnScope.() -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!compact || running != null) AskSaid(intro)
+            LocalComputer4Where(host, folder)
         }
-    }
-    // The steps scroll in what the window leaves after the title, the words and the buttons, so Run and Refuse stay on
-    // screen even on the cover screen.
-    val content: @Composable ColumnScope.() -> Unit = {
-        if (!compact) header()
-        Column(
-            Modifier.padding(top = if (compact) 0.dp else 4.dp).heightIn(max = listMax)
-                .localComputer4ScrollFade(scroll).scrollbar(scroll).verticalScroll(scroll)
-                // Clear of the desktop's scrollbar, so no block runs under it.
-                .padding(end = if (LocalDesktopLayout.current) 12.dp else 0.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            if (compact) header()
+        Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
             steps.forEachIndexed { i, step ->
                 val harm = risky(step)
                 LocalComputer4StepView(
@@ -306,29 +271,25 @@ internal fun LocalComputer4Ask(
                     onAllow = { if (i in allowed) allowed -= i else allowed += i },
                 )
             }
-            // Unlinking is a choice of its own, kept out of the row of Refuse and Run.
-            if (running == null) {
-                Button(stringResource(Res.string.d4_lc_unlink), onClick = onUnlink, variant = ButtonVariant.Ghost, size = ButtonSize.Small, leadingIcon = Lucide.Unlink)
-            }
         }
-        if (running == null) {
-            val riskyCount = steps.count(risky)
-            if (riskyCount > 0) LocalComputer4RiskySummary(riskyCount, steps.size)
-        }
-        // Why Run is greyed: it waits until every step has been scrolled into view.
-        if (running == null && !seenAll) LocalComputer4ScrollHint()
+        // Unlinking is a choice of its own, kept away from Refuse and Run. Back by the room its press has, so that its
+        // words start where the others do.
+        if (running == null) AskWord(stringResource(Res.string.d4_lc_unlink), onClick = onUnlink, modifier = Modifier.offset(x = (-8).dp))
     }
-    // In place: the dialog's card alone, for the snapshots.
+    // In place: the pane alone, for the snapshots.
     if (inPlace) {
-        DialogCard(title, null, actions = actions, content = content)
+        AskPane(share = 1f, floating = true, scroll = scroll, foot = foot) {
+            AskTitle(title)
+            body()
+        }
     } else {
-        Dialog(
+        AskDialog(
             visible = visible,
             onDismissRequest = { if (running == null) onRefuse() },
             title = title,
-            message = null,
-            actions = actions,
-            content = content,
+            foot = foot,
+            scroll = scroll,
+            body = body,
         )
     }
 }
@@ -351,14 +312,14 @@ fun LocalComputer4SettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -
             if (!on) shells.closeAll()
             onUpdate { it.copy(desktop4 = if (on) it.desktop4.copy(localCommands = true) else it.desktop4.copy(localCommands = false, linkedChats = emptyMap())) }
         },
-        icon = Lucide.SquareTerminal,
+        icon = Glyphs.SquareTerminal,
     )
     Divider()
     if (d4.localCommands) {
         InfoRow(stringResource(Res.string.d4_lc_linked), d4.linkedChats.size.toString())
         Divider()
         if (d4.linkedChats.isNotEmpty()) {
-            ActionRow(stringResource(Res.string.d4_lc_unlink_all), Lucide.Unlink) {
+            ActionRow(stringResource(Res.string.d4_lc_unlink_all), Glyphs.Unlink) {
                 shells.closeAll()
                 onUpdate { it.copy(desktop4 = it.desktop4.copy(linkedChats = emptyMap())) }
             }
@@ -368,7 +329,7 @@ fun LocalComputer4SettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -
     if (d4.alwaysAllow.isNotEmpty()) {
         InfoRow(stringResource(Res.string.d4_lc_allowed), d4.alwaysAllow.size.toString())
         Divider()
-        ActionRow(stringResource(Res.string.d4_lc_clear_allowed), Lucide.ShieldCheck) {
+        ActionRow(stringResource(Res.string.d4_lc_clear_allowed), Glyphs.ShieldCheck) {
             onUpdate { it.copy(desktop4 = it.desktop4.copy(alwaysAllow = emptyList())) }
         }
         Divider()

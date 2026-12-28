@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model85_model_limited">Limite de solicitações do modelo: %1$s</string>
+    <string name="model85_account_unavailable">Login indisponível. Confira esta conta em Provedores.</string>
+    <string name="model85_stale">Não foi possível atualizar o uso. Exibindo o último relatório.</string>
+    <string name="model85_sign_in_unknown">O Hermes não conseguiu verificar o status do login.</string>
+    <string name="model85_sign_in_inherited">Conectado pelo perfil padrão</string>
+    <string name="model85_amount">Digite um valor positivo ou deixe em branco.</string>
+    <string name="model85_percent">Digite um número inteiro de 1 a 100.</string>
+    <string name="model85_tokens">Digite um inteiro positivo ou deixe em branco.</string>
+    <string name="model85_budget_note">Apenas avisos para este perfil neste gateway. Deixe o valor em branco para desativar o aviso. As estimativas do Hermes podem ser diferentes da sua fatura.</string>
+    <string name="model85_budget_unavailable">Não foi possível comparar o orçamento com o uso.</string>
+    <string name="model85_compare_cost">Isso executa um turno com a pergunta e o texto recente da conversa. Custa o mesmo que uma resposta. A conversa oculta pode permanecer no gateway.</string>
+    <string name="model85_compare_question">Este gateway envia apenas a pergunta, sem o histórico da conversa. Custa o mesmo que uma resposta. A conversa oculta pode permanecer no gateway.</string>
+    <string name="model85_compare_route">Solicitado: %1$s · %2$s</string>
+    <string name="model85_compare_changed">A conversa ou a conexão mudou. Escolha um modelo novamente.</string>
+</resources>

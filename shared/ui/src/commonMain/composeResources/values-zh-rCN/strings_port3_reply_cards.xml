@@ -72,7 +72,7 @@
     <string name="rcards_pr_closed">已关闭</string>
     <string name="rcards_pr_files">%1$d 个文件</string>
     <string name="rcards_pr_checks">检查：%1$d 通过，%2$d 失败，%3$d 进行中</string>
-    <string name="rcards_pr_checks_need_plugin">需要网关的 kyllene-reply-cards 插件才能显示检查。</string>
+    <string name="rcards_pr_checks_need_plugin">需要网关的 reply-cards 插件才能显示检查。</string>
     <string name="rcards_pr_open_github">在 GitHub 打开</string>
     <string name="rcards_pr_ask_fix">让 %1$s 修复检查</string>
     <string name="rcards_pr_ask_merge">让 %1$s 合并</string>
@@ -86,7 +86,7 @@
     <string name="rcards_pr_fix_message">请修复拉取请求 #%1$d 中失败的检查（%2$s）并推送修复。</string>
     <string name="rcards_pr_merge_message">如果拉取请求 #%1$d 的检查通过且已就绪，请合并它。</string>
     <string name="rcards_pr_gh_missing">拉取请求卡片：网关上未安装或未登录 GitHub CLI（gh）。</string>
-    <string name="rcards_pr_unsupported">拉取请求卡片：此网关既没有 kyllene-reply-cards 插件，也没有 git 路由。</string>
+    <string name="rcards_pr_unsupported">拉取请求卡片：此网关既没有 reply-cards 插件，也没有 git 路由。</string>
     <string name="rcards_react">React 组件</string>
     <string name="rcards_react_run">运行</string>
     <string name="rcards_react_retry">重试</string>

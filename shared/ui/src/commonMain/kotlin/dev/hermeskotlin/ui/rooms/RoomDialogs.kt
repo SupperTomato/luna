@@ -10,9 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.text.input.ImeAction
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Trash2
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.Trash2
 import com.composeunstyled.DropdownMenuPanelScope
 import dev.hermeskotlin.core.rooms.Room
 import dev.hermeskotlin.designsystem.components.Button
@@ -20,17 +20,24 @@ import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
 import dev.hermeskotlin.designsystem.components.MenuAction
+import dev.hermeskotlin.designsystem.components.MenuSeparator
 import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.ui.bots.DangerMenuAction
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.sessions.resetTo
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** A room's actions, the same wherever its menu opens: its row in the sidebar or its own top bar. */
+/**
+ * A room's actions, the same wherever its menu opens: its row in the sidebar or its own top bar, which has [more] of
+ * them. Deleting comes last, past a rule, so it's never the row beside one meant to be tapped.
+ */
 @Composable
-internal fun DropdownMenuPanelScope.RoomMenuActions(onRename: () -> Unit, onDelete: () -> Unit) {
-    MenuAction(stringResource(Res.string.rooms_rename), Lucide.Pencil, onRename)
-    MenuAction(stringResource(Res.string.rooms_delete_room), Lucide.Trash2, onDelete)
+internal fun DropdownMenuPanelScope.RoomMenuActions(onRename: () -> Unit, onDelete: () -> Unit, more: @Composable DropdownMenuPanelScope.() -> Unit = {}) {
+    MenuAction(stringResource(Res.string.rooms_rename), Glyphs.Pencil, onRename)
+    more()
+    MenuSeparator()
+    DangerMenuAction(stringResource(Res.string.rooms_delete_room), Glyphs.Trash2, onDelete)
 }
 
 /** What a room's menu has open: nothing, its rename, or the delete to confirm. */
@@ -57,7 +64,7 @@ private fun RenameRoomDialog(room: Room, visible: Boolean, onDismiss: () -> Unit
     val name = rememberTextFieldState(room.name)
     // The dialog stays composed between asks: each rename starts from the room's name as it is now.
     val inputMode = LocalInputModeManager.current
-    LaunchedEffect(room.roomId, room.name, visible) {
+    LaunchedEffect(room.localKey, room.name, visible) {
         if (visible) name.resetTo(room.name, inputMode)
     }
     val newName = name.text.toString().trim()
@@ -72,6 +79,7 @@ private fun RenameRoomDialog(room: Room, visible: Boolean, onDismiss: () -> Unit
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.rooms_rename_room),
+        message = room.route?.let { room.ownerLabel() },
         actions = {
             Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
             Button(stringResource(Res.string.rooms_rename), onClick = submit, variant = ButtonVariant.Primary, size = ButtonSize.Small, enabled = ready)
@@ -94,7 +102,7 @@ private fun DeleteRoomDialog(room: Room, visible: Boolean, onDismiss: () -> Unit
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.rooms_delete_title, room.name.ifBlank { stringResource(Res.string.rooms_room) }),
-        message = stringResource(Res.string.rooms_delete_detail),
+        message = room.route?.let { room.ownerLabel() + "\n" }.orEmpty() + stringResource(Res.string.rooms_delete_detail),
         actions = {
             Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
             Button(stringResource(Res.string.rooms_delete), onClick = { onDismiss(); onDelete(room) }, variant = ButtonVariant.Danger, size = ButtonSize.Small)

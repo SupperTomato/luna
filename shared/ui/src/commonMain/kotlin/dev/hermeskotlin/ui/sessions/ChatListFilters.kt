@@ -1,25 +1,23 @@
 package dev.hermeskotlin.ui.sessions
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
@@ -27,6 +25,7 @@ import dev.hermeskotlin.core.sessions.CRON_SOURCE
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.SheetGutter
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -120,45 +119,11 @@ internal fun chatListModels(sessions: List<SessionSummary>, picked: String?): Li
     (sessions.mapNotNull { it.model?.trim()?.takeIf(String::isNotEmpty) } + listOfNotNull(picked)).distinct().sorted()
 
 /**
- * The button over the list that opens [ChatFiltersSheet]: the order in use, lit while the list is narrowed or reordered.
- * Beside it, while [catchUp] chats wait on the user or have a reply not yet read, Catch up with their count
- * (chatnav4's deck, [onCatchUp]).
+ * Everything about the chat list on one sheet, behind the one key over it: what it shows (Needs you, Working, Unread,
+ * Pinned, Drafts, or the archived chats), its order, a model, and the switches for the pinned chats and the scheduled
+ * runs. [more] adds the groups the list has of its own (projects, folders, the other lists). Every option is a key,
+ * wrapped over lines to fit a phone's width, and applies as it is tapped. On a desktop it hangs from [anchor].
  */
-@Composable
-internal fun ChatListSortChip(
-    sort: ChatSort,
-    changed: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    catchUp: Int = 0,
-    onCatchUp: (() -> Unit)? = null,
-) {
-    Row(modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChatListSortChips(sort, changed, onClick, catchUp, onCatchUp)
-    }
-}
-
-/** [ChatListSortChip]'s chips without their row, for a row that holds the list's other chips too. */
-@Composable
-internal fun ChatListSortChips(sort: ChatSort, changed: Boolean, onClick: () -> Unit, catchUp: Int = 0, onCatchUp: (() -> Unit)? = null) {
-    Chip(
-        text = stringResource(Res.string.port4_chatlist4_sort_chip, stringResource(sort.label)),
-        selected = changed,
-        onClick = onClick,
-        // Gold is the unread dots'; a changed sort is said in ink.
-        neutral = true,
-    )
-    if (catchUp > 0 && onCatchUp != null) {
-        Chip(stringResource(Res.string.port4_chatnav4_catchup_chip), selected = false, onClick = onCatchUp, count = catchUp, countColor = Theme[colors][warning])
-    }
-}
-
-/**
- * The filter and sort sheet: how the chats are ordered, what they are narrowed to (Needs you, Working, Unread,
- * Pinned or Drafts), a model, and the switches for the pinned chats and the scheduled runs. Every option is a chip,
- * wrapped over lines to fit a phone's width.
- */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChatFiltersSheet(
     visible: Boolean,
@@ -178,26 +143,38 @@ internal fun ChatFiltersSheet(
     onHideScheduled: (Boolean) -> Unit,
     onPinsFirst: (Boolean) -> Unit,
     onReset: () -> Unit,
+    anchor: Rect? = null,
+    unreadCount: Int = 0,
+    /** The archived chats show in the list's place; [onArchived] null where they are reached another way. */
+    archived: Boolean = false,
+    onArchived: ((Boolean) -> Unit)? = null,
+    more: (@Composable () -> Unit)? = null,
 ) {
-    BottomSheet(visible = visible, onDismiss = onDismiss) {
+    BottomSheet(visible = visible, onDismiss = onDismiss, anchor = anchor) {
         SheetHeader(stringResource(Res.string.port4_chatlist4_filter_sort))
-        Column(Modifier.weight(1f, fill = false).verticalScrollWithBar().padding(horizontal = 18.dp)) {
+        Column(Modifier.weight(1f, fill = false).verticalScrollWithBar().padding(horizontal = SheetGutter)) {
+            ChatFilterGroup(stringResource(Res.string.port4_chatlist4_filter_show), first = true) {
+                AttentionFilter.entries.forEach { option ->
+                    val count = when (option) {
+                        AttentionFilter.Running -> runningCount
+                        AttentionFilter.NeedsAttention -> needsAttentionCount
+                        AttentionFilter.Unread -> unreadCount
+                        else -> 0
+                    }
+                    Chip(
+                        stringResource(option.label), selected = !archived && show == option,
+                        onClick = { if (archived) onArchived?.invoke(false); onShow(option) }, count = count.takeIf { it > 0 },
+                    )
+                }
+                if (onArchived != null) Chip(stringResource(Res.string.luna_shell_filter_archived), selected = archived, onClick = { onArchived(!archived) })
+            }
             ChatFilterGroup(stringResource(Res.string.port4_chatlist4_sort_by)) {
                 ChatSort.entries.forEach { option ->
                     Chip(stringResource(option.label), selected = sort == option, onClick = { onSort(option) })
                 }
             }
-            ChatFilterGroup(stringResource(Res.string.port4_chatlist4_filter_show)) {
-                AttentionFilter.entries.forEach { option ->
-                    val count = when (option) {
-                        AttentionFilter.Running -> runningCount
-                        AttentionFilter.NeedsAttention -> needsAttentionCount
-                        else -> 0
-                    }
-                    Chip(stringResource(option.label), selected = show == option, onClick = { onShow(option) }, count = count.takeIf { it > 0 })
-                }
-            }
-            // A gateway's chats run on a few models; those listed are offered, so the chips stay to what it has.
+            more?.invoke()
+            // A gateway's chats run on a few models; those listed are offered, so the keys stay to what it has.
             val models = remember(sessions, model) { chatListModels(sessions, model) }
             if (models.size > 1 || model != null) {
                 ChatFilterGroup(stringResource(Res.string.port4_chatlist4_filter_model)) {
@@ -205,50 +182,43 @@ internal fun ChatFiltersSheet(
                     models.forEach { value -> Chip(value, selected = model == value, onClick = { onModel(value) }) }
                 }
             }
-            // The switches are a group of their own, apart from the Model chips above them.
-            Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
-                SectionLabel(stringResource(Res.string.port4_chatnav4_filter_options), Modifier.padding(bottom = 2.dp), color = Theme[colors][textSecondary])
+            Column(Modifier.fillMaxWidth().padding(top = 20.dp)) {
+                SectionLabel(stringResource(Res.string.port4_chatnav4_filter_options), Modifier.padding(bottom = 4.dp))
                 ChatFilterSwitch(stringResource(Res.string.port4_chatlist4_filter_pins_first), pinsFirst, onPinsFirst)
                 ChatFilterSwitch(stringResource(Res.string.port4_chatlist4_filter_hide_scheduled), hideScheduled, onHideScheduled)
                 ChatListProjects5Switches() // Group by project, readable titles (projects5)
             }
-            val changed = sort != ChatSort.Recent || show != AttentionFilter.All || model != null || hideScheduled || !pinsFirst
-            // Reset (once something is changed) and Done end the sheet; the choices apply as they are tapped.
-            Row(
-                Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (changed) {
-                    Button(stringResource(Res.string.port4_chatlist4_filter_reset), onClick = onReset, variant = ButtonVariant.Secondary)
-                }
-                Button(stringResource(Res.string.port4_chatnav4_filter_done), onClick = onDismiss)
-            }
+        }
+        val changed = sort != ChatSort.Recent || show != AttentionFilter.All || model != null || hideScheduled || !pinsFirst
+        // Reset (once something is changed) and Done stay at the sheet's foot, however long the list of options is.
+        SheetKeys(quiet = {
+            if (changed) Button(stringResource(Res.string.port4_chatlist4_filter_reset), onClick = onReset, variant = ButtonVariant.Ghost, size = ButtonSize.Large)
+        }) {
+            Button(stringResource(Res.string.port4_chatnav4_filter_done), onClick = onDismiss, size = ButtonSize.Large)
         }
     }
 }
 
-/** A heading and the chips of one choice, wrapped over lines so they fit a phone's width. */
+/** A heading and the keys of one choice, wrapped over lines so they fit a phone's width. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChatFilterGroup(heading: String, options: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
-        // The app's section label, as the settings pages head their groups, a step stronger on the sheet's glass.
-        SectionLabel(heading, Modifier.padding(bottom = 4.dp), color = Theme[colors][textSecondary])
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { options() }
+internal fun ChatFilterGroup(heading: String, first: Boolean = false, options: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = if (first) 0.dp else 20.dp)) {
+        SectionLabel(heading, Modifier.padding(bottom = 2.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { options() }
     }
 }
 
 /** One switch and its label, a full row that toggles it when tapped. */
 @Composable
-private fun ChatFilterSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ChatFilterSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
             .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
-            .clickable(interaction, indication = null, role = Role.Switch) { onChange(!checked) }
+            .toggleable(checked, interaction, indication = null, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

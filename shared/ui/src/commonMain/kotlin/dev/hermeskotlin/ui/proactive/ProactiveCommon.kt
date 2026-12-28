@@ -1,8 +1,5 @@
 package dev.hermeskotlin.ui.proactive
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
@@ -10,12 +7,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Square
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Play
+import dev.hermeskotlin.designsystem.icons.Square
 import dev.hermeskotlin.core.chat.ComposeDraft
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.sessions.SessionSummary
@@ -104,10 +98,9 @@ internal fun ProactivePlayButton(reader: ProactiveReadAloud, key: String, text: 
     val reading: State<ReadAloudState> = reader.reading.collectAsState()
     val playing = reading.value.key == key
     IconButton(
-        if (playing) Lucide.Square else Lucide.Play,
+        if (playing) Glyphs.Square else Glyphs.Play,
         contentDescription = stringResource(if (playing) Res.string.proactive_stop_reading else Res.string.proactive_play),
         onClick = { if (playing) reader.stop() else reader.speak(key, text, gateway, profile) },
-        iconSize = 18.dp,
     )
 }
 
@@ -137,13 +130,6 @@ class ProactiveOpener(
 /** The app's settings store, where there is one. */
 @Composable
 internal fun rememberProactiveSettingsStore(): SettingsStore? = remember { proactiveKoin<SettingsStore>() }
-
-@Composable
-internal fun ProactiveRow(content: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { content() }
-}
-
-internal val ProactiveIcon = Modifier.size(16.dp)
 
 /**
  * Follows a check-in or brief job this phone just made, with notifications, so its runs reach the Inbox and notify

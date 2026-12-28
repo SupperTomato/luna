@@ -64,7 +64,8 @@ class WatchOngoing(
             combine(link.turn, inCall, speech.speaking, speech.coming, ::ongoingWork).distinctUntilChanged().collect { work ->
                 if (work != null && rings.canRing) {
                     val line = context.getString(work)
-                    manager.notify(WORK_ID, ongoingNotification(context, WORK_CHANNEL, WORK_ID, R.drawable.ic_mic, line, NotificationCompat.CATEGORY_PROGRESS, Status.Builder().addTemplate(line).build()))
+                    // Luna's crescent, not a microphone: nothing listens meanwhile.
+                    manager.notify(WORK_ID, ongoingNotification(context, WORK_CHANNEL, WORK_ID, R.drawable.ic_luna_moon, line, NotificationCompat.CATEGORY_PROGRESS, Status.Builder().addTemplate(line).build()))
                 } else {
                     manager.cancel(WORK_ID)
                 }
@@ -152,7 +153,7 @@ private fun ongoingChannel(context: Context, channel: String, @StringRes name: I
 
 /**
  * A call, held in front of everything else on the watch, as Maps holds its navigation: its notification is an
- * Ongoing Activity ("Call · 2:31", a tap back to the call), and it keeps the microphone the call's while the screen
+ * Ongoing Activity ("Call 2:31", a tap back to the call), and it keeps the microphone the call's while the screen
  * is off or the watch face is up, where Android would stop it otherwise. Started with the call ([WatchLink.startCall],
  * from a tap, with the app in front, as a microphone service must be) and stopped as it ends; meanwhile it follows the
  * call itself.
@@ -209,7 +210,7 @@ class CallService : Service() {
     private fun notification(call: OngoingCall): Notification {
         val since = call.liveSince
         val status = if (since != null) {
-            Status.Builder().addTemplate("#type# · #time#").addPart("type", Status.TextPart(getString(R.string.wear_call_short))).addPart("time", Status.StopwatchPart(since)).build()
+            Status.Builder().addTemplate("#type# #time#").addPart("type", Status.TextPart(getString(R.string.wear_call_short))).addPart("time", Status.StopwatchPart(since)).build()
         } else {
             Status.Builder().addTemplate(call.caption.text(this)).build()
         }

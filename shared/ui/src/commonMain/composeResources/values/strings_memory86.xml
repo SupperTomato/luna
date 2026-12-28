@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem86_update">Update the gateway to save or remove entries safely. You can still read and copy the text.</string>
+    <string name="mem86_moved">This entry moved, changed or was removed. Nothing was saved. Copy your draft before reopening the list.</string>
+    <string name="mem86_refused">The gateway refused the change. Check the text, size limit and any pins.</string>
+    <string name="mem86_check_entry">Check that this is still the same memory before replacing it.</string>
+    <string name="mem86_reset_changed">The memory files changed. Nothing was erased. Review their sizes and confirm again.</string>
+</resources>

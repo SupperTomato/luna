@@ -1,113 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Hermes board (phonetools4 AgentBoardWidget): a title, up to six lines the agent wrote, and when. Plain views and
-     plain text only, no links (autoLink none), as RemoteViews allows. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The Hermes board (phonetools4 AgentBoardWidget): a page the agent keeps, set as one under tonight's Moon: its title, up to
+     six lines it wrote and when; or, with none to show, why. Plain views and plain text only, no links (autoLink none), as
+     RemoteViews allows. Until it is drawn it says no more than whose it is. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ptl4_board_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:orientation="vertical"
-    android:padding="12dp">
+    style="@style/WidgetPane">
 
-    <TextView
-        android:id="@+id/ptl4_board_title"
+    <include layout="@layout/widget_sky" />
+
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:autoLink="none"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/widget_text"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingBottom="8dp">
 
-    <TextView
-        android:id="@+id/ptl4_board_row1"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:autoLink="none"
-        android:ellipsize="end"
-        android:linksClickable="false"
-        android:maxLines="2"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/ptl4_board_title"
+            style="@style/WidgetSays"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:autoLink="none"
+            android:gravity="bottom|start"
+            android:paddingStart="@dimen/widget_side"
+            android:paddingEnd="@dimen/widget_side"
+            android:text="@string/app_name" />
 
-    <TextView
-        android:id="@+id/ptl4_board_row2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:autoLink="none"
-        android:ellipsize="end"
-        android:linksClickable="false"
-        android:maxLines="2"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/ptl4_board_row1"
+            style="@style/WidgetBoardLine" />
 
-    <TextView
-        android:id="@+id/ptl4_board_row3"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:autoLink="none"
-        android:ellipsize="end"
-        android:linksClickable="false"
-        android:maxLines="2"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/ptl4_board_row2"
+            style="@style/WidgetBoardLine" />
 
-    <TextView
-        android:id="@+id/ptl4_board_row4"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:autoLink="none"
-        android:ellipsize="end"
-        android:linksClickable="false"
-        android:maxLines="2"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/ptl4_board_row3"
+            style="@style/WidgetBoardLine" />
 
-    <TextView
-        android:id="@+id/ptl4_board_row5"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:autoLink="none"
-        android:ellipsize="end"
-        android:linksClickable="false"
-        android:maxLines="2"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/ptl4_board_row4"
+            style="@style/WidgetBoardLine" />
 
-    <TextView
-        android:id="@+id/ptl4_board_row6"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:autoLink="none"
-        android:ellipsize="end"
-        android:linksClickable="false"
-        android:maxLines="2"
-        android:textColor="@color/widget_text"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/ptl4_board_row5"
+            style="@style/WidgetBoardLine" />
 
-    <TextView
-        android:id="@+id/ptl4_board_footer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:alpha="0.7"
-        android:autoLink="none"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textColor="@color/widget_text"
-        android:textSize="11sp" />
+        <TextView
+            android:id="@+id/ptl4_board_row6"
+            style="@style/WidgetBoardLine" />
 
-</LinearLayout>
+        <TextView
+            android:id="@+id/ptl4_board_footer"
+            style="@style/WidgetQuiet"
+            android:layout_marginTop="8dp"
+            android:autoLink="none"
+            android:maxLines="5"
+            android:paddingStart="@dimen/widget_side"
+            android:paddingEnd="@dimen/widget_side"
+            android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

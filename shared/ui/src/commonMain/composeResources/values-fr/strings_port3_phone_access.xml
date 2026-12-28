@@ -77,7 +77,7 @@
     <string name="p3access_outcome_done">fait</string>
     <string name="p3access_outcome_refused">refusé</string>
     <string name="p3access_outcome_failed">échec</string>
-    <string name="p3access_health_sync_intro">Une fois par jour, le téléphone envoie à la passerelle les totaux de chaque journée terminée pour les catégories choisies, en .kyllene-phone/health/&lt;jour&gt;.json, pour que les tâches planifiées et les chats s’en servent quand le téléphone est absent. Seulement des totaux quotidiens, jamais d’échantillons.</string>
+    <string name="p3access_health_sync_intro">Une fois par jour, le téléphone envoie à la passerelle les totaux de chaque journée terminée pour les catégories choisies, pour que les tâches planifiées et les chats s’en servent quand le téléphone est absent. Seulement des totaux quotidiens, jamais d’échantillons.</string>
     <string name="p3access_health_sync_switch">Envoyer des résumés quotidiens</string>
     <string name="p3access_health_sync_last">Envoyé jusqu’au %1$s</string>
     <string name="p3access_health_sync_detail">Désactivé tant que tu ne l’actives pas. Lire Health Connect avec Luna fermé nécessite son autorisation « même fermé ».</string>

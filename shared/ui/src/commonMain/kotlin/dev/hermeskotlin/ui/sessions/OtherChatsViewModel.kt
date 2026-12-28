@@ -16,6 +16,8 @@ import dev.hermeskotlin.core.sessions.SessionListFilter
 import dev.hermeskotlin.core.sessions.SessionMessage
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.sessions.SessionsApi
+import dev.hermeskotlin.ui.home.worldSeed
+import kotlin.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -38,7 +40,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Clock
 
 /**
  * The chats other than the one on screen: the Sessions badge, the banner over the chat, Next and the buzz. Reads
@@ -337,7 +338,7 @@ class OtherChatsViewModel(
                             OtherChatRow(
                                 OtherChat(
                                     s.id, s.displayTitle, waiting[s.id], seen?.isUnread(s) == true, running[s.id] == true, s.activityAt,
-                                    requestId = requests[s.id]?.id, readUpTo = seen?.readUpTo(s),
+                                    requestId = requests[s.id]?.id, readUpTo = seen?.readUpTo(s), world = s.worldSeed,
                                 ),
                             )
                         },

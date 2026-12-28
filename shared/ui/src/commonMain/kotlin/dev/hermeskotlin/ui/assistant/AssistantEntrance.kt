@@ -16,13 +16,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * How the panel comes in on each call-up ([callUp] counts them): the card rises from below the navigation bar, fading
- * in, and settles with a small bounce, the backdrop's veil comes in behind it, and the phone gives one tick as the card lands (Android's
- * own touch-feedback setting still decides whether it's felt). Android's animation scale applies to all of it, off
- * included.
+ * How the panel comes in on each call-up ([callUp] counts them): its horizon rises from below the screen, fading in, the
+ * backdrop's veil comes in behind it, and the phone gives one tick as it settles (Android's own touch-feedback setting
+ * still decides whether it's felt). Android's animation scale applies to all of it, off included.
  */
 internal class AssistantEntrance(
-    /** How far below its place the card is, as a share of its height: 1 out of sight, 0 in place. */
+    /** How far below its place the panel is, as a share of its height: 1 out of sight, 0 in place. */
     val rise: Animatable<Float, AnimationVector1D>,
     /** How dimmed the backdrop is, 0 to 1. */
     val dim: Animatable<Float, AnimationVector1D>,
@@ -40,15 +39,13 @@ internal fun rememberAssistantEntrance(callUp: Int): AssistantEntrance {
             delay(LANDS_AFTER_MS)
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
-        entrance.rise.animateTo(0f, spring(dampingRatio = BOUNCE, stiffness = Spring.StiffnessMediumLow))
+        // It stops where it stands: past its place, the panel would lift off the foot of the screen.
+        entrance.rise.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
     }
     return entrance
 }
 
-/**
- * The card where the [entrance] has it now: it rises into place and fades in as it comes, so the glass lands softly
- * over the app rather than sliding in as a slab.
- */
+/** The panel where the [entrance] has it now: it rises into place and fades in as it comes, so that it lands softly over the app. */
 internal fun Modifier.assistantCardEntrance(entrance: AssistantEntrance): Modifier =
     graphicsLayer {
         val rise = entrance.rise.value
@@ -56,7 +53,5 @@ internal fun Modifier.assistantCardEntrance(entrance: AssistantEntrance): Modifi
         alpha = (1f - rise * 0.8f).coerceIn(0f, 1f)
     }
 
-/** A little overshoot, so the card lands rather than stops; calm, as Luna's motion is. */
-internal const val BOUNCE = 0.8f
 private const val DIM_MS = 260
 private const val LANDS_AFTER_MS = 220L

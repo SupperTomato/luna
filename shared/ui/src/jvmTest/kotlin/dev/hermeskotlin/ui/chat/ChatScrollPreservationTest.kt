@@ -189,6 +189,12 @@ class ChatScrollPreservationTest {
 
     private fun ComposeUiTest.middleOfScreen(): Int? = (10..50).filter { isDisplayed(it) }.let { it.getOrNull(it.size / 2) }
 
+    /** Reads on by two drags, begun over the composer, which keeps the touches on it to itself. */
+    private fun ComposeUiTest.readOn() {
+        onNode(hasScrollToIndexAction()).performTouchInput { repeat(2) { swipeUp(startY = height * .65f) } }
+        waitForIdle()
+    }
+
     @Test
     fun aPinnedShortPageStaysAtTheEndOnTheFirstLayoutAfterAPrepend() = runComposeUiTest {
         var state by mutableStateOf(ChatState(messages = stored.takeLast(3), historyLoaded = true, loadingOlder = true))
@@ -306,8 +312,7 @@ class ChatScrollPreservationTest {
 
         onNodeWithText("New messages").assertIsDisplayed()
         onNode(hasText("Message 2:", substring = true)).assertIsDisplayed()
-        onNode(hasScrollToIndexAction()).performTouchInput { repeat(2) { swipeUp() } }
-        waitForIdle()
+        readOn()
         val anchor = assertNotNull(middleOfScreen(), "a mid-chat message should show after reading on")
 
         mounted = false
@@ -352,8 +357,7 @@ class ChatScrollPreservationTest {
         var state by mutableStateOf(ChatState(messages = messages, historyLoaded = true))
         setContent { if (mounted) Chat(state, readUpTo = 10.0, saved = { saved }, onSave = { saved = it }) }
         onNodeWithText("New messages").assertIsDisplayed()
-        onNode(hasScrollToIndexAction()).performTouchInput { repeat(2) { swipeUp() } }
-        waitForIdle()
+        readOn()
         assertNotNull(middleOfScreen(), "a mid-chat message should show after reading on")
 
         // Away, the chat started over from its newest rows, without the message the reader was on.

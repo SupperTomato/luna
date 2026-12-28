@@ -1,68 +1,60 @@
 package dev.hermeskotlin.ui.appearance3
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Paintbrush
-import com.composables.icons.lucide.Smile
-import com.composables.icons.lucide.Type
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.appearance3.Appearance3HighContrast
 import dev.hermeskotlin.core.appearance3.Appearance3SkinMode
 import dev.hermeskotlin.core.appearance3.Appearance3SkinStore
 import dev.hermeskotlin.core.appearance3.appearance3FontFamily
 import dev.hermeskotlin.core.settings.APPEARANCE3_SYSTEM_FONT
 import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.DarkStyle
 import dev.hermeskotlin.designsystem.components.SegmentedControl
-import dev.hermeskotlin.designsystem.components.Tooltip
-import dev.hermeskotlin.designsystem.stroke
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Type
+import dev.hermeskotlin.ui.appAccentPalette
+import dev.hermeskotlin.ui.platformSystemAccent
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
 import dev.hermeskotlin.ui.settings.Field
+import dev.hermeskotlin.ui.settings.LunaValueRow
 import dev.hermeskotlin.ui.settings.NavRow
 import dev.hermeskotlin.ui.settings.SwitchRow
+import dev.hermeskotlin.ui.settings.lunaSettingTarget
+import dev.hermeskotlin.ui.settings.settingRowShown
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
-/**
- * Settings › Appearance, round 3: the typeface, the gateway's skin, the palette editor and saved themes, high contrast,
- * blob faces, and on a phone the pet over other apps and the live wallpaper. Called under the accent rows.
- */
+/** The typeface the whole app is set in, which opens the sheet of typefaces. A row on the Appearance page itself. */
 @Composable
-internal fun Appearance3SettingsRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
-    val a3 = settings.appearance3
-    var fonts by remember { mutableStateOf(false) }
-    var palette by remember { mutableStateOf(false) }
-    Divider()
+internal fun Appearance3TypefaceRow(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    var open by remember { mutableStateOf(false) }
     NavRow(
         title = stringResource(Res.string.a3_typeface),
         detail = appearance3TypefaceLabel(settings),
-        icon = Lucide.Type,
-        onClick = { fonts = true },
+        icon = Glyphs.Type,
+        onClick = { open = true },
     )
+    Appearance3FontSheet(visible = open, settings = settings, onUpdate = onUpdate, onDismiss = { open = false })
+}
+
+/** Where the colours come from when they aren't Luna's own: the user's palette and saved themes, the gateway's skin, or a look for high contrast. */
+@Composable
+internal fun Appearance3ThemeRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    val a3 = settings.appearance3
+    var palette by remember { mutableStateOf(false) }
+    val title = stringResource(Res.string.a3_palette)
+    val detail = stringResource(Res.string.a3_palette_detail)
+    if (settingRowShown(title, detail)) {
+        val value = appearance3PaletteLabel(settings) ?: stringResource(Res.string.a3_skin_off)
+        LunaValueRow(title, detail, value, onClick = { palette = true }, Modifier.lunaSettingTarget(title))
+    }
     Divider()
     val skinLabels = mapOf(
         Appearance3SkinMode.Off to stringResource(Res.string.a3_skin_off),
@@ -78,35 +70,23 @@ internal fun Appearance3SettingsRows(settings: AppSettings, onUpdate: ((AppSetti
         )
     }
     Divider()
-    NavRow(
-        title = stringResource(Res.string.a3_palette),
-        detail = when {
-            a3.customPalette && a3.paletteSource.isNotBlank() -> stringResource(Res.string.a3_palette_on_from, a3.paletteSource)
-            a3.customPalette -> stringResource(Res.string.a3_palette_on)
-            a3.savedThemes.isNotEmpty() -> stringResource(Res.string.a3_palette_saved_count, a3.savedThemes.size)
-            else -> stringResource(Res.string.a3_palette_detail)
-        },
-        icon = Lucide.Paintbrush,
-        onClick = { palette = true },
-    )
-    Divider()
     Field(stringResource(Res.string.a3_hc), detail = stringResource(Res.string.a3_hc_detail)) {
-        Appearance3HighContrastPicker(Appearance3HighContrast.of(a3.highContrast)) { picked ->
+        Appearance3HighContrastPicker(settings) { picked ->
             onUpdate { it.copy(appearance3 = it.appearance3.copy(highContrast = picked?.key.orEmpty())) }
         }
     }
-    Divider()
+    Appearance3PaletteSheet(visible = palette, settings = settings, onUpdate = onUpdate, onDismiss = { palette = false })
+}
+
+/** Whether bots without a picture wear a face made from their name. */
+@Composable
+internal fun Appearance3BlobFacesRow(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     SwitchRow(
         title = stringResource(Res.string.a3_blob_faces),
         detail = stringResource(Res.string.a3_blob_faces_detail),
-        checked = a3.blobFaces,
+        checked = settings.appearance3.blobFaces,
         onCheckedChange = { on -> onUpdate { it.copy(appearance3 = it.appearance3.copy(blobFaces = on)) } },
-        icon = Lucide.Smile,
     )
-    // Android: the pet over other apps and the live wallpaper.
-    Appearance3PhoneRows(settings, onUpdate)
-    Appearance3FontSheet(visible = fonts, settings = settings, onUpdate = onUpdate, onDismiss = { fonts = false })
-    Appearance3PaletteSheet(visible = palette, settings = settings, onUpdate = onUpdate, onDismiss = { palette = false })
 }
 
 /** What the typeface row says it is. */
@@ -116,9 +96,24 @@ internal fun appearance3TypefaceLabel(settings: AppSettings): String {
     val typeface = settings.appearance3.typeface
     return when {
         galaxy.isNotBlank() -> stringResource(Res.string.a3_font_galaxy_named, appearance3GalaxyLabel(galaxy))
-        typeface.isBlank() -> stringResource(Res.string.a3_font_geist)
+        typeface.isBlank() -> stringResource(Res.string.moon_settings_typeface_own)
         typeface == APPEARANCE3_SYSTEM_FONT -> stringResource(Res.string.a3_font_system)
-        else -> appearance3FontFamily(typeface)?.name ?: stringResource(Res.string.a3_font_geist)
+        else -> appearance3FontFamily(typeface)?.name ?: stringResource(Res.string.moon_settings_typeface_own)
+    }
+}
+
+/** A palette's stored source ("Hermes Desktop · Midnight") as it is said: its two halves with a comma between them. */
+internal fun paletteSourceWords(source: String): String = source.replace(" · ", ", ")
+
+/** How the palette stands: the user's own colours and where they began, or how many themes are saved; null with neither. */
+@Composable
+internal fun appearance3PaletteLabel(settings: AppSettings): String? {
+    val a3 = settings.appearance3
+    return when {
+        a3.customPalette && a3.paletteSource.isNotBlank() -> stringResource(Res.string.a3_palette_on_from, paletteSourceWords(a3.paletteSource))
+        a3.customPalette -> stringResource(Res.string.a3_palette_on)
+        a3.savedThemes.isNotEmpty() -> stringResource(Res.string.a3_palette_saved_count, a3.savedThemes.size)
+        else -> null
     }
 }
 
@@ -137,52 +132,35 @@ private fun appearance3SkinDetail(mode: Appearance3SkinMode): String {
     return if (skin != null) stringResource(Res.string.a3_skin_following, skin.name) else stringResource(Res.string.a3_skin_waiting)
 }
 
-/** None, then one swatch per high-contrast theme (its dark ground with its accent in the middle). */
+/** What a high contrast look is called. */
 @Composable
-private fun Appearance3HighContrastPicker(selected: Appearance3HighContrast?, onSelect: (Appearance3HighContrast?) -> Unit) {
-    val noneLabel = stringResource(Res.string.a3_hc_none)
-    val names = mapOf(
-        Appearance3HighContrast.Obsidian to stringResource(Res.string.a3_hc_obsidian),
-        Appearance3HighContrast.Cobalt to stringResource(Res.string.a3_hc_cobalt),
-        Appearance3HighContrast.Amber to stringResource(Res.string.a3_hc_amber),
-        Appearance3HighContrast.Emerald to stringResource(Res.string.a3_hc_emerald),
+internal fun appearance3HighContrastName(look: Appearance3HighContrast): String = stringResource(
+    when (look) {
+        Appearance3HighContrast.Obsidian -> Res.string.a3_hc_obsidian
+        Appearance3HighContrast.Cobalt -> Res.string.a3_hc_cobalt
+        Appearance3HighContrast.Amber -> Res.string.a3_hc_amber
+        Appearance3HighContrast.Emerald -> Res.string.a3_hc_emerald
+    },
+)
+
+/** The high contrast looks as skies: off first, the look the app has without one, then each on its dark ground in its light. */
+@Composable
+private fun Appearance3HighContrastPicker(settings: AppSettings, onSelect: (Appearance3HighContrast?) -> Unit) {
+    val selected = Appearance3HighContrast.of(settings.appearance3.highContrast)
+    val system = platformSystemAccent()
+    val style = DarkStyle.of(settings.darkStyle)
+    val light = remember(settings.accent, system) { appAccentPalette(settings.accent, system) }
+    val names = Appearance3HighContrast.entries.map { appearance3HighContrastName(it) }
+    val off = stringResource(Res.string.a3_hc_none)
+    SkyChoices(
+        listOf(Sky(off, style.ground, style.accentFor(light), selected == null) { onSelect(null) }) +
+            Appearance3HighContrast.entries.mapIndexed { i, look ->
+                val (ground, ink) = look.swatch(dark = true)
+                Sky(names[i], Color(0xFF000000 or ground.toLong()), Color(0xFF000000 or ink.toLong()), selected == look) { onSelect(look) }
+            },
     )
-    FlowRow(Modifier.selectableGroup()) {
-        Swatch(noneLabel, selected == null, Theme[colors][stroke], Color.Transparent) { onSelect(null) }
-        Appearance3HighContrast.entries.forEach { hc ->
-            val (ground, dot) = hc.swatch(dark = true)
-            Swatch(names.getValue(hc), selected == hc, Color(0xFF000000 or ground.toLong()), Color(0xFF000000 or dot.toLong())) { onSelect(hc) }
-        }
-    }
 }
 
-@Composable
-private fun Swatch(name: String, isSelected: Boolean, ground: Color, dot: Color, onClick: () -> Unit) {
-    val ring = Theme[colors][stroke]
-    Tooltip(name) {
-        Box(
-            Modifier
-                .size(MinTouchTarget)
-                .clip(CircleShape)
-                .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
-                .semantics { contentDescription = name },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier
-                    .size(38.dp)
-                    .border(2.dp, if (isSelected) (if (dot == Color.Transparent) ring else dot) else Color.Transparent, CircleShape)
-                    .padding(4.dp)
-                    .background(ground, CircleShape)
-                    .border(1.dp, ring, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (dot != Color.Transparent) Box(Modifier.size(10.dp).background(dot, CircleShape))
-            }
-        }
-    }
-}
-
-/** Android's rows: the pet over other apps and the live wallpaper; nothing on the desktop. */
+/** Android's own groups: the pet over other apps on a pane, and the way to the live wallpaper under it; nothing on the desktop. */
 @Composable
 internal expect fun Appearance3PhoneRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit)

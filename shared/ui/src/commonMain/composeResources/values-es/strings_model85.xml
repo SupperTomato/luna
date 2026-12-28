@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model85_model_limited">Límite de solicitudes del modelo: %1$s</string>
+    <string name="model85_account_unavailable">Inicio de sesión no disponible. Revisa esta cuenta en Proveedores.</string>
+    <string name="model85_stale">No se pudo actualizar el uso. Se muestra el último informe.</string>
+    <string name="model85_sign_in_unknown">Hermes no pudo comprobar el estado de la sesión.</string>
+    <string name="model85_sign_in_inherited">Sesión iniciada a través del perfil predeterminado</string>
+    <string name="model85_amount">Introduce un importe positivo o deja el campo en blanco.</string>
+    <string name="model85_percent">Introduce un número entero del 1 al 100.</string>
+    <string name="model85_tokens">Introduce un entero positivo o deja el campo en blanco.</string>
+    <string name="model85_budget_note">Solo avisos para este perfil en esta pasarela. Deja el importe en blanco para desactivarlos. Las estimaciones de Hermes pueden diferir de tu factura.</string>
+    <string name="model85_budget_unavailable">No se pudo comparar el presupuesto con el uso.</string>
+    <string name="model85_compare_cost">Se ejecutará un turno con la pregunta y el texto reciente del chat. Cuesta lo mismo que una respuesta. El chat oculto podría quedar en la pasarela.</string>
+    <string name="model85_compare_question">Esta pasarela solo envía la pregunta, sin el historial del chat. Cuesta lo mismo que una respuesta. El chat oculto podría quedar en la pasarela.</string>
+    <string name="model85_compare_route">Solicitado: %1$s · %2$s</string>
+    <string name="model85_compare_changed">El chat o la conexión ha cambiado. Vuelve a elegir un modelo.</string>
+</resources>

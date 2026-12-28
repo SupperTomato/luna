@@ -8,8 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.graphics.Outline
 import android.graphics.PixelFormat
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -17,6 +17,7 @@ import android.util.Rational
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.ImageView
 import androidx.activity.ComponentActivity
@@ -42,6 +43,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.groundOfLuna
 import dev.hermeskotlin.android.lunaChatIntent
 import dev.hermeskotlin.android.notify.AppVisibility
 import dev.hermeskotlin.core.chat.ChatHost
@@ -67,6 +69,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.core.context.GlobalContext
 import kotlin.math.abs
+import dev.hermeskotlin.designsystem.R as Pictures
 
 private fun ChatHost.storedChatLink(): ChatLink? {
     val chat = session.value ?: return null
@@ -110,6 +113,7 @@ class Entry3PipActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!Entry3AndroidOverApps.allowed(onLeave = false)) return finish()
+        groundOfLuna()
         setContent {
             val state by remember { host.session.flatMapLatest { it?.state ?: flowOf(ChatState()) } }.collectAsState(ChatState())
             Entry3Themed {
@@ -152,7 +156,7 @@ class Entry3PipActivity : ComponentActivity() {
 
 /**
  * The floating chat over other apps (R3-28-3, after agent-overlay's OverlayService, MIT, on the voice bubble's overlay):
- * a small Luna head while the app is out of sight, which opens a little panel with the open chat and a field to type
+ * a small full Moon while the app is out of sight, which opens a little panel with the open chat and a field to type
  * in. Only while Settings › Floating chat is on and Android allows drawing over other apps; never with the screen
  * locked or App lock on; apps that ask Android to hide overlays (password and payment screens, Android 12+) hide it.
  */
@@ -204,9 +208,12 @@ internal class Entry3FloatingChat(
     private fun showHead() {
         if (head != null || Build.VERSION.SDK_INT < 26) return
         val view = ImageView(context).apply {
-            setImageResource(R.mipmap.ic_launcher)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xEE1F2430.toInt()) }
-            setPadding(dp(4), dp(4), dp(4), dp(4))
+            // The Moon itself, with nothing behind it but its shadow on the app below.
+            setImageResource(Pictures.drawable.moon_s_08)
+            rotation = -24f
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) = outline.setOval(0, 0, view.width, view.height)
+            }
             elevation = dp(6).toFloat()
             contentDescription = context.getString(R.string.ea3_floating_head)
         }

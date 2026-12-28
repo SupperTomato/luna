@@ -1,11 +1,18 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -17,37 +24,39 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.zIndex
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.Square
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Mic
+import dev.hermeskotlin.designsystem.icons.Square
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.voice.DictationState
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.sqrt
 
 /**
  * The composer mic's touches with Settings › Voice › Mic gestures on: the recording starts as the finger lands. Held and
@@ -130,13 +139,8 @@ internal fun MicGestureButton(
     /** Throws the dictation away: a hold slid back past the line, or let go on the ✕ (Dictation3Slide); null: no slides. */
     onCancel: (() -> Unit)? = null,
 ) {
-    val disc: Dp = if (isDesktop) 30.dp else 36.dp
     if (state.transcribing) {
-        Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(disc).background(Theme[colors][surface3], CircleShape), contentAlignment = Alignment.Center) {
-                Spinner(Modifier.size(16.dp))
-            }
-        }
+        Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
         return
     }
     val gesture = remember { MicGesture() }
@@ -162,11 +166,8 @@ internal fun MicGestureButton(
         if (!state.active && !pressed) gesture.reset()
         if (!state.active) locked = false
     }
-    val tint = when {
-        recording -> Theme[colors][danger]
-        enabled -> Theme[colors][textSecondary]
-        else -> Theme[colors][textTertiary].copy(alpha = 0.5f)
-    }
+    val tint = Theme[colors][if (recording) text else if (enabled) textSecondary else textMuted]
+    val hover = remember { MutableInteractionSource() }
     val label = stringResource(if (recording) Res.string.chat_finish_dictating else Res.string.chat_dictate)
     val hint = stringResource(Res.string.listen2_gestures_hint)
     val voiceChatLabel = stringResource(Res.string.listen2_gestures_voice_chat)
@@ -189,9 +190,12 @@ internal fun MicGestureButton(
             Modifier
                 .size(MinTouchTarget)
                 .handCursor(enabled)
+                .hoverable(hover, enabled)
+                .indication(hover, rememberHoverIndication(Theme[colors][text], CircleShape))
                 .semantics {
                     role = Role.Button
                     contentDescription = label
+                    if (!enabled) disabled()
                     // Talkback and keys: a plain toggle, and the voice chat as an action of its own.
                     onClick(label) {
                         if (recordingNow) finish() else toggle()
@@ -267,23 +271,78 @@ internal fun MicGestureButton(
             contentAlignment = Alignment.Center,
         ) {
             if (holding) Dictation3SlideHints(MinTouchTarget, cancelProgress, lockProgress)
-            if (locked && recording) Dictation3LockedBadge(Modifier.align(Alignment.TopEnd).zIndex(1f).padding(top = 4.dp, end = 4.dp))
-            Box(
-                Modifier
-                    .size(disc)
-                    .scale(if (pressed && recording) 1.12f else 1f)
-                    .background(Theme[colors][surface3], CircleShape)
-                    .then(if (recording) Modifier.border(2.dp, tint.copy(alpha = 0.25f + 0.75f * state.level), CircleShape) else Modifier)
-                    .clip(CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                UnstyledIcon(
-                    if (recording) Lucide.Square else Lucide.Mic,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(if (recording) 15.dp else 19.dp),
-                )
+            if (recording) {
+                HeardLimb(state.level, held = pressed && !locked, open = locked, modifier = Modifier.matchParentSize())
+                // On the limb, where it is left open.
+                val aside = MinTouchTarget / 2 * LIMB_REACH * DIAGONAL
+                if (locked) Dictation3LockedBadge(Modifier.offset(x = aside, y = -aside))
             }
+            UnstyledIcon(
+                if (recording) Glyphs.Square else Glyphs.Mic,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(if (recording) 14.dp else 22.dp),
+            )
         }
     }
 }
+
+/**
+ * Round the stop key while the microphone is open: the thin lit limb of a dark moon, brighter and with more light about it
+ * the louder it hears you. [held] under a finger it goes wider, to show past it; [open] it leaves its upper end out, for
+ * the lock that stands there.
+ */
+@Composable
+private fun HeardLimb(level: Float, held: Boolean, open: Boolean, modifier: Modifier = Modifier) {
+    val heard by animateFloatAsState(heardLight(level), if (lunaMotionAllowed()) spring(stiffness = Spring.StiffnessMediumLow) else snap(), label = "heard")
+    val light = Theme[colors][accentText]
+    Canvas(modifier) {
+        val radius = size.minDimension / 2 * if (held) LIMB_HELD else LIMB_REACH
+        val from = if (!open) 0f else if (layoutDirection == LayoutDirection.Ltr) LOCK_AT + LOCK_ROOM / 2 else 180f - LOCK_AT + LOCK_ROOM / 2
+        val round = if (open) 360f - LOCK_ROOM else 360f
+        fun limb(color: Color, width: Float) =
+            drawArc(color, from, round, useCenter = false, topLeft = center - Offset(radius, radius), size = Size(radius * 2, radius * 2), style = Stroke(width))
+        limb(light.fade(0.16f * heard), 1.5.dp.toPx() + 7.dp.toPx() * heard)
+        limb(light.fade(0.45f + 0.55f * heard), 1.5.dp.toPx())
+    }
+}
+
+/**
+ * How loud an open microphone hears you, as one thin line of light along the foot of its space: level in a silence, and
+ * rising in the middle as you speak, like the edge of a moon. With motion reduced it only brightens.
+ */
+@Composable
+internal fun VoiceHorizon(level: Float, modifier: Modifier = Modifier) {
+    val moves = lunaMotionAllowed()
+    val heard by animateFloatAsState(heardLight(level), if (moves) spring(stiffness = Spring.StiffnessMediumLow) else snap(), label = "heard")
+    val light = Theme[colors][accentText]
+    val line = remember { Path() }
+    Canvas(modifier) {
+        val width = 1.5.dp.toPx()
+        val foot = size.height - width / 2
+        val top = foot - if (moves) HORIZON_MOST.toPx() * heard else 0f
+        line.rewind()
+        line.moveTo(0f, foot)
+        line.cubicTo(size.width * 0.3f, foot, size.width * 0.34f, top, size.width / 2, top)
+        line.cubicTo(size.width * 0.66f, top, size.width * 0.7f, foot, size.width, foot)
+        val lit = light.fade(0.4f + 0.6f * heard)
+        drawPath(line, Brush.horizontalGradient(listOf(lit.fade(0f), lit, lit.fade(0f))), style = Stroke(width))
+    }
+}
+
+/** How bright a [level] the microphone reports is drawn: a phone's is quiet, and speech should show as light. */
+internal fun heardLight(level: Float): Float = sqrt((level * 4f).coerceIn(0f, 1f))
+
+/** How far [VoiceHorizon] rises for the loudest voice. */
+private val HORIZON_MOST = 8.dp
+
+/** The limb's radius as a share of the key's own, at rest and under a finger. */
+private const val LIMB_REACH = 0.72f
+private const val LIMB_HELD = 0.88f
+
+/** Where on the limb the lock stands, in degrees from its end, and how much of the limb gives way to it. */
+private const val LOCK_AT = -45f
+private const val LOCK_ROOM = 56f
+
+/** The part of the limb's radius a point at [LOCK_AT] lies aside and above. */
+private const val DIAGONAL = 0.707f

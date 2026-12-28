@@ -66,6 +66,8 @@ class SessionsApi(private val client: HttpClient) {
 
     /** Where a chat's large attachments go up before they're attached, on the same signed-in client. */
     val uploads = dev.hermeskotlin.core.chat.AttachmentUploads(client)
+    internal val timeline = TimelineApi(client)
+    internal val toolOutputs = ToolOutputApi(client)
 
     /** `GET /api/sessions`, most recent activity first. Pinned rows past the window are appended by the server. */
     suspend fun list(
@@ -120,6 +122,7 @@ class SessionsApi(private val client: HttpClient) {
     /**
      * `GET /api/sessions/{id}/messages` — the newest [limit] rows, in chronological order, skipping the newest
      * [offset] (`order=latest` counts the offset back from the end, so a larger one reaches older rows).
+     * Keep whole tool rows for status and offline history. Only the displayed text is clipped.
      */
     suspend fun messages(
         url: GatewayUrl,
@@ -152,13 +155,15 @@ class SessionsApi(private val client: HttpClient) {
         }
     }.map { it.body<CallSession>() }
 
-    /** `GET /api/sessions/{id}` — the stored row, including token/cost totals and the shared read watermark. */
-    suspend fun totals(url: GatewayUrl, sessionId: String, profile: String? = null): ApiResult<SessionTotals> = apiCall {
+    /** `GET /api/sessions/{id}` — the saved row, including its identity and profile when stamped. */
+    internal suspend fun storedRow(url: GatewayUrl, sessionId: String, profile: String?): ApiResult<JsonObject> = apiCall {
         client.get(url.resolve("api/sessions/${sessionId.encodeURLPathPart()}")) {
             profile?.let { parameter("profile", it) }
         }
-    }.map {
-        val row = it.body<JsonObject>()
+    }.map { it.body<JsonObject>() }
+
+    /** The stored row's token/cost totals and shared read watermark. */
+    suspend fun totals(url: GatewayUrl, sessionId: String, profile: String? = null): ApiResult<SessionTotals> = storedRow(url, sessionId, profile).map { row ->
         val totals = HermesJson.decodeFromJsonElement<SessionTotals>(row)
         // Older gateways omit the field. Only an explicit null means tracking can start here.
         // Resuming a bridge can change source to desktop while created_source retains its origin.
@@ -297,7 +302,7 @@ class SessionsApi(private val client: HttpClient) {
  * A 404 for a route the gateway doesn't have: the dashboard's "No such API endpoint", or FastAPI's own "Not Found".
  * Any other 404 (a profile that doesn't exist) is the answer.
  */
-private fun ApiResult<*>.isMissingRoute(): Boolean =
+internal fun ApiResult<*>.isMissingRoute(): Boolean =
     this is ApiResult.Failed && status == 404 && (message == "Not Found" || message.startsWith("No such API endpoint"))
 
 private fun ApiResult<*>.lostRace(): Boolean =

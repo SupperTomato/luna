@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem85_check_failed">Não foi possível verificar o texto atual. Nada foi salvo.</string>
+    <string name="mem85_delete_changed">O texto mudou. Nada foi removido. Abra o item novamente para conferir.</string>
+    <string name="mem85_merge">Mesclar alterações</string>
+    <string name="mem85_partial">Esta versão está incompleta e não pode ser restaurada.</string>
+    <string name="mem85_chars">%1$s caracteres</string>
+    <string name="mem85_history_failed">Não foi possível acessar o histórico de versões neste dispositivo.</string>
+    <string name="mem85_unconfirmed">O gateway não confirmou a alteração. Confira a versão atual antes de tentar novamente.</string>
+</resources>

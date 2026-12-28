@@ -19,7 +19,7 @@
     <string name="port_accent_brightness">Brilho</string>
     <string name="port_accent_hex">Código hex</string>
     <string name="port_dark_style">Estilo escuro</string>
-    <string name="port_dark_style_detail">O fundo do tema escuro. Ayu, Gruvbox, Kanagawa, Vesper e Hyperliquid trazem o próprio destaque; o preto puro tem prioridade.</string>
+    <string name="port_dark_style_detail">O Luar usa preto AMOLED. Escolha outro estilo para mudar o fundo ou a cor de destaque.</string>
     <string name="port_dark_style_graphite">Grafite</string>
     <string name="port_preset_save">Salvar como predefinição</string>
     <string name="port_preset_remove">Remover predefinição</string>

@@ -66,8 +66,7 @@ class LoopbackHttpReceiver(private val returnUri: String?) : LoopbackReceiver {
                 return null
             }
             val next = if (returnUri != null) "<a href=\"$returnUri\">Go back to Luna</a>" else "You can close this tab."
-            val body = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\">" +
-                "<title>Luna</title><p style=\"font-family:sans-serif;padding:24px\">$next</p>"
+            val body = "$PAGE<p>$next</p>"
             val bytes = body.toByteArray()
             val status = if (returnUri != null) "302 Found\r\nLocation: $returnUri" else "200 OK"
             out.write(
@@ -85,6 +84,16 @@ class LoopbackHttpReceiver(private val returnUri: String?) : LoopbackReceiver {
 
     private companion object {
         const val LOOPBACK = "127.0.0.1"
+
+        /** The page the browser is left on: Luna's own mark over the one line that matters, dark or light as the system is. */
+        const val PAGE = "<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>Luna</title><style>" +
+            ":root{color-scheme:light dark;--g:#f7f6f2;--i:#1b1c20}@media(prefers-color-scheme:dark){:root{--g:#000;--i:#f5ead3}}" +
+            "body{margin:0;min-height:100vh;box-sizing:border-box;padding:32px;display:grid;place-content:center;justify-items:center;text-align:center;gap:26px;background:var(--g);color:var(--i);" +
+            "font:500 32px/1.2 Newsreader,'Iowan Old Style',Georgia,serif;letter-spacing:-.015em}" +
+            "p{margin:0}a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.18em}svg{width:72px;fill:currentColor}</style>" +
+            "<svg viewBox=\"2 2 44 44\" aria-hidden=true><path opacity=.55 d=\"M43.5,24A19.5,19.5 0 1 1 4.5,24A19.5,19.5 0 1 1 43.5,24ZM41.2,24A17.2,17.2 0 1 0 6.8,24A17.2,17.2 0 1 0 41.2,24Z\"/>" +
+            "<path d=\"M14.845,41.217A19.5,19.5 0 0 1 33.155,6.783A5.46,19.5 28 0 0 14.845,41.217Z\"/></svg>"
+
         const val PATH = "/callback"
         const val BACKLOG = 4
         const val ACCEPT_TIMEOUT_MS = 500

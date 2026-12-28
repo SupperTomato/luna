@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.auth.AuthApi
@@ -51,13 +52,18 @@ import dev.hermeskotlin.ui.shell.LocalLunaListMode
 import dev.hermeskotlin.ui.shell.LunaListMode
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.http.Cookie
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.http.headersOf
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -74,7 +80,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.assertEquals
 
 /**
  * The Unread and Pinned chips narrow the chat list, so Select all under one of them picks the chats it shows and no
@@ -109,20 +114,35 @@ class SelectAllUnderHomeChipsTest {
         services.cancel()
     }
 
-    /** A row's face, whose tap starts a selection: one for each chat on screen. */
-    private val faces = SemanticsMatcher("taps to \"Select\"") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Select" }
+    /** The chats on screen, by the menu that holding one opens. */
+    private val rows = SemanticsMatcher("holds for \"Session actions\"") { it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Session actions" }
+
+    /** Narrows the list to what [filter] keeps, in the sheet behind the list's key. */
+    private fun narrowTo(filter: String) {
+        composeRule.onNodeWithContentDescription("Sort and filter").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText(filter) and isSelectable()).performClick()
+        composeRule.onNodeWithText("Done").performClick()
+        composeRule.waitForIdle()
+    }
+
+    /** Starts a selection with this chat, from its menu. */
+    private fun SemanticsNodeInteraction.select() {
+        performSemanticsAction(SemanticsActions.OnLongClick) { assertTrue(it()) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Select").performClick()
+        composeRule.waitForIdle()
+    }
 
     @Test
     fun selectAllUnderUnreadOrPinnedPicksOnlyTheChatsShown() {
         showSidebar()
-        composeRule.onAllNodes(faces).assertCountEquals(4)
+        composeRule.onAllNodes(rows).assertCountEquals(4)
 
-        val picked = listOf("Unread", "Pinned").associateWith { chip ->
-            composeRule.onNode(hasText(chip) and isSelectable()).performClick()
-            composeRule.waitForIdle()
-            // The chip leaves two of the four chats on screen: one is picked by its face, the rest by Select all.
-            composeRule.onAllNodes(faces).assertCountEquals(2).onFirst().performClick()
-            composeRule.waitForIdle()
+        val picked = listOf("Unread", "Pinned").associateWith { filter ->
+            narrowTo(filter)
+            // The filter leaves two of the four chats on screen: one is picked from its menu, the rest by Select all.
+            composeRule.onAllNodes(rows).assertCountEquals(2).onFirst().select()
             composeRule.onNodeWithText("Select all").performClick()
             composeRule.waitForIdle()
             val header = composeRule.onNode(hasText(" selected", substring = true)).fetchSemanticsNode()
@@ -135,12 +155,39 @@ class SelectAllUnderHomeChipsTest {
         assertEquals(mapOf("Unread" to "2 selected", "Pinned" to "2 selected"), picked)
     }
 
-    /** The real sidebar, docked as on a wide screen, over a gateway that answers for its chat list and nothing else. */
-    private fun showSidebar() {
+    @Test
+    fun aChatsMenuStartsASelectionWithIt() {
+        showSidebar()
+        val row = composeRule.onNodeWithText("Alpha")
+        assertEquals("Session actions", row.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label)
+        row.select()
+        row.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Selected"))
+        composeRule.onNodeWithText("1 selected").assertIsDisplayed()
+    }
+
+    @Test
+    fun anotherGatewaysChatOnlyOffersToOpenOnItsOwnGateway() {
+        var opened: ChatAway? = null
+        val other = SavedGateway("https://other.example", name = "Other")
+        showSidebar(other) { opened = it }
+        val row = composeRule.onNodeWithText("Away chat").assertIsDisplayed()
+        row.performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
+        assertEquals(other, opened?.gateway)
+        assertEquals("a", (opened as ChatAway.Chat).session.id)
+        row.assert(hasContentDescription("On Other"))
+        row.assert(!hasAnyDescendant(hasClickAction()))
+        row.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+    }
+
+    /** The real sidebar, docked as on a wide screen, over gateways that answer for their chat lists and nothing else. */
+    private fun showSidebar(other: SavedGateway? = null, onOpenAway: (ChatAway) -> Unit = {}) {
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         val engine = MockEngine { request ->
-            if (request.url.encodedPath == "/api/sessions") respond(CHATS, HttpStatusCode.OK, json)
-            else respond("{}", HttpStatusCode.NotFound, json)
+            when {
+                request.url.encodedPath != "/api/sessions" -> respond("{}", HttpStatusCode.NotFound, json)
+                request.url.host == "other.example" -> respond(OTHER_CHATS, HttpStatusCode.OK, json)
+                else -> respond(CHATS, HttpStatusCode.OK, json)
+            }
         }
         val cookies = PersistentCookiesStorage(InMemoryKeyValueStore())
         val client = createHttpClient(engine, cookies)
@@ -152,7 +199,13 @@ class SelectAllUnderHomeChipsTest {
         val host = ChatHost(connection, sessions, services)
         val attention = AttentionTracker(connection, host, ActiveSessions(connection, services), services)
         val seen = SeenStore(InMemoryKeyValueStore()) { 0.0 }
+        val gateway = SavedGateway("https://gateway.example")
         val gateways = GatewayRepository(InMemoryKeyValueStore())
+        if (other != null) runBlocking {
+            gateways.save(other)
+            gateways.save(gateway)
+            cookies.addCookie(Url(other.url + "/api"), Cookie("hermes_session_at", "x", domain = "other.example", path = "/"))
+        }
         val settings = SettingsStore(InMemoryKeyValueStore(), services)
         startKoin {
             modules(module {
@@ -167,7 +220,7 @@ class SelectAllUnderHomeChipsTest {
         val list = SessionsViewModel(
             sessions, auth, connection, LastChatStore(InMemoryKeyValueStore()), profiles, attention, seen,
             DraftStore(InMemoryKeyValueStore()), ProjectsApi(connection, client),
-            ThreadsRepository(ThreadsApi(connection), sessions, profiles),
+            ThreadsRepository(ThreadsApi(connection), sessions, profiles), gateways = gateways,
         )
         val botsApi = BotsApi(connection)
         val bots = BotsViewModel(
@@ -181,11 +234,11 @@ class SelectAllUnderHomeChipsTest {
             HermesTheme(ColorScheme.Dark) {
                 CompositionLocalProvider(LocalLunaListMode provides LunaListMode.Nav) {
                     SessionsSidebar(
-                        gateway = SavedGateway("https://gateway.example"), profile = null, selectedId = null, visible = true,
+                        gateway = gateway, profile = null, selectedId = null, visible = true, onOpenAway = onOpenAway,
                         onOpenSession = { _, _ -> }, onNewChat = {}, onDeleted = { _, _ -> }, onSessionExpired = {},
                         onSignOut = {}, onOpenGateways = {}, onOpenSettings = {}, onSwitchProfile = {},
                         onOpenBot = { _, _, _ -> }, onOpenBotSession = { _, _, _ -> }, onNewBotChat = {},
-                        onEditBot = {}, onBotDeleted = {},
+                        onEditBot = { _, _ -> }, onBotDeleted = {},
                         viewModel = list, bots = bots, rooms = rooms,
                     )
                 }
@@ -194,12 +247,16 @@ class SelectAllUnderHomeChipsTest {
         // The gateway answers on another thread; Robolectric's paused main looper has to run to take the answer in.
         composeRule.waitUntil(30_000) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
-            list.statuses.value.count { it.value.newReply } == 2
+            list.statuses.value.count { it.value.newReply } == 2 &&
+                (other == null || list.otherGateways.value.any { it.sessions.isNotEmpty() })
         }
         composeRule.waitForIdle()
     }
 
     private companion object {
+        // Deliberately the same id as Alpha on this gateway.
+        const val OTHER_CHATS = """{"sessions":[{"id":"a","title":"Away chat"}],"total":1}"""
+
         /** Unread leaves Beta and Gamma, Pinned leaves Alpha and Beta; Delta is hidden under both. */
         const val CHATS = """{"sessions":[
             {"id":"a","title":"Alpha","pinned":true},

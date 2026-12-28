@@ -1,0 +1,14 @@
+<resources>
+    <string name="tools85_preview">Output preview</string>
+    <string name="tools85_view">View full output</string>
+    <string name="tools85_loading">Loading full output…</string>
+    <string name="tools85_unavailable">Full output is unavailable for this result.</string>
+    <string name="tools85_failed">Couldn’t load the full output.</string>
+    <string name="tools85_too_large">This output is too large to open here.</string>
+    <string name="tools85_collapse">Show preview</string>
+    <string name="tools85_full">Full output</string>
+    <string name="tools85_copy">Copy full output</string>
+    <string name="tools85_copy_page">Copy page</string>
+    <string name="tools85_previous">Previous page</string>
+    <string name="tools85_next">Next page</string>
+</resources>

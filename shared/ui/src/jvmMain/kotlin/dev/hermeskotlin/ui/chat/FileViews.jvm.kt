@@ -39,8 +39,8 @@ private fun widgetKeepsWheel(title: String?, down: Boolean): Boolean {
     return if (down) !report.atBottom else !report.atTop
 }
 
-/** Geist as base64, which every widget's document embeds; read once. */
+/** The text face as base64, which every widget's document embeds; read once. */
 private val widgetFont: String by lazy {
-    val bytes = WidgetTheme::class.java.classLoader?.getResourceAsStream("geist_regular.ttf")?.use { it.readBytes() }
+    val bytes = WidgetTheme::class.java.classLoader?.getResourceAsStream("hanken_regular.ttf")?.use { it.readBytes() }
     bytes?.let { Base64.encode(it) }.orEmpty()
 }

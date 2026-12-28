@@ -4,13 +4,13 @@ import dev.hermeskotlin.core.chat.ApprovalChoice
 import dev.hermeskotlin.core.chat.ClarifyQuestion
 import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.chat.Waiting
+import dev.hermeskotlin.ui.resources.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import dev.hermeskotlin.ui.resources.*
 
 class OtherChatsTest {
 
@@ -313,13 +313,22 @@ class OtherChatsTest {
     @Test
     fun aPreviewTakesTheMarkdownOut() {
         assertEquals(
-            "Title Some bold and italic and b and i text.",
+            "Title · Some bold and italic and b and i text.",
             previewOf("# Title\n\nSome **bold** and *italic* and __b__ and _i_ text."),
         )
         assertEquals("See the docs and a cat.", previewOf("See [the docs](https://example.com) and ![a cat](cat.png)."))
         assertEquals("Run make test now", previewOf("Run `make test` now"))
         assertEquals("old new", previewOf("~~old~~ new"))
-        assertEquals("one two three four quoted", previewOf("- one\n* two\n1. three\n2) four\n> quoted"))
+        assertEquals("one · two · three · four · quoted", previewOf("- one\n* two\n1. three\n2) four\n> quoted"))
+    }
+
+    @Test
+    fun aPreviewSetsAListApartAndLetsASentenceReadOn() {
+        assertEquals("Sunny, 22 degrees · 7 emails today · The library: your book is in", previewOf("Sunny, 22 degrees\n\n7 emails today\n\nThe library:\nyour book is in"))
+        // A line only broken for its width goes on; one that has ended needs nothing more.
+        assertEquals("It is ready and waits for you. Shall I send it?", previewOf("It is ready and\nwaits for you.\n\nShall I send it?"))
+        assertEquals("Two things: the first · the second.", previewOf("Two things:\n- the **first**\n- the second."))
+        assertEquals("All done. Next: tests", previewOf("**All done.**\n\nNext:\n- tests"))
     }
 
     @Test
@@ -330,7 +339,7 @@ class OtherChatsTest {
 
     @Test
     fun aTableReadsAsItsCells() {
-        assertEquals("A · B 1 · 2", previewOf("| A | B |\n|---|:-:|\n| 1 | 2 |"))
+        assertEquals("A · B · 1 · 2", previewOf("| A | B |\n|---|:-:|\n| 1 | 2 |"))
     }
 
     @Test

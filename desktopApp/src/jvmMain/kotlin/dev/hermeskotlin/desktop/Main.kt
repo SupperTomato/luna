@@ -79,6 +79,7 @@ import dev.hermeskotlin.core.storage.startDesktopStorageFresh
 import dev.hermeskotlin.desktop.web.Jcef
 import dev.hermeskotlin.ui.App
 import dev.hermeskotlin.ui.DesktopBack
+import dev.hermeskotlin.ui.LunaTheme
 import dev.hermeskotlin.ui.LocalDesktopBack
 import dev.hermeskotlin.ui.LocalFocusHeld
 import dev.hermeskotlin.ui.QuickEntryHotkey
@@ -476,13 +477,14 @@ fun main(args: Array<String>) {
                 lastNotice = null
                 lastLinuxOwner = null
             },
+            // What each does, in the order one reaches for them: into the app, startup, then the app itself.
             menu = {
                 Item(stringResource(Res.string.tray_open), onClick = ::show)
                 Item(stringResource(Res.string.tray_new_chat)) {
                     show()
                     links.newChat()
                 }
-                Item(stringResource(Res.string.tray_quick_entry), onClick = { quickOpen = true; quickRaise++ })
+                Item(stringResource(Res.string.moon_desktop_tray_ask), onClick = { quickOpen = true; quickRaise++ })
                 Separator()
                 val control = startupControl
                 if (control != null && startupState != null) {
@@ -501,13 +503,17 @@ fun main(args: Array<String>) {
         val toTray = settings.closeToTray && java.awt.SystemTray.isSupported()
         val windowState = rememberWindowState(placement = placement, position = position, size = size)
         WindowMemory.Remember(windowState, koin.get(), saved)
+        // Closed, it stays in the tray when the setting says so; otherwise Luna quits.
+        fun closeWindow() {
+            if (toTray) windowShown = false else exitApplication()
+        }
         Window(
-            // Closed, it stays in the tray when the setting says so; otherwise Luna quits.
-            onCloseRequest = { if (toTray) windowShown = false else exitApplication() },
+            onCloseRequest = ::closeWindow,
             visible = windowShown,
             title = TITLE,
             icon = icon,
             state = windowState,
+            undecorated = WindowChrome.ownFrame,
             // The app's shortcuts go before anything focused, so Ctrl+N is a new chat even from the composer.
             onPreviewKeyEvent = { event -> !PrimarySelection.isSynthetic(event) && Shortcut.of(event, mac)?.let(shortcuts::fire) ?: false },
             onKeyEvent = { event ->
@@ -543,7 +549,7 @@ fun main(args: Array<String>) {
                 }
                 if (focused.value && connection.state.value is ConnectionState.Reconnecting) connection.retry()
             }
-            val titleBar = DesktopTitleBar.rememberFor(window)
+            val titleBar = DesktopTitleBar.rememberFor(window, windowState, ::closeWindow)
             val focusHeld = remember { mutableStateOf(false) }
             CompositionLocalProvider(
                 desktopScrolling(window),
@@ -563,7 +569,7 @@ fun main(args: Array<String>) {
                             true
                         }
                         Shortcut.CloseWindow -> {
-                            if (toTray) windowShown = false else exitApplication()
+                            closeWindow()
                             true
                         }
                         else -> false
@@ -574,13 +580,13 @@ fun main(args: Array<String>) {
                         App(
                             appVersion = System.getProperty("luna.version"),
                             releasesRepo = System.getProperty("luna.releasesRepo"),
-                            onDarkTheme = { titleBar?.dark(it) },
                             onBackground = { paintWindowBackground(window, it) },
                             titleBar = titleBar?.forScreens(),
                             // Signed out of a gateway, or left for another: its chats' windows close, calls and all.
                             onSessionEnded = { url -> chatWindows.removeAll { it.target.gateway.url == url } },
                         )
                     }
+                    if (titleBar != null) LunaTheme { titleBar.Buttons() }
                 }
             }
         }
@@ -637,6 +643,14 @@ fun main(args: Array<String>) {
                 if (target == QuickTarget.NewChat || !shortcuts.fire(Shortcut.Prompt(text))) {
                     links.newChat(ComposeDraft(text = text, start = DraftStart.Send))
                 }
+            },
+            chats = { savedQuickChats(koin.getOrNull(), koin.get(), host.session.value?.gateway) },
+            onOpen = { chat ->
+                quickOpen = false
+                quickRaise = 0
+                show()
+                // By its own profile, and only while the gateway it was listed for is still the one on screen.
+                if (host.session.value?.gateway == chat.gateway) links.open(chat.id, chat.title, profile = chat.profile.orEmpty())
             },
         )
     }

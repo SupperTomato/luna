@@ -3,18 +3,22 @@ package dev.hermeskotlin.ui.gitreview4
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import dev.hermeskotlin.core.gitreview4.GitAction
+import dev.hermeskotlin.core.gitreview4.GitDiffLoad
 import dev.hermeskotlin.core.gitreview4.GitRemote
 import dev.hermeskotlin.core.gitreview4.GitReviewFile
+import dev.hermeskotlin.core.gitreview4.GitReviewModel
 import dev.hermeskotlin.core.gitreview4.GitReviewPhase
 import dev.hermeskotlin.core.gitreview4.GitReviewState
 import dev.hermeskotlin.core.gitreview4.GitShipInfo
@@ -28,7 +32,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Nothing in the Git review sheet changes the repo or reaches a remote until its confirm dialog is answered. */
+/**
+ * In the Git review sheet nothing throws work away, moves the folder or reaches a remote until its confirm dialog is
+ * answered. A tick stages at once, as another takes it back, and a commit waits for its words.
+ */
 @OptIn(ExperimentalTestApi::class)
 class GitReviewSheetUiTest {
 
@@ -86,12 +93,46 @@ class GitReviewSheetUiTest {
     fun aCommitWithNothingStagedSaysEveryFileGoesInAndNeedsAMessage() = runComposeUiTest {
         val actions = mutableListOf<GitAction>()
         show(ready, actions)
-        onNode(hasText("Commit") and hasClickAction()).performClick()
         onNodeWithText("Nothing is staged, so this stages every changed file, new files included, and commits them all.").assertExists()
         onNode(hasText("Commit 3 files") and hasClickAction()).assertIsNotEnabled()
         onNode(hasSetTextAction()).performTextInput("Trim blank lines")
         onNode(hasText("Commit 3 files") and hasClickAction()).performClick()
         assertEquals(listOf<GitAction>(GitAction.Commit("Trim blank lines")), actions)
+    }
+
+    @Test
+    fun aTickStagesAFileAtOnceAndTheNextOneTakesItBack() = runComposeUiTest {
+        val actions = mutableListOf<GitAction>()
+        show(
+            ready.copy(
+                status = status.copy(staged = 1, unstaged = 1, files = status.files.map { if (it.path == "README.md") it.copy(staged = true, unstaged = false) else it }),
+                files = files.map { if (it.path == "README.md") it.copy(staged = true) else it },
+            ),
+            actions,
+        )
+        onNodeWithContentDescription("Stage README.md").performScrollTo().assertIsOn().performClick()
+        onNodeWithContentDescription("Stage src/Parser.kt").performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf(GitAction.Unstage("README.md"), GitAction.Stage("src/Parser.kt")), actions)
+    }
+
+    @Test
+    fun aFileOpensOnItsOwnPageAndBackReturnsToTheList() = runComposeUiTest {
+        val actions = mutableListOf<GitAction>()
+        val diff = "@@ -1,2 +1,2 @@\n fun parse() {\n-    old()\n+    fresh()\n"
+        show(ready.copy(diffs = mapOf(GitReviewModel.diffKey("src/Parser.kt", false) to GitDiffLoad(text = diff))), actions)
+        onNodeWithText("Parser.kt").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("fresh()", substring = true).assertExists()
+        onNodeWithText("README.md").assertDoesNotExist()
+        // What throws the file's changes away still asks.
+        onNodeWithText("Discard").performClick()
+        onNodeWithText("Discard changes to src/Parser.kt?").assertExists()
+        assertTrue(actions.isEmpty())
+        onNodeWithText("Cancel").performClick()
+        waitForIdle()
+        onNodeWithContentDescription("Back").performClick()
+        waitForIdle()
+        onNodeWithText("README.md").assertExists()
     }
 
     @Test

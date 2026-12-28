@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moon_shell_key_move">Move</string>
+    <string name="moon_shell_key_open">Open</string>
+    <string name="moon_shell_icon_moonlight">Moonlight</string>
+    <string name="moon_shell_icon_blue">Blue moon</string>
+    <string name="moon_shell_icon_ink">Ink</string>
+    <string name="moon_shell_icon_harvest">Harvest moon</string>
+    <string name="moon_shell_icon_strawberry">Strawberry moon</string>
+    <string name="moon_shell_icon_earthshine">Earthshine</string>
+    <string name="moon_shell_icon_eclipse">Eclipse</string>
+    <string name="moon_shell_icon_crescent">Crescent</string>
+    <string name="moon_shell_icon_horizon">Horizon</string>
+    <string name="moon_shell_menu_close">Close the menu</string>
+</resources>

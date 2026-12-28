@@ -8,6 +8,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -31,10 +32,19 @@ data class JourneyNode(
     val useCount: Int = 0,
     val state: String? = null,
     val pinned: Boolean = false,
-    /** The memory file a memory comes from (`MEMORY.md`, `USER.md`). */
+    /** The graph calls these `memory` and `profile`; older graphs use filenames. */
     val memorySource: String? = null,
 ) {
     val isMemory: Boolean get() = kind == "memory"
+
+    val memoryFile: String
+        get() {
+            val source = memorySource?.takeIf { it.isNotBlank() } ?: id.substringAfter("memory:", "").substringBefore(':')
+            return when (source.substringAfterLast('/')) {
+                "profile", "USER.md" -> "USER.md"
+                else -> "MEMORY.md"
+            }
+        }
 
     /** [label] without the bookkeeping comments memory files carry (`<!-- observed: … -->`). */
     val title: String
@@ -55,33 +65,39 @@ data class JourneyGraph(val nodes: List<JourneyNode> = emptyList()) {
 /** A node's current text: the skill's SKILL.md or the memory chunk. */
 @Serializable
 data class JourneyNodeDetail(
-    val ok: Boolean = true,
+    val ok: Boolean = false,
     val kind: String? = null,
     val label: String? = null,
     val content: String? = null,
+    val id: String? = null,
+    /** Absent on gateways without atomic Journey writes. Never derive these from displayed text. */
+    val revision: String? = null,
+    val anchor: String? = null,
+    val writeProfile: String? = null,
+    val historyScope: String? = null,
 )
 
 /** What a change to a node answered: the gateway's own words ("archived 'x' — restore with: …"). */
 @Serializable
-data class JourneyChange(val ok: Boolean = true, val message: String? = null)
+data class JourneyChange(val ok: Boolean = false, val message: String? = null)
 
 /**
- * Desktop's star map data (`/api/learning/graph`, `/api/learning/node`): read, and rewritten or deleted through
- * the same route's PUT and DELETE (hermes_cli/web_routers/status.py). A skill is archived rather than deleted,
- * so `hermes curator restore` brings it back; a memory is removed from its file. A refusal (a pinned skill, a
- * memory id gone stale since the graph was read, an empty memory) comes back as a 400 with the reason.
+ * Read the graph and node detail from Desktop's star map routes. [commit] writes a reviewed snapshot
+ * to the dedicated conditional endpoint. The original [update] and [delete] methods are unversioned
+ * legacy calls only; never retry a refused conditional request there.
  */
-class JourneyApi(private val client: HttpClient) {
+class JourneyApi(internal val client: HttpClient) {
 
     suspend fun graph(url: GatewayUrl, profile: String? = null): ApiResult<JourneyGraph> =
         apiCall {
             client.get(url.resolve("api/learning/graph")) { profile?.let { parameter("profile", it) } }
         }.map { it.body<JourneyGraph>() }
 
-    suspend fun node(url: GatewayUrl, id: String, profile: String? = null): ApiResult<JourneyNodeDetail> =
+    suspend fun node(url: GatewayUrl, id: String, profile: String? = null, anchor: String? = null): ApiResult<JourneyNodeDetail> =
         apiCall {
             client.get(url.resolve("api/learning/node")) {
                 parameter("id", id)
+                anchor?.let { header("X-Journey-Anchor", it) }
                 profile?.let { parameter("profile", it) }
             }
         }.map { it.body<JourneyNodeDetail>() }

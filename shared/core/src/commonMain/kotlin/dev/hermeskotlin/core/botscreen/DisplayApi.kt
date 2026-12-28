@@ -24,7 +24,7 @@ class GatewayUnreachable : Exception("The gateway isn't connected.")
  * A gateway older than the Bot Desktop has no `display.*` at all and answers "method not found": the calls return
  * null, so the app can say the gateway has no screen instead of failing. Any other error is the gateway's own answer
  * (it refuses to stop a screen a human holds) and travels on as an [RpcException]. A call that never reached the
- * gateway raises [GatewayUnreachable]. Ported from Giton22/kyllene PR #319 (MIT).
+ * gateway raises [GatewayUnreachable]. Ported from Giton22 PR #319 (MIT).
  */
 class DisplayApi(private val connection: GatewayConnection) {
 

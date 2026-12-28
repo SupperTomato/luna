@@ -1,15 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The widget's Photos button (entry3): its glyph on a brand-blue circle, 40dp, as the other actions. -->
+<!-- The widget's Photos key (entry3): its glyph alone, 24dp of a 56dp square as the other keys', in the pane's ink. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:width="40dp"
-        android:height="40dp">
-        <shape android:shape="oval">
-            <solid android:color="@color/launcher_background" />
-        </shape>
-    </item>
-    <item
-        android:width="40dp"
-        android:height="40dp"
-        android:drawable="@drawable/ea3_ic_photos_foreground" />
+        android:width="56dp"
+        android:height="56dp"
+        android:drawable="@drawable/ea3_ic_photos_foreground"
+        android:gravity="center" />
 </layer-list>

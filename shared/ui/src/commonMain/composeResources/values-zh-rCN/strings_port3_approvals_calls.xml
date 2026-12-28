@@ -29,7 +29,7 @@
     <string name="approvals3_rules_none">没有始终允许规则。</string>
     <string name="approvals3_rules_failed">无法从网关读取规则。</string>
     <string name="approvals3_rules_unavailable">登录网关后可查看其规则。</string>
-    <string name="approvals3_rules_no_plugin">备注和到期时间需要网关安装 kyllene-approval-rules 插件。</string>
+    <string name="approvals3_rules_no_plugin">备注和到期时间需要网关安装 approval-rules 插件。</string>
     <string name="approvals3_rules_add">添加规则</string>
     <string name="approvals3_rules_add_message">Hermes 会直接执行匹配项：完整命令、通配符（如 “git status *”）或规则名称。</string>
     <string name="approvals3_rules_add_hint">命令、通配符或规则名</string>
@@ -45,8 +45,8 @@
     <string name="approvals3_confirm">确认允许</string>
     <string name="approvals3_confirm_setting_detail">在应用内和通知中“允许”前需指纹、面容或锁屏验证。拒绝从不需要。关闭审批时也会验证。</string>
     <string name="approvals3_confirm_off">关闭</string>
-    <string name="approvals3_confirm_first">每个对话首次</string>
-    <string name="approvals3_confirm_every">每次允许</string>
+    <string name="approvals3_confirm_first">每个对话一次</string>
+    <string name="approvals3_confirm_every">每次</string>
     <string name="approvals3_confirm_title">确认是你本人</string>
     <string name="approvals3_confirm_detail">Hermes 将在你的电脑上执行此命令</string>
     <string name="approvals3_confirm_off_title">关闭审批？</string>

@@ -1,155 +1,161 @@
 package dev.hermeskotlin.ui
 
-import dev.hermeskotlin.ui.chat.rememberChatFilesPanels
-import dev.hermeskotlin.ui.chat.ChatFilesOverlays
-import dev.hermeskotlin.ui.chat.ChatFilesMenuActions
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.bots.Bot
+import dev.hermeskotlin.core.chat.ChatState
+import dev.hermeskotlin.core.chat.ComposeDraft
+import dev.hermeskotlin.core.chat.DraftStart
+import dev.hermeskotlin.core.inbox.InboxLink
+import dev.hermeskotlin.core.inbox.InboxLinks
+import dev.hermeskotlin.core.media.GatewayFile
+import dev.hermeskotlin.core.media.MediaApi
+import dev.hermeskotlin.core.rooms.RoomLinks
+import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.settings.ThemeMode
-import dev.hermeskotlin.designsystem.AccentPalette
 import dev.hermeskotlin.designsystem.LocalAccentPalette
-import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import dev.hermeskotlin.designsystem.LocalDesignWords
-import dev.hermeskotlin.ui.components.rememberDesignWords
-import dev.hermeskotlin.designsystem.hermesTheme
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.Dialog
 import dev.hermeskotlin.designsystem.components.LocalCodeWrap
 import dev.hermeskotlin.designsystem.components.LocalGlow
 import dev.hermeskotlin.designsystem.components.LocalOpenModals
 import dev.hermeskotlin.designsystem.components.OpenModals
-import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Spinner
 import dev.hermeskotlin.designsystem.components.rememberSidebarState
-import dev.hermeskotlin.core.bots.Bot
-import dev.hermeskotlin.core.chat.DraftStart
+import dev.hermeskotlin.designsystem.hermesTheme
 import dev.hermeskotlin.ui.automation.NewChatLinkDialog
-import dev.hermeskotlin.ui.bots.BotEditor
-import dev.hermeskotlin.ui.bots.BotFaces
-import dev.hermeskotlin.designsystem.components.Dialog
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.ui.bots.StartOverDialog
-import dev.hermeskotlin.ui.bots.BotsViewModel
-import dev.hermeskotlin.ui.bots.LocalBotFaces
-import dev.hermeskotlin.ui.chat.FindRequest
-import dev.hermeskotlin.ui.chat.keepsFindRequest
-import dev.hermeskotlin.ui.chat.searchFindRequest
-import dev.hermeskotlin.ui.chat.ChatScreen
-import dev.hermeskotlin.ui.chat.ShareTargetSheet
-import dev.hermeskotlin.ui.chat.GreetingPlaces
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import dev.hermeskotlin.ui.rooms.RoomScreen
-import dev.hermeskotlin.ui.rooms.DesktopRoomScreen
-import dev.hermeskotlin.ui.rooms.RoomsViewModel
-import dev.hermeskotlin.ui.rooms.RoomFileLink
-import dev.hermeskotlin.core.media.GatewayFile
-import dev.hermeskotlin.core.media.MediaApi
-import dev.hermeskotlin.ui.chat.GatewayFileViewer
-import dev.hermeskotlin.ui.chat.ChatViewModel
-import dev.hermeskotlin.ui.chat.ReadingModeChat
-import dev.hermeskotlin.ui.chat.ModelConfirmDialog
-import dev.hermeskotlin.ui.chat.ModelSheet
-import dev.hermeskotlin.ui.chat.ProvideReplySpeaker
-import dev.hermeskotlin.ui.chat.ReplySpeakerSource
-import dev.hermeskotlin.ui.chat.replySpeaker
-import dev.hermeskotlin.ui.sessions.CapabilitiesPage
-import dev.hermeskotlin.ui.sessions.ConfigPage
-import dev.hermeskotlin.core.chat.ChatState
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import dev.hermeskotlin.ui.backup.BackupOfferCard
 import dev.hermeskotlin.ui.backup.BackupViewModel
 import dev.hermeskotlin.ui.backup.LocalBackupOffer
+import dev.hermeskotlin.ui.bots.BotEditor
+import dev.hermeskotlin.ui.bots.BotFaces
+import dev.hermeskotlin.ui.bots.BotsViewModel
+import dev.hermeskotlin.ui.bots.LocalBotFaces
+import dev.hermeskotlin.ui.bots.StartOverDialog
+import dev.hermeskotlin.ui.chat.ChatFilesMenuActions
+import dev.hermeskotlin.ui.chat.ChatFilesOverlays
+import dev.hermeskotlin.ui.chat.ChatScreen
+import dev.hermeskotlin.ui.chat.ChatViewModel
+import dev.hermeskotlin.ui.chat.FindRequest
+import dev.hermeskotlin.ui.chat.GatewayFileViewer
+import dev.hermeskotlin.ui.chat.GreetingPlaces
+import dev.hermeskotlin.ui.chat.ModelConfirmDialog
+import dev.hermeskotlin.ui.chat.ModelSheet
+import dev.hermeskotlin.ui.chat.ProvideReplySpeaker
+import dev.hermeskotlin.ui.chat.ReadingModeChat
+import dev.hermeskotlin.ui.chat.ReplySpeakerSource
+import dev.hermeskotlin.ui.chat.ShareTargetSheet
+import dev.hermeskotlin.ui.chat.keepsFindRequest
+import dev.hermeskotlin.ui.chat.rememberChatFilesPanels
+import dev.hermeskotlin.ui.chat.replySpeaker
+import dev.hermeskotlin.ui.chat.searchFindRequest
+import dev.hermeskotlin.ui.components.CommandPalette
+import dev.hermeskotlin.ui.components.ProvideAppWords
+import dev.hermeskotlin.ui.components.TimeWords
+import dev.hermeskotlin.ui.components.rememberDesignWords
+import dev.hermeskotlin.ui.components.rememberTimeWords
 import dev.hermeskotlin.ui.connect.ConnectScreen
 import dev.hermeskotlin.ui.gateways.FailoverToast
 import dev.hermeskotlin.ui.gateways.GatewaysSheet
+import dev.hermeskotlin.ui.inbox.Words
+import dev.hermeskotlin.ui.plugins.PluginWebView
+import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.rooms.DesktopRoomScreen
+import dev.hermeskotlin.ui.rooms.RoomFileLink
+import dev.hermeskotlin.ui.rooms.RoomScreen
+import dev.hermeskotlin.ui.rooms.RoomsViewModel
 import dev.hermeskotlin.ui.sessions.ArchiveUndoToast
+import dev.hermeskotlin.ui.sessions.CapabilitiesPage
 import dev.hermeskotlin.ui.sessions.ChatMenu
+import dev.hermeskotlin.ui.sessions.ConfigPage
+import dev.hermeskotlin.ui.sessions.OtherChat
+import dev.hermeskotlin.ui.sessions.OtherChatEvent
+import dev.hermeskotlin.ui.sessions.OtherChatRow
+import dev.hermeskotlin.ui.sessions.OtherChatsViewModel
+import dev.hermeskotlin.ui.sessions.SessionsBadge
 import dev.hermeskotlin.ui.sessions.SessionsSidebar
+import dev.hermeskotlin.ui.sessions.SessionsViewModel
 import dev.hermeskotlin.ui.sessions.ShownChats
-import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.ui.settings.AppLockCover
 import dev.hermeskotlin.ui.settings.PhoneQuestion
 import dev.hermeskotlin.ui.settings.PhoneQuestionDialog
 import dev.hermeskotlin.ui.settings.SettingsScreen
-import dev.hermeskotlin.ui.plugins.PluginWebView
+import dev.hermeskotlin.ui.shell.LunaPageOver
+import dev.hermeskotlin.ui.shell.comesForward
 import dev.hermeskotlin.ui.signin.SignInScreen
 import dev.hermeskotlin.ui.update.LocalSupportOffer
 import dev.hermeskotlin.ui.update.LocalUpdateOffer
 import dev.hermeskotlin.ui.update.rememberSupportOffer
 import dev.hermeskotlin.ui.update.rememberUpdateOffer
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import dev.hermeskotlin.core.inbox.InboxLink
-import dev.hermeskotlin.core.inbox.InboxLinks
-import dev.hermeskotlin.core.rooms.RoomLinks
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
-import dev.hermeskotlin.ui.sessions.OtherChat
-import dev.hermeskotlin.ui.sessions.OtherChatEvent
-import dev.hermeskotlin.ui.sessions.OtherChatRow
-import dev.hermeskotlin.ui.sessions.OtherChatsViewModel
-import dev.hermeskotlin.ui.sessions.SessionsBadge
-import dev.hermeskotlin.ui.sessions.SessionsViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import dev.hermeskotlin.ui.components.CommandPalette
-import dev.hermeskotlin.ui.components.ProvideAppWords
-import dev.hermeskotlin.ui.components.TimeWords
-import dev.hermeskotlin.ui.components.rememberTimeWords
-import dev.hermeskotlin.ui.inbox.Words
-import dev.hermeskotlin.ui.resources.*
-import org.jetbrains.compose.resources.stringResource
 
 /** The current [AppSettings], for screens that change how they draw. */
 val LocalAppSettings = compositionLocalOf { AppSettings() }
 
 /** The app's own version name, shown in Settings; null when the platform didn't pass one. */
 val LocalAppVersion = staticCompositionLocalOf<String?> { null }
+
+/** A conversation bubble supplies its own activity's models, sharing neither the main chat nor its links. */
+interface BubbleModels {
+    val appModel: AppViewModel
+    val chatModel: ChatViewModel
+}
 
 /**
  * Root composable shared by every platform. Koin must be started by the platform host first.
@@ -173,6 +179,7 @@ fun App(
     phoneQuestion: PhoneQuestion? = null,
     titleBar: TitleBar? = null,
     onSessionEnded: (gatewayUrl: String) -> Unit = {},
+    bubble: BubbleModels? = null,
 ) {
     // Nothing is drawn until the stored settings are read, so the first frame has the right theme.
     val settingsStore = koinInject<SettingsStore>()
@@ -234,7 +241,7 @@ fun App(
                     } else {
                         // Luna's sky behind every screen; a screen that wants stars asks for them (designsystem LunaSky.kt).
                         dev.hermeskotlin.designsystem.components.SkyBackground(Modifier.fillMaxSize().background(ground)) {
-                            AdaptiveWindow(compactCover = settings.compactCoverScreen) { Routes() }
+                            AdaptiveWindow(compactCover = settings.compactCoverScreen) { Routes(bubble) }
                         }
                         PhoneQuestionDialog(phoneQuestion)
                         // The last crash, then what's new after an update; also wakes settings sync (AppStartNotices.kt).
@@ -304,12 +311,11 @@ private val MAIN_PAGE_WIDTH = 880.dp
 /** A page of panes side by side (a list and what's open in it) stretches further before it centres. */
 private val WIDE_PAGE_WIDTH = 1240.dp
 
-/** A page drawn over another: every press, wheel turn and hover stops here, whatever the page leaves untaken. */
-internal fun Modifier.coverPointer(): Modifier = pointerInput(Unit) {
-    awaitPointerEventScope {
-        while (true) awaitPointerEvent().changes.forEach { it.consume() }
-    }
-}
+/**
+ * A page drawn over another: every press, wheel turn and hover stops here. Being there is enough, as only the frontmost of
+ * what overlaps is asked. It must not take the events itself: a tap whose finger slips a pixel would then be nobody's.
+ */
+internal fun Modifier.coverPointer(): Modifier = pointerInput(Unit) {}
 
 private fun isDark(settings: AppSettings, systemDark: Boolean): Boolean = when (settings.theme) {
     ThemeMode.System -> systemDark
@@ -375,8 +381,8 @@ private fun callErrorText(error: CallError): String = when (error) {
 }
 
 @Composable
-private fun Routes() {
-    val app: AppViewModel = koinViewModel()
+private fun Routes(bubble: BubbleModels?) {
+    val app: AppViewModel = bubble?.appModel ?: koinViewModel()
     val route by app.route.collectAsStateWithLifecycle()
     val firstRun = dev.hermeskotlin.ui.connect.rememberLunaFirstRun(route)
     val callError by app.callError.collectAsStateWithLifecycle()
@@ -448,6 +454,7 @@ private fun Routes() {
                     null -> null
                 },
                 onSignedIn = { app.onSignedIn(r.gateway) },
+                onFirstSignIn = { app.onFirstSignIn(r.gateway) },
                 // With nothing else saved, the sheet would only offer "Add a gateway".
                 onChangeGateway = {
                     when {
@@ -460,7 +467,7 @@ private fun Routes() {
         }
 
         is Route.Chat -> {
-            val chat: ChatViewModel = koinViewModel()
+            val chat: ChatViewModel = bubble?.chatModel ?: koinViewModel()
             SideEffect { boundChat.value = chat }
             // The backup found on this gateway after the sign-in, offered on a card in the chat list. Restore opens
             // its preview over Settings, where what it turns up can be set up.
@@ -480,7 +487,8 @@ private fun Routes() {
             )
             CompositionLocalProvider(LocalBackupOffer provides card) {
                 Home(
-                    r, app, onOpenGateways = { gatewaysOpen = true }, onRevealChat = ::revealChat, chat = chat,
+                    r, app, onOpenGateways = { gatewaysOpen = true }, onRevealChat = { revealChat() }, chat = chat,
+                    bubble = bubble != null,
                     openSettings = restoreAsked, onSettingsOpened = { restoreAsked = false }, onCloseBackup = backup::close,
                 )
             }
@@ -568,7 +576,7 @@ private fun EndVoiceWithSession(onSessionEnded: (gatewayUrl: String) -> Unit) {
 }
 
 /** The bot editor's subject: [bot] to change, or null for a new one. */
-private class BotEditing(val bot: Bot?)
+private class BotEditing(val bot: Bot?, val openRoutines: () -> Unit)
 
 /** The signed-in home: the chat, with the sessions sidebar to its left (a drawer on phones, docked on wide screens). */
 @Composable
@@ -578,6 +586,7 @@ private fun Home(
     onOpenGateways: () -> Unit,
     onRevealChat: () -> Unit,
     chat: ChatViewModel,
+    bubble: Boolean,
     /** Settings is asked for from outside the screens (the backup card's Restore); [onSettingsOpened] once it's open. */
     openSettings: Boolean = false,
     onSettingsOpened: () -> Unit = {},
@@ -634,7 +643,7 @@ private fun Home(
     var openDesktopRoom by rememberSaveable { mutableStateOf<String?>(null) }
     val desktopRoom = openDesktopRoom?.let { key -> roster.desktopRooms.firstOrNull { it.key == key } }
     // A file a room's bot linked to, open over the room; it closes when the gateway or the room changes.
-    val roomKey = RoomFileLink.roomKey(openRoom?.room?.roomId, desktopRoom?.key)
+    val roomKey = RoomFileLink.roomKey(openRoom?.room?.localKey, desktopRoom?.key)
     var roomFile by rememberSaveable(route.gateway.url, roomKey, stateSaver = RoomFileLink.Saver) { mutableStateOf<RoomFileLink?>(null) }
     val openRoomFile: (String?, GatewayFile) -> Unit = { profile, file ->
         if (roomKey != null) roomFile = RoomFileLink(route.gateway.gatewayUrl, roomKey, profile, file)
@@ -731,7 +740,7 @@ private fun Home(
     // Only one of them consumes, after the drawer has settled, so the opening isn't cut short. A touch that
     // stops the opening halfway still hands the link on: kept pending, the same notification tapped again
     // would change nothing and open nothing.
-    val inboxLinks = koinInject<InboxLinks>()
+    val inboxLinks = if (bubble) remember { InboxLinks() } else koinInject<InboxLinks>()
     val inboxLink by inboxLinks.pending.collectAsStateWithLifecycle()
     var shownInboxLink by remember { mutableStateOf<InboxLink?>(null) }
     LaunchedEffect(inboxLink) {
@@ -745,7 +754,7 @@ private fun Home(
         }
     }
     // A room asked for from outside the screens (a tapped notification) opens over the chat.
-    val roomLinks = koinInject<RoomLinks>()
+    val roomLinks = if (bubble) remember { RoomLinks() } else koinInject<RoomLinks>()
     val roomLink by roomLinks.pending.collectAsStateWithLifecycle()
     LaunchedEffect(roomLink) {
         val link = roomLink ?: return@LaunchedEffect
@@ -830,7 +839,7 @@ private fun Home(
     // Before the chat list's Back, so that one and any later come first: only leaving the app waits (Dictation3Pill.kt).
     dev.hermeskotlin.ui.chat.Dictation3LeaveHold(chat, chatShown)
     // A phone's Back in the chat goes Home, and on Home leaves the app (ui/shell/LunaShell.kt).
-    dev.hermeskotlin.ui.shell.LunaHomeBackHandler(shell, chatShown, onShowContent = ::closeDrawer)
+    dev.hermeskotlin.ui.shell.LunaHomeBackHandler(shell, chatShown, onShowContent = { closeDrawer() })
     // Home over the chat on a phone: the list says it all there, so the banner waits until the chat shows.
     val drawerOver by remember { derivedStateOf { shell.listOver } }
     LocalConversationViewed.current?.let { notify ->
@@ -843,7 +852,8 @@ private fun Home(
         val viewed = when {
             !lifecycleState.isAtLeast(Lifecycle.State.RESUMED) || drawerOver || settingsOpen || pluginUrl != null ||
                 editing != null || pageShown || crossRoom != null || desktopRoom != null || roomFile != null -> null
-            room != null -> if (!room.loading && room.error == null) ViewedConversation.Room(route.gateway.url, room.room.roomId) else null
+            // Only the ordinary launch-profile poll creates room notifications, keyed by bare room id.
+            room != null -> if (room.inSidebar && !room.loading && room.error == null) ViewedConversation.Room(route.gateway.url, room.room.roomId) else null
             owner != null && owner.copy(readUpTo = null) == route.target.copy(readUpTo = null) &&
                 readPosition != null && transcript.state.historyLoaded && transcript.state.historyRead &&
                 openSessionId != null && openSessionId == transcript.state.storedSessionId ->
@@ -986,7 +996,9 @@ private fun Home(
         list = {
             // Home on a phone, the nav glass sidebar where it's docked (ui/home, ui/shell).
             val listMode = if (shell.docked) dev.hermeskotlin.ui.shell.LunaListMode.Nav else dev.hermeskotlin.ui.shell.LunaListMode.Home
-            CompositionLocalProvider(dev.hermeskotlin.ui.shell.LocalLunaListMode provides listMode) { SessionsSidebar(
+            // A deleted bot's chat has nowhere left to go to.
+            val leaveBot = { bot: Bot -> if (route.target.bot?.name == bot.name || route.target.profile == bot.name) app.newChat() }
+            CompositionLocalProvider(LocalBotFaces provides faces, dev.hermeskotlin.ui.shell.LocalLunaListMode provides listMode) { SessionsSidebar(
                 gateway = route.gateway,
                 profile = chatsProfile,
                 // A page in the chat's place: no chat is showing, so none is marked.
@@ -1015,6 +1027,10 @@ private fun Home(
                     app.newChat(cwd = project?.path?.takeIf { !project.isNoProject }, picked = project != null)
                     closeDrawerToChat()
                 },
+                onAsk = { words, project ->
+                    app.newChat(ComposeDraft(words, start = DraftStart.Send), cwd = project?.path?.takeIf { !project.isNoProject }, picked = project != null)
+                    closeDrawerToChat()
+                },
                 onDeleted = { deleted, next -> if (deleted.id == openSessionId) leaveDeleted(next) },
                 onSessionExpired = app::onSessionExpired,
                 onSignOut = app::signOut,
@@ -1040,9 +1056,10 @@ private fun Home(
                     app.newBotChat(bot)
                     closeDrawerToChat()
                 },
-                onEditBot = { bot -> editing = BotEditing(bot) },
-                onBotDeleted = { bot -> if (route.target.bot?.name == bot.name || route.target.profile == bot.name) app.newChat() },
+                onEditBot = { bot, routines -> editing = BotEditing(bot, routines) },
+                onBotDeleted = leaveBot,
                 onOpenRoom = { room ->
+                    openDesktopRoom = null
                     rooms.open(room)
                     closeDrawer()
                 },
@@ -1089,7 +1106,7 @@ private fun Home(
                 page != null -> Box(Modifier.fillMaxSize().background(Theme[colors][background]), contentAlignment = Alignment.TopCenter) {
                     // By its kind alone: a bot's routines are "routines", not the bot's name.
                     key(mainPage.key) { TimeOpening(mainPage.key?.substringBefore(':') ?: "page") }
-                    Box(Modifier.widthIn(max = if (mainPage.wide) WIDE_PAGE_WIDTH else MAIN_PAGE_WIDTH).fillMaxSize()) { page() }
+                    Box(Modifier.widthIn(max = if (mainPage.wide) WIDE_PAGE_WIDTH else MAIN_PAGE_WIDTH).fillMaxSize().comesForward(mainPage.key, opened = true)) { page() }
                 }
                 openRoom != null -> RoomScreen(
                     viewModel = rooms,
@@ -1319,6 +1336,7 @@ private fun Home(
     NewChatLinkDialog(linkSend, onSend = app::sendLinkText, onEdit = app::editLinkText, onDismiss = app::dismissLinkText)
 
     val chatFiles = rememberChatFilesPanels()
+    val scratchpad = dev.hermeskotlin.ui.scratch.rememberScratchpad(route.target, openSessionId, launchProfile, chat, sessions)
     val liveNotes = dev.hermeskotlin.ui.livenotes.rememberLiveNotesPanel()
     val gitReview = dev.hermeskotlin.ui.gitreview4.rememberGitReviewPanel()
     val chatTerminal = dev.hermeskotlin.ui.terminal.rememberTerminalPanel()
@@ -1345,10 +1363,13 @@ private fun Home(
         onOpenChat = app::openSession,
         shownChats = shownChats,
         extraActions = { dismiss ->
+            dev.hermeskotlin.ui.chat.TimelineMenuAction(chat, route.target, openSessionId, dismiss)
             ChatFilesMenuActions(chatFiles, dismiss)
+            dev.hermeskotlin.ui.scratch.ScratchpadMenuAction(scratchpad, dismiss)
             dev.hermeskotlin.ui.livenotes.LiveNotesMenuAction(liveNotes, dismiss)
             dev.hermeskotlin.ui.gitreview4.GitReviewMenuAction(gitReview, dismiss)
             dev.hermeskotlin.ui.terminal.ChatTerminalMenuAction(chatTerminal, openSessionId, dismiss)
+            dev.hermeskotlin.ui.voice.HandoffMenuAction(chat.voice, dismiss, chat::openHandoff)
             dev.hermeskotlin.ui.voice.RecentAudioMenuAction(recentAudio, dismiss)
             // Outline of a long chat; this chat's display settings (composer3).
             dev.hermeskotlin.ui.composer3.Composer3ChatMenuActions(dismiss)
@@ -1391,33 +1412,47 @@ private fun Home(
         var capabilitiesOpen by remember { mutableStateOf(false) }
         var configOpen by remember { mutableStateOf(false) }
         val live = target.bot?.let { edited -> roster.all.firstOrNull { it.name == edited.name } ?: edited }
-        BotEditor(
-            bot = target.bot,
-            taken = roster.all.map { it.name }.toSet(),
-            busy = busy,
-            saveError = saveError,
-            loadDetails = { target.bot?.let { bots.details(it) } },
-            onBack = { editing = null },
-            onCreate = { draft ->
-                bots.create(draft, onDone = { editing = null }) { bot, id ->
-                    app.openBotChat(bot, id)
-                    closeDrawer()
-                }
-            },
-            onSave = { description, soul, look, photo ->
-                target.bot?.let { bot ->
-                    saveError = null
-                    bots.save(bot, description, soul, look, photo, onError = { saveError = it }) { editing = null }
-                }
-            },
-            live = live,
-            onPickModel = { pickingModel = true },
-            onCapabilities = { capabilitiesOpen = true },
-            onConfig = { configOpen = true },
-            picture = target.bot?.let { edited -> faces.picture(live ?: edited) },
-            keysEnabled = !pickingModel && modelPicker.confirm == null && !capabilitiesOpen && !configOpen && !settingsOpen && pluginUrl == null,
-            onImported = { editing = null; bots.refresh() },
-        )
+        LunaPageOver {
+            BotEditor(
+                bot = target.bot,
+                taken = roster.all.map { it.name }.toSet(),
+                busy = busy,
+                saveError = saveError,
+                loadDetails = { target.bot?.let { bots.details(it) } },
+                onBack = { editing = null },
+                onCreate = { draft ->
+                    bots.create(draft, onDone = { editing = null }) { bot, id ->
+                        app.openBotChat(bot, id)
+                        closeDrawer()
+                    }
+                },
+                onSave = { description, soul, look, photo ->
+                    target.bot?.let { bot ->
+                        saveError = null
+                        bots.save(bot, description, soul, look, photo, onError = { saveError = it }) { editing = null }
+                    }
+                },
+                live = live,
+                onPickModel = { pickingModel = true },
+                onCapabilities = { capabilitiesOpen = true },
+                onConfig = { configOpen = true },
+                picture = target.bot?.let { edited -> faces.picture(live ?: edited) },
+                keysEnabled = !pickingModel && modelPicker.confirm == null && !capabilitiesOpen && !configOpen && !settingsOpen && pluginUrl == null,
+                onImported = { editing = null; bots.refresh() },
+                onRoutines = target.bot?.let {
+                    {
+                        editing = null
+                        target.openRoutines()
+                    }
+                },
+                onDelete = target.bot?.let { bot ->
+                    {
+                        editing = null
+                        bots.delete(bot) { if (route.target.bot?.name == bot.name || route.target.profile == bot.name) app.newChat() }
+                    }
+                },
+            )
+        }
         live?.let { bot ->
             ModelSheet(
                 visible = pickingModel,
@@ -1441,7 +1476,7 @@ private fun Home(
                 // As the sidebar's pages: a page's width in the middle of a wide window. The sides beside it take the
                 // pointer too, so nothing in the bot editor under them can be clicked, scrolled or hovered.
                 Box(Modifier.fillMaxSize().background(Theme[colors][background]).coverPointer().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = MAIN_PAGE_WIDTH).fillMaxSize()) {
+                    Box(Modifier.widthIn(max = MAIN_PAGE_WIDTH).fillMaxSize().comesForward(Unit, opened = true)) {
                         CapabilitiesPage(
                             gateway = route.gateway,
                             profile = bot.name,
@@ -1459,7 +1494,7 @@ private fun Home(
             if (configOpen) {
                 PlatformBackHandler(enabled = true) { configOpen = false }
                 Box(Modifier.fillMaxSize().background(Theme[colors][background]).coverPointer().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = MAIN_PAGE_WIDTH).fillMaxSize()) {
+                    Box(Modifier.widthIn(max = MAIN_PAGE_WIDTH).fillMaxSize().comesForward(Unit, opened = true)) {
                         ConfigPage(
                             gateway = route.gateway,
                             profile = bot.name,
@@ -1500,21 +1535,23 @@ private fun Home(
     if (settingsOpen) {
         TimeOpening("settings")
         val choices by app.gatewayChoices.collectAsStateWithLifecycle()
-        SettingsScreen(
-            gateway = route.gateway,
-            botFaces = faces,
-            onBack = { settingsOpen = false },
-            onSignOut = app::signOut,
-            onOpenGateways = onOpenGateways,
-            primary = route.gateway.url == choices.list.primary?.url,
-            onSetPrimary = app::setPrimaryGateway,
-            onRenameGateway = app::renameGateway,
-            onSetClientCert = app::setClientCert,
-            onRemoveGateway = app::removeGateway,
-            profile = chatsProfile,
-            onRegisterVaultClose = { closeVaultForm = it },
-            onOpenSession = { id, title -> settingsOpen = false; app.openSession(id, title) },
-        )
+        LunaPageOver {
+            SettingsScreen(
+                gateway = route.gateway,
+                botFaces = faces,
+                onBack = { settingsOpen = false },
+                onSignOut = app::signOut,
+                onOpenGateways = onOpenGateways,
+                primary = route.gateway.url == choices.list.primary?.url,
+                onSetPrimary = app::setPrimaryGateway,
+                onRenameGateway = app::renameGateway,
+                onSetClientCert = app::setClientCert,
+                onRemoveGateway = app::removeGateway,
+                profile = chatsProfile,
+                onRegisterVaultClose = { closeVaultForm = it },
+                onOpenSession = { id, title -> settingsOpen = false; app.openSession(id, title) },
+            )
+        }
     }
     // The terminal (chat menu, Gateway admin): a selection sent to a chat closes Settings so the chat shows.
     dev.hermeskotlin.ui.terminal.TerminalOverlay(chatTerminal, route.gateway.gatewayUrl, chatsProfile, onSentToChat = { settingsOpen = false })

@@ -1,16 +1,9 @@
 package dev.hermeskotlin.ui.reach
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.BatteryWarning
-import com.composables.icons.lucide.Lucide
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.reach.ReachBatteryAdvice
-import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.designsystem.icons.BatteryWarning
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
 import dev.hermeskotlin.ui.settings.NavRow
@@ -60,15 +53,7 @@ fun ReachBatteryRow() {
     NavRow(
         title = stringResource(Res.string.reach_battery_title),
         detail = reachBatteryAdviceText(state.batteryAdvice),
-        icon = Lucide.BatteryWarning,
+        icon = Glyphs.BatteryWarning,
         onClick = open,
     )
-}
-
-/** The advice as a short block, for the doctor. */
-@Composable
-internal fun ReachBatteryAdviceBlock(advice: ReachBatteryAdvice?) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier) {
-        Text(reachBatteryAdviceText(advice), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-    }
 }

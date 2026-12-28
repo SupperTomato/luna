@@ -1,7 +1,6 @@
 package dev.hermeskotlin.ui.browser4
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,8 +34,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.botscreen.BotScreenStage
 import dev.hermeskotlin.core.chat.ChatState
@@ -57,6 +56,7 @@ import dev.hermeskotlin.ui.botscreen.botScreenPaneStage
 import dev.hermeskotlin.ui.botscreen.rememberBotScreenOffered
 import dev.hermeskotlin.ui.chat.ChatTarget
 import dev.hermeskotlin.ui.chat.ChatViewModel
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.flow.StateFlow
@@ -210,7 +210,9 @@ private fun BrowserDockFor(target: ChatTarget, chatState: StateFlow<ChatState>, 
         }
         PlatformBackHandler(enabled = layout == Browser4Layout.Sheet && expanded && !popped) { expanded = false }
         val pane: @Composable (Modifier) -> Unit = { modifier ->
-            Browser4PaneView(ui, label, activity.browsing, expanded = pictured, actions = actions, modifier = modifier, screen = screen)
+            // Docked, it keeps the picture off the edge that drags it.
+            val inset = if (layout == Browser4Layout.Side && !popped) PageCardSide else 0.dp
+            Browser4PaneView(ui, label, activity.browsing, expanded = pictured, actions = actions, modifier = modifier, inset = inset, screen = screen)
         }
         if (popped && browser4PopOutSupported) {
             Browser4PopOutWindow(stringResource(Res.string.browser4_window_title, label), onClose = { popped = false }) {
@@ -260,7 +262,7 @@ private fun BrowserDockFor(target: ChatTarget, chatState: StateFlow<ChatState>, 
 internal fun Browser4Globe() {
     val dock = LocalBrowserDock.current ?: return
     IconButton(
-        Lucide.Globe,
+        Glyphs.Globe,
         contentDescription = stringResource(if (dock.open) Res.string.browser4_close else Res.string.browser4_open),
         onClick = dock.toggle,
         tint = Theme[colors][if (dock.open) accentText else textSecondary],

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the desktop shows of the shared screens: the shortcuts overview and the client certificate’s import. -->
+<resources>
+    <string name="moon_desktop_keys_find">Billentyűparancs keresése</string>
+    <string name="moon_desktop_keys_none">Próbálj más szót arra, amit tenni szeretnél, vagy egy billentyűt, például Ctrl.</string>
+    <string name="moon_desktop_cert_detail">Add meg a(z) „%1$s” jelszavát. A Luna titkosítva őrzi a kulcsát ezen a számítógépen, és csak ehhez használja: %2$s. Az ezen a címen lévő átjárók közösen használják, a porttól és az útvonaltól függetlenül.</string>
+</resources>

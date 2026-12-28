@@ -68,6 +68,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -76,6 +77,7 @@ import kotlin.test.assertNull
 /** On a phone, Back while editing a sent prompt leaves the edit, before the chat list behind the chat takes it (#560). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EditBackTest {
     private val composeRule = createAndroidComposeRule<ComponentActivity>()
     private val models = ViewModelStore()

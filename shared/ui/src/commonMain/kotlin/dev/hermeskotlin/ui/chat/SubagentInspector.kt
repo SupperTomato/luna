@@ -1,26 +1,21 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.components.TintedIcon
-import dev.hermeskotlin.designsystem.components.TintedIconSize
-import dev.hermeskotlin.designsystem.tintLilac
-import com.composables.icons.lucide.Bot
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
@@ -31,6 +26,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -51,19 +46,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.GitFork
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
-import com.composables.icons.lucide.Square
+import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.admin.SubagentTail
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.chat.Subagent
@@ -72,42 +63,58 @@ import dev.hermeskotlin.core.chat.SubagentStatus
 import dev.hermeskotlin.core.chat.SubagentTranscriptRead
 import dev.hermeskotlin.core.chat.ToolActivity
 import dev.hermeskotlin.core.chat.linkFileUris
-import dev.hermeskotlin.core.chat.subagentTranscriptMessages
-import dev.hermeskotlin.core.chat.subagentRows
 import dev.hermeskotlin.core.chat.pollSubagentTranscript
+import dev.hermeskotlin.core.chat.subagentRows
+import dev.hermeskotlin.core.chat.subagentTranscriptMessages
 import dev.hermeskotlin.core.media.GatewayFile
 import dev.hermeskotlin.core.sessions.SessionMessage
 import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.title
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.FadingColumn
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.LocalFileLinks
 import dev.hermeskotlin.designsystem.components.MarkdownText
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.components.Tooltip
+import dev.hermeskotlin.designsystem.components.Skeleton
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.TintedIconSize
 import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.icons.FileText
+import dev.hermeskotlin.designsystem.icons.GitFork
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessageSquarePlus
+import dev.hermeskotlin.designsystem.icons.ScrollText
+import dev.hermeskotlin.designsystem.icons.Square
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.section
 import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textMuted
 import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
-import com.composables.icons.lucide.MessageSquarePlus
-import com.composables.icons.lucide.ScrollText
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.rememberCoroutineScope
-import dev.hermeskotlin.core.admin.SubagentTail
+import dev.hermeskotlin.ui.admin.AdminField
+import dev.hermeskotlin.ui.admin.AdminForm
+import dev.hermeskotlin.ui.admin.AdminFormDialog
+import dev.hermeskotlin.ui.admin.LunaHermesActions
 import dev.hermeskotlin.ui.admin.rememberAdminForm
+import dev.hermeskotlin.ui.components.LunaPageHead
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -161,6 +168,10 @@ internal fun delegationRows(calls: List<ToolActivity>, subagents: List<Subagent>
 private fun InspectorRow.withChildren(): List<InspectorRow> =
     listOf(this) + task.children.flatMap { InspectorRow(it.key, it, depth + 1).withChildren() }
 
+/**
+ * The subagents a reply sent off: one quiet line that counts them, opened a row for each with its world, its goal and
+ * what it does right now. While any of them runs the line has a half moon and the time it has taken so far.
+ */
 @Composable
 internal fun DelegationActivity(calls: List<ToolActivity>, messageKey: String) {
     val context = LocalSubagents.current
@@ -170,39 +181,28 @@ internal fun DelegationActivity(calls: List<ToolActivity>, messageKey: String) {
     var expandedRow by rememberSaveable(messageKey) { mutableStateOf<String?>(null) }
     val count = rows.count { !it.task.refused }
     val running = rows.any { it.task.status == SubagentStatus.Running }
-    val expandedState = stringResource(if (expanded) Res.string.chat_expanded else Res.string.chat_collapsed)
-    val state = if (running) "$expandedState, ${stringResource(Res.string.chat_subagent_running)}" else expandedState
     Column {
-        Row(
-            Modifier.heightIn(min = MinTouchTarget)
-                .clip(RoundedCornerShape(8.dp))
-                .handCursor().clickable(role = Role.Button) {
-                    expanded = !expanded
-                    if (expanded) expandedRow = rows.singleOrNull { !it.task.refused }?.key
-                }
-                .semantics { stateDescription = state }
-                .padding(horizontal = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        WorkLine(
+            icon = Glyphs.GitFork,
+            words = AnnotatedString(pluralStringResource(Res.plurals.chat_subagent_count, count, count)),
+            onClick = {
+                expanded = !expanded
+                if (expanded) expandedRow = rows.singleOrNull { !it.task.refused }?.key
+            },
+            expanded = expanded,
+            moon = if (running) WorkState.UnderWay else null,
+            said = if (running) stringResource(Res.string.chat_subagent_running) else null,
         ) {
-            UnstyledIcon(Lucide.GitFork, null, tint = Theme[colors][accentText], modifier = Modifier.size(16.dp))
-            Text(
-                pluralStringResource(Res.plurals.chat_subagent_count, count, count),
-                style = Theme[typography][caption], color = Theme[colors][textSecondary],
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (running) Spinner(Modifier.size(12.dp).clearAndSetSemantics {}, color = Theme[colors][accentText])
-            UnstyledIcon(if (expanded) Lucide.ChevronDown else Lucide.ChevronRight, null,
-                tint = Theme[colors][textMuted], modifier = Modifier.size(13.dp))
+            calls.firstOrNull { it.running }?.let { StepTime(it) }
         }
         if (expanded) {
-            rows.forEachIndexed { index, row ->
+            rows.forEach { row ->
                 key(row.key) {
                     val rowExpanded = expandedRow == row.key
                     val stopId = row.task.subagentId?.takeIf { rowExpanded && row.task.status == SubagentStatus.Running }
                     val stop = context.onStop
                     SubagentListRow(
-                        row, index > 0, index < rows.lastIndex, rowExpanded,
+                        row, rowExpanded,
                         onToggle = { expandedRow = if (rowExpanded) null else row.key },
                         onOpen = { context.onOpen(messageKey, row.selectionKey) },
                         onStop = if (stopId != null && stop != null) ({ stop(stopId) }) else null,
@@ -213,6 +213,10 @@ internal fun DelegationActivity(calls: List<ToolActivity>, messageKey: String) {
     }
 }
 
+/**
+ * One subagent's work on a page of its own, which reads like a conversation: its goal for a title, how it stands and its
+ * figures in one line, what can be done about it while it runs, then what it was asked, what it did and what it said.
+ */
 @Composable
 internal fun SubagentInspector(
     selected: InspectorRow,
@@ -234,56 +238,27 @@ internal fun SubagentInspector(
             } else false
         }.focusRequester(focus).focusable()
     } else Modifier
-    Column(modifier.then(keyboard).padding(horizontal = 14.dp)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = MinTouchTarget),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TintedIcon(Lucide.Bot, Theme[colors][tintLilac], size = TintedIconSize.Medium)
-            Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(Res.string.chat_subagent_transcript),
-                    style = Theme[typography][dev.hermeskotlin.designsystem.heading],
-                    color = Theme[colors][text],
-                )
-                Text(
-                    selected.task.goal, color = Theme[colors][textSecondary], style = Theme[typography][bodySmall],
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(Lucide.X, stringResource(Res.string.chat_close), onDismiss)
+    val task = selected.task
+    Column(modifier.then(keyboard)) {
+        LunaPageHead(task.goal, onBack = null, over = stringResource(Res.string.chat_subagent_transcript), large = false) {
+            IconButton(Glyphs.X, stringResource(Res.string.chat_close), onDismiss)
         }
-        val task = selected.task
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { SubagentStatusLine(task) }
-            val stopId = task.subagentId?.takeIf { runtimeId != null && task.status.live }
-            if (stopId != null) {
-                val stopDescription = stringResource(Res.string.chat_subagent_stop)
-                Button(
-                    text = stringResource(Res.string.chat_stop),
-                    onClick = { onStop(stopId) },
-                    modifier = Modifier.heightIn(min = MinTouchTarget).semantics { contentDescription = stopDescription },
-                    size = ButtonSize.Small, variant = ButtonVariant.Danger, leadingIcon = Lucide.Square,
-                )
-            }
-        }
+        SubagentStatusLine(task)
         val liveId = task.subagentId?.takeIf { runtimeId != null && task.status.live }
-        if (liveId != null && (onSteer != null || onTail != null)) {
-            SubagentLiveControls(liveId, onSteer, onTail)
-        }
+        if (liveId != null) SubagentControls(liveId, onStop, onSteer, onTail)
         SubagentDetail(task, runtimeId, load, Modifier.weight(1f))
     }
     if (desktop) LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 /**
- * Steering a running subagent with a message it reads at its next step, and following its live output, read
- * again every two seconds while shown (`subagent.steer`, `subagent.tail`).
+ * What can be done about a subagent at work: stopping it, steering it with a message it reads at its next step, and
+ * following its live output, read again every two seconds while shown (`subagent.steer`, `subagent.tail`).
  */
 @Composable
-private fun SubagentLiveControls(
+private fun SubagentControls(
     subagentId: String,
+    onStop: (String) -> Unit,
     onSteer: (suspend (String, String) -> Boolean)?,
     onTail: (suspend (String) -> SubagentTail?)?,
 ) {
@@ -302,20 +277,24 @@ private fun SubagentLiveControls(
         LaunchedEffect(subagentId) {
             while (true) {
                 tail = runCatching { onTail(subagentId) }.getOrNull() ?: tail
-                kotlinx.coroutines.delay(2_000)
+                delay(2_000)
             }
         }
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth().padding(start = PageGutter, end = PageGutter, top = 8.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LunaHermesActions {
+            Button(
+                stringResource(Res.string.chat_stop), onClick = { onStop(subagentId) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small,
+                leadingIcon = Glyphs.Square, accessibleLabel = stringResource(Res.string.chat_subagent_stop),
+            )
             if (onSteer != null) {
-                Button(steerTitle, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.MessageSquarePlus, onClick = {
-                    forms.open(dev.hermeskotlin.ui.admin.AdminForm(steerTitle, steerDetail, listOf(dev.hermeskotlin.ui.admin.AdminField("text", messageLabel, multiline = true)), send) { v ->
+                Button(steerTitle, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.MessageSquarePlus, onClick = {
+                    forms.open(AdminForm(steerTitle, steerDetail, listOf(AdminField("text", messageLabel, multiline = true)), send) { v ->
                         val text = v["text"].orEmpty()
                         scope.launch {
                             note = try {
                                 if (onSteer(subagentId, text)) queued else missed
-                            } catch (e: kotlinx.coroutines.CancellationException) {
+                            } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
                                 e.message ?: missed
@@ -327,128 +306,135 @@ private fun SubagentLiveControls(
             if (onTail != null) {
                 Button(
                     stringResource(if (following) Res.string.gwadmin_tail_stop else Res.string.gwadmin_tail),
-                    size = ButtonSize.Small, variant = ButtonVariant.Ghost, leadingIcon = Lucide.ScrollText,
+                    size = ButtonSize.Small, variant = ButtonVariant.Ghost, leadingIcon = Glyphs.ScrollText,
                     onClick = { following = !following },
                 )
             }
         }
-        note?.let { Text(it, style = Theme[typography][caption], color = Theme[colors][textSecondary]) }
+        note?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) }
         val shown = tail
         if (following && shown != null) {
             val words = if (shown.available) shown.text.takeLast(TAIL_CHARS) else stringResource(Res.string.gwadmin_tail_unavailable)
-            SelectionContainer {
-                Text(
-                    words.ifBlank { "…" },
-                    style = Theme[typography][caption], color = Theme[colors][textSecondary],
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
-                )
+            Box(Modifier.workWell()) {
+                SelectionContainer {
+                    Text(
+                        words.ifBlank { "…" },
+                        style = Theme[typography][bodySmall], color = Theme[colors][textSecondary],
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp).verticalScrollWithBar().padding(PageCardSide),
+                    )
+                }
             }
         }
     }
-    dev.hermeskotlin.ui.admin.AdminFormDialog(forms.form, forms::dismiss)
+    AdminFormDialog(forms.form, forms::dismiss)
 }
 
 private const val TAIL_CHARS = 4_000
 
+/**
+ * A subagent under the line that counts them: its world, its goal, and what it does right now or how it ended. Tapped, it
+ * tells the last of what it did, which leads on to its transcript; one that runs can be stopped then.
+ */
 @Composable
-private fun SubagentListRow(
-    row: InspectorRow,
-    previous: Boolean,
-    next: Boolean,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    onOpen: () -> Unit,
-    onStop: (() -> Unit)?,
-) {
+private fun SubagentListRow(row: InspectorRow, expanded: Boolean, onToggle: () -> Unit, onOpen: () -> Unit, onStop: (() -> Unit)?) {
     val task = row.task
-    val (icon, statusText) = statusIcon(task.status)
-    val status = stringResource(statusText)
+    val failed = task.status == SubagentStatus.Failed
+    val status = stringResource(statusWords(task.status))
     val disclosure = stringResource(if (expanded) Res.string.chat_expanded else Res.string.chat_collapsed)
-    val tint = subagentDotColor(task.status)
-    val rail = Theme[colors][stroke]
-    val targetSize = MinTouchTarget
-    val markerCenter = targetSize / 2
-    val nestedIndent = (row.depth.coerceAtMost(4) * 10).dp
-    val disclosureAction = Modifier.clip(RoundedCornerShape(8.dp))
-        .handCursor().clickable(role = Role.Button, onClick = onToggle)
-        .semantics { stateDescription = "$status, $disclosure" }
-    Box {
-        Canvas(Modifier.matchParentSize()) {
-            val offset = markerCenter.toPx()
-            val x = if (layoutDirection == LayoutDirection.Ltr) offset else size.width - offset
-            if (previous) drawLine(rail, Offset(x, 0f), Offset(x, (markerCenter - 11.dp).toPx()), 1.dp.toPx())
-            if (next) drawLine(rail, Offset(x, (markerCenter + 11.dp).toPx()), Offset(x, size.height), 1.dp.toPx())
-        }
-        Column(Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.fillMaxWidth().then(if (onStop == null) disclosureAction else Modifier),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (onStop == null) {
-                    Box(Modifier.size(targetSize), contentAlignment = Alignment.Center) {
-                        if (icon == null) Spinner(Modifier.size(14.dp).clearAndSetSemantics {}, color = tint)
-                        else UnstyledIcon(icon, null, tint = tint, modifier = Modifier.size(14.dp))
-                    }
-                } else {
-                    val label = stringResource(Res.string.chat_subagent_stop)
-                    Tooltip(label) {
-                        Box(
-                            Modifier.size(targetSize).clip(RoundedCornerShape(8.dp))
-                                .handCursor().clickable(role = Role.Button, onClick = onStop)
-                                .semantics { contentDescription = label },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Spinner(Modifier.size(20.dp).clearAndSetSemantics {}, color = tint)
-                            UnstyledIcon(Lucide.Square, null, tint = Theme[colors][text], modifier = Modifier.size(10.dp))
-                        }
-                    }
-                }
+    val interaction = remember { MutableInteractionSource() }
+    Column(Modifier.padding(start = NESTED_INDENT * row.depth.coerceAtMost(4))) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                WorkLight(interaction)
                 Row(
-                    Modifier.weight(1f).heightIn(min = targetSize)
-                        .then(if (onStop != null) disclosureAction else Modifier)
-                        .padding(start = nestedIndent, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .handCursor()
+                        .clickable(interaction, indication = null, role = Role.Button, onClick = onToggle)
+                        .semantics { stateDescription = "$status, $disclosure" }
+                        .heightIn(min = MinTouchTarget)
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(SubagentWorldGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        task.goal, Modifier.weight(1f), style = Theme[typography][bodySmall],
-                        color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    UnstyledIcon(if (expanded) Lucide.ChevronDown else Lucide.ChevronRight, null,
-                        tint = Theme[colors][textMuted], modifier = Modifier.size(14.dp))
-                }
-            }
-            if (expanded) {
-                val activity = (task.activity.takeLast(2) + listOfNotNull(task.thinking, task.summary.takeUnless { task.status.live }))
-                    .mapNotNull { it.lineSequence().firstOrNull()?.trim()?.takeIf(String::isNotEmpty) }
-                    .distinct().takeLast(2).ifEmpty { listOf(status) }
-                Column(
-                    Modifier.fillMaxWidth().padding(start = targetSize + nestedIndent)
-                        .heightIn(min = targetSize).clip(RoundedCornerShape(8.dp)).handCursor()
-                        .clickable(
-                            onClickLabel = stringResource(Res.string.chat_subagent_open_transcript),
-                            role = Role.Button, onClick = onOpen,
-                        ).padding(top = 6.dp, bottom = 6.dp, end = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                ) {
-                    activity.forEach { line ->
-                        Text(line, style = Theme[typography][caption], color = Theme[colors][textSecondary],
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    SubagentWorld(task)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            task.goal, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text],
+                            maxLines = if (expanded) 5 else 2, overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!expanded) Text(
+                            nowOrEnd(task, status), style = Theme[typography][bodySmall], color = Theme[colors][if (failed) danger else textSecondary],
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (!task.status.live) task.durationSeconds?.let {
+                        Text(formatDuration(it), style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
                     }
                 }
+            }
+            if (onStop != null) {
+                IconButton(Glyphs.Square, stringResource(Res.string.chat_subagent_stop), onStop, tint = Theme[colors][text], iconSize = 16.dp)
+            }
+        }
+        if (expanded) {
+            val told = remember(task, status) {
+                (task.activity.takeLast(2) + listOfNotNull(task.thinking, task.summary.takeUnless { task.status.live }))
+                    .mapNotNull { it.lineSequence().firstOrNull()?.trim()?.takeIf(String::isNotEmpty) }
+                    .distinct().takeLast(2).ifEmpty { listOf(status) }
+            }
+            val open = stringResource(Res.string.chat_subagent_open_transcript)
+            Column(
+                Modifier
+                    .padding(start = SubagentWorldSize + SubagentWorldGap)
+                    .fillMaxWidth()
+                    .heightIn(min = MinTouchTarget)
+                    .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
+                    .handCursor()
+                    .clickable(onClickLabel = open, role = Role.Button, onClick = onOpen)
+                    .padding(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                told.forEachIndexed { index, line ->
+                    // Why it failed is what it said last.
+                    val why = failed && index == told.lastIndex
+                    Text(line, style = Theme[typography][bodySmall], color = Theme[colors][if (why) danger else textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                // A screen reader has it as what the tap does.
+                Text(open, Modifier.padding(top = 4.dp).clearAndSetSemantics {}, style = Theme[typography][label], color = Theme[colors][accentText])
             }
         }
     }
 }
 
+private val NESTED_INDENT = 16.dp
+
+/** What a subagent does right now, in one line, else how it ended and what with. */
+@Composable
+private fun nowOrEnd(task: SubagentRow, status: String): String {
+    val now = listOfNotNull(task.thinking, task.activity.lastOrNull()).takeIf { task.status.live }
+        ?.firstNotNullOfOrNull { said -> said.lineSequence().firstOrNull(String::isNotBlank)?.trim() }
+    val meta = subagentMeta(task, includeStatus = false, includeTime = false)
+    return now ?: if (meta.isEmpty()) status else "$status, $meta"
+}
+
+/** How the subagent stands and its figures, beside its world. */
 @Composable
 private fun SubagentStatusLine(task: SubagentRow) {
-    val status = stringResource(statusIcon(task.status).second)
+    val status = stringResource(statusWords(task.status))
     val meta = subagentMeta(task, includeStatus = false)
-    Text(
-        if (meta.isEmpty()) status else "$status · $meta",
-        style = Theme[typography][caption], color = Theme[colors][textSecondary],
-    )
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(SubagentWorldGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SubagentWorld(task)
+        Text(
+            if (meta.isEmpty()) status else "$status, $meta",
+            style = Theme[typography][bodySmall].tabular(),
+            color = Theme[colors][if (task.status == SubagentStatus.Failed) danger else textSecondary],
+        )
+    }
 }
 
 @Composable
@@ -498,30 +484,26 @@ private fun SubagentDetail(
     val finalText = (transcript.lastOrNull() as? ChatMessage.Assistant)?.text?.trim()
     val result = task.summary?.trim()?.takeIf { it.isNotEmpty() && it != finalText }
     val openFile = LocalFileLinks.current
-    LazyColumn(
-        modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    FadingColumn(
+        modifier.fillMaxWidth(), state = list,
+        contentPadding = PaddingValues(start = PageGutter, end = PageGutter, top = 14.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item("task") {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(Res.string.chat_subagent_instructions), style = Theme[typography][caption], color = Theme[colors][textSecondary])
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PartName(stringResource(Res.string.chat_subagent_instructions))
                 SubagentPrompt(instructions)
             }
         }
         if (messages.isEmpty()) {
             item("transcript-status") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(when {
-                            loading -> Res.string.sessions_loading
-                            available -> Res.string.chat_subagent_transcript_empty
-                            else -> Res.string.chat_subagent_transcript_unavailable
-                        }),
-                        style = Theme[typography][caption], color = Theme[colors][textMuted],
-                    )
-                    if (!loading) {
-                        SubagentActivityTimeline(task.activity)
-                        task.thinking?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textMuted]) }
+                if (loading) TranscriptOnItsWay() else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PartName(stringResource(if (available) Res.string.chat_subagent_transcript_empty else Res.string.chat_subagent_transcript_unavailable))
+                    SubagentActivityTimeline(task.activity)
+                    task.thinking?.let {
+                        // What it thinks is set apart from what it says: the serif's italic, a little further in.
+                        val thought = Theme[typography][section].copy(fontSize = 16.sp, lineHeight = 24.sp, fontStyle = FontStyle.Italic)
+                        Text(it, Modifier.padding(start = WorkMark + WorkGap), style = thought, color = Theme[colors][textSecondary])
                     }
                 }
             }
@@ -549,26 +531,51 @@ private fun SubagentDetail(
                 }
             }
         }
-        items(task.filesWritten.distinct(), key = { "file:$it" }) { path ->
-            val file = GatewayFile.fromLink(path)
-            val canOpen = file != null && openFile != null
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = MinTouchTarget)
-                    .then(if (canOpen) Modifier.handCursor().clickable(role = Role.Button) { openFile?.invoke(path) } else Modifier),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                UnstyledIcon(Lucide.FileText, null, tint = Theme[colors][textSecondary], modifier = Modifier.size(16.dp))
-                Text(file?.name ?: path, Modifier.weight(1f), style = Theme[typography][bodySmall],
-                    color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                if (canOpen) UnstyledIcon(Lucide.ChevronRight, null, tint = Theme[colors][textMuted], modifier = Modifier.size(14.dp))
+        val files = task.filesWritten.distinct()
+        items(files, key = { "file:$it" }) { path ->
+            Column {
+                if (path == files.first()) PartName(stringResource(Res.string.chat_subagent_files_written))
+                WrittenFile(path, openFile)
             }
         }
     }
 }
 
+/** The name of a part of the page, quiet over what it names. */
+@Composable
+private fun PartName(words: String) = Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+
+/** A file the subagent wrote. One the app can open does so on a tap, and is in full ink. */
+@Composable
+private fun WrittenFile(path: String, openFile: ((String) -> Unit)?) {
+    val file = remember(path) { GatewayFile.fromLink(path) }
+    val open = openFile.takeIf { file != null }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = MinTouchTarget)
+            .then(if (open != null) Modifier.handCursor().clickable(role = Role.Button) { open(path) } else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(WorkGap), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TintedIcon(Glyphs.FileText, Theme[colors][textTertiary], Modifier.size(WorkMark), TintedIconSize.Small)
+        Text(
+            file?.name ?: path, Modifier.weight(1f), style = Theme[typography][bodySmall], color = Theme[colors][if (open != null) text else textSecondary],
+            maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+        )
+    }
+}
+
+/** What the subagent was asked, in the serif of the user's own prompts. A long brief is set as text to read. */
 @Composable
 private fun SubagentPrompt(text: String) = SelectionContainer {
-    val shape = RoundedCornerShape(12.dp)
-    MarkdownText(text, Modifier.fillMaxWidth().clip(shape)
-        .background(Theme[colors][surface]).border(1.dp, Theme[colors][stroke], shape).padding(12.dp))
+    MarkdownText(text, Modifier.fillMaxWidth(), textStyle = Theme[typography][if (text.length <= SHORT_PROMPT) section else body])
+}
+
+private const val SHORT_PROMPT = 280
+
+/** The transcript on its way: the lines of a reply, without words yet. */
+@Composable
+private fun TranscriptOnItsWay() {
+    val loading = stringResource(Res.string.sessions_loading)
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = loading }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(1f, 0.92f, 0.56f).forEach { Skeleton(Modifier.fillMaxWidth(it).height(12.dp), CircleShape) }
+    }
 }

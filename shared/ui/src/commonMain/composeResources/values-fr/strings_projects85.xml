@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects85_manage">Gérer le projet</string>
+    <string name="projects85_archived">Projets archivés</string>
+    <string name="projects85_empty">Aucun projet archivé.</string>
+    <string name="projects85_folders">Dossiers du projet</string>
+    <string name="projects85_hint">Les nouvelles conversations démarrent dans le dossier principal. Les modifications concernent tous les profils qui partagent ce projet.</string>
+    <string name="projects85_primary">Dossier principal</string>
+    <string name="projects85_make_primary">Définir comme principal</string>
+    <string name="projects85_add">Ajouter un dossier</string>
+    <string name="projects85_label">Libellé (facultatif)</string>
+    <string name="projects85_path_hint">Saisissez un chemin absolu ou commencez par ~/.</string>
+    <string name="projects85_remove">Retirer le dossier</string>
+    <string name="projects85_remove_detail">Retirer ce dossier de « %1$s » ? Les fichiers et les conversations ne seront pas supprimés.</string>
+    <string name="projects85_add_detail">Ajouter ce dossier de la gateway à « %1$s » ?</string>
+    <string name="projects85_primary_detail">Démarrer les nouvelles conversations de « %1$s » dans ce dossier ?</string>
+    <string name="projects85_folder_note">Chaque dossier conserve ses consignes de projet et ses éléments épinglés. Changer de dossier principal ne les déplace pas.</string>
+    <string name="projects85_archive">Archiver le projet</string>
+    <string name="projects85_archive_detail">Masquer « %1$s » pour tous les profils qui le partagent ? Les conversations restent disponibles. Vous pourrez restaurer le projet dans Projets archivés.</string>
+    <string name="projects85_restore">Restaurer le projet</string>
+    <string name="projects85_restore_detail">Afficher à nouveau « %1$s » pour tous les profils qui le partagent ?</string>
+    <string name="projects85_unsupported">Cette gateway ne prend pas en charge cette action.</string>
+    <string name="projects85_no_archive">Cette gateway ne peut pas afficher les projets archivés. L’archivage est indisponible.</string>
+    <string name="projects85_missing">Ce projet n’est plus disponible.</string>
+    <string name="projects85_refresh_failed">Projet mis à jour, mais la liste des conversations n’a pas pu être actualisée. Tirez vers le bas pour actualiser.</string>
+</resources>

@@ -79,6 +79,7 @@ class LiveNotesService : Service() {
 
     private fun notification(paused: Boolean = false) = NotificationCompat.Builder(this, channel())
         .setSmallIcon(R.drawable.ic_notification)
+        .setColor(ContextCompat.getColor(this, R.color.notification_accent))
         .setContentTitle(getString(R.string.port2_live_notes_notification_title))
         .setContentText(getString(if (paused) R.string.lc3_notes_notification_paused else R.string.port2_live_notes_notification_text))
         .setOngoing(true)

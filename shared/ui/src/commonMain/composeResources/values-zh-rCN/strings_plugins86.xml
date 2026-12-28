@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins86_open">打开表单</string>
+    <string name="plugins86_opening">正在检查表单…</string>
+    <string name="plugins86_check">检查表单</string>
+    <string name="plugins86_check_owner">向 %1$s 核实此表单。</string>
+    <string name="plugins86_owner">仅在信任插件 %1$s 时向其发送这些回答。请勿输入机密信息。</string>
+    <string name="plugins86_submit">发送回答</string>
+    <string name="plugins86_sending">正在发送…</string>
+    <string name="plugins86_accepted">已收到回答。</string>
+    <string name="plugins86_invalid">请检查回答并重试。</string>
+    <string name="plugins86_stale">此表单已失效。</string>
+    <string name="plugins86_unavailable">插件或网关无法确认此表单。</string>
+    <string name="plugins86_unconfirmed">尚未确认是否送达。请先检查表单，再重试。</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home's list tools: the filters that don't fit the line, and the options that unfold under headings. -->
+<resources>
+    <string name="obsidian_home_more_filters">Mais filtros</string>
+    <string name="obsidian_home_tools_show">Mostrar mais opções da lista</string>
+    <string name="obsidian_home_tools_hide">Ocultar mais opções da lista</string>
+    <string name="obsidian_home_projects">Projetos</string>
+    <string name="obsidian_home_group_source">Origem</string>
+    <string name="obsidian_home_group_folders">Pastas</string>
+    <string name="obsidian_home_group_tags">Etiquetas</string>
+    <string name="obsidian_home_group_views">Mais visualizações</string>
+    <string name="obsidian_home_show_all">Mostrar todas as conversas</string>
+</resources>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The "New chat" launcher shortcut, on the brand blue like the app icon. -->
+<!-- The "New chat" launcher shortcut: moonlight on the launcher icon's warm black. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/launcher_background" />
     <foreground android:drawable="@drawable/ic_shortcut_new_chat_foreground" />

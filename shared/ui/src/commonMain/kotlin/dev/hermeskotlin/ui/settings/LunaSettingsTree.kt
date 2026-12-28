@@ -8,30 +8,34 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.composables.icons.lucide.Activity
-import com.composables.icons.lucide.AppWindow
-import com.composables.icons.lucide.AudioLines
-import com.composables.icons.lucide.Bell
-import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.CloudUpload
-import com.composables.icons.lucide.Cpu
-import com.composables.icons.lucide.Gauge
-import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.LayoutGrid
-import com.composables.icons.lucide.LayoutList
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.Monitor
-import com.composables.icons.lucide.Palette
-import com.composables.icons.lucide.PenLine
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Server
-import com.composables.icons.lucide.Shield
-import com.composables.icons.lucide.Smartphone
-import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.Volume2
-import com.composables.icons.lucide.Zap
+import dev.hermeskotlin.designsystem.icons.Activity
+import dev.hermeskotlin.designsystem.icons.AppWindow
+import dev.hermeskotlin.designsystem.icons.Archive
+import dev.hermeskotlin.designsystem.icons.AudioLines
+import dev.hermeskotlin.designsystem.icons.Bell
+import dev.hermeskotlin.designsystem.icons.BookOpen
+import dev.hermeskotlin.designsystem.icons.Cpu
+import dev.hermeskotlin.designsystem.icons.Fingerprint
+import dev.hermeskotlin.designsystem.icons.Gauge
+import dev.hermeskotlin.designsystem.icons.Info
+import dev.hermeskotlin.designsystem.icons.LayoutGrid
+import dev.hermeskotlin.designsystem.icons.LayoutList
+import dev.hermeskotlin.designsystem.icons.LayoutTemplate
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessageCircle
+import dev.hermeskotlin.designsystem.icons.Mic
+import dev.hermeskotlin.designsystem.icons.Monitor
+import dev.hermeskotlin.designsystem.icons.MoonStar
+import dev.hermeskotlin.designsystem.icons.Palette
+import dev.hermeskotlin.designsystem.icons.PenLine
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.Server
+import dev.hermeskotlin.designsystem.icons.ShieldCheck
+import dev.hermeskotlin.designsystem.icons.Smartphone
+import dev.hermeskotlin.designsystem.icons.Sparkles
+import dev.hermeskotlin.designsystem.icons.Volume2
+import dev.hermeskotlin.designsystem.icons.Wallpaper
+import dev.hermeskotlin.designsystem.icons.Zap
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 
@@ -55,6 +59,10 @@ internal enum class LunaSettingsPage(val parent: LunaSettingsPage?, val overlay:
     Backup(Root),
     About(Root),
     Desktop(Root),
+
+    LookColours(Appearance),
+    LookPictures(Appearance),
+    LookLayout(Appearance),
 
     ChatsReading(Chats),
     ChatsReplies(Chats),
@@ -87,9 +95,12 @@ internal enum class LunaSettingsPage(val parent: LunaSettingsPage?, val overlay:
     /** How deep below the root it is: 1 for a category. */
     val depth: Int get() = path.size - 1
 
+    /** The category a sub-page is under; null for a category itself, the root and the search. */
+    val category: LunaSettingsPage? get() = parent?.takeIf { it != Root }
+
     companion object {
-        /** The category pages, in the root page's order. */
-        val categories = listOf(Account, Appearance, Chats, Voice, Notifications, Phone, Shortcuts, Privacy, Backup, About, Desktop)
+        /** The category pages, in the root page's order: what is changed most first. */
+        val categories = listOf(Account, Appearance, Notifications, Voice, Chats, Backup, Phone, Shortcuts, Desktop, Privacy, About)
 
         /** The pages Settings draws itself (everything but the root, the search and the pages of their own). */
         val drawn = entries.filter { it != Root && it != Search && !it.overlay }
@@ -112,6 +123,9 @@ internal val LunaSettingsPage.titleRes: StringResource
         LunaSettingsPage.Backup -> Res.string.luna_settings_backup
         LunaSettingsPage.About -> Res.string.luna_settings_about
         LunaSettingsPage.Desktop -> Res.string.settings_section_desktop
+        LunaSettingsPage.LookColours -> Res.string.moon_settings_page_colours
+        LunaSettingsPage.LookPictures -> Res.string.moon_settings_page_pictures
+        LunaSettingsPage.LookLayout -> Res.string.moon_settings_page_layout
         LunaSettingsPage.ChatsReading -> Res.string.luna_settings_chats_reading
         LunaSettingsPage.ChatsReplies -> Res.string.luna_settings_chats_replies
         LunaSettingsPage.ChatsComposer -> Res.string.luna_settings_chats_composer
@@ -138,53 +152,40 @@ internal val LunaSettingsPage.titleRes: StringResource
 /** The icon on the page's link row. */
 internal val LunaSettingsPage.icon: ImageVector
     get() = when (this) {
-        LunaSettingsPage.Root, LunaSettingsPage.Search -> Lucide.Search
-        LunaSettingsPage.Account -> Lucide.Server
-        LunaSettingsPage.Appearance -> Lucide.Palette
-        LunaSettingsPage.Chats -> Lucide.MessageCircle
-        LunaSettingsPage.Voice -> Lucide.AudioLines
-        LunaSettingsPage.Notifications -> Lucide.Bell
+        LunaSettingsPage.Root, LunaSettingsPage.Search -> Glyphs.Search
+        LunaSettingsPage.Account -> Glyphs.Server
+        LunaSettingsPage.Appearance -> Glyphs.MoonStar
+        LunaSettingsPage.LookColours -> Glyphs.Palette
+        LunaSettingsPage.LookPictures -> Glyphs.Wallpaper
+        LunaSettingsPage.LookLayout -> Glyphs.LayoutTemplate
+        LunaSettingsPage.Chats -> Glyphs.MessageCircle
+        LunaSettingsPage.Voice -> Glyphs.AudioLines
+        LunaSettingsPage.Notifications -> Glyphs.Bell
         LunaSettingsPage.Phone, LunaSettingsPage.PhoneTools, LunaSettingsPage.ConnectedDevices, LunaSettingsPage.SensitivePowers, LunaSettingsPage.Messages4,
-        LunaSettingsPage.PhoneControl4 -> Lucide.Smartphone
-        LunaSettingsPage.Shortcuts, LunaSettingsPage.Triggers -> Lucide.Zap
-        LunaSettingsPage.Privacy -> Lucide.Shield
-        LunaSettingsPage.Backup -> Lucide.CloudUpload
-        LunaSettingsPage.About -> Lucide.Info
-        LunaSettingsPage.Desktop -> Lucide.Monitor
-        LunaSettingsPage.ChatsReading -> Lucide.BookOpen
-        LunaSettingsPage.ChatsReplies -> Lucide.LayoutGrid
-        LunaSettingsPage.ChatsComposer -> Lucide.PenLine
-        LunaSettingsPage.ChatsModels -> Lucide.Gauge
-        LunaSettingsPage.ChatsList -> Lucide.LayoutList
-        LunaSettingsPage.ChatsEvents -> Lucide.Activity
-        LunaSettingsPage.ChatsScreenUse -> Lucide.AppWindow
-        LunaSettingsPage.VoiceChat -> Lucide.AudioLines
-        LunaSettingsPage.VoiceDictation -> Lucide.Mic
-        LunaSettingsPage.VoiceWake -> Lucide.Sparkles
-        LunaSettingsPage.VoiceReadAloud -> Lucide.Volume2
-        LunaSettingsPage.VoiceEngines -> Lucide.Cpu
-        LunaSettingsPage.SidebarPages -> Lucide.LayoutList
-        LunaSettingsPage.NotifyMore, LunaSettingsPage.Approvals -> Lucide.Bell
+        LunaSettingsPage.PhoneControl4 -> Glyphs.Smartphone
+        LunaSettingsPage.Shortcuts, LunaSettingsPage.Triggers -> Glyphs.Zap
+        LunaSettingsPage.Privacy -> Glyphs.Fingerprint
+        LunaSettingsPage.Backup -> Glyphs.Archive
+        LunaSettingsPage.About -> Glyphs.Info
+        LunaSettingsPage.Desktop -> Glyphs.Monitor
+        LunaSettingsPage.ChatsReading -> Glyphs.BookOpen
+        LunaSettingsPage.ChatsReplies -> Glyphs.LayoutGrid
+        LunaSettingsPage.ChatsComposer -> Glyphs.PenLine
+        LunaSettingsPage.ChatsModels -> Glyphs.Gauge
+        LunaSettingsPage.ChatsList -> Glyphs.LayoutList
+        LunaSettingsPage.ChatsEvents -> Glyphs.Activity
+        LunaSettingsPage.ChatsScreenUse -> Glyphs.AppWindow
+        LunaSettingsPage.VoiceChat -> Glyphs.AudioLines
+        LunaSettingsPage.VoiceDictation -> Glyphs.Mic
+        LunaSettingsPage.VoiceWake -> Glyphs.Sparkles
+        LunaSettingsPage.VoiceReadAloud -> Glyphs.Volume2
+        LunaSettingsPage.VoiceEngines -> Glyphs.Cpu
+        LunaSettingsPage.SidebarPages -> Glyphs.LayoutList
+        LunaSettingsPage.NotifyMore -> Glyphs.Bell
+        LunaSettingsPage.Approvals -> Glyphs.ShieldCheck
     }
 
-/**
- * The tint of the page's round icon, as the design gives each category (a sub-page takes its category's): theme tint
- * tokens only, so a new theme recolours them.
- */
-internal val LunaSettingsPage.tone: LunaTone
-    get() = when (this) {
-        LunaSettingsPage.Account, LunaSettingsPage.Shortcuts -> LunaTone.Amber
-        LunaSettingsPage.Appearance -> LunaTone.Lilac
-        LunaSettingsPage.Chats, LunaSettingsPage.Backup -> LunaTone.Periwinkle
-        LunaSettingsPage.Voice -> LunaTone.Mint
-        LunaSettingsPage.Notifications -> LunaTone.Rose
-        LunaSettingsPage.Phone, LunaSettingsPage.Desktop -> LunaTone.Sky
-        LunaSettingsPage.Privacy -> LunaTone.Silver
-        LunaSettingsPage.About -> LunaTone.Accent
-        else -> parent?.takeIf { it != LunaSettingsPage.Root }?.tone ?: LunaTone.Accent
-    }
-
-/** The tint a round icon takes: the accent (gold by default) or one of the theme's category tints. */
+/** The tint a round icon takes ([LunaRoundIcon]): the accent or one of the theme's category tints. */
 internal enum class LunaTone { Accent, Amber, Lilac, Periwinkle, Mint, Rose, Sky, Silver }
 
 /** Where a search result goes: the row titled [title], lit up for a moment. [id] tells two visits apart. */

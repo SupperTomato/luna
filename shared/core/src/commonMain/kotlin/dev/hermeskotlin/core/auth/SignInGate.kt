@@ -1,5 +1,7 @@
 package dev.hermeskotlin.core.auth
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -17,14 +19,17 @@ import kotlinx.coroutines.sync.withLock
  */
 object SignInGate {
     private val gate = Mutex()
-    private var epoch = 0L
+    private val epoch = MutableStateFlow(0L)
+
+    /** Lets a private editor dismiss immediately on a sign-in change. Credentials still require [holding]. */
+    val epochs = epoch.asStateFlow()
 
     /** Signs in or out with nothing else inside the gate, moving the epoch on first. */
     internal suspend fun <T> change(block: suspend () -> T): T = gate.withLock {
-        epoch++
+        epoch.value++
         block()
     }
 
     /** Runs [block] while the stored sign-in stays as it is, given its epoch. Not reentrant. */
-    suspend fun <T> holding(block: suspend (epoch: Long) -> T): T = gate.withLock { block(epoch) }
+    suspend fun <T> holding(block: suspend (epoch: Long) -> T): T = gate.withLock { block(epoch.value) }
 }

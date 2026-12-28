@@ -99,6 +99,10 @@ class SubscriptionUsageSkeletonTest {
                 mainClock.advanceTimeByFrame()
                 onAllNodesWithText(text).fetchSemanticsNodes().size == 1
             }
+            fun waitForSpoken(words: String) = waitUntil(words, 5_000) {
+                mainClock.advanceTimeByFrame()
+                onAllNodesWithContentDescription(words).fetchSemanticsNodes().size == 1
+            }
             var visible by mutableStateOf(true)
             setContent {
                 KoinIsolatedContext(koin) {
@@ -113,7 +117,7 @@ class SubscriptionUsageSkeletonTest {
             waitForText("Demo quota")
             onNodeWithText("Couldn’t load").assertDoesNotExist()
             assertEquals(1, second.reads.get())
-            val daily = onAllNodesWithText("75.0% remaining · 25.0% used")
+            val daily = onAllNodesWithContentDescription("75.0% remaining · 25.0% used")
             val unavailable = onAllNodesWithText("Unavailable")
             mainClock.advanceTimeBy(120_000)
             waitUntil(timeoutMillis = 5_000) { second.reads.get() == 2 }
@@ -122,9 +126,9 @@ class SubscriptionUsageSkeletonTest {
             mainClock.advanceTimeByFrame()
             daily.assertCountEquals(0)
             unavailable.assertCountEquals(2)
-            onNodeWithText("60.0% remaining · 40.0% used").assertExists()
+            onNodeWithContentDescription("60.0% remaining · 40.0% used").assertExists()
             mainClock.advanceTimeBy(60_000)
-            waitForText("50.0% remaining · 50.0% used")
+            waitForSpoken("50.0% remaining · 50.0% used")
             daily.assertCountEquals(0)
             unavailable.assertCountEquals(2)
             mainClock.advanceTimeBy(120_000)
@@ -134,7 +138,7 @@ class SubscriptionUsageSkeletonTest {
             waitUntil(timeoutMillis = 5_000) { cancelled.isCompleted }
             assertEquals(4, second.reads.get())
             runOnIdle { visible = true }
-            waitForText("45.0% remaining · 55.0% used")
+            waitForSpoken("45.0% remaining · 55.0% used")
         } finally {
             scope.cancel()
             http.close()

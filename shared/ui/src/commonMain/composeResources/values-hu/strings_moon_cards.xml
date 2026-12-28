@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a reply draws besides text: diagrams, pull requests and what a tool found. -->
+<resources>
+    <string name="moon_cards_board_earlier">Korábbi verziók</string>
+    <string name="moon_cards_diagram_step">innen: %1$s, ide: %2$s</string>
+    <string name="moon_cards_pr_mark_closed">Megjelölés lezártként</string>
+    <string name="moon_cards_pr_in">%1$s, itt: %2$s</string>
+    <string name="moon_cards_pr_into">%1$s, ide: %2$s</string>
+    <plurals name="moon_cards_checks_passed">
+        <item quantity="one">%1$d ellenőrzés sikeres</item>
+        <item quantity="other">Mind a(z) %1$d ellenőrzés sikeres</item>
+    </plurals>
+    <plurals name="moon_cards_results">
+        <item quantity="one">%1$d találat</item>
+        <item quantity="other">%1$d találat</item>
+    </plurals>
+</resources>

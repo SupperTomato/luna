@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.lifecycle.ViewModelStore
 import com.composeunstyled.Text
+import com.composeunstyled.theme.ColorScheme
 import dev.hermeskotlin.core.auth.AuthApi
 import dev.hermeskotlin.core.auth.PersistentCookiesStorage
 import dev.hermeskotlin.core.bots.BotsApi
@@ -78,6 +79,7 @@ import dev.hermeskotlin.core.voice.NoVoiceRecorder
 import dev.hermeskotlin.core.voice.VoiceKeepAlive
 import dev.hermeskotlin.designsystem.HermesTheme
 import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.preview.LunaPreview
 import dev.hermeskotlin.ui.preview.PreviewScene
 import dev.hermeskotlin.ui.voice.DictationState
@@ -131,9 +133,10 @@ class ReplyImageGalleryTest {
 
         runOnIdle { height.value = 400.dp }
         assertEquals(160.dp, frame().height)
+        // In a narrow window it stands on the page's margin, as the words do.
         runOnIdle { width.value = 360.dp }
-        assertEquals(328.dp, frame().width)
-        assertEquals(16.dp, frame().left)
+        assertEquals(360.dp - PageGutter * 2, frame().width)
+        assertEquals(PageGutter, frame().left)
     }
 
     @Test
@@ -581,7 +584,8 @@ class ReplyImageGalleryTest {
         val gallery = ViewerGallery(listOf(coast, hills), ReplyImageGalleryState())
         val request = ViewerImage(coast.name, coast.source, gallery = gallery)
         setContent {
-            HermesTheme {
+            // The ground round a picture is black at night only; by day it is the page's own paper.
+            HermesTheme(ColorScheme.Dark) {
                 CompositionLocalProvider(LocalMediaLoader provides { if (it == coast.source) png else next.await() }) {
                     ImageViewer(request, onDismiss = {})
                 }

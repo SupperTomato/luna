@@ -26,7 +26,7 @@
     <string name="appdesk_sync_refused">网关拒绝了设置文件，因此没有覆盖任何内容</string>
     <string name="appdesk_sync_unsupported">此网关未开放其文件，而同步的设置保存在那里</string>
     <string name="appdesk_sync_preview_title">同步这些设置？</string>
-    <string name="appdesk_sync_preview_message">这 %1$d 项设置将保存在网关的 .kyllene-sync/settings.json 中，并与开启此功能的其他设备共享。若网关上已有某项设置，则以网关的值替换本设备的值。绝不同步：登录信息、密码、证书以及本设备专属的设置。</string>
+    <string name="appdesk_sync_preview_message">这 %1$d 项设置将保存在网关上，并与开启此功能的其他设备共享。若网关上已有某项设置，则以网关的值替换本设备的值。绝不同步：登录信息、密码、证书以及本设备专属的设置。</string>
     <string name="appdesk_sync_turn_on">开启</string>
     <string name="appdesk_update_channel">发布渠道</string>
     <string name="appdesk_update_channel_detail">预发布版更早推出，但可能有更多问题。</string>

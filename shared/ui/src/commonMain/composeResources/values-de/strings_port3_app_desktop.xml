@@ -26,7 +26,7 @@
     <string name="appdesk_sync_refused">Das Gateway hat die Einstellungsdatei abgelehnt; nichts wurde überschrieben</string>
     <string name="appdesk_sync_unsupported">Dieses Gateway gibt seine Dateien nicht frei, wo synchronisierte Einstellungen liegen</string>
     <string name="appdesk_sync_preview_title">Diese Einstellungen synchronisieren?</string>
-    <string name="appdesk_sync_preview_message">Diese %1$d Einstellungen werden auf dem Gateway in .kyllene-sync/settings.json gespeichert und mit deinen anderen Geräten geteilt, die das einschalten. Hat das Gateway schon einen Wert, ersetzt er den dieses Geräts. Nie synchronisiert: Anmeldungen, Passwörter, Zertifikate und Einstellungen, die zu diesem Gerät gehören.</string>
+    <string name="appdesk_sync_preview_message">Diese %1$d Einstellungen werden auf dem Gateway gespeichert und mit deinen anderen Geräten geteilt, die das einschalten. Hat das Gateway schon einen Wert, ersetzt er den dieses Geräts. Nie synchronisiert: Anmeldungen, Passwörter, Zertifikate und Einstellungen, die zu diesem Gerät gehören.</string>
     <string name="appdesk_sync_turn_on">Einschalten</string>
     <string name="appdesk_update_channel">Release-Kanal</string>
     <string name="appdesk_update_channel_detail">Vorabversionen kommen früher und haben eher Fehler.</string>

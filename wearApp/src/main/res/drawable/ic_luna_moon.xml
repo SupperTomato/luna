@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Luna's crescent and sparkle (ic_launcher_monochrome.xml) at icon size, in one colour: the complications' mark. -->
+<!-- Luna's glyph, the young Moon with its dark side seen, in one colour, for the complication and the status bar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-    <path android:fillColor="#FFFFFF" android:pathData="M21.871,8.038A17,17 0,1 0,39.690,28.232A13.5,13.5 0,0 1,21.871,8.038Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M37,6.5l1.3,3.4 3.4,1.3 -3.4,1.3L37,15.9l-1.3,-3.4 -3.4,-1.3 3.4,-1.3Z" />
+    android:viewportWidth="42"
+    android:viewportHeight="42">
+    <group android:translateX="-3" android:translateY="-3">
+        <path android:fillColor="#FFFFFF" android:pathData="M43.5,24A19.5,19.5 0 1 1 4.5,24A19.5,19.5 0 1 1 43.5,24ZM41.2,24A17.2,17.2 0 1 0 6.8,24A17.2,17.2 0 1 0 41.2,24Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M14.845,41.217A19.5,19.5 0 0 1 33.155,6.783A5.46,19.5 28 0 0 14.845,41.217Z" />
+    </group>
 </vector>

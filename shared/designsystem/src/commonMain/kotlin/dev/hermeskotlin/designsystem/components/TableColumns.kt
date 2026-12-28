@@ -39,6 +39,23 @@ internal fun tableColumnWidths(min: IntArray, max: IntArray, available: Int): In
     return widths
 }
 
+/**
+ * [widths] with the rest of [available] shared out among them, each by its own width, so that the table ends on the margin of
+ * the words around it. One that needs only a small part of the room keeps to that: pulled wide apart, its rows would no
+ * longer read as rows.
+ */
+internal fun filledColumnWidths(widths: IntArray, available: Int): IntArray {
+    val needed = widths.sum()
+    if (needed <= 0 || available > MAX_COLUMN_WIDTH || needed >= available || needed < available * FILLS_FROM) return widths
+    val filled = IntArray(widths.size) { widths[it] + ((available - needed).toLong() * widths[it] / needed).toInt() }
+    // What rounding down leaves over.
+    filled[filled.lastIndex] += available - filled.sum()
+    return filled
+}
+
+/** The part of its room a table has to need before it takes all of it. */
+private const val FILLS_FROM = 0.55f
+
 /** The widest a column gets when the table's room is unbounded, well inside what Compose's Constraints can hold. */
 internal const val MAX_COLUMN_WIDTH = 16_000
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compare86_title">对比两个模型</string>
+    <string name="compare86_question">问题</string>
+    <string name="compare86_text_only">Luna 只发送这段文字，不包含聊天记录或附件。草稿和当前对话保持不变。</string>
+    <string name="compare86_choose">选择模型 %1$s</string>
+    <string name="compare86_distinct">请选择此网关列出的两个不同模型或提供商。</string>
+    <string name="compare86_limit">请将问题缩短到 %1$d 个字符以内。</string>
+    <string name="compare86_review">核对</string>
+    <string name="compare86_both_cost">向两个模型各发送一次新请求吗？两次请求都可能产生额外费用。</string>
+    <string name="compare86_one_cost">向此模型再发送一次请求吗？即使上次请求已经计费，本次仍可能额外收费。</string>
+    <string name="compare86_policy">每次请求都会新建一个独立的隐藏对话，并可能保留在网关上。请求可能使用配置中的工具和备用模型。</string>
+    <string name="compare86_reported">网关报告的模型：%1$s</string>
+    <string name="compare86_unknown">网关未报告实际作答的模型。</string>
+    <string name="compare86_running">正在等待回复…</string>
+    <string name="compare86_stopped">已在本机停止。网关仍可能完成此请求并收费。</string>
+    <string name="compare86_unverified">无法确认此模型的新对话，未发送问题。</string>
+    <string name="compare86_blocked">已停止：此请求需要使用工具或等待决定。</string>
+    <string name="compare86_large">回复过长，仅显示开头。</string>
+    <string name="compare86_closing">关闭将停止待处理的请求并清除这些结果。</string>
+</resources>

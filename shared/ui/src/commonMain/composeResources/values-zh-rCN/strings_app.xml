@@ -337,6 +337,7 @@
     <string name="check_state_skipped">已跳过</string>
     <string name="check_state_not_checked">未检查</string>
     <string name="check_what_to_do">怎么办</string>
+    <string name="check_server_answers_without_version">Hermes 在 %1$s 响应。</string>
     <string name="check_server_answers">Hermes %1$s 在 %2$s 响应。</string>
     <string name="check_signed_in_as">已登录为 %1$s。</string>
     <string name="check_live_ready">对话连接已打开，网关表示已就绪。</string>

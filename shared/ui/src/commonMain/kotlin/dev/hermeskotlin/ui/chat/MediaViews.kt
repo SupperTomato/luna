@@ -6,9 +6,14 @@ import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -58,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -65,53 +71,67 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.composables.icons.lucide.Download
+import dev.hermeskotlin.designsystem.icons.Download
 import dev.hermeskotlin.core.media.GatewayFileKind
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.File
-import com.composables.icons.lucide.Image
-import com.composables.icons.lucide.ImageOff
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Image
+import dev.hermeskotlin.designsystem.icons.ImageOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.ui.shareIcon
-import com.composables.icons.lucide.X
+import dev.hermeskotlin.designsystem.icons.X
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ReplyMedia
 import dev.hermeskotlin.core.media.MediaType
+import dev.hermeskotlin.designsystem.LocalDesignWords
+import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.Skeleton
 import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.TintedIconSize
+import dev.hermeskotlin.designsystem.components.Toast
 import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
+import dev.hermeskotlin.designsystem.fade
 import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusLarge
 import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.radiusXSmall
+import dev.hermeskotlin.designsystem.section
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.components.PageGutter
+import dev.hermeskotlin.ui.home.reach
+import dev.hermeskotlin.ui.settings.LunaMarkGap
+import dev.hermeskotlin.ui.settings.lunaRowWords
+import dev.hermeskotlin.ui.settings.rememberLunaPress
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -291,7 +311,10 @@ internal fun ReplyImage(
 ) {
     val open = LocalOpenImage.current
     val mediaScope = effectiveMediaScope(item.source, LocalMediaScope.current, item.generated)
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    // The row of small pictures carries on the block below, and has its lower corners.
+    val corner = Theme[radii][radiusLarge]
+    val foot = if (thumbnails == null) corner else Theme[radii][radiusXSmall]
+    val shape = RoundedCornerShape(topStart = corner, topEnd = corner, bottomStart = foot, bottomEnd = foot)
     val request = remember(item, viewerGallery, mediaScope) {
         ViewerImage(item.name, source = item.source, gallery = viewerGallery, mediaScope = mediaScope)
     }
@@ -313,7 +336,7 @@ internal fun ReplyImage(
         val showStatus = consentHost != null || (selected?.loading == false && shown?.painter == null)
         // Budget the whole gallery, keeping a usable picture even in a short landscape window.
         val viewport = LocalGalleryViewport.current
-        val controls = MinTouchTarget + 1.dp + if (thumbnails == null) 0.dp else GalleryThumbnailHeight + 12.dp
+        val controls = MinTouchTarget + if (thumbnails == null) 0.dp else GalleryThumbnailHeight + GalleryGap
         val limit = if (viewport > 0.dp) viewport * 0.6f - controls else 480.dp
         Modifier.heightIn(min = 160.dp, max = 480.dp).layout { measurable, constraints ->
             val height = constraints.constrainHeight(minOf((constraints.maxWidth / aspect).roundToInt(), limit.roundToPx()))
@@ -323,10 +346,13 @@ internal fun ReplyImage(
             layout(frame.width, frame.height) { frame.placeRelative(0, 0) }
         }
     } ?: Modifier
-    val previewWidth = Modifier.widthIn(max = if (stablePreview) 560.dp else 420.dp).fillMaxWidth()
+    val previewWidth = Modifier.widthIn(max = if (stablePreview) MediaRowWidth else 420.dp).fillMaxWidth()
     if (consentHost != null && ratio == null) {
-        Column(previewWidth, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            WebImageConsent(consentHost, onAllowWebImage, Modifier.fillMaxWidth().gallerySwipe(viewerGallery))
+        Column(previewWidth, verticalArrangement = Arrangement.spacedBy(GalleryGap)) {
+            WebImageConsent(
+                consentHost,
+                Modifier.fillMaxWidth().glass(shape).handCursor().gallerySwipe(viewerGallery).clickable(onClick = onAllowWebImage),
+            )
             thumbnails?.invoke()
         }
         return
@@ -347,15 +373,18 @@ internal fun ReplyImage(
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
+    // A picture stands on the page by itself, and so does the place kept for one; words there need a pane.
+    val wordless = shown?.painter != null || (consentHost == null && selected?.loading != false)
+    val loading = LocalDesignWords.current.loading
     Column(
         previewWidth
-            .glass(shape)
             .then(if (isDesktop) Modifier.hoverable(hover).onFocusChanged { focused = it.hasFocus }.focusGroup() else Modifier),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .then(gallerySize)
+                .then(if (wordless) Modifier.clip(shape) else Modifier.glass(shape))
                 .handCursor(canAllowWeb || canOpen || canRetry)
                 .gallerySwipe(viewerGallery)
                 // A file that cannot be displayed can still be saved from the keyboard.
@@ -377,36 +406,35 @@ internal fun ReplyImage(
         ) {
             val painter = shown?.painter
             when {
-                consentHost != null -> WebImageConsent(consentHost, onAllowWebImage, framed = false)
+                consentHost != null -> WebImageConsent(consentHost, Modifier.fillMaxWidth())
+                // As large as the frame lets its own shape be, so a portrait has its own corners and not the frame's.
                 painter != null -> Image(
                     painter = painter,
                     contentDescription = shown.image.name,
                     contentScale = ContentScale.Fit,
-                    modifier = if (ratio != null) Modifier.fillMaxSize() else
-                        Modifier.fillMaxWidth().aspectRatio(pictureRatio ?: 1f).heightIn(max = 480.dp),
+                    modifier = Modifier.heightIn(max = 480.dp)
+                        .aspectRatio((pictureRatio ?: 1f).coerceIn(1f / THINNEST_PICTURE, THINNEST_PICTURE))
+                        .clip(shape),
                 )
-                selected?.loading == false -> Row(
-                    Modifier.padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    UnstyledIcon(Lucide.ImageOff, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
-                    Column {
-                        Text(stringResource(Res.string.chat_load_failed_named, item.name), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-                        if (canRetry) Text(stringResource(if (isDesktop) Res.string.chat_retry_click else Res.string.chat_retry_tap), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                    }
-                }
-                else -> Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) { Spinner() }
+                selected?.loading == false -> PictureWords(
+                    Glyphs.ImageOff,
+                    stringResource(Res.string.chat_load_failed_named, item.name),
+                    if (canRetry) stringResource(if (isDesktop) Res.string.chat_retry_click else Res.string.chat_retry_tap) else null,
+                    Modifier.fillMaxWidth(),
+                )
+                else -> Skeleton(
+                    (if (ratio != null) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(200.dp))
+                        .semantics { contentDescription = loading },
+                    shape,
+                )
             }
         }
         copy?.Menu()
         if (thumbnails != null) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                thumbnails()
-            }
+            Spacer(Modifier.height(GalleryGap))
+            thumbnails()
         }
         if (!canAllowWeb) {
-            Spacer(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
             ReplyFile(
                 item,
                 insidePreview = true,
@@ -414,44 +442,32 @@ internal fun ReplyImage(
                 visible = !isDesktop || hovered || focused,
             )
         } else {
-            Spacer(Modifier.height(MinTouchTarget + 1.dp))
+            Spacer(Modifier.height(MinTouchTarget))
         }
     }
 }
 
+/** Where a picture on the open web would come from, and that it takes a tap: it isn't fetched before one. */
 @Composable
-private fun WebImageConsent(
-    remoteHost: String,
-    onAllowWebImage: () -> Unit,
-    modifier: Modifier = Modifier,
-    framed: Boolean = true,
-) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    val container = if (framed) {
-        modifier
-            .widthIn(max = 420.dp)
-            .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, Theme[colors][stroke], shape)
-            .background(Theme[colors][surface])
-            .handCursor()
-            .clickable(onClick = onAllowWebImage)
-    } else {
-        modifier.fillMaxWidth()
-    }
+private fun WebImageConsent(remoteHost: String, modifier: Modifier = Modifier) = PictureWords(
+    Glyphs.Image,
+    if (remoteHost.isEmpty()) stringResource(Res.string.chat_picture_from_web) else stringResource(Res.string.chat_picture_from, remoteHost),
+    stringResource(if (isDesktop) Res.string.chat_picture_load_click else Res.string.chat_picture_load_tap),
+    modifier,
+)
+
+/** What stands in a picture's place while there is none: a mark, what there is to say and, under it, what a tap does. */
+@Composable
+private fun PictureWords(icon: ImageVector, words: String, hint: String?, modifier: Modifier = Modifier) {
     Row(
-        container.padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UnstyledIcon(Lucide.Image, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (remoteHost.isEmpty()) stringResource(Res.string.chat_picture_from_web) else stringResource(Res.string.chat_picture_from, remoteHost),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textSecondary],
-            )
-            Text(stringResource(if (isDesktop) Res.string.chat_picture_load_click else Res.string.chat_picture_load_tap), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+        TintedIcon(icon, Theme[colors][textTertiary], size = TintedIconSize.Medium)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(words, style = lunaRowWords, color = Theme[colors][textColor])
+            if (hint != null) Text(hint, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
         }
     }
 }
@@ -467,7 +483,7 @@ internal fun webHost(source: String): String? {
     return source.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#').substringAfterLast('@')
 }
 
-/** The shared frame and file actions for a preview rendered in the chat. */
+/** A file drawn in the chat itself: the page or drawing on one pane, and under it, as a figure's caption, its name and keys. */
 @Composable
 internal fun InlineFilePreviewFrame(
     item: ReplyMedia,
@@ -475,14 +491,9 @@ internal fun InlineFilePreviewFrame(
     download: (suspend () -> FileDownload)?,
     content: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(
-        Modifier.widthIn(max = maxWidth).fillMaxWidth()
-            .glass(shape),
-    ) {
+    Column(Modifier.widthIn(max = maxWidth).fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(Theme[radii][radiusLarge]))) { content() }
         ReplyFile(item, download = download, insidePreview = true)
-        Spacer(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-        content()
     }
 }
 
@@ -498,7 +509,10 @@ private fun ReplyClip(item: ReplyMedia, type: MediaType) {
     MediaCard(media, save = { load(item.source) }, failure = stringResource(Res.string.portmedia_media_get_failed_gateway, item.name))
 }
 
-/** A delivered file: its name, with Save and Share. */
+/**
+ * A delivered file as a row of the page: its mark, its name, what it is and, once it has been fetched, how big, with Save
+ * and Share at the end. [insidePreview] the file itself is drawn above, and this is its caption: the name in one quiet line.
+ */
 @Composable
 internal fun ReplyFile(
     item: ReplyMedia,
@@ -517,7 +531,7 @@ internal fun ReplyFile(
     // A gateway can replace a file in place. A local namesake isn't proof that this version was saved.
     var onPhone by remember(item) { mutableStateOf(false) }
     LaunchedEffect(item) { if (!item.onGateway) onPhone = actions.onPhone(item.name) }
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    var size by remember(item) { mutableStateOf<Long?>(null) }
     val imageActions = insidePreview && item.isImage
     val enabled = !imageActions || imageBytes != null
     val openNamed = stringResource(Res.string.portmedia_open_named, item.name)
@@ -535,6 +549,7 @@ internal fun ReplyFile(
                     }
                     else -> {
                         val bytes = if (cache != null) cache.download(item.source) else load(item.source)
+                        size = bytes?.size?.toLong()
                         if (bytes == null) notify(getString(Res.string.chat_get_failed_named, item.name))
                         else action(bytes, item.name)
                     }
@@ -553,47 +568,56 @@ internal fun ReplyFile(
     // Android chats only: a delivered .html file runs as a page in the isolated widget WebView (HtmlAttachment.kt).
     val openHtml = LocalOpenHtml.current
     val html = if (!insidePreview && openHtml != null) htmlAttachment(item) else null
-    val container = if (insidePreview) Modifier.fillMaxWidth() else Modifier
-        .widthIn(max = 420.dp)
-        .fillMaxWidth()
-        .glass(shape)
-    val verticalPadding = if (insidePreview) 0.dp else 6.dp
+    // An office document has no preview here: Open hands it straight to the phone's own viewer.
+    val otherApp = !insidePreview && GatewayFileKind.opensInOtherApp(item.name)
+    // The words stand on the reply's own margin, and the light of a press goes a little past them. A caption's keys end
+    // with what is drawn above it; a row's glyphs, inside their larger targets, end on the margin.
+    val place = if (insidePreview) Modifier.fillMaxWidth().reach(MediaRowLight, 0.dp)
+        else Modifier.widthIn(max = MediaRowWidth).fillMaxWidth().reach(MediaRowLight, MediaRowLight)
     Row(
-        container
-            .clickable(enabled = enabled && !busy, onClickLabel = openNamed) {
+        place
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor(enabled && !busy)
+            .clickable(interactionSource = null, indication = rememberLunaPress(), enabled = enabled && !busy, onClickLabel = openNamed) {
                 // A delivered .html file opens as a working page, fetched by the viewer (upstream #751).
                 if (html != null && openHtml != null) openHtml(html.path)
                 else withBytes { bytes, name -> preview = ChatPreview(name, bytes) }
             }
-            .padding(start = 14.dp, end = 4.dp, top = verticalPadding, bottom = verticalPadding),
+            .padding(start = MediaRowLight, top = if (insidePreview) 0.dp else 5.dp, bottom = if (insidePreview) 0.dp else 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (insidePreview) 0.dp else 10.dp),
     ) {
-        if (!insidePreview) {
-            UnstyledIcon(Lucide.File, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(22.dp))
-        }
-        if (imageActions) {
-            Spacer(Modifier.weight(1f))
-        } else Column(Modifier.weight(1f)) {
-            Text(item.name, style = Theme[typography][label], color = Theme[colors][textColor], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!insidePreview) {
-                Text(item.name.substringAfterLast('.', stringResource(Res.string.chat_kind_file)).uppercase(), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+        if (insidePreview) {
+            // Keeps to one line, and to the name's end.
+            Text(
+                item.name,
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textTertiary],
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+            )
+        } else {
+            val kind = GatewayFileKind.of(item.name)
+            TintedIcon(kindIcon(kind), kindTint(kind), size = TintedIconSize.Medium)
+            Column(Modifier.weight(1f).padding(start = LunaMarkGap, end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(item.name, style = lunaRowWords, color = Theme[colors][textColor], maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(fileFacts(item.name, size), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (busy) {
-            val slot = if (insidePreview) Modifier.size(MinTouchTarget * 2, MinTouchTarget) else Modifier.size(40.dp)
-            Box(slot, contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
+            // As wide as the buttons it stands in for, so the name doesn't move while the file is fetched.
+            val buttons = 1 + (if (onPhone) 0 else 1) + (if (otherApp) 1 else 0)
+            Box(Modifier.size(MinTouchTarget * buttons, MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
         } else {
-            // An office document has no preview here: Open hands it straight to the phone's own viewer.
-            if (!insidePreview && GatewayFileKind.opensInOtherApp(item.name)) {
+            if (otherApp) {
                 IconButton(
-                    Lucide.ExternalLink, contentDescription = openNamed, enabled = enabled,
+                    Glyphs.ExternalLink, contentDescription = openNamed, enabled = enabled,
                     onClick = { withBytes { bytes, name -> actions.open(bytes, name)?.let(notify) } },
                 )
             }
             if (!onPhone) {
                 IconButton(
-                    Lucide.Download, contentDescription = stringResource(Res.string.chat_save_named, item.name), enabled = enabled,
+                    Glyphs.Download, contentDescription = stringResource(Res.string.chat_save_named, item.name), enabled = enabled,
                     onClick = {
                         withBytes { bytes, name ->
                             notify(actions.save(bytes, name))
@@ -613,6 +637,66 @@ internal fun ReplyFile(
 
 /** Shows a short message over the chat (a save result, a failed download). */
 internal val LocalNotice = staticCompositionLocalOf<(String) -> Unit> { {} }
+
+/** How far a file's row and a clip's go past the reply's margin: the light of a press has that much air round the words. */
+internal val MediaRowLight = 12.dp
+
+/** The widest a file's row or a clip gets, which is the width of a reply's pictures. */
+internal val MediaRowWidth = 560.dp
+
+/** A picture's shape past which it is drawn in a frame of this shape: one a single pixel high would have no place at all. */
+private const val THINNEST_PICTURE = 100f
+
+/**
+ * Film and the camera are seen on black in both themes, so what sits on them is mixed from white and black rather than
+ * taken from the theme, whose ink is dark by day.
+ */
+internal object MediaStage {
+    val backdrop = Color.Black
+    val ink = Color.White
+    val inkQuiet = Color.White.copy(alpha = 0.72f)
+
+    /** The part of a line that hasn't been played yet. */
+    val rim = Color.White.copy(alpha = 0.16f)
+
+    /** Under a white glyph or line that sits on the picture itself. */
+    val scrim = Color.Black.copy(alpha = 0.55f)
+
+    /** Over the whole video window while its buttons show. */
+    val veil = Color.Black.copy(alpha = 0.35f)
+}
+
+/** What a picture is looked at on: black at night, the page's paper by day. The words over it take the theme's own ink. */
+@Composable
+internal fun viewerGround(): Color = Theme[colors][background].let { if (it.luminance() < 0.5f) MediaStage.backdrop else it }
+
+/**
+ * The ground coming in under the words and keys at the foot of a picture, or at its [top], so that they read over a bright
+ * one and a dark one.
+ */
+internal fun Modifier.viewerShade(ground: Color, top: Boolean = false): Modifier = drawWithCache {
+    val dense = ground.fade(0.94f)
+    val middle = ground.fade(0.72f)
+    val clear = ground.fade(0f)
+    val shade = if (top) Brush.verticalGradient(0f to dense, 0.6f to middle, 1f to clear)
+        else Brush.verticalGradient(0f to clear, 0.4f to middle, 1f to dense)
+    onDrawBehind { drawRect(shade) }
+}
+
+/** How the words and keys over a picture come and go: a short fade, or at once where motion is off. */
+@Composable
+internal fun ViewerControls(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val fades = lunaMotionAllowed()
+    AnimatedVisibility(
+        visible, modifier,
+        enter = if (fades) fadeIn(tween(180)) else EnterTransition.None,
+        exit = if (fades) fadeOut(tween(180)) else ExitTransition.None,
+    ) { content() }
+}
+
+/** Which of a reply's pictures the viewer shows ("2 / 5"); null for a picture on its own. */
+internal fun galleryPosition(index: Int, count: Int): String? =
+    if (count > 1 && index in 0 until count) "${index + 1} / $count" else null
 
 /** Full-screen picture with pinch-zoom (double-tap resets), Save and Share. */
 @Composable
@@ -646,7 +730,7 @@ internal fun ImageViewer(request: ViewerImage, onDismiss: () -> Unit) = key(requ
         LocalCachedMedia provides scopedCached,
         LocalMediaScope provides galleryScope,
     ) {
-        ImageViewerContent(request, ::resolveScope, onDismiss)
+        ImageViewerContent(request, { resolveScope(it) }, onDismiss)
     }
 }
 
@@ -673,12 +757,15 @@ private fun ImageViewerContent(request: ViewerImage, resolveScope: (String) -> S
     )
     var notice by remember { mutableStateOf<String?>(null) }
     var opening by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
     LaunchedEffect(notice) {
         if (notice != null) {
             delay(2_500)
             notice = null
         }
     }
+    // What can be saved, shared or edited: the picked picture's file, once that is the one on show.
+    val ready = selectedPicture?.takeIf { it === shownPicture && (gallery == null || !it.loading) }?.data?.bytes
     val shownImage = shownPicture?.image ?: image
     val canZoom = shownPicture?.painter != null
     val zoomKey = shownImage.source ?: shownImage
@@ -712,7 +799,8 @@ private fun ImageViewerContent(request: ViewerImage, resolveScope: (String) -> S
             chrome.toggle()
             if (isDesktop) focus.requestFocus()
         }
-        Column(Modifier.fillMaxSize().background(Color.Black).viewerChromeInput(chrome, gallery, autoHide = true, focus = focus)) {
+        val ground = viewerGround()
+        Box(Modifier.fillMaxSize().background(ground).viewerChromeInput(chrome, gallery, autoHide = true, focus = focus)) {
             val toggleLabel = stringResource(if (chrome.visible) Res.string.chat_picture_hide_controls else Res.string.chat_picture_show_controls)
             val toggle = Modifier.semantics { onClick(toggleLabel) { toggleControls(); true } }
             // A long press on the picture offers to copy it; a tap or a zoom puts the offer away.
@@ -738,8 +826,14 @@ private fun ImageViewerContent(request: ViewerImage, resolveScope: (String) -> S
                 )
             }
             copy?.Menu()
+            // Words in the picture's place stand on a pane of their own, clear of the keys at the foot.
+            val pane = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(start = 16.dp, end = 16.dp, bottom = MinTouchTarget + if (gallery != null) GalleryThumbnailHeight + 8.dp else 0.dp)
+                .widthIn(max = 420.dp).fillMaxWidth()
+                .glass(RoundedCornerShape(Theme[radii][radiusLarge]))
+            // The whole window is the picture's: what comes and goes at the foot lies over it and never refits it.
             Box(
-                Modifier.weight(1f).fillMaxWidth().clipToBounds().onGloballyPositioned { area = it.boundsInWindow() }
+                Modifier.fillMaxSize().clipToBounds().onGloballyPositioned { area = it.boundsInWindow() }
                     .then(toggle).then(copySemantics).then(gestures)
                     .gallerySwipe(gallery, consumeMoves = remoteHost != null) { scale <= fitZoom },
                 contentAlignment = Alignment.Center,
@@ -748,9 +842,7 @@ private fun ImageViewerContent(request: ViewerImage, resolveScope: (String) -> S
                 when {
                     remoteHost != null && selected != null -> WebImageConsent(
                         remoteHost,
-                        { liveGallery.allow(selected) },
-                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .padding(horizontal = 16.dp),
+                        pane.handCursor().clickable { liveGallery.allow(selected) },
                     )
                     painter != null -> Image(
                         painter = painter,
@@ -767,105 +859,112 @@ private fun ImageViewerContent(request: ViewerImage, resolveScope: (String) -> S
                             selectedPicture?.loading == false -> stringResource(Res.string.chat_picture_show_failed)
                             else -> null
                         }
-                        if (error != null) {
-                            Text(error, modifier = Modifier.padding(32.dp), style = Theme[typography][bodySmall], color = Color.White, textAlign = TextAlign.Center)
-                        } else {
-                            Spinner()
-                        }
+                        if (error != null) PictureWords(Glyphs.ImageOff, error, null, pane)
+                        else PictureOnItsWay(if (liveGallery != null && selected != null) liveGallery.shapeOf(selected) else UNSEEN_SHAPE)
                     }
                 }
+            }
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 notice?.let {
-                    Text(
+                    val sides = WindowInsetsSides.Horizontal
+                    Toast(
                         it,
-                        style = Theme[typography][bodySmall],
-                        color = Color.White,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 12.dp, start = 24.dp, end = 24.dp)
-                            .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(Theme[radii][radiusMedium]))
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(if (chrome.visible) sides else sides + WindowInsetsSides.Bottom))
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
-            }
-            // Reserve the control area even when hidden so a tap never refits the picture.
-            Column(
-                Modifier.fillMaxWidth().windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (gallery != null) {
-                    Box(
-                        Modifier.fillMaxWidth().height(GalleryThumbnailHeight + 12.dp),
-                        contentAlignment = Alignment.Center,
+                ViewerControls(chrome.visible) {
+                    Column(
+                        Modifier.fillMaxWidth().viewerShade(ground)
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                            .padding(top = 40.dp, bottom = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        if (chrome.visible) {
-                            CompositionLocalProvider(LocalMediaLoader provides load) {
-                                GalleryThumbnails(
-                                    gallery,
-                                    Modifier.padding(horizontal = 8.dp).widthIn(max = 420.dp)
-                                        .onFocusChanged { chrome.stripFocused = it.hasFocus }.focusGroup()
-                                        .hoverable(stripHover),
+                        if (gallery != null) CompositionLocalProvider(LocalMediaLoader provides load) {
+                            GalleryThumbnails(
+                                gallery,
+                                Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp).widthIn(max = 420.dp)
+                                    .onFocusChanged { chrome.stripFocused = it.hasFocus }.focusGroup()
+                                    .hoverable(stripHover),
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .hoverable(toolbarHover)
+                                .onFocusChanged { chrome.toolbarFocused = it.hasFocus }.focusGroup()
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val ink = Theme[colors][textColor]
+                            IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_close), onClick = onDismiss, tint = ink)
+                            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                                Text(
+                                    image.name,
+                                    style = Theme[typography][section],
+                                    color = ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.MiddleEllipsis,
+                                )
+                                gallery?.let { galleryPosition(it.images.indexOf(it.selected), it.images.size) }?.let { position ->
+                                    Text(position, style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 1)
+                                }
+                            }
+                            // A draft photo: Mark up and Remove (chatfinish5/DraftViewer5.kt).
+                            request.draft?.let { dev.hermeskotlin.ui.chatfinish5.ChatFinish5DraftButtons(it, image.source) }
+                            // Saving and sharing are for what was sent; a draft photo is still on this device.
+                            if (request.draft == null) {
+                                IconButton(
+                                    Glyphs.Download,
+                                    contentDescription = stringResource(Res.string.chat_save),
+                                    onClick = { ready?.let { scope.launch { notice = actions.save(it, image.name.withImageExtension(it)) } } },
+                                    enabled = ready != null,
+                                    tint = ink,
+                                )
+                                IconButton(
+                                    shareIcon,
+                                    contentDescription = shareText(),
+                                    onClick = {
+                                        if (ready != null && !opening) {
+                                            notice = null
+                                            opening = true
+                                            scope.launch {
+                                                try {
+                                                    notice = actions.shareFailure(ready, image.name.withImageExtension(ready))
+                                                } finally {
+                                                    opening = false
+                                                }
+                                            }
+                                        }
+                                    },
+                                    enabled = ready != null && !opening,
+                                    tint = ink,
                                 )
                             }
+                            // In a chat: ask the model to edit the picture (files/FilesImageEdit.kt).
+                            if (request.draft == null) dev.hermeskotlin.ui.files.FilesImageEditButton(enabled = ready != null, onClick = { editing = true })
                         }
                     }
                 }
-                if (chrome.visible) Row(
-                    Modifier.fillMaxWidth().background(Color(0xFF181818)).padding(horizontal = 8.dp)
-                        .hoverable(toolbarHover)
-                        .onFocusChanged { chrome.toolbarFocused = it.hasFocus }.focusGroup(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_close), onClick = onDismiss, tint = Color.White)
-                    Text(
-                        image.name,
-                        style = Theme[typography][label],
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                    )
-                    val ready = selectedPicture?.data?.bytes?.takeIf {
-                        shownPicture === selectedPicture && (gallery == null || !selectedPicture.loading)
-                    }
-                    // A draft photo: Mark up and Remove (chatfinish5/DraftViewer5.kt).
-                    request.draft?.let { dev.hermeskotlin.ui.chatfinish5.ChatFinish5DraftButtons(it, image.source) }
-                    // Saving and sharing are for what was sent; a draft photo is still on this device.
-                    if (request.draft == null) {
-                        IconButton(
-                            Lucide.Download,
-                            contentDescription = stringResource(Res.string.chat_save),
-                            onClick = { ready?.let { scope.launch { notice = actions.save(it, image.name.withImageExtension(it)) } } },
-                            enabled = ready != null,
-                            tint = Color.White,
-                        )
-                        IconButton(
-                            shareIcon,
-                            contentDescription = shareText(),
-                            onClick = {
-                                if (ready != null && !opening) {
-                                    notice = null
-                                    opening = true
-                                    scope.launch {
-                                        try {
-                                            notice = actions.shareFailure(ready, image.name.withImageExtension(ready))
-                                        } finally {
-                                            opening = false
-                                        }
-                                    }
-                                }
-                            },
-                            enabled = ready != null && !opening,
-                            tint = Color.White,
-                        )
-                    }
-                    // In a chat: ask the model to edit the picture (files/FilesImageEdit.kt).
-                    if (request.draft == null) dev.hermeskotlin.ui.files.FilesImageEditButton(ready, image.name, onSent = onDismiss)
-                } else Spacer(Modifier.height(MinTouchTarget))
             }
+            if (editing && ready != null) dev.hermeskotlin.ui.files.FilesImageEditSheet(ready, image.name, onDismiss = { editing = false }, onSent = onDismiss)
         }
     }
+}
+
+/** The place of a picture that is on its way, in the [shape] it will likely have, once that takes long enough to notice. */
+@Composable
+private fun PictureOnItsWay(shape: Float) {
+    var late by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(200)
+        late = true
+    }
+    if (!late) return
+    val loading = LocalDesignWords.current.loading
+    Skeleton(
+        Modifier.padding(PageGutter).aspectRatio(shape.coerceIn(1f / THINNEST_PICTURE, THINNEST_PICTURE)).semantics { contentDescription = loading },
+        RoundedCornerShape(Theme[radii][radiusLarge]),
+    )
 }
 
 private data class LoadedBytes(val bytes: ByteArray?, val reason: String? = null)

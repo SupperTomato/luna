@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An action on the widget: no fill, a ripple when pressed. -->
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/widget_chip">
+<!-- Something to press on a widget that has no fill of its own, a row or a glyph: a light under the finger, and nothing at rest. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/widget_press">
     <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
             <solid android:color="#FFFFFFFF" />
-            <corners android:radius="16dp" />
+            <corners android:radius="18dp" />
         </shape>
     </item>
 </ripple>

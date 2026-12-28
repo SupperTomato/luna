@@ -1,11 +1,11 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
@@ -21,25 +21,36 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Bold
-import com.composables.icons.lucide.Code
-import com.composables.icons.lucide.Italic
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.List
-import com.composables.icons.lucide.ListChecks
-import com.composables.icons.lucide.ListOrdered
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SquareCode
-import com.composables.icons.lucide.TextQuote
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
+import com.composeunstyled.theme.ThemeToken
+import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.code as codeStyle
+import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MarkdownText
+import dev.hermeskotlin.designsystem.components.fadeWhereMore
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.Bold
+import dev.hermeskotlin.designsystem.icons.Code
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Italic
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.designsystem.icons.List as ListIcon
+import dev.hermeskotlin.designsystem.icons.ListChecks
+import dev.hermeskotlin.designsystem.icons.ListOrdered
+import dev.hermeskotlin.designsystem.icons.SquareCode
+import dev.hermeskotlin.designsystem.icons.TextQuote
+import dev.hermeskotlin.designsystem.prompt as promptStyleToken
+import dev.hermeskotlin.designsystem.section as sectionStyle
+import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -60,12 +71,32 @@ internal fun markdown3PromptsOn(prompt: String): Boolean =
     LocalAppSettings.current.markdown3.markdownInPrompts && remember(prompt) { markdown3LooksLikeMarkdown(prompt) }
 
 /**
- * A sent prompt drawn as Markdown in [color] on the bubble, folded to [foldLines] lines' height while [folded]; tells
+ * What a sent [prompt] is set in: the serif, as the headline over its reply, and a step smaller the more there is of it, so
+ * that a list or a page of notes still reads as text.
+ */
+internal fun markdown3PromptSize(prompt: String): ThemeToken<TextStyle> {
+    val written = prompt.trim()
+    val lines = written.count { it == '\n' } + 1
+    return when {
+        lines == 1 && written.length <= 80 -> promptStyleToken
+        lines <= 4 && written.length <= 240 -> headingStyle
+        else -> sectionStyle
+    }
+}
+
+/**
+ * A sent prompt drawn as Markdown in [color] and [style], folded to [foldLines] lines' height while [folded]; tells
  * [onLong] whether it runs past that. Only the look changes: the prompt sent, copied and edited is what was typed.
  */
 @Composable
-internal fun Markdown3PromptText(prompt: String, color: Color, folded: Boolean, foldLines: Int, onLong: (Boolean) -> Unit) {
-    val style = Theme[typography][body].copy(color = color)
+internal fun Markdown3PromptText(
+    prompt: String,
+    color: Color,
+    folded: Boolean,
+    foldLines: Int,
+    style: TextStyle = Theme[typography][markdown3PromptSize(prompt)],
+    onLong: (Boolean) -> Unit,
+) {
     val density = LocalDensity.current
     val lineHeight = with(density) { (if (style.lineHeight.isSp) style.lineHeight else style.fontSize * 1.4f).toPx() }
     val foldPx = (lineHeight * foldLines).toInt()
@@ -77,7 +108,7 @@ internal fun Markdown3PromptText(prompt: String, color: Color, folded: Boolean, 
             layout(placeable.width, height.coerceAtMost(constraints.maxHeight)) { placeable.place(0, 0) }
         },
     ) {
-        MarkdownText(prompt, textStyle = style, linkTint = color)
+        MarkdownText(prompt, textStyle = style.copy(color = color), linkTint = color)
     }
 }
 
@@ -142,9 +173,9 @@ internal fun markdown3Marks(source: String): List<Pair<Markdown3Mark, IntRange>>
     return marks.filter { !it.second.isEmpty() && it.second.first >= 0 && it.second.last < source.length }
 }
 
-/** The colours the composer's Markdown takes. */
+/** The colours the composer's Markdown takes, and the face of its code. */
 @Immutable
-internal class Markdown3ComposerLook(val dim: Color, val accent: Color, val codeBackground: Color)
+internal class Markdown3ComposerLook(val dim: Color, val accent: Color, val codeBackground: Color, val codeFace: FontFamily?)
 
 /** Styles the composer's Markdown as it is typed; display only (an [OutputTransformation] never changes the text). */
 internal class Markdown3ComposerStyle(private val look: Markdown3ComposerLook) : OutputTransformation {
@@ -161,7 +192,7 @@ internal class Markdown3ComposerStyle(private val look: Markdown3ComposerLook) :
         Markdown3Mark.Bold -> SpanStyle(fontWeight = FontWeight.Bold)
         Markdown3Mark.Italic -> SpanStyle(fontStyle = FontStyle.Italic)
         Markdown3Mark.Strike -> SpanStyle(textDecoration = TextDecoration.LineThrough)
-        Markdown3Mark.Code -> SpanStyle(fontFamily = FontFamily.Monospace, background = look.codeBackground)
+        Markdown3Mark.Code -> SpanStyle(fontFamily = look.codeFace, background = look.codeBackground)
         Markdown3Mark.Heading -> SpanStyle(fontWeight = FontWeight.Bold)
         Markdown3Mark.ListMarker -> SpanStyle(color = look.accent, fontWeight = FontWeight.SemiBold)
         Markdown3Mark.Quote -> SpanStyle(fontStyle = FontStyle.Italic, color = look.dim)
@@ -176,9 +207,10 @@ internal fun markdown3ComposerStyle(): OutputTransformation? {
     val look = Markdown3ComposerLook(
         dim = Theme[colors][textTertiary],
         accent = Theme[colors][accentText],
-        codeBackground = Theme[colors][text].copy(alpha = 0.07f),
+        codeBackground = Theme[colors][textColor].copy(alpha = 0.07f),
+        codeFace = Theme[typography][codeStyle].fontFamily,
     )
-    return remember(look.dim, look.accent, look.codeBackground) { Markdown3ComposerStyle(look) }
+    return remember(look.dim, look.accent, look.codeBackground, look.codeFace) { Markdown3ComposerStyle(look) }
 }
 
 // ── The format bar ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -242,28 +274,31 @@ internal fun TextFieldBuffer.markdown3Link() {
 }
 
 /**
- * Bold, italic, code, lists, a checklist, a quote, a code block and a link for the composer's text, while Markdown in my
- * messages is on and the composer is in use. Each one edits the text as typing would: what's sent is what's there.
+ * Over the writing line, while Markdown in my messages is on and the composer is in use: what can be done to a few words
+ * (bold, italic, code, a link), then, after a little air, what is done to whole lines (lists, a checklist, a quote, a code
+ * block). Each one edits the text as typing would: what's sent is what's there. A phone hasn't the width for all of them at
+ * a finger's size, so the row scrolls, and fades where there is more of it.
  */
 @Composable
 internal fun Markdown3FormatBar(state: TextFieldState, shown: Boolean) {
     if (!LocalAppSettings.current.markdown3.markdownInPrompts || !shown) return
-    val tint = Theme[colors][textTertiary]
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-        FormatButton(Lucide.Bold, stringResource(Res.string.markdown3_format_bold), tint) { state.edit { markdown3Wrap("**") } }
-        FormatButton(Lucide.Italic, stringResource(Res.string.markdown3_format_italic), tint) { state.edit { markdown3Wrap("_") } }
-        FormatButton(Lucide.Code, stringResource(Res.string.markdown3_format_code), tint) { state.edit { markdown3Wrap("`") } }
-        FormatButton(Lucide.List, stringResource(Res.string.markdown3_format_list), tint) { state.edit { markdown3LinePrefix("- ") } }
-        FormatButton(Lucide.ListOrdered, stringResource(Res.string.markdown3_format_numbered), tint) { state.edit { markdown3LinePrefix("", numbered = true) } }
-        FormatButton(Lucide.ListChecks, stringResource(Res.string.markdown3_format_checklist), tint) { state.edit { markdown3LinePrefix("- [ ] ") } }
-        FormatButton(Lucide.TextQuote, stringResource(Res.string.markdown3_format_quote), tint) { state.edit { markdown3LinePrefix("> ") } }
-        FormatButton(Lucide.SquareCode, stringResource(Res.string.markdown3_format_code_block), tint) { state.edit { markdown3CodeBlock() } }
-        FormatButton(Lucide.Link, stringResource(Res.string.markdown3_format_link), tint) { state.edit { markdown3Link() } }
+    val scroll = rememberScrollState()
+    Row(Modifier.fillMaxWidth().fadeWhereMore(scroll, sideways = true).horizontalScroll(scroll)) {
+        FormatKey(state, Glyphs.Bold, stringResource(Res.string.markdown3_format_bold)) { markdown3Wrap("**") }
+        FormatKey(state, Glyphs.Italic, stringResource(Res.string.markdown3_format_italic)) { markdown3Wrap("_") }
+        FormatKey(state, Glyphs.Code, stringResource(Res.string.markdown3_format_code)) { markdown3Wrap("`") }
+        FormatKey(state, Glyphs.Link, stringResource(Res.string.markdown3_format_link)) { markdown3Link() }
+        Spacer(Modifier.width(12.dp))
+        FormatKey(state, Glyphs.ListIcon, stringResource(Res.string.markdown3_format_list)) { markdown3LinePrefix("- ") }
+        FormatKey(state, Glyphs.ListOrdered, stringResource(Res.string.markdown3_format_numbered)) { markdown3LinePrefix("", numbered = true) }
+        FormatKey(state, Glyphs.ListChecks, stringResource(Res.string.markdown3_format_checklist)) { markdown3LinePrefix("- [ ] ") }
+        FormatKey(state, Glyphs.TextQuote, stringResource(Res.string.markdown3_format_quote)) { markdown3LinePrefix("> ") }
+        FormatKey(state, Glyphs.SquareCode, stringResource(Res.string.markdown3_format_code_block)) { markdown3CodeBlock() }
     }
 }
 
+/** One of the bar's keys: its [change] is made to what is written and selected in [state]. */
 @Composable
-private fun FormatButton(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit) {
-    // Smaller than a full touch target so nine fit a phone's width; the row scrolls when they don't.
-    IconButton(icon = icon, contentDescription = label, onClick = onClick, tint = tint, iconSize = 16.dp, modifier = Modifier.size(36.dp))
+private fun FormatKey(state: TextFieldState, icon: ImageVector, label: String, change: TextFieldBuffer.() -> Unit) {
+    IconButton(icon, contentDescription = label, onClick = { state.edit(change) }, iconSize = 20.dp)
 }

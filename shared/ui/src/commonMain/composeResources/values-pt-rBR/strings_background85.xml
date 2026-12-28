@@ -1,0 +1,8 @@
+<resources>
+    <string name="background85_refresh">Atualizar trabalho em segundo plano</string>
+    <string name="background85_empty">Nenhum trabalho em segundo plano neste perfil.</string>
+    <string name="background85_stale">Atualize para ver o que ainda está em execução.</string>
+    <string name="background85_failed">Não foi possível verificar o trabalho em segundo plano. Tente atualizar.</string>
+    <string name="background85_unsupported">Este gateway só pode mostrar o trabalho em segundo plano da conversa aberta.</string>
+    <string name="background85_counts">Subagentes: %1$d · Processos do terminal: %2$d</string>
+</resources>

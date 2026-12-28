@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tools one works in: the task board, a repository's changes, the bot's screen, the terminal, notes and the clipboard. -->
+<resources>
+    <string name="moon_workspace_board_live">%1$s, élő</string>
+    <string name="moon_workspace_board_not_live">%1$s, nem élő</string>
+    <plurals name="moon_workspace_tasks">
+        <item quantity="one">%1$d feladat</item>
+        <item quantity="other">%1$d feladat</item>
+    </plurals>
+    <plurals name="moon_workspace_warnings">
+        <item quantity="one">%1$d figyelmeztetés</item>
+        <item quantity="other">%1$d figyelmeztetés</item>
+    </plurals>
+    <plurals name="moon_workspace_comments">
+        <item quantity="one">%1$d megjegyzés</item>
+        <item quantity="other">%1$d megjegyzés</item>
+    </plurals>
+    <string name="moon_workspace_priority">prioritás: %1$d</string>
+    <string name="moon_workspace_move_to">Áthelyezés ide: %1$s</string>
+    <string name="moon_workspace_nobody_yet">Még senkinél sincs</string>
+    <string name="moon_workspace_so_far">Eddig</string>
+    <string name="moon_workspace_nothing_yet">Még semmi</string>
+    <plurals name="moon_workspace_tasks_on">
+        <item quantity="one">feladat itt: %1$s</item>
+        <item quantity="other">feladat itt: %1$s</item>
+    </plurals>
+    <string name="moon_workspace_oldest_ready">A legrégebbi indulásra kész feladat %1$s óta vár</string>
+    <string name="moon_workspace_at_work">Most dolgozik</string>
+    <string name="moon_workspace_in_trouble">Bajban</string>
+    <plurals name="moon_workspace_git_changed">
+        <item quantity="one">%1$d módosított fájl</item>
+        <item quantity="other">%1$d módosított fájl</item>
+    </plurals>
+    <string name="moon_workspace_git_unchanged">nincs módosítás</string>
+    <string name="moon_workspace_git_ahead">%1$d committal előrébb</string>
+    <string name="moon_workspace_git_behind">%1$d committal lemaradva</string>
+    <string name="moon_workspace_git_pushes_to">Ide pushol: %1$s, %2$s</string>
+    <string name="moon_workspace_git_staged_of">%1$d / %2$d előkészítve</string>
+    <string name="moon_workspace_git_stage_file">%1$s előkészítése</string>
+    <string name="moon_workspace_git_partly">részben előkészítve</string>
+    <plurals name="moon_workspace_git_lines_added">
+        <item quantity="one">%1$d sor hozzáadva</item>
+        <item quantity="other">%1$d sor hozzáadva</item>
+    </plurals>
+    <plurals name="moon_workspace_git_lines_removed">
+        <item quantity="one">%1$d sor törölve</item>
+        <item quantity="other">%1$d sor törölve</item>
+    </plurals>
+    <string name="moon_workspace_git_what_changed">Mi változott?</string>
+    <string name="moon_workspace_git_conflicts">Előbb oldd fel az ütközéseket ezekben a fájlokban, utána commitolhatsz.</string>
+    <string name="moon_workspace_screen_on_gateway">Saját asztala az átjárón, %1$s</string>
+    <string name="moon_workspace_screen_in_sandbox">Asztala a terminál homokozójában, %1$s</string>
+    <string name="moon_workspace_open_terminals">Nyitott terminálok</string>
+    <string name="moon_workspace_terminal_chat">Csevegés: %1$s</string>
+    <string name="moon_workspace_terminal_open">Nyitva</string>
+    <string name="moon_workspace_close_terminal">%1$s bezárása</string>
+    <plurals name="moon_workspace_tmux_windows">
+        <item quantity="one">%1$d ablak</item>
+        <item quantity="other">%1$d ablak</item>
+    </plurals>
+    <string name="moon_workspace_tmux_attached">%1$d csatlakozva</string>
+    <plurals name="moon_workspace_notes">
+        <item quantity="one">%1$d jegyzet</item>
+        <item quantity="other">%1$d jegyzet</item>
+    </plurals>
+    <plurals name="moon_workspace_links">
+        <item quantity="one">%1$d hivatkozás</item>
+        <item quantity="other">%1$d hivatkozás</item>
+    </plurals>
+    <string name="moon_workspace_vault_in">%1$s itt: %2$s</string>
+    <plurals name="moon_workspace_link_here">
+        <item quantity="one">%1$d jegyzet hivatkozik rá</item>
+        <item quantity="other">%1$d jegyzet hivatkozik rá</item>
+    </plurals>
+    <string name="moon_workspace_clip_way">%1$s: %2$s</string>
+    <string name="moon_workspace_clip_nothing">Még semmi sem került át</string>
+    <string name="moon_workspace_clip_no_way">Még nincs út a gateway gépének vágólapjához. Lent látod, mi kell hozzá.</string>
+</resources>

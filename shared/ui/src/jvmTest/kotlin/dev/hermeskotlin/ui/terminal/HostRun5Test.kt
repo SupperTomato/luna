@@ -46,7 +46,7 @@ class HostRun5Test {
         var runs = 0
         setContent {
             ProvideAppLanguage("en") {
-                hermesTheme(AccentPalette.Gold, HermesLook.Default)(MoonlightNight) {
+                hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(MoonlightNight) {
                     HostRun5Confirm("make test", "pc.fixture.example", "/srv/app", onDismiss = {}, onRun = { runs++ })
                 }
             }

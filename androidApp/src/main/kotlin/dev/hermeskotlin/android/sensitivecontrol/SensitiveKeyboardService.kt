@@ -345,6 +345,7 @@ class SensitiveKeyboardService : InputMethodService(), SensitiveKeyboardActions 
                 },
                 getString(R.string.sc_ime_cancel) to v::hidePanel,
             ),
+            firstLit = true,
         )
     }
 
@@ -387,6 +388,7 @@ class SensitiveKeyboardService : InputMethodService(), SensitiveKeyboardActions 
                     getString(R.string.sc_ime_insert) to { insert(text) },
                     getString(R.string.sc_ime_close) to v::hidePanel,
                 ),
+                firstLit = true,
             )
         }
     }

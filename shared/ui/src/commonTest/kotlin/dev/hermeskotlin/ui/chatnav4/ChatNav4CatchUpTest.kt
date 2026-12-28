@@ -57,4 +57,35 @@ class ChatNav4CatchUpTest {
     fun nothingToCatchUpOnIsAnEmptyDeck() {
         assertEquals(0, CatchUpDeck.deal(rows, emptyMap()).left)
     }
+
+    @Test
+    fun anyChatCanBeDealtWithAndTheOthersStayLeft() {
+        val dealt = CatchUpDeck.deal(rows, statuses)
+        val deck = dealt.decide(CatchUpVerdict.Read, dealt.cards.last())
+        assertEquals(CatchUpVerdict.Read, deck.verdict(dealt.cards.last()))
+        assertEquals(listOf("c", "b"), deck.open.map { it.id })
+        // Changed its mind about the same chat: the later word counts, and only once.
+        val kept = deck.decide(CatchUpVerdict.Kept, dealt.cards.last())
+        assertEquals(CatchUpVerdict.Kept, kept.verdict(dealt.cards.last()))
+        assertEquals(1, kept.done.size)
+    }
+
+    @Test
+    fun allReadLeavesOutTheOnesKept() {
+        val dealt = CatchUpDeck.deal(rows, statuses)
+        val deck = dealt.decide(CatchUpVerdict.Kept, dealt.cards[1]).readAll()
+        assertEquals(0, deck.left)
+        assertEquals(listOf("c" to CatchUpVerdict.Read, "b" to CatchUpVerdict.Kept, "a" to CatchUpVerdict.Read), deck.cards.map { it.id to deck.verdict(it) })
+        // Read together, they are the last things done, so as many undos bring them back.
+        assertEquals(listOf("c", "a"), deck.undo().first.undo().first.open.map { it.id })
+    }
+
+    @Test
+    fun aLetterSaysTheFirstTwoSentences() {
+        assertEquals("All 3 disks are fine. The pool took 1.5 hours.", firstSentences("All 3 disks are fine.\nThe pool took 1.5 hours. Nothing else to do."))
+        assertEquals("Ready? Tell me when", firstSentences("  Ready?   Tell me when "))
+        assertEquals("1. Milk 2. Bread! Then home.", firstSentences("1. Milk 2. Bread! Then home. Bye."))
+        assertEquals("\u597D\u4E86\u3002\u8D70\u5427\uFF01", firstSentences("\u597D\u4E86\u3002\u8D70\u5427\uFF01\u518D\u89C1\u3002"))
+        assertEquals("", firstSentences(" \n "))
+    }
 }

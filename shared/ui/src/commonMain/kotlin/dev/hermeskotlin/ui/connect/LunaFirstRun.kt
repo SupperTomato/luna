@@ -10,7 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.hermeskotlin.ui.Route
 
-/** Carries Get started through the route host to the sign-in it opened. */
+/** Carries the first run through the route host, from the welcome's Connect to Hermes to the sign-in it leads to. */
 internal class LunaFirstRun(startedState: MutableState<Boolean>, selectedState: MutableState<String?>) {
     var started by startedState
         private set

@@ -30,6 +30,7 @@ import dev.hermeskotlin.core.approvals3.Approvals3Deadline
 import dev.hermeskotlin.core.approvals3.Approvals3DeadlineClock
 import dev.hermeskotlin.core.approvals3.Approvals3Requests
 import dev.hermeskotlin.core.approvals3.Approvals3TimeoutsSource
+import dev.hermeskotlin.core.approvals3.Approvals3Waiting
 import dev.hermeskotlin.core.chat.ApprovalChoice
 import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.chat.choicesAway
@@ -44,6 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -51,6 +53,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import dev.hermeskotlin.core.chat.ChatHost
 import dev.hermeskotlin.core.chat.SessionWatcher
+import dev.hermeskotlin.core.chat.WatchedChat
 import org.koin.mp.KoinPlatform
 import kotlinx.coroutines.launch
 
@@ -83,6 +86,11 @@ class Approvals3Notices(
     private fun str(id: Int, vararg args: Any): String = context.getString(id, *args)
 
     fun start() {
+        val koin = KoinPlatform.getKoinOrNull()
+        start(koin?.getOrNull<ChatHost>(), koin?.getOrNull<SessionWatcher>()?.chats)
+    }
+
+    internal fun start(host: ChatHost?, chats: StateFlow<Map<String, WatchedChat>>?) {
         manager.createNotificationChannelsCompat(
             listOf(
                 NotificationChannelCompat.Builder(CHANNEL_REMINDER, NotificationManagerCompat.IMPORTANCE_HIGH)
@@ -91,7 +99,7 @@ class Approvals3Notices(
                     .setName(str(R.string.approvals3_channel_missed)).build(),
             ),
         )
-        watchReminders()
+        if (host != null) watchReminders(host, chats)
     }
 
     // ── The approval's notice ─────────────────────────────────────────────────────────────────────────────
@@ -101,8 +109,8 @@ class Approvals3Notices(
         translate(builder, request)
         val choices = request.choicesAway
         addAllow(builder, request, ApprovalChoice.Once)
-        builder.addAction(NotificationCompat.Action.Builder(0, str(R.string.approvals3_n_deny), approve(request.id, ApprovalChoice.Deny)).setAuthenticationRequired(true).build())
-        builder.addAction(denyWithNote(request.id, chat))
+        builder.addAction(NotificationCompat.Action.Builder(0, str(R.string.approvals3_n_deny), approve(request, ApprovalChoice.Deny)).setAuthenticationRequired(true).build())
+        builder.addAction(denyWithNote(request, chat))
         builder.addAction(NotificationCompat.Action.Builder(0, str(R.string.approvals3_n_snooze), snooze(request.id, chat)).build())
         // A phone shows three buttons; a watch shows them all.
         if (ApprovalChoice.Session in choices) addAllow(builder, request, ApprovalChoice.Session)
@@ -112,7 +120,7 @@ class Approvals3Notices(
     private fun addAllow(builder: NotificationCompat.Builder, request: InputRequest.Approval, choice: ApprovalChoice) {
         val label = str(if (choice == ApprovalChoice.Once) R.string.approvals3_n_allow_once else R.string.approvals3_n_allow_session)
         val confirm = settings.settings.value?.approvals3Phone?.confirmAllow ?: Approvals3Confirm.Off
-        val intent = if (confirm == Approvals3Confirm.Off) approve(request.id, choice) else Approvals3ConfirmActivity.intent(context, request.id, choice)
+        val intent = if (confirm == Approvals3Confirm.Off) approve(request, choice) else Approvals3ConfirmActivity.intent(context, request, choice)
         builder.addAction(NotificationCompat.Action.Builder(0, label, intent).setAuthenticationRequired(true).build())
     }
 
@@ -126,17 +134,19 @@ class Approvals3Notices(
         if (request.command.isBlank()) builder.setContentText(reason)
     }
 
-    private fun approve(requestId: String, choice: ApprovalChoice): PendingIntent = broadcast(
-        NotificationActionReceiver.ACTION_APPROVE, "approvals3:$requestId:${choice.wire}",
+    private fun approve(request: InputRequest.Approval, choice: ApprovalChoice): PendingIntent = broadcast(
+        NotificationActionReceiver.ACTION_APPROVE, "approvals3:${request.actionId}:${choice.wire}",
     ) {
-        putExtra(NotificationActionReceiver.EXTRA_REQUEST_ID, requestId)
+        bindApproval(request, choice)
+        putExtra(NotificationActionReceiver.EXTRA_REQUEST_ID, request.id)
         putExtra(NotificationActionReceiver.EXTRA_CHOICE, choice.wire)
     }
 
-    private fun denyWithNote(requestId: String, chat: String?): NotificationCompat.Action {
+    private fun denyWithNote(request: InputRequest.Approval, chat: String?): NotificationCompat.Action {
         val input = RemoteInput.Builder(NotificationActionReceiver.KEY_TEXT).setLabel(str(R.string.approvals3_n_note_label)).build()
-        val intent = broadcast(Approvals3Actions.ACTION_DENY_NOTE, requestId, mutable = true) {
-            putExtra(NotificationActionReceiver.EXTRA_REQUEST_ID, requestId)
+        val intent = broadcast(Approvals3Actions.ACTION_DENY_NOTE, request.actionId, mutable = true) {
+            bindApproval(request, ApprovalChoice.Deny)
+            putExtra(NotificationActionReceiver.EXTRA_REQUEST_ID, request.id)
             chat?.let { putExtra(NotificationActionReceiver.EXTRA_SESSION_ID, it) }
         }
         return NotificationCompat.Action.Builder(0, str(R.string.approvals3_n_deny_note), intent)
@@ -170,18 +180,15 @@ class Approvals3Notices(
 
     /** Keeps one reminder timer per waiting approval while the setting is on; an answered one's is cancelled. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun watchReminders() {
-        val koin = KoinPlatform.getKoinOrNull() ?: return
-        val host = koin.getOrNull<ChatHost>() ?: return
-        val watcher = koin.getOrNull<SessionWatcher>()
+    private fun watchReminders(host: ChatHost, chats: StateFlow<Map<String, WatchedChat>>?) {
         val openRequests = host.session.flatMapLatest { it?.state ?: flowOf(null) }.map { it?.inputRequests?.map { r -> r.id } }.distinctUntilChanged()
-        val watched = watcher?.chats?.map { chats -> chats.values.flatMap { c -> c.requests.map { it.id } } } ?: flowOf(emptyList())
+        val watched = chats?.map { all -> all.values.flatMap { c -> c.requests.map { it.id } } } ?: flowOf(emptyList())
         scope.launch {
-            combine(openRequests, watched, settings.settings, clock.timeouts) { _, _, _, _ -> Unit }.collect { refresh() }
+            combine(openRequests, watched, settings.settings, clock.timeouts) { _, _, _, _ -> Unit }.collect { refresh(host, chats) }
         }
     }
 
-    private fun refresh() {
+    private fun refresh(host: ChatHost, chats: StateFlow<Map<String, WatchedChat>>?) {
         val on = settings.settings.value?.approvals3?.reminder != false
         val waiting = if (on) requests.waiting().filter { it.request is InputRequest.Approval } else emptyList()
         val ids = waiting.mapTo(HashSet()) { it.request.id }
@@ -193,17 +200,28 @@ class Approvals3Notices(
         for (item in waiting) {
             if (item.request.id in reminders) continue
             val at = Approvals3Deadline.reminderAt(clock.deadline(item.request), System.currentTimeMillis()) ?: continue
+            val owner = notifications.conversationScope(item.gateway)
             reminders[item.request.id] = scope.launch {
                 delay(at - System.currentTimeMillis())
                 val still = requests.find(item.request.id) ?: return@launch
                 // In sight, the card itself says it; the reminder is for a phone in a pocket.
-                if (!visibility.visible.value) postReminder(still.request as InputRequest.Approval, still.chatId, still.title)
+                if (visibility.visible.value || still.gateway != item.gateway) return@launch
+                // Approvals3Requests prefers the open chat, whose null profile explicitly means launch.
+                val open = host.session.value?.state?.value?.inputRequests?.any { it.id == still.request.id } == true
+                val watched = still.chatId?.let { chats?.value?.get(it) }?.takeIf { chat ->
+                    !open && chat.requests.any { it.id == still.request.id }
+                }
+                postReminder(still, owner, launchScope = watched?.launchScope != false)
             }
         }
     }
 
     @SuppressLint("MissingPermission") // The gate checks it.
-    private fun postReminder(request: InputRequest.Approval, chat: String?, title: String) {
+    private fun postReminder(item: Approvals3Waiting, owner: String?, launchScope: Boolean) {
+        val request = item.request as? InputRequest.Approval ?: return
+        val chat = item.chatId
+        val tapProfile = if (launchScope) item.profile.orEmpty() else item.profile
+        val title = item.title
         val builder = NotificationCompat.Builder(context, CHANNEL_REMINDER)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
@@ -212,11 +230,11 @@ class Approvals3Notices(
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOf(str(R.string.approvals3_n_reminder_text, title.ifBlank { str(R.string.app_name) }), request.command).filter { it.isNotBlank() }.joinToString("\n\n")))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(openApp(chat, title))
+            .setContentIntent(notifications.openApp(chat, title, tapProfile, owner, "reminder:${request.id}"))
             .setAutoCancel(true)
             .setTimeoutAfter(Approvals3Deadline.REMINDER_BEFORE_MS)
         addAllow(builder, request, ApprovalChoice.Once)
-        builder.addAction(NotificationCompat.Action.Builder(0, str(R.string.approvals3_n_deny), approve(request.id, ApprovalChoice.Deny)).setAuthenticationRequired(true).build())
+        builder.addAction(NotificationCompat.Action.Builder(0, str(R.string.approvals3_n_deny), approve(request, ApprovalChoice.Deny)).setAuthenticationRequired(true).build())
         builder.addAction(NotificationCompat.Action.Builder(0, str(R.string.approvals3_n_snooze), snooze(request.id, chat)).build())
         gate.post(Notify3Kind.Request, request.id, REMINDER_ID, builder.build())
     }
@@ -307,15 +325,16 @@ class Approvals3Notices(
             profile = profile,
             note = note,
         )
+        val owner = notifications.conversationScope(entry.gateway)
         scope.launch {
             calls.record(entry)
             val missed = outcome == CallOutcome.NoAnswer || outcome == CallOutcome.Quiet
-            if (missed && settings.settings.value?.approvals3Phone?.missedCallNotices != false) postMissed(entry)
+            if (missed && settings.settings.value?.approvals3Phone?.missedCallNotices != false) postMissed(entry, owner)
         }
     }
 
     @SuppressLint("MissingPermission") // The gate checks it.
-    private fun postMissed(entry: AgentCallLogEntry) {
+    private fun postMissed(entry: AgentCallLogEntry, owner: String?) {
         val line = str(R.string.approvals3_n_missed_text, entry.caller, AgentCallMissed.preview(entry.reason))
         val builder = NotificationCompat.Builder(context, CHANNEL_MISSED)
             .setSmallIcon(R.drawable.ic_notification)
@@ -324,7 +343,7 @@ class Approvals3Notices(
             .setContentText(line)
             .setStyle(NotificationCompat.BigTextStyle().bigText(str(R.string.approvals3_n_missed_text, entry.caller, entry.reason)))
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
-            .setContentIntent(openApp(entry.chatId, entry.caller))
+            .setContentIntent(notifications.openApp(entry.chatId, entry.caller, entry.profile.orEmpty(), owner, "missed:${entry.id}"))
             .setAutoCancel(true)
         if (entry.chatId != null) {
             builder.addAction(
@@ -339,16 +358,6 @@ class Approvals3Notices(
     fun cancelMissed(entryId: String) = manager.cancel(entryId, MISSED_ID)
 
     // ── Shared ────────────────────────────────────────────────────────────────────────────────────────────
-
-    private fun openApp(chat: String?, title: String?): PendingIntent {
-        val intent = (context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent())
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        if (chat != null) {
-            intent.putExtra(ChatNotifications.EXTRA_OPEN_SESSION, chat).putExtra(ChatNotifications.EXTRA_OPEN_TITLE, title)
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        return PendingIntent.getActivity(context, ("approvals3:open:" + chat).hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    }
 
     private fun broadcast(action: String, key: String, mutable: Boolean = false, extras: Intent.() -> Unit = {}): PendingIntent {
         val intent = Intent(context, NotificationActionReceiver::class.java).setAction(action).apply(extras)

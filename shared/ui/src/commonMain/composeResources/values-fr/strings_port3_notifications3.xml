@@ -57,7 +57,7 @@
     <string name="notify3_section_hooks">Push via les hooks shell</string>
     <string name="notify3_hooks">Push via les hooks shell de la passerelle</string>
     <string name="notify3_hooks_detail">Réponses terminées, approbations et cartes Kanban arrivent sur ce téléphone via ntfy sans plugin sur la passerelle : les hooks n’envoient que des identifiants, le téléphone lit le reste</string>
-    <string name="notify3_hooks_setup">Enregistrez le script de docs/notifications3-gateway.md sous ~/.hermes/hooks/kyllene-hook-push.py sur l’ordinateur de la passerelle, ajoutez ceci à son config.yaml et acceptez les hooks une fois</string>
+    <string name="notify3_hooks_setup">Enregistrez le script de docs/notifications3-gateway.md sous ~/.hermes/hooks/luna-hook-push.py sur l’ordinateur de la passerelle, ajoutez ceci à son config.yaml et acceptez les hooks une fois</string>
     <string name="notify3_hooks_copy">Copier</string>
     <string name="notify3_hooks_copied">Copié</string>
     <string name="notify3_cron_match">Seulement si le rapport correspond</string>

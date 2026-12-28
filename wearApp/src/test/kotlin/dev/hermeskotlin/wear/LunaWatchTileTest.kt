@@ -11,8 +11,11 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Luna's tile counts only what the watch knows, and the watch's moon is the phone's moon. */
@@ -51,17 +54,30 @@ class LunaWatchTileTest {
     }
 
     @Test
-    fun theTileShowsAtMostTwoChipsChatsFirst() {
-        assertEquals(emptyList(), lunaTileChips(LunaTileCounts()))
-        assertEquals(
-            listOf(R.plurals.luna_wear_tile_chats, R.plurals.luna_wear_tile_approvals),
-            lunaTileChips(LunaTileCounts(chatsToday = 2, approvals = 1, questions = 3)).map { it.label },
-        )
+    fun theTileSaysAtMostTwoThingsWhatWaitsFirst() {
+        assertEquals(emptyList(), lunaTileCounts(LunaTileCounts()))
         assertEquals(
             listOf(R.plurals.luna_wear_tile_approvals, R.plurals.luna_wear_tile_questions),
-            lunaTileChips(LunaTileCounts(approvals = 1, questions = 3)).map { it.label },
+            lunaTileCounts(LunaTileCounts(chatsToday = 2, approvals = 1, questions = 3)).map { it.label },
         )
-        assertEquals(listOf(4), lunaTileChips(LunaTileCounts(questions = 4)).map { it.count })
+        assertEquals(
+            listOf(R.plurals.luna_wear_tile_questions, R.plurals.luna_wear_tile_chats),
+            lunaTileCounts(LunaTileCounts(chatsToday = 2, questions = 3)).map { it.label },
+        )
+        assertEquals(listOf(4), lunaTileCounts(LunaTileCounts(questions = 4)).map { it.count })
+        // The moon goes dark for what waits, never for chats.
+        assertTrue(LunaTileCounts(approvals = 1).waits && LunaTileCounts(questions = 1).waits)
+        assertFalse(LunaTileCounts(chatsToday = 5).waits)
+    }
+
+    @Test
+    fun theTilesLineIsOneSentenceOfWhatItCounts() {
+        val context = RuntimeEnvironment.getApplication()
+        assertNull(lunaTileCountLine(context, LunaTileCounts()))
+        assertEquals("1 approval, 2 chats", lunaTileCountLine(context, LunaTileCounts(chatsToday = 2, approvals = 1)))
+        // Alone, the chats say which they are.
+        assertEquals("2 chats today", lunaTileCountLine(context, LunaTileCounts(chatsToday = 2)))
+        assertEquals("1 question", lunaTileCountLine(context, LunaTileCounts(questions = 1)))
     }
 
     @Test
@@ -88,5 +104,21 @@ class LunaWatchTileTest {
         val quarter = moon(2025, 3, 6, 16, 32)
         assertTrue(kotlin.math.abs(quarter.litFraction - 0.5) < 0.06 && quarter.waxing)
         assertFalse(moon(2025, 3, 18, 0, 0).waxing)
+        // And each shows its own of the sixteen pictures, as on the phone: full is the eighth, a new moon the first.
+        assertEquals(8, moon(2025, 3, 14, 6, 55).picture)
+        assertEquals(0, moon(2025, 3, 29, 10, 58).picture)
+        assertEquals(4, quarter.picture)
+    }
+
+    @Test
+    fun theMonthRunsThroughAllSixteenPicturesInOrder() {
+        val month = (0..15).map { step ->
+            val turn = step / 16.0
+            WatchMoonPhase(litFraction = (1 - cos(2 * PI * turn)) / 2, waxing = turn < 0.5)
+        }
+        assertEquals((0..15).toList(), month.map { it.picture })
+        assertEquals(16, MoonPictures.distinct().size)
+        // The last hours before a new moon already show the new one.
+        assertEquals(0, WatchMoonPhase(litFraction = 0.0001, waxing = false).picture)
     }
 }

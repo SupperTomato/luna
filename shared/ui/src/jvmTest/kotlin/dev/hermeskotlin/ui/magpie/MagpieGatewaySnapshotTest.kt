@@ -7,6 +7,8 @@ import dev.hermeskotlin.core.magpie.MagpieGatewayStatusReply
 import dev.hermeskotlin.core.magpie.MagpieGatewayTotalsReply
 import dev.hermeskotlin.core.magpie.decodeMagpie
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -36,7 +38,7 @@ class MagpieGatewaySnapshotTest {
           "checks": [
             {"id": "server", "tone": "good", "title": "Magpie answers", "detail": "in 4 ms"},
             {"id": "sync", "tone": "warn", "title": "Usage sync is behind", "detail": "The last sync finished 3 hours ago; usage numbers may lag.", "view": "settings", "alert": "info"},
-            {"id": "update", "tone": "good", "title": "Magpie is up to date"},
+            {"id": "update", "tone": "good", "title": "The price list is current"},
             {"id": "voice", "tone": "bad", "title": "A voice provider fails", "detail": "Speech requests to one provider failed 5 times today.", "view": "voice", "alert": "warn"},
             {"id": "vendors", "tone": "info", "title": "A provider reports minor issues", "detail": "Beta AI: minor", "url": "https://status.beta.example"},
             {"id": "hub", "tone": "good", "title": "MCP hub answers", "detail": "9 servers"}
@@ -111,5 +113,24 @@ class MagpieGatewaySnapshotTest {
             )
         }
         assertTrue(file.length() > 1000, "nothing drawn to $file")
+    }
+
+    /** A server that doesn't answer, with everything else still being read. */
+    @Test
+    fun notAnswering() {
+        val file = magpieLunaSnapshot("gateway-phone-down", heightDp = 1800) {
+            MagpieGatewayView(status = MagpieLoad(status.copy(up = false)), totals = MagpieLoad(), key = MagpieLoad(), access = MagpieLoad())
+        }
+        assertTrue(file.length() > 1000, "nothing drawn to $file")
+    }
+
+    /** What the reply says it couldn't read explains a part with nothing in it; beside something to show only a failed read does. */
+    @Test
+    fun saysWhyNothingIsShown() {
+        val load = MagpieLoad<MagpieGatewayTotalsReply>(notes = listOf("clients: timed out", "keys: timed out"))
+        assertEquals("clients: timed out\nkeys: timed out", gatewayUnread(load, shown = false))
+        assertNull(gatewayUnread(load, shown = true))
+        assertEquals("Magpie didn’t answer.", gatewayUnread(load.copy(error = "Magpie didn’t answer."), shown = true))
+        assertNull(gatewayUnread(MagpieLoad<MagpieGatewayTotalsReply>(), shown = false))
     }
 }

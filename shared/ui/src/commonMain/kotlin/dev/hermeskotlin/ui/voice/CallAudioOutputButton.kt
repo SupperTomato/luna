@@ -1,178 +1,173 @@
 package dev.hermeskotlin.ui.voice
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import com.composables.icons.lucide.Bluetooth
-import com.composables.icons.lucide.Headphones
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Phone
-import com.composables.icons.lucide.Volume2
+import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.voice.LiveAudioOutput
 import dev.hermeskotlin.core.voice.LiveAudioRoute
 import dev.hermeskotlin.core.voice.LiveAudioRouteKind
+import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.DropdownMenu
 import dev.hermeskotlin.designsystem.components.MenuChoice
-import dev.hermeskotlin.designsystem.components.Toast
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.icons.Bluetooth
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Headphones
+import dev.hermeskotlin.designsystem.icons.Phone
+import dev.hermeskotlin.designsystem.icons.TriangleAlert
+import dev.hermeskotlin.designsystem.icons.Volume2
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.ui.chat.LunaSheetGroup
+import dev.hermeskotlin.ui.chat.LunaSheetRow
+import dev.hermeskotlin.ui.chat.LunaSheetRowEdge
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Where a call's voice comes out, as a screen switches it: one switch at a time, and whether the platform turned the last
+ * one down. It lives with the screen and not with the menu or the sheet that asks, so closing those stops nothing.
+ */
+@Stable
+internal class RouteSwitch(val output: LiveAudioOutput, private val scope: CoroutineScope) {
+    private var asking = false
+
+    /** How often in a row a switch was turned down, so that each refusal can be said anew; 0 once one went through. */
+    var refused by mutableIntStateOf(0)
+        private set
+
+    fun pick(id: Int) {
+        if (asking || id == output.state.value.selectedId) return
+        asking = true
+        scope.launch {
+            try {
+                val accepted = try {
+                    output.select(id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+                refused = if (accepted) 0 else refused + 1
+            } finally {
+                asking = false
+            }
+        }
+    }
+
+    /** The refusal has been said. */
+    fun forget() {
+        refused = 0
+    }
+}
+
+/** The [RouteSwitch] of [output] for as long as the caller is on screen; null without one. */
 @Composable
-internal fun CallAudioOutputButton(
-    output: LiveAudioOutput?,
-    above: Boolean = false,
-    modifier: Modifier = Modifier,
-    /** When set, switch errors are reported to the caller instead of anchored as a popup on the button. */
-    onError: ((Boolean) -> Unit)? = null,
-    anchor: @Composable (String, ImageVector, () -> Unit) -> Unit,
-) {
-    if (output == null) return
-    key(output) { CallAudioOutputMenu(output, above, modifier, onError, anchor) }
+internal fun rememberRouteSwitch(output: LiveAudioOutput?): RouteSwitch? {
+    val scope = rememberCoroutineScope()
+    return remember(output, scope) { output?.let { RouteSwitch(it, scope) } }
+}
+
+/**
+ * The key on a call's ground that opens the outputs over it. [anchor] draws it from its name, the glyph of the output in use
+ * and what a press does. It isn't there without two to pick from.
+ */
+@Composable
+internal fun CallAudioOutputButton(switch: RouteSwitch?, anchor: @Composable (String, ImageVector, () -> Unit) -> Unit) {
+    if (switch != null) key(switch) { CallAudioOutputMenu(switch, anchor) }
 }
 
 @Composable
-private fun CallAudioOutputMenu(
-    output: LiveAudioOutput,
-    above: Boolean,
-    modifier: Modifier,
-    onError: ((Boolean) -> Unit)?,
-    anchor: @Composable (String, ImageVector, () -> Unit) -> Unit,
-) {
-    val state by output.state.collectAsState()
+private fun CallAudioOutputMenu(switch: RouteSwitch, anchor: @Composable (String, ImageVector, () -> Unit) -> Unit) {
+    val state by switch.output.state.collectAsState()
     var expanded by remember { mutableStateOf(false) }
-    var rejection by remember { mutableStateOf(0) }
-    var requestedId by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(requestedId) {
-        val id = requestedId ?: return@LaunchedEffect
-        try {
-            val accepted = try {
-                output.select(id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
-            if (accepted) {
-                rejection = 0
-                onError?.invoke(false)
-            } else {
-                if (onError != null) onError(true) else rejection++
-            }
-        } finally {
-            requestedId = null
-        }
-    }
-    val label = stringResource(Res.string.call_audio_output)
-    LaunchedEffect(rejection) {
-        if (rejection != 0) {
-            delay(4_000)
-            rejection = 0
-        }
-    }
     LaunchedEffect(state.routes.size) {
         if (state.routes.size < 2) expanded = false
     }
-    val showPopupError = onError == null && rejection != 0
-    if (state.routes.size < 2 && !showPopupError) return
+    if (state.routes.size < 2) return
+    DropdownMenu(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        above = true,
+        items = {
+            for (route in state.routes) {
+                key(route.id) {
+                    MenuChoice(route.label(), route.kind.icon(), route.id == state.selectedId, onClick = {
+                        expanded = false
+                        switch.pick(route.id)
+                    })
+                }
+            }
+        },
+        anchor = {
+            val icon = state.routes.firstOrNull { it.id == state.selectedId }?.kind?.icon() ?: Glyphs.Volume2
+            anchor(stringResource(Res.string.call_audio_output), icon) { expanded = true }
+        },
+    )
+}
 
-    Box(modifier, contentAlignment = Alignment.TopCenter) {
-        if (state.routes.size >= 2) {
-            DropdownMenu(
-                expanded = expanded,
-                onExpandedChange = { expanded = it },
-                above = above,
-                items = {
-                    for (route in state.routes) {
-                        key(route.id) {
-                            MenuChoice(route.label(), route.kind.icon(), route.id == state.selectedId, onClick = {
-                                expanded = false
-                                if (route.id != state.selectedId && requestedId == null) requestedId = route.id
-                            })
-                        }
-                    }
-                },
-                anchor = {
-                    val icon = state.routes.firstOrNull { it.id == state.selectedId }?.kind?.icon() ?: Lucide.Volume2
-                    anchor(label, icon) { expanded = true }
-                },
-            )
-        }
-        if (showPopupError) {
-            val density = LocalDensity.current
-            val gap = with(density) { 8.dp.roundToPx() }
-            val insets = WindowInsets.safeDrawing
-            val topInset = insets.getTop(density)
-            val bottomInset = insets.getBottom(density)
-            Popup(
-                popupPositionProvider = remember(above, gap, topInset, bottomInset) {
-                    CallAudioErrorPosition(above, gap, topInset, bottomInset)
-                },
-            ) {
-                Toast(
-                    stringResource(Res.string.call_audio_output_error),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+/** The same outputs as rows of the voice screen's More, with a refused switch said under them. */
+@Composable
+internal fun CallAudioRoutes(switch: RouteSwitch?) {
+    if (switch == null) return
+    val state by switch.output.state.collectAsState()
+    DisposableEffect(switch) { onDispose { switch.forget() } }
+    if (state.routes.size < 2) return
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    LunaSheetGroup(stringResource(Res.string.call_audio_output), Modifier.selectableGroup()) {
+        for (route in state.routes) {
+            key(route.id) {
+                val selected = route.id == state.selectedId
+                LunaSheetRow(
+                    route.label(),
+                    Modifier.clip(shape).selectable(selected = selected, role = Role.RadioButton, onClick = { switch.pick(route.id) }),
+                    icon = route.kind.icon(),
+                    selected = selected,
+                    titleMaxLines = 2,
                 )
             }
         }
-    }
-}
-
-internal class CallAudioErrorPosition(
-    private val above: Boolean,
-    private val gap: Int,
-    private val topInset: Int = 0,
-    private val bottomInset: Int = 0,
-) : PopupPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowSize: IntSize,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize,
-    ): IntOffset {
-        val aboveAnchor = anchorBounds.top - popupContentSize.height - gap
-        val belowAnchor = anchorBounds.bottom + gap
-        val preferred = if (above) aboveAnchor else belowAnchor
-        val alternate = if (above) belowAnchor else aboveAnchor
-        val minTop = topInset.coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0))
-        val maxTop = (windowSize.height - bottomInset - popupContentSize.height).coerceAtLeast(minTop)
-        val top = when {
-            preferred in minTop..maxTop -> preferred
-            alternate in minTop..maxTop -> alternate
-            else -> preferred.coerceIn(minTop, maxTop)
+        if (switch.refused > 0) {
+            LunaVoiceNotice(
+                Glyphs.TriangleAlert,
+                stringResource(Res.string.call_audio_output_error),
+                Modifier.padding(horizontal = LunaSheetRowEdge, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                tint = Theme[colors][eclipse],
+            )
         }
-        val centered = anchorBounds.center.x - popupContentSize.width / 2
-        val left = centered.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
-        return IntOffset(left, top)
     }
 }
 
 private fun LiveAudioRouteKind.icon() = when (this) {
-    LiveAudioRouteKind.Earpiece -> Lucide.Phone
-    LiveAudioRouteKind.Bluetooth -> Lucide.Bluetooth
-    LiveAudioRouteKind.Headset -> Lucide.Headphones
-    LiveAudioRouteKind.Speaker, LiveAudioRouteKind.Other -> Lucide.Volume2
+    LiveAudioRouteKind.Earpiece -> Glyphs.Phone
+    LiveAudioRouteKind.Bluetooth -> Glyphs.Bluetooth
+    LiveAudioRouteKind.Headset -> Glyphs.Headphones
+    LiveAudioRouteKind.Speaker, LiveAudioRouteKind.Other -> Glyphs.Volume2
 }
 
 @Composable

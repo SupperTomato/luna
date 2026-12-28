@@ -29,7 +29,7 @@
     <string name="approvals3_rules_none">Nincs mindig engedélyezett szabály.</string>
     <string name="approvals3_rules_failed">A szabályokat nem sikerült beolvasni az átjáróról.</string>
     <string name="approvals3_rules_unavailable">Jelentkezz be egy átjáróba a szabályai megtekintéséhez.</string>
-    <string name="approvals3_rules_no_plugin">A megjegyzésekhez és lejárati dátumokhoz a kyllene-approval-rules bővítmény kell az átjárón.</string>
+    <string name="approvals3_rules_no_plugin">A megjegyzésekhez és lejárati dátumokhoz az approval-rules bővítmény kell az átjárón.</string>
     <string name="approvals3_rules_add">Szabály hozzáadása</string>
     <string name="approvals3_rules_add_message">A Hermes kérdés nélkül futtatja, amire illik: pontos parancs, minta, például „git status *”, vagy egy minta neve.</string>
     <string name="approvals3_rules_add_hint">Parancs, minta vagy név</string>
@@ -45,8 +45,8 @@
     <string name="approvals3_confirm">Engedélyezés megerősítése</string>
     <string name="approvals3_confirm_setting_detail">Ujjlenyomat, arc vagy képernyőzár engedélyezés előtt, az appban és értesítésből is. Az elutasítás sosem kéri. Az ellenőrzés a jóváhagyások kikapcsolására is vonatkozik.</string>
     <string name="approvals3_confirm_off">Ki</string>
-    <string name="approvals3_confirm_first">Csevegésenként az első</string>
-    <string name="approvals3_confirm_every">Minden engedélyezés</string>
+    <string name="approvals3_confirm_first">Csevegésenként egyszer</string>
+    <string name="approvals3_confirm_every">Minden alkalommal</string>
     <string name="approvals3_confirm_title">Erősítsd meg, hogy te vagy</string>
     <string name="approvals3_confirm_detail">A Hermes lefuttatja ezt a parancsot a gépeden</string>
     <string name="approvals3_confirm_off_title">Kikapcsolod a jóváhagyásokat?</string>

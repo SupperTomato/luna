@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach85_missing">Hermes no encontró este chat para reanudarlo. Revisa la lista de chats.</string>
+    <string name="attach85_denied">No tienes permiso para reanudar este chat.</string>
+    <string name="attach85_profile">Este chat pertenece a otro perfil. Cambia de perfil para reanudarlo.</string>
+</resources>

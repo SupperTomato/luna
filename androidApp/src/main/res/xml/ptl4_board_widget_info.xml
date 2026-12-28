@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Hermes board (phonetools4 AgentBoardWidget): no timed updates, the app draws it when the agent writes. On the home
-     screen, the lock screen, and the Flip's cover screen (the Samsung meta-data in the manifest). -->
+<!-- The Hermes board (phonetools4 AgentBoardWidget): the app draws it when the agent writes, and Android asks once a day, for
+     the Moon over it. On the home screen, the lock screen, and the Flip's cover screen (the Samsung meta-data in the
+     manifest). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:description="@string/ptl4_board_description"
     android:initialLayout="@layout/ptl4_board_widget"
     android:minWidth="180dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="70dp"
+    android:previewLayout="@layout/widget_preview_board"
     android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen|keyguard" />
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="86400000"
+    android:widgetCategory="home_screen|keyguard"
+    tools:targetApi="31" />

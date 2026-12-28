@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="obsidian_sheets_attach_media">照片和文件</string>
+    <string name="obsidian_sheets_attach_tools">用于此消息的工具</string>
+    <string name="obsidian_sheets_reply_react">回应</string>
+    <string name="obsidian_sheets_reply_respond">回复或重试</string>
+    <string name="obsidian_sheets_reply_read">阅读和比较</string>
+    <string name="obsidian_sheets_reply_keep">保存和分享</string>
+    <string name="obsidian_sheets_reply_export">导出和编辑</string>
+    <string name="obsidian_sheets_route_rules">为以下内容选择模型</string>
+    <string name="obsidian_sheets_transfer_gateway">在网关上</string>
+</resources>

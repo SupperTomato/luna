@@ -1,29 +1,21 @@
 package dev.hermeskotlin.ui.sessions
 
-import com.composables.icons.lucide.Sparkles
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
@@ -40,81 +32,96 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.FileCode
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.TriangleAlert
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.core.capabilities.HubFinding
 import dev.hermeskotlin.core.capabilities.HubScan
 import dev.hermeskotlin.core.capabilities.HubSkill
 import dev.hermeskotlin.core.gateway.SavedGateway
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.BottomSheet
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MarkdownText
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
 import dev.hermeskotlin.designsystem.components.ScrollbarBox
-import dev.hermeskotlin.designsystem.components.SheetHeader
+import dev.hermeskotlin.designsystem.components.Spinner
+import dev.hermeskotlin.designsystem.components.Surface
 import dev.hermeskotlin.designsystem.components.TextField
 import dev.hermeskotlin.designsystem.components.handCursor
 import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.dangerSoft
-import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Download
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.Store
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.radiusXSmall
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.successSoft
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.title as titleStyle
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.warningSoft
 import dev.hermeskotlin.ui.CopyableOnDesktop
-import dev.hermeskotlin.ui.PageRowHeight
+import dev.hermeskotlin.ui.PageFoot
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.admin.AdminFold
+import dev.hermeskotlin.ui.admin.AdminOutcome
+import dev.hermeskotlin.ui.admin.AdminPageKey
+import dev.hermeskotlin.ui.admin.AdminRowEnd
+import dev.hermeskotlin.ui.admin.AdminSheet
+import dev.hermeskotlin.ui.admin.AdminSheetKey
+import dev.hermeskotlin.ui.admin.AdminStatementLoading
+import dev.hermeskotlin.ui.admin.AdminTextLoading
+import dev.hermeskotlin.ui.admin.LunaHermesBar
+import dev.hermeskotlin.ui.admin.LunaHermesLabel
+import dev.hermeskotlin.ui.admin.LunaHermesLook
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.components.EmptyState
 import dev.hermeskotlin.ui.components.ListSkeleton
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.localMoment
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaRowInset
+import dev.hermeskotlin.ui.skilltools.HubExtrasActions
+import dev.hermeskotlin.ui.skilltools.HubExtrasSheets
+import dev.hermeskotlin.ui.skilltools.OpenRow
+import dev.hermeskotlin.ui.skilltools.PageFact
+import dev.hermeskotlin.ui.skilltools.PageParagraph
+import dev.hermeskotlin.ui.skilltools.PagePart
+import dev.hermeskotlin.ui.skilltools.PageSentence
+import dev.hermeskotlin.ui.skilltools.ScanFindings
+import dev.hermeskotlin.ui.skilltools.ScanVerdict
+import dev.hermeskotlin.ui.skilltools.SkillFactLines
+import dev.hermeskotlin.ui.skilltools.blocked
+import dev.hermeskotlin.ui.skilltools.partName
+import dev.hermeskotlin.ui.skilltools.rememberHubExtras
+import dev.hermeskotlin.ui.skilltools.skillFacts
+import dev.hermeskotlin.ui.skilltools.skillReading
+import dev.hermeskotlin.ui.workspace.WordKey
+import dev.hermeskotlin.ui.workspace.rowPress
+import kotlin.time.Clock
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Browse, search and install skills from the hub, into [profile]'s skills; [profileLabel] is how the subtitle names it. */
@@ -151,143 +158,162 @@ internal fun SkillsHubPage(
         }
     }
     val into = profileLabel ?: profile
-    val extras = dev.hermeskotlin.ui.skilltools.rememberHubExtras()
-    dev.hermeskotlin.ui.admin.LunaHermesLook {
-    SkillsHubView(
-        state,
-        viewModel.query,
-        viewModel,
-        onBack,
-        subtitle = if (into != null) stringResource(Res.string.sessions_hub_installs_into, into) else stringResource(Res.string.sessions_hub_installs_into_main),
-        headerActions = { dev.hermeskotlin.ui.skilltools.HubExtrasActions(extras) },
-    )
-    dev.hermeskotlin.ui.skilltools.HubExtrasSheets(extras, gateway, profile, openInHub = viewModel::open, onSkillsChanged = { viewModel.onSkillsChanged() })
+    val extras = rememberHubExtras()
+    LunaHermesLook {
+        SkillsHubView(
+            state,
+            viewModel.query,
+            viewModel,
+            onBack,
+            subtitle = if (into != null) stringResource(Res.string.sessions_hub_installs_into, into) else stringResource(Res.string.sessions_hub_installs_into_main),
+            headerActions = { HubExtrasActions(extras) },
+        )
+        HubExtrasSheets(extras, gateway, profile, openInHub = viewModel::open, onSkillsChanged = { viewModel.onSkillsChanged() })
     }
 }
 
+/**
+ * The hub as the first page of a small magazine: one skill picked for the day, large, then the featured and the official
+ * ones as rows. A skill's own page opens over it.
+ */
 @Composable
 internal fun SkillsHubView(
     state: SkillsHubUiState,
     query: TextFieldState,
     actions: SkillsHubActions,
     onBack: () -> Unit,
+    /** Which profile it installs into. */
     subtitle: String,
-    /** In place of Update all: the area's Updates (checked first) and From link. */
-    headerActions: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
+    /** The head's keys: the update check and installing from a link. Without them the one key there updates everything. */
+    headerActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             // An open skill is a page over the lists; they stay composed (hidden) so they keep their scroll.
             HubBrowse(state, query, actions, onBack, subtitle, headerActions, Modifier.fillMaxSize().then(if (state.detail != null) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier))
             // Swallows taps on its gaps, so none reaches the hidden lists.
-            state.detail?.let { HubDetailPage(it, state, actions, Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) }
+            state.detail?.let { HubDetailPage(it, state, actions, into = subtitle, Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) }
         }
-        // Above the sidebar's New chat button, as on the Capabilities page.
-        state.message?.let { MessageBanner(it.text(), onDismiss = actions::dismissMessage, modifier = Modifier.padding(bottom = 96.dp)) }
+        state.message?.let { MessageBanner(it.text(), onDismiss = actions::dismissMessage, modifier = Modifier.padding(bottom = PageFoot)) }
     }
     HubConfirmSheet(state.confirm, actions)
 }
 
-/** The hub's header, search and lists. */
+/** The hub's head, its search and its lists. */
 @Composable
-private fun HubBrowse(state: SkillsHubUiState, query: TextFieldState, actions: SkillsHubActions, onBack: () -> Unit, subtitle: String, headerActions: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)?, modifier: Modifier) {
+private fun HubBrowse(state: SkillsHubUiState, query: TextFieldState, actions: SkillsHubActions, onBack: () -> Unit, subtitle: String, headerActions: (@Composable RowScope.() -> Unit)?, modifier: Modifier) {
     Column(modifier) {
-        dev.hermeskotlin.ui.admin.LunaHermesBar(
-            stringResource(Res.string.sessions_hub_title),
-            onBack = onBack,
-            subtitle = subtitle,
-            labelledActions = if (state.unsupported) null else headerActions ?: {
-                Button(
-                    stringResource(Res.string.sessions_hub_update_all),
-                    onClick = actions::updateAll,
-                    variant = ButtonVariant.Ghost,
-                    size = ButtonSize.Small,
-                    loading = UPDATE_ALL in state.running,
-                )
-            },
-        )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        LunaHermesBar(stringResource(Res.string.sessions_hub_title), onBack = onBack, subtitle = subtitle) {
             when {
-                state.unsupported -> Box(Modifier.fillMaxSize().padding(12.dp)) { ListNotice(stringResource(Res.string.sessions_hub_unsupported)) }
-                else -> Column(Modifier.fillMaxSize()) {
-                    TextField(
-                        state = query,
-                        placeholder = stringResource(Res.string.sessions_hub_search),
-                        leadingIcon = Lucide.Search,
-                        clearable = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                    )
-                    Box(Modifier.weight(1f).fillMaxWidth()) { HubLists(state, actions) }
+                state.unsupported -> Unit
+                headerActions != null -> headerActions()
+                UPDATE_ALL in state.running -> Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(18.dp)) }
+                else -> IconButton(Glyphs.Download, contentDescription = stringResource(Res.string.sessions_hub_update_all), onClick = actions::updateAll)
+            }
+        }
+        if (state.unsupported) {
+            Box(Modifier.weight(1f).fillMaxWidth()) { EmptyState(Glyphs.Store, stringResource(Res.string.sessions_hub_unsupported), "") }
+        } else {
+            TextField(
+                state = query,
+                placeholder = stringResource(Res.string.sessions_hub_search),
+                leadingIcon = Glyphs.Search,
+                clearable = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier.padding(start = PageCardSide, end = PageCardSide, bottom = 10.dp),
+            )
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                val results = state.results
+                when {
+                    results != null -> HubResults(results, state, actions)
+                    state.featured.items != null || state.official.items != null -> HubFront(state, actions)
+                    state.featured.error != null && state.official.error != null -> HubError(state.featured.error, actions::refresh)
+                    else -> ListSkeleton()
                 }
             }
         }
     }
 }
 
+/** What a search found, with more of each description than the lists have: the words searched for may be in it. */
 @Composable
-private fun HubLists(state: SkillsHubUiState, actions: SkillsHubActions) {
-    val results = state.results
+private fun HubResults(results: Loadable<HubSkill>, state: SkillsHubUiState, actions: SkillsHubActions) {
+    val found = results.items
     when {
-        results != null -> {
-            val found = results.items
-            when {
-                found == null && results.error != null -> HubError(results.error, actions::refresh)
-                found == null -> ListSkeleton()
-                else -> {
-                    val listState = rememberLazyListState()
-                    ScrollbarBox(listState, Modifier.fillMaxSize()) {
-                        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = HubPadding) {
-                            if (state.timedOut.isNotEmpty()) item(key = "timeout") { Hint(stringResource(Res.string.sessions_hub_timed_out, state.timedOut.joinToString())) }
-                            if (found.isEmpty()) item(key = "none") { Hint(stringResource(Res.string.sessions_hub_no_match)) }
-                            else item(key = "results") { HubRows(found, state, actions) }
-                        }
-                    }
-                }
-            }
+        found == null && results.error != null -> HubError(results.error, actions::refresh)
+        found == null -> ListSkeleton()
+        else -> HubList {
+            if (state.timedOut.isNotEmpty()) item(key = "timeout") { HubNote(stringResource(Res.string.sessions_hub_timed_out, state.timedOut.joinToString())) }
+            if (found.isEmpty()) item(key = "none") { PageSentence(stringResource(Res.string.sessions_hub_no_match), Modifier.padding(top = 22.dp)) }
+            hubRows("r", found, state, actions, byline = true, lines = 3)
         }
-        state.featured.items == null && state.official.items == null ->
-            if (state.featured.error != null && state.official.error != null) HubError(state.featured.error, actions::refresh) else ListSkeleton()
-        else -> {
-            val listState = rememberLazyListState()
-            ScrollbarBox(listState, Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = HubPadding) {
-                    val featured = state.featured.items.orEmpty()
-                    if (featured.isNotEmpty()) {
-                        item(key = "h-featured") { HubHeading(stringResource(Res.string.sessions_hub_featured), count = featured.size) }
-                        item(key = "featured") { HubRows(featured, state, actions) }
-                    } else if (state.featured.error != null) {
-                        item(key = "h-featured") { HubHeading(stringResource(Res.string.sessions_hub_featured)) }
-                        item(key = "featured-error") { Hint(state.featured.error) }
-                        item(key = "featured-retry") {
-                            Button(stringResource(Res.string.sessions_try_again), onClick = actions::refresh, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.RefreshCw, modifier = Modifier.padding(start = 2.dp, bottom = 8.dp))
-                        }
-                    }
-                    val official = state.official.items
-                    item(key = "h-official") { HubHeading(stringResource(Res.string.sessions_hub_official), count = official?.size?.takeIf { it > 0 }) }
-                    when {
-                        official == null && state.official.error != null -> {
-                            item(key = "official-error") { Hint(state.official.error) }
-                            item(key = "official-retry") {
-                                Button(stringResource(Res.string.sessions_try_again), onClick = actions::refresh, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.RefreshCw, modifier = Modifier.padding(start = 2.dp, bottom = 8.dp))
-                            }
-                        }
-                        official == null -> item(key = "official-loading") { Hint(stringResource(Res.string.sessions_loading)) }
-                        official.isEmpty() -> item(key = "official-none") { Hint(stringResource(Res.string.sessions_hub_official_empty)) }
-                        else -> officialGroups(official).forEach { (category, inGroup) ->
-                            item(key = "c-$category") {
-                                HubSubheading(
-                                    label = if (category == OTHER_CATEGORY) stringResource(Res.string.sessions_skills_other) else category.replaceFirstChar { it.uppercase() },
-                                    count = inGroup.size,
-                                )
-                            }
-                            item(key = "g-$category") { HubRows(inGroup, state, actions) }
-                        }
-                    }
+    }
+}
+
+/** The page before anything is searched for. A list that couldn't be read says so in its own place, over or under the one that could. */
+@Composable
+private fun HubFront(state: SkillsHubUiState, actions: SkillsHubActions) {
+    val featured = state.featured.items
+    val official = state.official.items
+    // Chosen once for these lists: installed, it says so in its place rather than make room for the next one.
+    val pick = remember(featured, state.featured.error, official) {
+        // Not before the featured ones are in, whose turn it is first.
+        if (featured == null && state.featured.error == null) null
+        else hubPick(featured.orEmpty(), official.orEmpty(), state.installed, localMoment(Clock.System.now().toEpochMilliseconds()).epochDay)
+    }
+    val others = remember(featured, pick) { featured.orEmpty().filter { it.installKey != pick?.skill?.installKey } }
+    val parts = remember(official, pick) { officialGroups(official.orEmpty().filter { it.installKey != pick?.skill?.installKey }) }
+    HubList {
+        if (pick != null) item(key = "pick") { PickedSkill(pick, state, actions) }
+        if (others.isNotEmpty()) {
+            item(key = "h-featured") { HubHeadline(stringResource(Res.string.sessions_hub_featured)) }
+            hubRows("f", others, state, actions, byline = true)
+        } else if (state.featured.error != null) {
+            item(key = "h-featured") { HubHeadline(stringResource(Res.string.sessions_hub_featured)) }
+            item(key = "featured-error") { HubTrouble(state.featured.error, actions::refresh) }
+        }
+        item(key = "h-official") {
+            val many = official?.size ?: 0
+            HubHeadline(stringResource(Res.string.sessions_hub_official), if (many > 0) pluralStringResource(Res.plurals.moon_skills_hub_official_line, many, many) else null)
+        }
+        when {
+            official == null && state.official.error != null -> item(key = "official-error") { HubTrouble(state.official.error, actions::refresh) }
+            official == null -> item(key = "official-loading") { HubRowsLoading() }
+            official.isEmpty() -> item(key = "official-none") { HubNote(stringResource(Res.string.sessions_hub_official_empty)) }
+            else -> parts.forEach { (category, inPart) ->
+                item(key = "c-$category") {
+                    // Uncategorised skills group under "other", which is said in the user's language; a category is the skill's own.
+                    LunaHermesLabel(partName(if (category == OTHER_CATEGORY) stringResource(Res.string.sessions_skills_other) else category), Modifier.padding(top = 22.dp), count = inPart.size)
                 }
+                // Whose they are stands over all of them.
+                hubRows("o-$category", inPart, state, actions, byline = false)
             }
         }
     }
+}
+
+/** The skill the front page shows large, and whether it is one of the [featured] ones or of Hermes's own. */
+internal class HubPick(val skill: HubSkill, val featured: Boolean)
+
+/**
+ * Today's skill: one the profile doesn't have, from the featured ones while there are any, else from the official ones.
+ * They take turns by the [day], so the page shows the same one until midnight.
+ */
+internal fun hubPick(featured: List<HubSkill>, official: List<HubSkill>, installed: Set<String>, day: Long): HubPick? {
+    fun List<HubSkill>.turn(): HubSkill? {
+        val missing = filter { it.installKey !in installed && it.description.isNotBlank() }
+        return if (missing.isEmpty()) null else missing[day.mod(missing.size)]
+    }
+    return featured.turn()?.let { HubPick(it, featured = true) } ?: official.turn()?.let { HubPick(it, featured = false) }
+}
+
+/** Who a skill is from, as short as a byline is: Hermes for its own, the owner of the repository or the site it was found on, else the source's name. */
+internal fun hubMaker(skill: HubSkill): String {
+    if (skill.isOfficial) return "Hermes"
+    fun owner(place: String): String? = place.substringAfter("://").removePrefix("github.com/").substringBefore('/').trim().ifEmpty { null }
+    return skill.repo?.let(::owner)
+        ?: skill.identifier.takeIf { "://" in it || skill.source == "github" }?.let(::owner)
+        ?: skill.source.trim()
 }
 
 /** The official catalog by category, uncategorised ones last as "other". */
@@ -296,452 +322,265 @@ internal fun officialGroups(skills: List<HubSkill>): Map<String, List<HubSkill>>
         .groupBy { it.category?.trim()?.lowercase()?.takeIf(String::isNotEmpty) ?: OTHER_CATEGORY }
         .toSortedMap(compareBy<String> { it == OTHER_CATEGORY }.thenBy { it })
 
-private val HubPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 32.dp)
+/** [hubMaker] and how far Hermes trusts the place it is from; null when nobody is named. */
+@Composable
+private fun hubByline(skill: HubSkill, trust: String = skill.trustLevel): String? {
+    val maker = hubMaker(skill)
+    return when {
+        skill.isOfficial -> stringResource(Res.string.moon_skills_hub_by_hermes)
+        maker.isEmpty() -> null
+        trust.lowercase() in TRUSTED -> stringResource(Res.string.moon_skills_hub_by_trusted, maker)
+        trust.equals("community", ignoreCase = true) -> stringResource(Res.string.moon_skills_hub_by_community, maker)
+        else -> stringResource(Res.string.moon_skills_hub_by, maker)
+    }
+}
+
+private val TRUSTED = setOf("trusted", "verified", "builtin", "official")
+
+/** The hub's one column. */
+@Composable
+private fun HubList(content: LazyListScope.() -> Unit) {
+    val list = rememberLazyListState()
+    ScrollbarBox(list, Modifier.fillMaxSize(), bottomInset = PageFoot) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = PageCardSide, end = PageCardSide, top = 4.dp, bottom = PageFoot), content = content)
+    }
+}
 
 @Composable
 private fun HubError(message: String, onRetry: () -> Unit) =
-    EmptyState(Lucide.CloudOff, stringResource(Res.string.sessions_couldnt_load), message, error = true) {
-        Button(stringResource(Res.string.sessions_try_again), onClick = onRetry, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
+    EmptyState(Glyphs.CloudOff, stringResource(Res.string.sessions_couldnt_load), message, error = true) {
+        Button(stringResource(Res.string.sessions_try_again), onClick = onRetry, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.RefreshCw)
     }
 
-/** A top-level section's label: sentence case, its count after it in gold, as every list's labels are. */
+/** Why one of the lists isn't there, and another go at it. */
 @Composable
-private fun HubHeading(label: String, count: Int? = null) {
-    dev.hermeskotlin.ui.admin.LunaHermesLabel(label, Modifier.padding(top = 22.dp), count = count)
-}
-
-/** A category under Official: quieter than [HubHeading], so the two levels stay apart. */
-@Composable
-private fun HubSubheading(label: String, count: Int) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 8.dp)
-            .semantics(mergeDescendants = true) {
-                heading()
-                contentDescription = label
-            },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-        Text(count.toString(), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+private fun HubTrouble(why: String, onRetry: () -> Unit) {
+    Column(Modifier.padding(horizontal = LunaRowInset, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        AdminOutcome(why, running = false, failed = true)
+        WordKey(stringResource(Res.string.sessions_try_again), onClick = onRetry)
     }
 }
 
+/** Something to know about a list, in a line that stays out of its way. */
 @Composable
-private fun HubRows(skills: List<HubSkill>, state: SkillsHubUiState, actions: SkillsHubActions) {
-    RowCard(skills, key = { it.installKey }) { skill ->
-        val installed = skill.installKey in state.installed
-        Row(
+private fun HubNote(words: String) =
+    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(start = LunaRowInset, end = LunaRowInset, top = 4.dp, bottom = 12.dp))
+
+/** Rows on their way under a headline that is there already. */
+@Composable
+private fun HubRowsLoading() {
+    val loading = stringResource(Res.string.sessions_loading)
+    Column(Modifier.padding(top = 10.dp).clearAndSetSemantics { contentDescription = loading }, verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        repeat(4) { AdminStatementLoading() }
+    }
+}
+
+/** One of the page's lists, set as a headline over the parts it falls into. */
+@Composable
+private fun HubHeadline(words: String, line: String? = null) {
+    Column(Modifier.fillMaxWidth().padding(start = LunaRowInset, end = LunaRowInset, top = 38.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(words, style = Theme[typography][headingStyle], color = Theme[colors][text], modifier = Modifier.semantics { heading() })
+        if (line != null) Text(line, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+    }
+}
+
+/**
+ * The day's skill, on the page's one pane: why it is here, its name, what it is good for and who made it, all of which open
+ * its page, and the page's one lit key.
+ */
+@Composable
+private fun PickedSkill(pick: HubPick, state: SkillsHubUiState, actions: SkillsHubActions) {
+    val skill = pick.skill
+    val id = skill.installKey
+    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
+    Surface(Modifier.padding(top = 14.dp).fillMaxWidth()) {
+        Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = PageRowHeight)
+                .clip(shape)
                 .handCursor()
-                .clickable { actions.open(skill) }
-                .padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .clickable(interactionSource = null, indication = rowPress(shape), role = Role.Button) { actions.open(skill) }
+                .padding(horizontal = PICK_INSET, vertical = PICK_INSET),
         ) {
-            // A tinted mark per skill, its colour from its category, so a list of them reads as groups.
-            dev.hermeskotlin.designsystem.components.TintedIcon(Lucide.Sparkles, hubSkillTint(skill.category), size = dev.hermeskotlin.designsystem.components.TintedIconSize.Medium)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        skill.name,
-                        style = Theme[typography][dev.hermeskotlin.designsystem.body],
-                        color = Theme[colors][text],
-                    )
-                    skill.trustLevel.takeIf { it.isNotBlank() }?.let { TrustTag(it) }
-                    if (installed) InstalledTag()
-                }
-                if (skill.description.isNotBlank()) {
-                    Text(
-                        skill.description,
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textTertiary],
-                    )
-                }
-            }
-            UnstyledIcon(
-                Lucide.ChevronRight,
-                contentDescription = null,
-                tint = Theme[colors][textTertiary],
-                modifier = Modifier.size(18.dp),
+            Text(
+                stringResource(if (pick.featured) Res.string.moon_skills_hub_pick_featured else Res.string.moon_skills_hub_pick_official),
+                style = Theme[typography][bodySmall], color = Theme[colors][textTertiary],
             )
+            Text(skill.name, style = Theme[typography][titleStyle], color = Theme[colors][text], modifier = Modifier.padding(top = 6.dp).semantics { heading() })
+            Text(
+                skill.description.trim(), style = Theme[typography][body], color = Theme[colors][textSecondary],
+                maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp),
+            )
+            hubByline(skill)?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(top = 10.dp)) }
+            if (id in state.installed) {
+                AdminOutcome(stringResource(Res.string.sessions_hub_installed_tag), running = false, failed = false, modifier = Modifier.padding(top = 16.dp))
+            } else {
+                Button(stringResource(Res.string.common_install), onClick = { actions.install(skill) }, modifier = Modifier.padding(top = 18.dp), loading = id in state.running)
+            }
         }
     }
 }
 
-/** A hub skill's tint, from its category: the same category always gets the same one of the seven. */
-@Composable
-private fun hubSkillTint(category: String?): Color {
-    val tones = dev.hermeskotlin.ui.settings.LunaTone.entries.filter { it != dev.hermeskotlin.ui.settings.LunaTone.Accent }
-    val key = category?.trim()?.lowercase().orEmpty()
-    return dev.hermeskotlin.ui.settings.lunaToneColor(tones[(key.hashCode() and 0x7fffffff) % tones.size])
+/** From the pane's edge to what stands on it. */
+private val PICK_INSET = 20.dp
+
+private fun LazyListScope.hubRows(part: String, skills: List<HubSkill>, state: SkillsHubUiState, actions: SkillsHubActions, byline: Boolean, lines: Int = 1) {
+    itemsIndexed(skills, key = { i, skill -> "$part-$i-${skill.installKey}" }) { _, skill -> HubRow(skill, state, actions, byline, lines) }
 }
 
-/** A skill's trust tier as a tag: a shield on official, trusted and built-in ones; community stays plain. */
+/** A skill as a line of contents: its name, who made it ([byline]) in quieter ink after it, what it is good for, and the word that installs it. */
 @Composable
-private fun TrustTag(level: String) {
-    val trusted = level.lowercase() in setOf("trusted", "builtin", "official", "verified")
-    dev.hermeskotlin.designsystem.components.Tag(level.replaceFirstChar { it.uppercase() }, icon = if (trusted) Lucide.ShieldCheck else null)
+private fun HubRow(skill: HubSkill, state: SkillsHubUiState, actions: SkillsHubActions, byline: Boolean, lines: Int) {
+    val maker = if (byline) hubMaker(skill) else ""
+    val quiet = SpanStyle(color = Theme[colors][textTertiary], fontSize = Theme[typography][bodySmall].fontSize, fontWeight = FontWeight.Normal)
+    OpenRow(
+        buildAnnotatedString {
+            append(skill.name)
+            if (maker.isNotEmpty()) withStyle(quiet) { append("\u2002$maker") }
+        },
+        skill.description.trim(), onOpen = { actions.open(skill) }, lines = lines,
+    ) { InstallWord(skill, state, actions) }
 }
 
-/** A gold tag with a tick for skills already installed in this profile. */
+/** What a row ends with: the word that installs the skill, which turns into how the skill stands. */
 @Composable
-private fun InstalledTag() {
-    dev.hermeskotlin.designsystem.components.Tag(stringResource(Res.string.sessions_hub_installed_tag), gold = true, icon = Lucide.Check)
+private fun InstallWord(skill: HubSkill, state: SkillsHubUiState, actions: SkillsHubActions) {
+    val id = skill.installKey
+    val end = Modifier.padding(end = LunaRowInset - AdminRowEnd)
+    if (id in state.installed) {
+        Text(stringResource(Res.string.sessions_hub_installed_tag), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = end)
+    } else {
+        val says = stringResource(Res.string.moon_skills_hub_install, skill.name)
+        WordKey(
+            stringResource(Res.string.common_install), onClick = { actions.install(skill) }, loading = id in state.running,
+            modifier = end.heightIn(min = MinTouchTarget).semantics { contentDescription = says },
+        )
+    }
 }
 
-/** A skill's page in the hub: its install button, scan, SKILL.md and files. */
+/**
+ * One of the hub's skills, written as a catalogue would: what it is, what the gateway's security scan says of it and only
+ * then the key that installs it, what it may touch, where it comes from, and the text itself. [into] is where it goes.
+ */
 @Composable
-private fun HubDetailPage(d: HubDetail, state: SkillsHubUiState, actions: SkillsHubActions, modifier: Modifier = Modifier) {
+private fun HubDetailPage(d: HubDetail, state: SkillsHubUiState, actions: SkillsHubActions, into: String, modifier: Modifier = Modifier) {
     val skill = d.skill
     val id = skill.installKey
-    val installed = id in state.installed
-    val blocked = d.scan?.policy == "block"
+    val preview = d.preview
     Column(modifier) {
-        dev.hermeskotlin.ui.admin.LunaHermesBar(
-            skill.name,
-            onBack = actions::closeDetail,
-            subtitle = listOfNotNull(skill.trustLevel.takeIf { it.isNotBlank() }, skill.source.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { null },
-            labelledActions = {
-                when {
-                    installed -> Button(
-                        stringResource(Res.string.sessions_hub_installed_tag),
-                        onClick = {},
-                        enabled = false,
-                        variant = ButtonVariant.Secondary,
-                        size = ButtonSize.Small,
-                        leadingIcon = Lucide.Check,
-                    )
-                    else -> Button(
-                        stringResource(Res.string.common_install),
-                        onClick = { actions.install(skill) },
-                        enabled = !blocked,
-                        loading = id in state.running,
-                        size = ButtonSize.Small,
-                    )
-                }
-            },
-        )
+        LunaHermesBar(skill.name, onBack = actions::closeDetail, subtitle = hubByline(skill, preview?.trustLevel?.ifBlank { null } ?: skill.trustLevel), large = false)
         // Each skill opens at its top.
         key(id) {
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScrollWithBar().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.weight(1f).fillMaxWidth().verticalScrollWithBar().padding(start = PageCardSide, end = PageCardSide, top = 4.dp, bottom = PageFoot),
+                verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
-                val description = d.preview?.description?.takeIf { it.isNotBlank() } ?: skill.description.takeIf { it.isNotBlank() }
-                val tags = d.preview?.tags?.ifEmpty { null } ?: skill.tags
-                if (description != null || skill.repo != null || tags.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        description?.let {
-                            Text(it, style = Theme[typography][dev.hermeskotlin.designsystem.body], color = Theme[colors][textSecondary])
-                        }
-                        skill.repo?.takeIf { it.isNotBlank() }?.let { repo ->
-                            Row(
-                                Modifier
-                                    .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
-                                    .background(Theme[colors][surface2])
-                                    .border(1.dp, Theme[colors][stroke], RoundedCornerShape(Theme[radii][radiusSmall]))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                UnstyledIcon(Lucide.FileCode, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(12.dp))
-                                CopyableOnDesktop {
-                                    Text(
-                                        repo,
-                                        style = Theme[typography][code].copy(fontSize = 12.sp),
-                                        color = Theme[colors][textSecondary],
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                        if (tags.isNotEmpty()) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                tags.forEach { Tag(it, accent = false) }
-                            }
-                        }
+                val about = preview?.description?.ifBlank { null } ?: skill.description
+                if (about.isNotBlank()) PageSentence(about.trim())
+                HubInstall(d, state, actions, into)
+                val findings = d.scan?.findings.orEmpty()
+                if (findings.isNotEmpty()) {
+                    AdminFold(pluralStringResource(Res.plurals.moon_skills_scan_findings, findings.size, findings.size), openAtFirst = d.scan?.blocked == true) {
+                        ScanFindings(findings, Modifier.padding(start = LunaRowInset, end = LunaRowInset, top = 6.dp))
                     }
                 }
-                if (blocked) {
-                    HubCallout(
-                        icon = Lucide.ShieldAlert,
-                        tone = Theme[colors][danger],
-                        soft = Theme[colors][dangerSoft],
-                        text = stringResource(Res.string.sessions_hub_blocked_by_scan),
-                    )
-                }
-                d.error?.let {
-                    HubCallout(
-                        icon = Lucide.TriangleAlert,
-                        tone = Theme[colors][danger],
-                        soft = Theme[colors][dangerSoft],
-                        text = it,
-                    )
-                }
-                d.scanError?.let {
-                    HubCallout(
-                        icon = Lucide.TriangleAlert,
-                        tone = Theme[colors][danger],
-                        soft = Theme[colors][dangerSoft],
-                        text = it.text(),
-                    )
-                }
-                d.scan?.let { ScanFindings(it, expanded = blocked) }
-                when {
-                    d.preview != null -> {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-                        MarkdownText(d.preview.body)
-                        if (d.preview.files.isNotEmpty()) {
-                            FilesCard(d.preview.files)
-                        }
+                if (preview != null) {
+                    PagePart(stringResource(Res.string.moon_skills_touch)) {
+                        PageParagraph(stringResource(Res.string.moon_skills_touch_detail))
+                        SkillFactLines(remember(preview) { skillFacts(preview.skillMd) })
                     }
-                    d.error != null -> Unit
-                    else -> Text(stringResource(Res.string.sessions_loading), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
                 }
+                HubOrigin(d)
+                HubText(d, actions)
             }
         }
     }
 }
 
-/** A blocked status or a load or scan error: the shared notice in its tone, no coloured rail. */
+/** What the scan says, and under it the key: it is off until the scan has spoken, and stays off when the gateway refuses the skill. */
 @Composable
-private fun HubCallout(icon: ImageVector, tone: Color, soft: Color, text: String) {
-    // [tone] and [soft] say which: danger or warning.
-    val which = if (soft == Theme[colors][warningSoft]) dev.hermeskotlin.ui.admin.LunaHermesTone.Warn else dev.hermeskotlin.ui.admin.LunaHermesTone.Bad
-    dev.hermeskotlin.ui.admin.LunaHermesNotice(icon, text, which)
-}
-
-private enum class ScanTone { Safe, Caution, Danger }
-
-private fun HubScan.tone(): ScanTone = when {
-    policy.equals("block", ignoreCase = true) || verdict.lowercase() in setOf("dangerous", "malicious", "blocked", "unsafe") -> ScanTone.Danger
-    verdict.equals("safe", ignoreCase = true) -> ScanTone.Safe
-    else -> ScanTone.Caution
-}
-
-/** The scan's verdict on a bordered semantic card, with structured findings underneath. */
-@Composable
-private fun ScanFindings(scan: HubScan, expanded: Boolean) {
-    var open by remember(scan) { mutableStateOf(expanded) }
-    val toneKind = scan.tone()
-    val tone = when (toneKind) {
-        ScanTone.Safe -> Theme[colors][success]
-        ScanTone.Caution -> Theme[colors][warning]
-        ScanTone.Danger -> Theme[colors][danger]
-    }
-    val soft = when (toneKind) {
-        ScanTone.Safe -> Theme[colors][successSoft]
-        ScanTone.Caution -> Theme[colors][warningSoft]
-        ScanTone.Danger -> Theme[colors][dangerSoft]
-    }
-    val icon = if (toneKind == ScanTone.Safe) Lucide.ShieldCheck else Lucide.ShieldAlert
-    dev.hermeskotlin.ui.admin.LunaHermesCard {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.size(36.dp).background(soft, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                UnstyledIcon(icon, contentDescription = null, tint = tone, modifier = Modifier.size(18.dp))
+private fun HubInstall(d: HubDetail, state: SkillsHubUiState, actions: SkillsHubActions, into: String) {
+    val skill = d.skill
+    val id = skill.installKey
+    val side = Modifier.padding(horizontal = LunaRowInset)
+    // Hermes's own are installed without waiting for it.
+    val heard = d.scan != null || d.scanError != null || skill.isOfficial
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        when {
+            d.scan != null -> ScanVerdict(d.scan, side)
+            d.scanError != null -> AdminOutcome(d.scanError.text(), running = false, failed = true, modifier = side)
+            else -> AdminOutcome(stringResource(Res.string.moon_skills_scan_running), running = true, failed = false, modifier = side)
+        }
+        if (id in state.installed) {
+            AdminOutcome(stringResource(Res.string.sessions_hub_installed_tag), running = false, failed = false, modifier = side)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AdminPageKey(stringResource(Res.string.common_install), onClick = { actions.install(skill) }, enabled = heard && d.scan?.blocked != true, loading = id in state.running)
+                Text(into, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = side)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (scan.verdict.isNotBlank()) {
-                        Text(
-                            scan.verdict.replaceFirstChar { it.uppercase() },
-                            style = Theme[typography][dev.hermeskotlin.designsystem.label],
-                            color = tone,
-                            modifier = Modifier
-                                .background(soft, CircleShape)
-                                .padding(horizontal = 10.dp, vertical = 3.dp),
-                        )
-                    }
-                    if (scan.summary.isNotBlank()) {
-                        Text(
-                            scan.summary,
-                            style = Theme[typography][bodySmall],
-                            color = Theme[colors][textSecondary],
-                        )
+        }
+    }
+}
+
+/** Where the skill was found and is kept, what it is filed under, and the files it brings. */
+@Composable
+private fun HubOrigin(d: HubDetail) {
+    val skill = d.skill
+    val found = skill.source.trim().takeIf { it.isNotEmpty() && !skill.isOfficial }
+    val repo = (skill.repo ?: d.preview?.repo)?.trim()?.ifEmpty { null }
+    val topics = d.preview?.tags?.ifEmpty { null } ?: skill.tags
+    val files = d.preview?.files.orEmpty()
+    if (found == null && repo == null && topics.isEmpty() && files.isEmpty()) return
+    PagePart(stringResource(Res.string.moon_skills_hub_from)) {
+        Column {
+            if (found != null) PageFact(stringResource(Res.string.moon_skills_hub_source), found)
+            if (repo != null) PageFact(stringResource(Res.string.moon_skills_hub_repo), repo, mono = true)
+            if (topics.isNotEmpty()) PageFact(stringResource(Res.string.moon_skills_hub_topics), topics.joinToString(", "))
+            if (files.isNotEmpty()) {
+                AdminFold(pluralStringResource(Res.plurals.moon_skills_hub_files, files.size, files.size)) {
+                    Column(Modifier.padding(horizontal = LunaRowInset), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        files.forEach { file -> CopyableOnDesktop { Text(file, style = Theme[typography][code], color = Theme[colors][textSecondary]) } }
                     }
                 }
             }
-            if (!open && scan.findings.isNotEmpty()) {
-                Button(
-                    stringResource(Res.string.sessions_hub_view_scan),
-                    onClick = { open = true },
-                    variant = ButtonVariant.Outline,
-                    size = ButtonSize.Small,
-                )
-            }
-        }
-        if (open && scan.findings.isNotEmpty()) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-            FindingsList(scan.findings)
         }
     }
 }
 
-/** Included skill files grouped on a quiet recessed card with mono paths. */
+/** The text itself. A page that a refused install opened has only its scan; there the text comes when it is asked for. */
 @Composable
-private fun FilesCard(files: List<String>) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Theme[colors][surface2])
-            .border(1.dp, Theme[colors][stroke], shape),
-    ) {
-        files.forEachIndexed { index, path ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                UnstyledIcon(Lucide.FileText, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(13.dp))
-                CopyableOnDesktop {
-                    Text(
-                        path,
-                        style = Theme[typography][code].copy(fontSize = 12.sp),
-                        color = Theme[colors][textSecondary],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+private fun HubText(d: HubDetail, actions: SkillsHubActions) {
+    var awaited by remember { mutableStateOf(d.scan == null) }
+    val read = {
+        awaited = true
+        actions.open(d.skill)
+    }
+    val words = remember(d.preview) { d.preview?.let { skillReading(it.body, it.name.ifBlank { d.skill.name }) } }
+    if (words != null && words.isEmpty()) return
+    val side = Modifier.padding(horizontal = LunaRowInset)
+    PagePart(stringResource(Res.string.moon_skills_text)) {
+        when {
+            words != null -> Box(side) { CopyableOnDesktop { MarkdownText(words) } }
+            d.error != null -> {
+                AdminOutcome(d.error, running = false, failed = true, modifier = side)
+                WordKey(stringResource(Res.string.sessions_try_again), onClick = read, modifier = side)
             }
+            awaited -> AdminTextLoading(side = LunaRowInset)
+            else -> WordKey(stringResource(Res.string.moon_skills_hub_read), onClick = read, modifier = side)
         }
     }
 }
 
-/** A community skill the scan didn't clear outright: its findings, and the user's yes or no. */
+/** A skill the scan didn't clear outright: what it says and what it found, and the user's yes or no. */
 @Composable
-internal fun HubConfirmSheet(scan: HubScan?, actions: SkillsHubActions) {
-    var kept by remember { mutableStateOf(scan) }
-    if (scan != null) kept = scan
-    BottomSheet(visible = scan != null, onDismiss = actions::cancelConfirm) {
-        val s = kept ?: return@BottomSheet
-        val toneKind = s.tone()
-        val tone = if (toneKind == ScanTone.Danger) Theme[colors][danger] else Theme[colors][warning]
-        val soft = if (toneKind == ScanTone.Danger) Theme[colors][dangerSoft] else Theme[colors][warningSoft]
-        Column(Modifier.heightIn(max = 600.dp).verticalScrollWithBar()) {
-            SheetHeader(stringResource(Res.string.sessions_hub_scan_title, s.verdict.replaceFirstChar { it.uppercase() }), s.name.ifBlank { null })
-            Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val summaryLines = listOf(s.summary, s.policyReason).filter { it.isNotBlank() }
-                if (summaryLines.isNotEmpty()) {
-                    HubCallout(
-                        icon = Lucide.ShieldAlert,
-                        tone = tone,
-                        soft = soft,
-                        text = summaryLines.joinToString("\n"),
-                    )
-                }
-                if (s.findings.isNotEmpty()) {
-                    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .background(Theme[colors][surface2])
-                            .border(1.dp, Theme[colors][stroke], shape),
-                    ) {
-                        FindingsList(s.findings)
-                    }
-                }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-                dev.hermeskotlin.ui.admin.LunaHermesActions(Modifier.padding(bottom = 4.dp)) {
-                    Button(
-                        stringResource(Res.string.common_cancel),
-                        onClick = actions::cancelConfirm,
-                        variant = ButtonVariant.Secondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(
-                        stringResource(Res.string.sessions_hub_install_anyway),
-                        onClick = actions::confirmInstall,
-                        variant = ButtonVariant.Danger,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FindingsList(findings: List<HubFinding>) {
-    Column(Modifier.fillMaxWidth()) {
-        findings.forEachIndexed { index, finding ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Theme[colors][stroke]))
-            FindingRow(finding)
-        }
-    }
-}
-
-@Composable
-private fun FindingRow(f: HubFinding) {
-    val sev = f.severity.lowercase()
-    val (bg, fg) = when (sev) {
-        "high", "critical", "severe" -> Theme[colors][dangerSoft] to Theme[colors][danger]
-        "medium", "moderate", "warn", "warning" -> Theme[colors][warningSoft] to Theme[colors][warning]
-        else -> Theme[colors][surface3] to Theme[colors][textSecondary]
-    }
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (f.severity.isNotBlank()) {
-                Text(
-                    f.severity.replaceFirstChar { it.uppercase() },
-                    style = Theme[typography][dev.hermeskotlin.designsystem.label],
-                    color = fg,
-                    modifier = Modifier
-                        .background(bg, CircleShape)
-                        .padding(horizontal = 10.dp, vertical = 3.dp),
-                )
-            }
-            if (f.file.isNotBlank()) {
-                val loc = if (f.line > 0) "${f.file}:${f.line}" else f.file
-                CopyableOnDesktop {
-                    Text(
-                        loc,
-                        style = Theme[typography][code].copy(fontSize = 12.sp),
-                        color = Theme[colors][textSecondary],
-                        modifier = Modifier
-                            .background(Theme[colors][surface3], RoundedCornerShape(Theme[radii][radiusXSmall]))
-                            .padding(horizontal = 6.dp, vertical = 1.dp),
-                    )
-                }
-            }
-        }
-        if (f.description.isNotBlank()) {
-            Text(
-                f.description,
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][text],
-            )
-        }
-    }
+internal fun HubConfirmSheet(scan: HubScan?, actions: SkillsHubActions) = AdminSheet(
+    scan, onDismiss = actions::cancelConfirm,
+    keys = {
+        AdminSheetKey(stringResource(Res.string.sessions_hub_install_anyway), onClick = actions::confirmInstall, variant = ButtonVariant.Danger)
+        AdminSheetKey(stringResource(Res.string.common_cancel), onClick = actions::cancelConfirm, variant = ButtonVariant.Ghost)
+    },
+) { asked ->
+    LunaSheetTitle(stringResource(Res.string.moon_skills_hub_ask, asked.name.ifBlank { asked.identifier.substringAfterLast('/') }))
+    ScanVerdict(asked, Modifier.padding(horizontal = LunaSheetEdge))
+    if (asked.findings.isNotEmpty()) ScanFindings(asked.findings, Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 20.dp))
 }

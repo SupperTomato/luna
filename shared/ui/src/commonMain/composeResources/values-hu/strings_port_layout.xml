@@ -19,7 +19,7 @@
     <string name="port_accent_brightness">Fényerő</string>
     <string name="port_accent_hex">Hexakód</string>
     <string name="port_dark_style">Sötét stílus</string>
-    <string name="port_dark_style_detail">A sötét téma háttere. Az Ayu, Gruvbox, Kanagawa, Vesper és Hyperliquid saját kiemelőszínt hoz; a tiszta fekete mindegyiket felülírja.</string>
+    <string name="port_dark_style_detail">A Holdfény AMOLED-feketét használ. Másik stílussal módosíthatod a hátteret vagy a kiemelőszínt.</string>
     <string name="port_dark_style_graphite">Grafit</string>
     <string name="port_preset_save">Mentés előbeállításként</string>
     <string name="port_preset_remove">Előbeállítás eltávolítása</string>

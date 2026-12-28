@@ -1,8 +1,8 @@
 package dev.hermeskotlin.ui.chat
 
 import androidx.compose.runtime.Composable
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Navigation
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Navigation
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.RowMenuItem
 import org.jetbrains.compose.resources.stringResource
@@ -14,5 +14,5 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun steerQueuedMenuItem(onSteerNow: (() -> Unit)?): RowMenuItem? {
     val label = stringResource(Res.string.port2_steer_queued_now)
-    return onSteerNow?.let { RowMenuItem(label, Lucide.Navigation, run = it) }
+    return onSteerNow?.let { RowMenuItem(label, Glyphs.Navigation, run = it) }
 }

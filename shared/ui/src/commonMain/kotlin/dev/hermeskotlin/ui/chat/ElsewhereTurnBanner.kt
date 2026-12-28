@@ -1,13 +1,5 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -16,23 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatHost
 import dev.hermeskotlin.core.sessions.ElsewhereTurn
 import dev.hermeskotlin.core.sessions.ElsewhereTurns
 import dev.hermeskotlin.core.sessions.SessionActivityApi
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
@@ -74,31 +57,12 @@ internal fun ElsewhereTurnBanner() {
         }
     }
     val shown = turn?.takeIf { !state.running } ?: return
-    val shape = RoundedCornerShape(12.dp)
-    Row(
-        Modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .fillMaxWidth()
-            .background(Theme[colors][accentSoft], shape)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spinner(Modifier.size(14.dp), color = Theme[colors][accentText])
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(Res.string.port2_elsewhere_running, shown.description),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][text],
-                maxLines = 2,
-            )
-            Text(
-                stringResource(Res.string.port2_elsewhere_stop_there),
-                style = Theme[typography][caption],
-                color = Theme[colors][textSecondary],
-            )
-        }
-    }
+    // Half a moon in earthshine, as everything under way has; there is nothing to do about it from here, so no key.
+    DockLine(
+        stringResource(Res.string.port2_elsewhere_running, shown.description),
+        detail = stringResource(Res.string.port2_elsewhere_stop_there),
+        lit = 0.5f,
+        tone = PhaseTone.Working,
+        maxLines = 2,
+    )
 }
-

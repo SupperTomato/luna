@@ -101,7 +101,8 @@ fun push4OpenNotice(body: JsonObject, installId: String, previewKey: String?, no
         subtitle = text("subtitle", 100),
         body = text("body", 600),
         profile = (metaText("profile") ?: metaText("profile_name"))?.takeIf { PROFILE.matches(it) },
-        sessionId = metaText("session_id")?.takeIf { SESSION.matches(it) } ?: publicSession,
+        // A sealed preview authenticates only its own fields, not the public routing hint.
+        sessionId = metaText("session_id")?.takeIf { SESSION.matches(it) },
         requestId = metaText("request_id")?.takeIf { SESSION.matches(it) } ?: metaText("question_id")?.takeIf { SESSION.matches(it) },
         eventId = pub("event_id")?.takeIf { it.length <= 128 },
         issuedAt = issued,

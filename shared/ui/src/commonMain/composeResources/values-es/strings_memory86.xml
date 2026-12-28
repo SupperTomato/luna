@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem86_update">Actualiza la puerta de enlace para guardar o eliminar entradas de forma segura. Aún puedes leer y copiar el texto.</string>
+    <string name="mem86_moved">La entrada se movió, cambió o se eliminó. No se guardó nada. Copia el borrador antes de volver a abrir la lista.</string>
+    <string name="mem86_refused">La puerta de enlace rechazó el cambio. Revisa el texto, el límite de tamaño y las entradas fijadas.</string>
+    <string name="mem86_check_entry">Antes de reemplazarla, comprueba que siga siendo la misma entrada de memoria.</string>
+    <string name="mem86_reset_changed">Los archivos de memoria cambiaron. No se borró nada. Revisa los tamaños y vuelve a confirmar.</string>
+</resources>

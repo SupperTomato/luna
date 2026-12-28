@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compare86_title">Zwei Modelle vergleichen</string>
+    <string name="compare86_question">Frage</string>
+    <string name="compare86_text_only">Luna sendet nur diesen Text, ohne Verlauf oder Anhänge. Dein Entwurf und der Chat bleiben unverändert.</string>
+    <string name="compare86_choose">Modell %1$s wählen</string>
+    <string name="compare86_distinct">Wähle zwei verschiedene Modelle oder Anbieter aus der Liste dieses Gateways.</string>
+    <string name="compare86_limit">Kürze die Frage auf höchstens %1$d Zeichen.</string>
+    <string name="compare86_review">Prüfen</string>
+    <string name="compare86_both_cost">Je eine neue Anfrage an beide Modelle senden? Für beide können zusätzliche Kosten anfallen.</string>
+    <string name="compare86_one_cost">Eine neue Anfrage an dieses Modell senden? Sie kann auch dann extra kosten, wenn die vorige berechnet wurde.</string>
+    <string name="compare86_policy">Jede Anfrage startet einen eigenen verborgenen Chat, der auf dem Gateway bleiben kann. Profilwerkzeuge und Ersatzmodelle können zum Einsatz kommen.</string>
+    <string name="compare86_reported">Gemeldetes Modell: %1$s</string>
+    <string name="compare86_unknown">Das Gateway hat das antwortende Modell nicht gemeldet.</string>
+    <string name="compare86_running">Warte auf Antwort…</string>
+    <string name="compare86_stopped">Hier gestoppt. Das Gateway kann die Anfrage trotzdem abschließen und berechnen.</string>
+    <string name="compare86_unverified">Ein neuer Chat mit diesem Modell ließ sich nicht bestätigen. Es wurde keine Frage gesendet.</string>
+    <string name="compare86_blocked">Gestoppt: Für diese Anfrage war ein Werkzeug oder eine Entscheidung nötig.</string>
+    <string name="compare86_large">Antwort zu lang. Nur der Anfang wird angezeigt.</string>
+    <string name="compare86_closing">Schließen stoppt ausstehende Anfragen und entfernt diese Ergebnisse.</string>
+</resources>

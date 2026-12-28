@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Hermes asks for: approvals, questions, passwords, permissions, and what was decided about them. -->
+<resources>
+    <string name="moon_asks_this_chat">Esta conversa</string>
+    <string name="moon_asks_always">Sempre</string>
+    <string name="moon_asks_run">O Hermes quer executá-lo.</string>
+    <string name="moon_asks_run_on">O Hermes em %1$s quer executá-lo.</string>
+    <string name="moon_asks_run_with_on">O Hermes em %1$s quer executá-lo com %2$s.</string>
+    <string name="moon_asks_wider_one">“%1$s” também deixa comandos parecidos rodarem sem perguntar.</string>
+    <string name="moon_asks_wider_two">“%1$s” e “%2$s” também deixam comandos parecidos rodarem sem perguntar.</string>
+    <string name="moon_asks_pick_sends">O que você escolher é enviado na hora. Ou escreva a sua resposta.</string>
+    <string name="moon_asks_pick_one">Escolha uma ou escreva a sua resposta.</string>
+    <string name="moon_asks_pick_some">Escolha quantas quiser ou escreva a sua resposta.</string>
+    <string name="moon_asks_rule_scope">Para o perfil %1$s em %2$s.</string>
+    <string name="moon_asks_rule_scope_launch">Para o perfil de inicialização do gateway em %1$s.</string>
+    <string name="moon_asks_here_on">Em %1$s, com o seu usuário.</string>
+    <string name="moon_asks_here_in">Em %1$s, com o seu usuário, em %2$s.</string>
+    <string name="moon_asks_step_command">Passo %1$d de %2$d, um comando</string>
+    <string name="moon_asks_step_write">Passo %1$d de %2$d, grava um arquivo</string>
+    <plurals name="moon_asks_setup_todo">
+        <item quantity="one">%1$d item precisa de você</item>
+        <item quantity="other">%1$d itens precisam de você</item>
+    </plurals>
+    <plurals name="moon_asks_works_here">
+        <item quantity="one">%1$d de %2$d funciona aqui</item>
+        <item quantity="other">%1$d de %2$d funcionam aqui</item>
+    </plurals>
+    <string name="moon_asks_not_here">Não funciona aqui</string>
+    <string name="moon_asks_in_part">Funciona em parte</string>
+    <plurals name="moon_asks_in_control">
+        <item quantity="one">Faltam %1$d min, %2$d passo até agora</item>
+        <item quantity="other">Faltam %1$d min, %2$d passos até agora</item>
+    </plurals>
+</resources>

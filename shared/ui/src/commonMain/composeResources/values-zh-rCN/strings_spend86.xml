@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spend86_title">强制支出上限</string>
+    <string name="spend86_off">已关闭。仅有提醒不会阻止发送。</string>
+    <string name="spend86_active">已开启 · 每月 %1$s（UTC）。修改提醒不会改变此上限。</string>
+    <string name="spend86_scope">仅适用于此设备、账号、网关和配置下的 Luna 聊天。每次发送都会把上限告知网关。此限制不适用于整个服务商账号，其他客户端和任务仍可能产生费用。</string>
+    <string name="spend86_mode">仅允许一次纯文本回复，最多输出 1,024 个令牌，不使用工具。需要直连 OpenAI 的 GPT-4o 或 GPT-4o mini，并由网关核实价格。网关会先预留整个上下文窗口的费用。其他模式及无法核实费用的请求将被拦截。</string>
+    <string name="spend86_edit">请设置大于零的每月美元提醒额度，最多保留两位小数。</string>
+    <string name="spend86_set">设置上限：%1$s</string>
+    <string name="spend86_disable">关闭上限</string>
+    <string name="spend86_confirm">新消息以及发件箱中的重试可能产生超出上限的费用。</string>
+    <string name="spend86_unavailable">请连接兼容的网关来管理上限。如果已开启保护，未经核实的发送仍会被拦截。</string>
+    <string name="spend86_limit">剩余额度不足以支付最高费用。请查看「统计 → 预算」，或等到下个月（UTC）。</string>
+    <string name="spend86_pricing">价格缺失或已过期。请让网关管理员核实价格后重试。</string>
+    <string name="spend86_usage">无法核实支出。重试前请检查用量和待处理的请求。详见「统计 → 预算」。</string>
+    <string name="spend86_update">支出保护需要兼容的网关。请更新网关并重新连接。详见「统计 → 预算」。</string>
+    <string name="spend86_unsupported">此上限仅允许费用有界的文本回复。请在「统计 → 预算」中查看模型和模式要求。</string>
+    <string name="spend86_changed">聊天或支出设置已变更。请检查「统计 → 预算」后重试。</string>
+</resources>

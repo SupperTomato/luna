@@ -1,6 +1,9 @@
 package dev.hermeskotlin.android.notify
 
+import dev.hermeskotlin.core.chat.ApprovalChoice
 import dev.hermeskotlin.core.chat.ChatHost
+import dev.hermeskotlin.core.chat.InputAnswers
+import dev.hermeskotlin.core.chat.choicesAway
 import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.chat.SessionWatcher
 import dev.hermeskotlin.core.connection.ConnectionState
@@ -34,6 +37,13 @@ class RequestAnswers(
         NotConnected,
     }
 
+    /** Match the notice that was actually tapped, even after a biometric prompt or a chat switch. */
+    suspend fun approve(requestId: String, actionId: String?, choice: ApprovalChoice): Outcome = answer(requestId) { shown ->
+        if (shown is InputRequest.Approval && shown.actionId == actionId && choice in shown.choicesAway) {
+            InputAnswers.approval(choice)
+        } else null
+    }
+
     /** Gives request [requestId] the answer [result] makes of it; its notification goes once it's answered or gone. */
     suspend fun answer(requestId: String, result: (InputRequest) -> JsonObject?): Outcome {
         // The open chat's, else the watch's chat's.
@@ -45,19 +55,23 @@ class RequestAnswers(
             val watched = watcher.find(requestId)?.second
             val answer = watched?.let(result)
             if (watched == null || answer == null) {
-                notifications.cancelRequest(requestId)
+                if (watched == null) notifications.cancelRequest(requestId)
                 return if (watched == null) Outcome.Gone else Outcome.Refused
             }
             if (InputRequest.pendingControlRefusal(watched, answer) != null) return Outcome.Refused
             awaitConnection()
-            if (!watcher.answer(requestId, answer)) return Outcome.NotConnected
+            if (!watcher.answer(requestId, answer, watched)) {
+                return if (watched is InputRequest.Approval && watcher.find(requestId)?.second !== watched) Outcome.Gone else Outcome.NotConnected
+            }
             notifications.cancelRequest(requestId)
             return Outcome.Answered
         }
         val answer = result(request)?.takeIf { InputRequest.pendingControlRefusal(request, it) == null }
             ?: return Outcome.Refused
         awaitConnection()
-        if (!session.answer(request, answer)) return Outcome.NotConnected
+        if (!session.answer(request, answer)) {
+            return if (request is InputRequest.Approval && session.state.value.inputRequests.none { it === request }) Outcome.Gone else Outcome.NotConnected
+        }
         notifications.cancelRequest(requestId)
         return Outcome.Answered
     }

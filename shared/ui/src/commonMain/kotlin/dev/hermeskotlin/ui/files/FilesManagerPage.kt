@@ -1,29 +1,22 @@
 package dev.hermeskotlin.ui.files
 
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.draw.clip
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -37,26 +30,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.EllipsisVertical
-import com.composables.icons.lucide.File
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.FolderInput
-import com.composables.icons.lucide.FolderPlus
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.Upload
-import com.composeunstyled.DropdownMenuPanelScope
+import dev.hermeskotlin.designsystem.icons.FolderInput
+import dev.hermeskotlin.designsystem.icons.FolderPlus
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.designsystem.icons.Upload
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.files.FilesManagerApi
 import dev.hermeskotlin.core.files.FolderEntry
@@ -66,19 +49,20 @@ import dev.hermeskotlin.core.media.GatewayFile
 import dev.hermeskotlin.core.media.MediaApi
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.text as textColor
-import dev.hermeskotlin.ui.PageRowHeight
 import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.chat.FolderBrowserState
-import dev.hermeskotlin.ui.chat.FolderPageFrame
+import dev.hermeskotlin.ui.chat.FolderEntries
+import dev.hermeskotlin.ui.chat.FolderPath
+import dev.hermeskotlin.ui.chat.FolderReading
 import dev.hermeskotlin.ui.chat.GatewayFileViewer
 import dev.hermeskotlin.ui.chat.WorkingFolderPicker
 import dev.hermeskotlin.ui.chat.fileDownload
+import dev.hermeskotlin.ui.chat.fileFacts
 import dev.hermeskotlin.ui.chat.fileLoad
 import dev.hermeskotlin.ui.chat.fileSaver
-import dev.hermeskotlin.ui.chat.folderProblemText
-import dev.hermeskotlin.ui.components.EmptyState
-import dev.hermeskotlin.ui.components.ListSkeleton
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
+import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.SubpageHeader
 import kotlinx.coroutines.delay
@@ -101,7 +85,8 @@ internal fun FilesManagerPage(gateway: GatewayUrl, profile: String?, onBack: () 
     var viewing by remember { mutableStateOf<GatewayFile?>(null) }
     PlatformBackHandler(enabled = viewing == null) { if (!state.up()) onBack() }
     FilesPageFrame {
-        SubpageHeader(stringResource(Res.string.files3_title), onBack = { if (!state.up()) onBack() }, subtitle = state.dir)
+        SubpageHeader(stringResource(Res.string.files3_title), onBack = { if (!state.up()) onBack() }, actions = { FilesDownloadsButton() })
+        FolderPath(state.dir, state.root, onGo = state::go)
         FilesManagedList(state, api, gateway, profile, onFile = { viewing = GatewayFile(it.path) }, modifier = Modifier.weight(1f).fillMaxWidth())
     }
     viewing?.let { open ->
@@ -116,8 +101,8 @@ internal fun FilesManagerPage(gateway: GatewayUrl, profile: String?, onBack: () 
 }
 
 /**
- * The folder [state] shows, with the file manager's tools: Upload and New folder above it, and on each entry Rename,
- * Move, Delete (asked first, naming what goes) and the extra rows [entryItems] adds (a download to the device).
+ * The folder [state] shows, with the file manager's tools: Upload and New folder over its rows, and in each entry's sheet
+ * Rename, Move, Delete (asked first, naming what goes) and a download to the device.
  */
 @Composable
 internal fun FilesManagedList(
@@ -138,35 +123,29 @@ internal fun FilesManagedList(
     var moving by remember { mutableStateOf<FolderEntry?>(null) }
     val extra = filesEntryExtras(gateway, profile)
     Column(modifier) {
-        val idle = controller.busy == null && state.contents?.problem == null
-        FilesToolbar(idle, onUpload = picker::pick, onNewFolder = { naming = true }, extra = extra.toolbar)
         controller.busy?.let { FilesBusyLine(it) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            val contents = state.contents
-            when {
-                contents == null -> ListSkeleton()
-                contents.problem != null && contents.entries.isEmpty() -> EmptyState(
-                    Lucide.CloudOff,
-                    stringResource(Res.string.portmedia_folder_failed),
-                    folderProblemText(contents),
-                    error = true,
-                ) {
-                    Button(stringResource(Res.string.chat_retry), onClick = state::reload, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
-                }
-                contents.entries.isEmpty() -> EmptyState(
-                    Lucide.Folder,
-                    stringResource(Res.string.portmedia_folder_empty),
-                    stringResource(Res.string.files3_empty_detail),
-                )
-                else -> FilesEntryCard(
-                    contents.entries,
+            val tools: @Composable () -> Unit = {
+                FilesToolbar(idle = controller.busy == null && state.contents?.problem == null, onUpload = picker::pick, onNewFolder = { naming = true })
+            }
+            FolderReading(
+                state,
+                showFiles = true,
+                emptyDetail = stringResource(Res.string.files3_empty_detail),
+                modifier = Modifier.fillMaxSize(),
+                head = tools,
+            ) { entries, more ->
+                FilesEntryCard(
+                    entries,
                     enabled = controller.busy == null,
                     canMove = controller.canMove,
                     onOpen = { entry -> if (entry.dir) state.open(entry) else onFile(entry) },
                     onRename = { renaming = it },
                     onMove = { moving = it },
                     onDelete = { controller.askDelete(it) },
-                    extraItems = { entry -> extra.items(this, entry) },
+                    extraItems = extra.items,
+                    more = more,
+                    head = tools,
                 )
             }
             FilesNoticeToast(controller.notice, onDismiss = { controller.notice = null }, Modifier.align(Alignment.BottomCenter))
@@ -208,6 +187,7 @@ internal fun FilesManagedList(
                 controller.move(entry, it)
             },
             onDismiss = { moving = null },
+            title = stringResource(Res.string.files3_move),
         )
     }
     FilesConfirmDialog(controller)
@@ -220,24 +200,24 @@ internal fun FilesPageFrame(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().skyBackground().windowInsetsPadding(WindowInsets.safeDrawing), content = content)
 }
 
-/** Upload and New folder, then what [extra] adds, as quiet glass buttons 12dp in from the edge. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** Upload and New folder, a thumb's height each, from the page's margin. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FilesToolbar(idle: Boolean, onUpload: () -> Unit, onNewFolder: () -> Unit, extra: @Composable () -> Unit = {}) {
-    androidx.compose.foundation.layout.FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+internal fun FilesToolbar(idle: Boolean, onUpload: () -> Unit, onNewFolder: () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = PageGutter, end = PageCardSide, top = 8.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Button(stringResource(Res.string.files3_upload), onClick = onUpload, enabled = idle, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.Upload)
-        Button(stringResource(Res.string.files3_new_folder), onClick = onNewFolder, enabled = idle, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.FolderPlus)
-        extra()
+        Button(stringResource(Res.string.files3_upload), onClick = onUpload, enabled = idle, variant = ButtonVariant.Secondary, size = ButtonSize.Medium, leadingIcon = Glyphs.Upload)
+        Button(stringResource(Res.string.files3_new_folder), onClick = onNewFolder, enabled = idle, variant = ButtonVariant.Secondary, size = ButtonSize.Medium, leadingIcon = Glyphs.FolderPlus)
     }
 }
 
 /**
- * A folder's entries on one glass card that hugs them (and scrolls inside when there are more than fit), folders in
- * amber and files in silver, dividers inset to the names.
+ * A folder's entries, each with a sheet of what can be done with it besides opening it: a press and hold, or a right click,
+ * brings it up, unless the gateway is still at the last thing it was told to do ([enabled] false). [extraItems] adds rows
+ * to that sheet. [head] scrolls with the rows; [more] when the gateway's listing stopped short of everything in the folder.
  */
 @Composable
 internal fun FilesEntryCard(
@@ -248,35 +228,46 @@ internal fun FilesEntryCard(
     onRename: (FolderEntry) -> Unit,
     onMove: (FolderEntry) -> Unit,
     onDelete: (FolderEntry) -> Unit,
-    extraItems: @Composable DropdownMenuPanelScope.(FolderEntry) -> Unit = {},
+    extraItems: @Composable (entry: FolderEntry, dismiss: () -> Unit) -> Unit = { _, _ -> },
+    more: Boolean = false,
+    head: (@Composable () -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Surface(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp).fillMaxWidth()) {
-        LazyColumn(Modifier.fillMaxWidth().clip(shape)) {
-            itemsIndexed(entries, key = { _, it -> (if (it.dir) "d:" else "f:") + it.name }) { i, entry ->
-                if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 54.dp).height(1.dp).background(Theme[colors][stroke]))
-                FilesEntryRow(
-                    entry,
-                    onOpen = { onOpen(entry) },
-                    enabled = enabled,
-                    canMove = canMove,
-                    onRename = { onRename(entry) },
-                    onMove = { onMove(entry) },
-                    onDelete = { onDelete(entry) },
-                    extraItems = { extraItems(entry) },
-                )
+    var asked by remember { mutableStateOf<FolderEntry?>(null) }
+    val ask: (FolderEntry) -> Unit = { asked = it }
+    FolderEntries(
+        entries,
+        onOpen,
+        more = more,
+        onActions = ask.takeIf { enabled },
+        note = stringResource(if (isDesktop) Res.string.moon_media_files_right_click else Res.string.moon_media_files_hold),
+        head = head,
+    )
+    val dismiss = { asked = null }
+    // The last one asked about, still drawn while its sheet goes.
+    var shown by remember { mutableStateOf<FolderEntry?>(null) }
+    asked?.let { shown = it }
+    ActionSheet(visible = asked != null, onDismiss = dismiss) {
+        shown?.let { entry ->
+            fun act(go: (FolderEntry) -> Unit): () -> Unit = {
+                dismiss()
+                go(entry)
             }
+            SheetHeader(entry.name, if (entry.dir) null else fileFacts(entry.name))
+            extraItems(entry, dismiss)
+            SheetAction(stringResource(Res.string.files3_rename), Glyphs.Pencil, onClick = act(onRename))
+            if (canMove) SheetAction(stringResource(Res.string.files3_move), Glyphs.FolderInput, onClick = act(onMove))
+            SheetAction(stringResource(Res.string.files3_delete), Glyphs.Trash2, onClick = act(onDelete), destructive = true)
         }
     }
 }
 
-/** More of the file manager that another part of the area adds: toolbar buttons, entry menu rows, their dialogs. */
+/** More of the file manager that another part of the area adds: rows of an entry's sheet, which close it first, and their dialogs. */
 internal class FilesEntryExtras(
-    val toolbar: @Composable () -> Unit = {},
-    val items: @Composable DropdownMenuPanelScope.(FolderEntry) -> Unit = {},
+    val items: @Composable (entry: FolderEntry, dismiss: () -> Unit) -> Unit = { _, _ -> },
     val dialogs: @Composable () -> Unit = {},
 )
 
+/** What the gateway is at, in words, over a line that fills as an upload gets there. */
 @Composable
 private fun FilesBusyLine(busy: FilesBusy) {
     val words = when (busy.kind) {
@@ -286,78 +277,21 @@ private fun FilesBusyLine(busy: FilesBusy) {
         FilesBusyKind.Delete -> stringResource(Res.string.files3_deleting, busy.label)
         FilesBusyKind.Move -> stringResource(Res.string.files3_moving, busy.label)
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Spinner(Modifier.size(14.dp))
-            Text(words, style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (busy.fraction == null) Spinner(Modifier.size(14.dp))
+            Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        busy.fraction?.let { FilesProgressBar(it, Modifier.padding(top = 6.dp)) }
+        busy.fraction?.let { FilesProgressBar(it, Modifier.padding(top = 8.dp)) }
     }
 }
 
-/** A thin bar filled to [fraction]. */
+/** A thin line lit as far as [fraction]. */
 @Composable
 internal fun FilesProgressBar(fraction: Float, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(2.dp)
-    Box(modifier.fillMaxWidth().height(4.dp).background(Theme[colors][surface3], shape)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).background(Theme[colors][accent], shape))
-    }
-}
-
-@Composable
-private fun FilesEntryRow(
-    entry: FolderEntry,
-    onOpen: () -> Unit,
-    enabled: Boolean,
-    canMove: Boolean,
-    onRename: () -> Unit,
-    onMove: () -> Unit,
-    onDelete: () -> Unit,
-    extraItems: @Composable DropdownMenuPanelScope.() -> Unit,
-) {
-    var menu by remember { mutableStateOf(false) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = maxOf(PageRowHeight, 56.dp))
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(start = 12.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TintedIcon(
-            if (entry.dir) Lucide.Folder else Lucide.File,
-            Theme[colors][if (entry.dir) tintPeriwinkle else tintSilver],
-            size = TintedIconSize.Small,
-        )
-        Text(
-            entry.name,
-            style = Theme[typography][body],
-            color = Theme[colors][textColor],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (entry.dir) UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-        DropdownMenu(
-            expanded = menu,
-            onExpandedChange = { menu = it },
-            items = {
-                MenuAction(stringResource(Res.string.files3_rename), Lucide.Pencil, onRename)
-                if (canMove) MenuAction(stringResource(Res.string.files3_move), Lucide.FolderInput, onMove)
-                extraItems()
-                MenuAction(stringResource(Res.string.files3_delete), Lucide.Trash2, onDelete)
-            },
-            anchor = {
-                IconButton(
-                    Lucide.EllipsisVertical,
-                    contentDescription = stringResource(Res.string.files3_entry_menu, entry.name),
-                    onClick = { menu = true },
-                    enabled = enabled,
-                    iconSize = 16.dp,
-                )
-            },
-        )
+    val shape = RoundedCornerShape(Theme[radii][radiusFull])
+    Box(modifier.fillMaxWidth().height(3.dp).background(Theme[colors][surface3], shape)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(3.dp).background(Theme[colors][accent], shape))
     }
 }
 
@@ -449,7 +383,7 @@ private fun FilesNoticeToast(notice: FilesNotice?, onDismiss: () -> Unit, modifi
         onDismiss()
     }
     val words = notice?.let { filesNoticeText(it) } ?: return
-    Box(modifier.padding(14.dp)) {
+    Box(modifier.padding(PageCardSide)) {
         Toast(words, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(), onDismiss = onDismiss)
     }
 }

@@ -11,10 +11,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -89,8 +91,9 @@ class LunaOnboardingSurfacesTest {
         assertTrue(failed.fetchSemanticsNode().boundsInRoot.bottom < clear.fetchSemanticsNode().boundsInRoot.top)
         onNodeWithText(longName, useUnmergedTree = true).assertIsDisplayed().assertUnclipped()
         onNodeWithText("Retry", useUnmergedTree = true).assertIsDisplayed()
-        onNode(hasScrollAction()).performScrollToNode(hasText("Saved to", substring = true))
-        onNodeWithText("Saved to", substring = true, useUnmergedTree = true).assertIsDisplayed().assertUnclipped()
+        // The page's own line says "Saved to this device’s Downloads"; a finished file's says where in there.
+        onNode(hasScrollAction()).performScrollToNode(hasText("Saved to Downloads", substring = true))
+        onNodeWithText("Saved to Downloads", substring = true, useUnmergedTree = true).assertIsDisplayed().assertUnclipped()
     }
 
     @Test
@@ -109,11 +112,15 @@ class LunaOnboardingSurfacesTest {
     }
 
     @Test
-    fun narrowSensitivePowersExposeEntireExplanationsAndPermissionSteps() = narrow(height = 650f) {
+    fun narrowSensitivePowersExposeEntireExplanationsAndPermissionSteps() = narrow(height = 1200f) {
         setContent { SurfaceTheme { SensitivePowers(configured) } }
         onNodeWithText("Sensitive powers", useUnmergedTree = true).assertIsDisplayed().assertUnclipped()
+        // Each power says one sentence and has its whole explanation behind More.
+        repeat(3) { onAllNodesWithText("More")[0].performScrollTo().performClick() }
+        onAllNodesWithText("More").assertCountEquals(0)
         val paragraphs = listOf(
-            "Each of these lets Luna",
+            "Each lets Luna do more here",
+            "Switch it off here",
             "A keyboard for any app",
             "Turn it on in Android’s keyboard list",
             "Hold a volume key",
@@ -149,7 +156,7 @@ class LunaOnboardingSurfacesTest {
     private fun SurfaceTheme(content: @Composable () -> Unit) {
         ProvideAppLanguage("en") {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale = 1.3f)) {
-                hermesTheme(AccentPalette.Gold)(ColorScheme.Dark) { Box(Modifier.fillMaxSize()) { content() } }
+                hermesTheme(AccentPalette.Moonlight)(ColorScheme.Dark) { Box(Modifier.fillMaxSize()) { content() } }
             }
         }
     }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach85_missing">Hermes nem találta a folytatandó beszélgetést. Ellenőrizd a beszélgetések listáját.</string>
+    <string name="attach85_denied">Nincs jogosultságod a beszélgetés folytatásához.</string>
+    <string name="attach85_profile">Ez a beszélgetés másik profilhoz tartozik. A folytatáshoz válts profilt.</string>
+</resources>

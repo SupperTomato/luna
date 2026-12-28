@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The Moon's horizon under a widget's keys, as under the app's own ask line: its ground curves away at both ends, with the
+    light that catches the curve. It is stretched to the pane, and its foot is rounder than any pane's corner, so nothing of
+    it stands out there; what shows between the two is the pane's own colour.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="62dp"
+    android:viewportWidth="360"
+    android:viewportHeight="62">
+    <path android:pathData="M0,10Q180,-8 360,10V28A34,34 0 0,1 326,62H34A34,34 0 0,1 0,28Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="0"
+                android:endY="62"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item
+                    android:color="@color/widget_horizon_high"
+                    android:offset="0" />
+                <item
+                    android:color="@color/widget_horizon_mid"
+                    android:offset="0.5" />
+                <item
+                    android:color="@color/widget_horizon_low"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M0,10Q180,-8 360,10"
+        android:strokeWidth="1.4">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="360"
+                android:endY="0"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item
+                    android:color="@color/widget_limb_end"
+                    android:offset="0" />
+                <item
+                    android:color="@color/widget_limb_high"
+                    android:offset="0.3" />
+                <item
+                    android:color="@color/widget_limb_low"
+                    android:offset="0.62" />
+                <item
+                    android:color="@color/widget_limb_end"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

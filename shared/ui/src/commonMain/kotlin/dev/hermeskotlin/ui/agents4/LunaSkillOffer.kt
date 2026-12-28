@@ -1,18 +1,12 @@
 package dev.hermeskotlin.ui.agents4
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -23,13 +17,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.GraduationCap
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Moon
+import dev.hermeskotlin.designsystem.icons.BookOpen
+import dev.hermeskotlin.designsystem.icons.GraduationCap
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.agents4.LunaSkill
@@ -40,12 +33,18 @@ import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.ui.CopyableOnDesktop
 import dev.hermeskotlin.ui.admin.AdminAsk
 import dev.hermeskotlin.ui.admin.AdminConfirmDialog
+import dev.hermeskotlin.ui.admin.LunaHermesActions
+import dev.hermeskotlin.ui.admin.LunaHermesCard
 import dev.hermeskotlin.ui.admin.rememberAdminConfirm
+import dev.hermeskotlin.ui.chat.WorkMoon
+import dev.hermeskotlin.ui.chat.WorkState
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
 import dev.hermeskotlin.ui.settings.InfoRow
+import dev.hermeskotlin.ui.settings.LunaRowInset
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
@@ -102,56 +101,50 @@ fun LunaSkillOfferCard(gateway: GatewayUrl) {
     )
 }
 
-/** The card as drawn, for snapshots too. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The offer as drawn, for snapshots too: on a pane, as it is the one thing on its page that asks something. */
 @Composable
 internal fun LunaSkillOfferCardView(step: LunaSkillOfferStep, onAdd: () -> Unit, onNotNow: () -> Unit, onClose: () -> Unit) {
     if (step == LunaSkillOfferStep.Hidden) return
     var reading by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(
-        Modifier.fillMaxWidth().glass(shape).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TintedIcon(Lucide.Moon, Theme[colors][tintLilac], size = TintedIconSize.Medium)
-            Text(
-                stringResource(Res.string.ag4_skill_offer_title),
-                style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
-                color = Theme[colors][text],
-                modifier = Modifier.weight(1f),
-            )
-        }
-        when (step) {
-            LunaSkillOfferStep.Added -> Text(stringResource(Res.string.ag4_skill_added), style = Theme[typography][bodySmall], color = Theme[colors][success])
-            is LunaSkillOfferStep.Failed -> Text(
-                stringResource(Res.string.ag4_skill_failed, step.why),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][danger],
-            )
-            else -> Text(stringResource(Res.string.ag4_skill_offer_body), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-        }
-        if (reading) LunaSkillText()
-        // Wraps on a narrow screen (the cover display) rather than squeeze a label onto two lines.
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            when (step) {
-                LunaSkillOfferStep.Added -> Button(stringResource(Res.string.ag4_done), onClick = onClose, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
-                else -> {
+    val inset = Modifier.padding(horizontal = LunaRowInset)
+    LunaHermesCard {
+        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(inset, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    stringResource(Res.string.ag4_skill_offer_title),
+                    style = Theme[typography][section],
+                    color = Theme[colors][text],
+                    modifier = Modifier.semantics { heading() },
+                )
+                when (step) {
+                    LunaSkillOfferStep.Added -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        WorkMoon(WorkState.Done, Modifier.padding(top = 3.dp))
+                        Text(stringResource(Res.string.ag4_skill_added), style = Theme[typography][bodySmall], color = Theme[colors][text])
+                    }
+                    is LunaSkillOfferStep.Failed -> CopyableOnDesktop {
+                        Text(
+                            if (step.why.isBlank()) stringResource(Res.string.pt4_didnt_work) else stringResource(Res.string.ag4_skill_failed, step.why),
+                            style = Theme[typography][bodySmall],
+                            color = Theme[colors][danger],
+                        )
+                    }
+                    else -> Text(stringResource(Res.string.ag4_skill_offer_body), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+                }
+            }
+            if (reading) LunaSkillText()
+            LunaHermesActions(inset) {
+                if (step == LunaSkillOfferStep.Added) {
+                    Button(stringResource(Res.string.ag4_done), onClick = onClose, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
+                } else {
+                    val installing = step == LunaSkillOfferStep.Installing
+                    Button(stringResource(Res.string.ag4_skill_add), onClick = onAdd, size = ButtonSize.Small, enabled = !installing, loading = installing)
+                    Button(stringResource(Res.string.ag4_skill_not_now), onClick = onNotNow, variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = !installing)
                     Button(
                         stringResource(if (reading) Res.string.ag4_skill_hide_text else Res.string.ag4_skill_read),
                         onClick = { reading = !reading },
                         variant = ButtonVariant.Ghost,
                         size = ButtonSize.Small,
-                        leadingIcon = Lucide.BookOpen,
-                    )
-                    Button(stringResource(Res.string.ag4_skill_not_now), onClick = onNotNow, variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = step != LunaSkillOfferStep.Installing)
-                    Button(
-                        stringResource(Res.string.ag4_skill_add),
-                        onClick = onAdd,
-                        variant = ButtonVariant.Primary,
-                        size = ButtonSize.Small,
-                        loading = step == LunaSkillOfferStep.Installing,
-                        enabled = step != LunaSkillOfferStep.Installing,
+                        leadingIcon = Glyphs.BookOpen,
                     )
                 }
             }
@@ -159,19 +152,22 @@ internal fun LunaSkillOfferCardView(step: LunaSkillOfferStep, onAdd: () -> Unit,
     }
 }
 
-/** The skill's own words, as they would go to the gateway. */
+/** The skill's own words, as they would go to the gateway: a recess across the pane, its lines wrapped, as most of it is prose. */
 @Composable
-private fun ColumnScope.LunaSkillText() {
-    Text(
-        LunaSkill.TEXT,
-        style = Theme[typography][code].copy(fontSize = 11.5.sp, lineHeight = 16.sp),
-        color = Theme[colors][textSecondary],
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 260.dp)
-            .verticalScroll(rememberScrollState())
-            .horizontalScroll(rememberScrollState()),
-    )
+private fun LunaSkillText() {
+    CopyableOnDesktop {
+        Text(
+            LunaSkill.TEXT,
+            style = Theme[typography][code],
+            color = Theme[colors][textSecondary],
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Theme[colors][well])
+                .heightIn(max = 260.dp)
+                .verticalScrollWithBar()
+                .padding(horizontal = LunaRowInset, vertical = 12.dp),
+        )
+    }
 }
 
 /**
@@ -214,11 +210,7 @@ internal fun LunaSkillSettingsRows() {
         },
         alert = note?.let { stringResource(Res.string.ag4_skill_failed, it) },
     )
-    if (known == LunaSkillState.Missing) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.End) {
-            Button(stringResource(Res.string.ag4_skill_add), onClick = { confirm.ask(ask) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.GraduationCap)
-        }
-    }
+    if (known == LunaSkillState.Missing) SettingsKey(stringResource(Res.string.ag4_skill_add)) { confirm.ask(ask) }
     // An older copy (before the places format, replyviews5) is replaced with this version's text on a tap, asked first.
     if (known == LunaSkillState.Outdated) {
         val update = AdminAsk(title, stringResource(Res.string.rv5_skill_update_body), stringResource(Res.string.rv5_skill_update)) {
@@ -231,9 +223,15 @@ internal fun LunaSkillSettingsRows() {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.End) {
-            Button(stringResource(Res.string.rv5_skill_update), onClick = { confirm.ask(update) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.GraduationCap)
-        }
+        SettingsKey(stringResource(Res.string.rv5_skill_update)) { confirm.ask(update) }
     }
     AdminConfirmDialog(confirm)
+}
+
+/** What one can do about the row above, at the end of the pane's rows. */
+@Composable
+private fun SettingsKey(words: String, onClick: () -> Unit) {
+    LunaHermesActions(Modifier.padding(start = LunaRowInset, end = LunaRowInset, bottom = 12.dp), Alignment.End) {
+        Button(words, onClick = onClick, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Glyphs.GraduationCap)
+    }
 }

@@ -1,7 +1,7 @@
 package dev.hermeskotlin.ui
 
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Search
 import dev.hermeskotlin.core.bots.MentionQuery
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.completion
@@ -128,7 +128,7 @@ class DesktopUxTest {
 
     @Test
     fun thePaletteFindsByEveryWord() {
-        fun item(label: String, keywords: String = "") = PaletteItem("Go to", label, Lucide.Search, keywords = keywords) {}
+        fun item(label: String, keywords: String = "") = PaletteItem("Go to", label, Glyphs.Search, keywords = keywords) {}
         val items = listOf(item("Settings"), item("New chat", "start"), item("Archived chats"), item("Search chats"))
         assertEquals(items, paletteMatches("  ", items))
         assertEquals(listOf("New chat"), paletteMatches("start new", items).map { it.label })

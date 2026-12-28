@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Now widget (widgets4_widget.xml) as the launcher's list of widgets shows it, with an invented day. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetPane">
+
+    <ImageView
+        style="@style/WidgetMoon"
+        android:contentDescription="@null"
+        android:src="@drawable/moon_eclipse" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="8dp">
+
+        <LinearLayout style="@style/WidgetPreviewLead">
+
+            <TextView
+                style="@style/WidgetQuiet.NeedsYou"
+                android:text="@string/notification_live_waiting"
+                android:visibility="visible" />
+
+            <TextView
+                style="@style/WidgetSays"
+                android:layout_marginTop="2dp"
+                android:text="@string/moon_widgets_sample_now" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetPreviewRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/WidgetRowTitle"
+                    android:text="@string/moon_widgets_sample_now_next" />
+
+                <TextView
+                    style="@style/WidgetQuiet"
+                    android:text="@string/notification_live_working" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginStart="12dp"
+                android:contentDescription="@null"
+                android:src="@drawable/widget_phase_half" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

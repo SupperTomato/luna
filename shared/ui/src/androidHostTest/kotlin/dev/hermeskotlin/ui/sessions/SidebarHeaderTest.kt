@@ -2,17 +2,21 @@ package dev.hermeskotlin.ui.sessions
 
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import com.composeunstyled.theme.ColorScheme
+import dev.hermeskotlin.core.auth.AuthApi
+import dev.hermeskotlin.core.auth.PersistentCookiesStorage
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotSession
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.sessions.SessionPage
 import dev.hermeskotlin.core.sessions.SessionSummary
 import dev.hermeskotlin.core.chat.Waiting
+import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.insights.InsightsApi
@@ -53,6 +57,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.composeunstyled.Text
+import dev.hermeskotlin.ui.LocalWindowFit
+import dev.hermeskotlin.ui.WindowFit
 import dev.hermeskotlin.ui.bots.BotActions
 import dev.hermeskotlin.ui.bots.BotsRoster
 import dev.hermeskotlin.ui.bots.BotsUiState
@@ -109,13 +115,15 @@ class SidebarHeaderTest {
         })
         val model = InsightsViewModel(InsightsApi(client))
         // The page's extras (budgets, chats by tokens) read through a client of their own: [requests] stays the report's.
+        val cookies = PersistentCookiesStorage(InMemoryKeyValueStore())
         val extrasClient = createHttpClient(MockEngine {
             respond("{}", headers = headersOf(HttpHeaders.ContentType, "application/json"))
-        })
+        }, cookies)
         val settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         startKoin {
             modules(module {
                 single { gateways }
+                single { GatewayConnection(AuthApi(extrasClient, cookies), { _, _ -> error("Unexpected socket") }, settingsScope) }
                 viewModel {
                     InsightsExtrasViewModel(
                         InsightsApi(extrasClient), UsageExtrasApi(extrasClient), ProfilesApi(extrasClient),
@@ -291,19 +299,22 @@ class SidebarHeaderTest {
         var opened: Bot? = null
         composeRule.setContent {
             HermesTheme(ColorScheme.Dark) {
-                BotsRoster(
-                    state = BotsUiState(bots = listOf(research, writing), loading = false),
-                    avatars = emptyMap(),
-                    selectedId = null,
-                    selectedRunning = false,
-                    nowSeconds = 0.0,
-                    actions = object : BotActions by PreviewBotActions {
-                        override fun open(bot: Bot) { opened = bot }
-                    },
-                    onRetry = {},
-                    onDismissNotice = {},
-                    needsYou = listOf(NeedsYou.Answer(research, Waiting.Approval)),
-                )
+                // Where the bots are listed; with room for it they stand round the Moon.
+                CompositionLocalProvider(LocalWindowFit provides WindowFit.Cover) {
+                    BotsRoster(
+                        state = BotsUiState(bots = listOf(research, writing), loading = false),
+                        avatars = emptyMap(),
+                        selectedId = null,
+                        selectedRunning = false,
+                        nowSeconds = 0.0,
+                        actions = object : BotActions by PreviewBotActions {
+                            override fun open(bot: Bot) { opened = bot }
+                        },
+                        onRetry = {},
+                        onDismissNotice = {},
+                        needsYou = listOf(NeedsYou.Answer(research, Waiting.Approval)),
+                    )
+                }
             }
         }
         settle()

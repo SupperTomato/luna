@@ -1,34 +1,43 @@
 package dev.hermeskotlin.ui.composer4
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Minus
-import com.composables.icons.lucide.Plus
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.composer3.displayFor
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.atMost
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.text as textColor
+import dev.hermeskotlin.designsystem.textMuted
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.title as titleStyle
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.chat.BareKey
+import dev.hermeskotlin.ui.chat.WordKey
 import dev.hermeskotlin.ui.composer3.LocalComposer3Chat
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaRowInset
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -74,63 +83,64 @@ fun composer4TextSizeLocals(): Array<ProvidedValue<*>> {
     return arrayOf(LocalDensity provides scaled)
 }
 
-/** The Chat display sheet's Text size row: smaller, the size, larger, and Reset back to the app's size. */
+/**
+ * The Chat display sheet's Text size, on the pane of its reading settings: the size at the row's end, where the rows after
+ * it have their values, then Reset, back to the app's own, and a small letter and a large one to step by.
+ */
 @Composable
 fun Composer4TextSizeRow(scale: Float?, onChange: (Float?) -> Unit) {
     val shown = composer4SafeTextScale(scale)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            stringResource(Res.string.composer4_text_size),
-            style = Theme[typography][body].copy(fontWeight = FontWeight.Medium),
-            color = Theme[colors][text],
-        )
+    val size = composer4TextScaleLabel(shown)
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Row(
+            Modifier.padding(horizontal = LunaRowInset).semantics(mergeDescendants = true) {},
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(stringResource(Res.string.composer4_text_size), style = lunaRowWords, color = Theme[colors][textColor], modifier = Modifier.weight(1f).alignByBaseline())
+            Text(size, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 1, modifier = Modifier.alignByBaseline())
+        }
         Text(
             stringResource(Res.string.composer4_text_size_detail),
-            style = Theme[typography][caption],
-            color = Theme[colors][textSecondary],
+            style = Theme[typography][bodySmall],
+            color = Theme[colors][textTertiary],
+            modifier = Modifier.padding(horizontal = LunaRowInset),
         )
-        // The stepper on the text's left edge (its buttons' press circles drawn as tonal discs), Reset on the right.
-        Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            IconButton(
-                Lucide.Minus,
-                stringResource(Res.string.composer4_text_smaller),
-                onClick = { onChange(composer4StepTextScale(shown, up = false)) },
-                enabled = (shown ?: 1f) > COMPOSER4_TEXT_SCALES.first() + 0.001f,
-                tint = Theme[colors][text],
-                containerColor = Theme[colors][surface3],
-                modifier = Modifier.offset(x = (-3).dp),
-            )
-            Text(
-                composer4TextScaleLabel(shown),
-                style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
-                // Gold once the chat has a size of its own, as Reset then can act.
-                color = Theme[colors][if (shown == null) textSecondary else accentText],
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 56.dp),
-            )
-            IconButton(
-                Lucide.Plus,
-                stringResource(Res.string.composer4_text_larger),
-                onClick = { onChange(composer4StepTextScale(shown, up = true)) },
-                enabled = (shown ?: 1f) < COMPOSER4_TEXT_SCALES.last() - 0.001f,
-                tint = Theme[colors][text],
-                containerColor = Theme[colors][surface3],
-            )
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                Button(
-                    stringResource(Res.string.composer4_text_reset),
-                    onClick = { onChange(null) },
-                    variant = ButtonVariant.Outline,
-                    size = ButtonSize.Small,
-                    enabled = shown != null,
-                    // As tall as the stepper's discs beside it.
-                    modifier = Modifier.heightIn(min = 42.dp),
-                )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // From the pane's side to the other: a key's own air puts its words on the line of the row's.
+            Box(Modifier.weight(1f)) { WordKey(stringResource(Res.string.composer4_text_reset), onClick = { onChange(null) }, enabled = shown != null) }
+            LetterKey(SMALL_LETTER, stringResource(Res.string.composer4_text_smaller), size, enabled = (shown ?: 1f) > COMPOSER4_TEXT_SCALES.first() + 0.001f) {
+                onChange(composer4StepTextScale(shown, up = false))
+            }
+            LetterKey(LARGE_LETTER, stringResource(Res.string.composer4_text_larger), size, enabled = (shown ?: 1f) < COMPOSER4_TEXT_SCALES.last() - 0.001f) {
+                onChange(composer4StepTextScale(shown, up = true))
             }
         }
     }
 }
+
+/**
+ * A key that is the letter it makes: [letter] tall whatever the phone's own text size, so that the two are always told
+ * apart. Read as [spoken] with the size the chat is at.
+ */
+@Composable
+private fun LetterKey(letter: Dp, spoken: String, size: String, enabled: Boolean, onClick: () -> Unit) {
+    BareKey(
+        onClick,
+        Modifier.semantics {
+            contentDescription = spoken
+            stateDescription = size
+        },
+        enabled,
+    ) {
+        Text(
+            "A",
+            style = Theme[typography][titleStyle].atMost(letter),
+            color = Theme[colors][if (enabled) textColor else textMuted],
+            maxLines = 1,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+    }
+}
+
+private val SMALL_LETTER = 17.dp
+private val LARGE_LETTER = 28.dp

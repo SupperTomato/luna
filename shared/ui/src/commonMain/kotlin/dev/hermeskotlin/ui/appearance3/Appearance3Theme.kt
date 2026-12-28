@@ -61,8 +61,8 @@ private fun rememberAppearance3Skin(): Appearance3GatewaySkin? {
 
 /**
  * The typeface to draw in: an installed Galaxy font copied into the app ([galaxyFont], Android) wins, then [typeface]
- * (the device's own font, or a downloaded catalogue family). Null for Geist, and for a family that isn't on this device
- * (picked on another device and synced): it is only downloaded on a tap in Settings.
+ * (the device's own font, or a downloaded catalogue family). Null for Luna's own two, and for a family that isn't on this
+ * device (picked on another device and synced): it is only downloaded on a tap in Settings.
  */
 @Composable
 internal fun rememberAppearance3Font(typeface: String, galaxyFont: String): Appearance3LoadedFont? {

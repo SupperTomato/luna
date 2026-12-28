@@ -1,11 +1,18 @@
 package dev.hermeskotlin.ui.chat
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -21,25 +28,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
+import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ReplyMedia
 import dev.hermeskotlin.core.media.FileText
 import dev.hermeskotlin.core.media.GatewayFile
-import dev.hermeskotlin.designsystem.accent
+import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.Skeleton
 import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Info
+import dev.hermeskotlin.designsystem.icons.RotateCw
 import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.replycards.CardMarkColumn
+import dev.hermeskotlin.ui.replycards.CardMarkGap
+import dev.hermeskotlin.ui.replycards.CardQuiet
+import dev.hermeskotlin.ui.replycards.ReplyCardPadding
+import dev.hermeskotlin.ui.replycards.softEdge
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.CancellationException
@@ -129,11 +140,52 @@ internal fun InlineWidget(item: ReplyMedia, file: GatewayFile, files: WidgetFile
 @Composable
 internal fun rememberWidgetTheme(): WidgetTheme {
     fun css(color: Color) = cssColor(color.toArgb())
+    val edge = softEdge()
     return WidgetTheme(
         css(Theme[colors][text]), css(Theme[colors][textTertiary]), css(Theme[colors][accent]),
         css(Theme[colors][stroke]), css(Theme[colors][surface]), Theme[colors][background].luminance() < 0.5f,
         Theme[typography][bodySmall].fontSize.value * LocalDensity.current.fontScale,
+        onAccent = css(Theme[colors][onAccent]),
+        outline = if (edge.alpha > 0f) css(edge) else null,
+        radius = Theme[radii][radiusSmall].value,
     )
+}
+
+/** A page on its way, as large as [modifier] says: a heading, a line and something drawn under them. */
+@Composable
+internal fun WidgetSkeleton(modifier: Modifier = Modifier) {
+    val loading = LocalDesignWords.current.loading
+    Column(
+        modifier.semantics { contentDescription = loading }.padding(horizontal = ReplyCardPadding, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Skeleton(Modifier.width(132.dp).height(26.dp))
+        Skeleton(Modifier.fillMaxWidth(0.6f).height(12.dp))
+        Skeleton(Modifier.weight(1f, fill = false).fillMaxWidth().height(180.dp), RoundedCornerShape(Theme[radii][radiusSmall]))
+    }
+}
+
+/**
+ * Why a page can't be shown, where it would stand. The whole line is the key that tries again, so it is as wide as the
+ * pane. What the gateway doesn't have at all ([missing]) has another sign than what only failed to come.
+ */
+@Composable
+internal fun WidgetProblem(problem: String, onRetry: () -> Unit, missing: Boolean = false) {
+    val firstLine = with(LocalDensity.current) { Theme[typography][bodySmall].lineHeight.toDp() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .handCursor()
+            .clickable(role = Role.Button, onClick = onRetry)
+            .heightIn(min = MinTouchTarget)
+            .padding(horizontal = ReplyCardPadding, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(CardMarkGap),
+    ) {
+        Box(Modifier.width(CardMarkColumn).height(firstLine), contentAlignment = Alignment.Center) {
+            UnstyledIcon(if (missing) Glyphs.Info else Glyphs.RotateCw, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(18.dp))
+        }
+        CardQuiet(stringResource(if (isDesktop) Res.string.chat_widget_retry_click else Res.string.chat_widget_retry_tap, problem), Modifier.weight(1f))
+    }
 }
 
 @Composable
@@ -178,17 +230,15 @@ private fun WidgetFrame(item: ReplyMedia, file: GatewayFile, files: WidgetFiles,
                         onFailure = { failed = it },
                     )
                 }
-                current == null && loadProblem == null ->
-                    Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) { Spinner() }
+                current == null && loadProblem == null -> WidgetSkeleton(Modifier.fillMaxWidth().height(height))
             }
         }
         val problem = loadProblem?.let { fileProblemText(it) } ?: failed
         if (problem != null) {
-            Text(stringResource(if (isDesktop) Res.string.chat_widget_retry_click else Res.string.chat_widget_retry_tap, problem), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary],
-                modifier = Modifier.fillMaxWidth().handCursor().clickable {
-                    files.cache.remove(previewKey)
-                    attempt++
-                }.padding(12.dp))
+            WidgetProblem(problem, onRetry = {
+                files.cache.remove(previewKey)
+                attempt++
+            })
         }
     }
 }

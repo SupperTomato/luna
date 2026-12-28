@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The system's bars before the app draws (themes.xml): dark signs on paper by day; values-night has light ones. -->
+    <bool name="window_light_bars">true</bool>
+    <!-- Android 8.0 can't darken its navigation buttons: they stay on black there. From 8.1 on, values-v27. -->
+    <color name="window_navigation">#000000</color>
+</resources>

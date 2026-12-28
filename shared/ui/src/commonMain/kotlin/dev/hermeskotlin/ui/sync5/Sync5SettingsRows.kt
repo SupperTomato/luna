@@ -1,9 +1,6 @@
 package dev.hermeskotlin.ui.sync5
 
 import androidx.compose.runtime.Composable
-import com.composables.icons.lucide.BellMinus
-import com.composables.icons.lucide.NotebookPen
-import com.composables.icons.lucide.Lucide
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
 import dev.hermeskotlin.ui.settings.SwitchRow
@@ -21,7 +18,6 @@ internal fun Sync5NotificationRows(on: Boolean, onChange: (Boolean) -> Unit) {
         detail = stringResource(Res.string.port5_sync5_clear_detail),
         checked = on,
         onCheckedChange = onChange,
-        icon = Lucide.BellMinus,
     )
 }
 
@@ -37,6 +33,5 @@ internal fun Sync5DraftRows(on: Boolean, onChange: (Boolean) -> Unit) {
         detail = stringResource(Res.string.port5_sync5_drafts_detail),
         checked = on,
         onCheckedChange = onChange,
-        icon = Lucide.NotebookPen,
     )
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects85_manage">Projekt kezelése</string>
+    <string name="projects85_archived">Archivált projektek</string>
+    <string name="projects85_empty">Nincsenek archivált projektek.</string>
+    <string name="projects85_folders">Projektmappák</string>
+    <string name="projects85_hint">Az új csevegések az elsődleges mappában indulnak. A módosítások a projektet megosztó összes profilra érvényesek.</string>
+    <string name="projects85_primary">Elsődleges mappa</string>
+    <string name="projects85_make_primary">Legyen elsődleges</string>
+    <string name="projects85_add">Mappa hozzáadása</string>
+    <string name="projects85_label">Címke (nem kötelező)</string>
+    <string name="projects85_path_hint">Adj meg abszolút elérési utat, vagy kezdd így: ~/.</string>
+    <string name="projects85_remove">Mappa eltávolítása</string>
+    <string name="projects85_remove_detail">Eltávolítod ezt a mappát a(z) „%1$s” projektből? A fájlok és a csevegések nem törlődnek.</string>
+    <string name="projects85_add_detail">Hozzáadod ezt a gatewayen lévő mappát a(z) „%1$s” projekthez?</string>
+    <string name="projects85_primary_detail">Ebben a mappában induljanak a(z) „%1$s” projekt új csevegései?</string>
+    <string name="projects85_folder_note">A projekt utasításai és a kitűzött elemek az eredeti mappájukban maradnak az elsődleges mappa módosításakor is.</string>
+    <string name="projects85_archive">Projekt archiválása</string>
+    <string name="projects85_archive_detail">Elrejted a(z) „%1$s” projektet minden olyan profil elől, amellyel meg van osztva? A csevegések elérhetők maradnak. Az Archivált projektek között visszaállíthatod a projektet.</string>
+    <string name="projects85_restore">Projekt visszaállítása</string>
+    <string name="projects85_restore_detail">Újra megjeleníted a(z) „%1$s” projektet az összes érintett profilban?</string>
+    <string name="projects85_unsupported">Ez a gateway nem támogatja ezt a műveletet.</string>
+    <string name="projects85_no_archive">Ez a gateway nem tudja listázni az archivált projekteket. Az archiválás nem érhető el.</string>
+    <string name="projects85_missing">Ez a projekt már nem érhető el.</string>
+    <string name="projects85_refresh_failed">A projekt frissült, de a csevegések listája nem. Húzd lefelé a frissítéshez.</string>
+</resources>

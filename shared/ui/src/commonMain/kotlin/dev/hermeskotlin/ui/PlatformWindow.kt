@@ -25,9 +25,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Share2
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Share2
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -109,7 +109,7 @@ internal val tapVerb: String get() = if (isDesktop) "Click" else "Tap"
 internal val shareLabel: String get() = if (isDesktop) "Open in app" else "Share"
 
 /** [shareLabel]'s icon. */
-internal val shareIcon: ImageVector get() = if (isDesktop) Lucide.ExternalLink else Lucide.Share2
+internal val shareIcon: ImageVector get() = if (isDesktop) Glyphs.ExternalLink else Glyphs.Share2
 
 /** What Luna runs on, for text that says where something is kept: "phone", or "computer" on the desktop. */
 internal val deviceNoun: String get() = if (isDesktop) "computer" else "phone"

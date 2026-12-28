@@ -12,20 +12,26 @@ class WatchTextTest {
 
     @Test
     fun longChatLabelsClearTheRoundShoulder() {
-        // The selected tab on a 454 px, 2x watch starts at x=106 across the French label.
-        assertTrue(chatTabInset(227f) * 2 >= 106f)
-        assertTrue(192f / 2 - chatTabInset(192f) >= 48f)
+        for (width in listOf(160f, 192f, 227f, 240f)) {
+            val radius = width / 2f
+            val half = radius - chatTabInset(width)
+            val y = radius - 28f // top of the picker below the clock
+            assertTrue(half * half + y * y <= radius * radius + 0.01f, "Past the bezel at $width")
+            assertTrue(half - 2f >= 48f, "Tap target too small at $width")
+        }
     }
 
     @Test
-    fun normalOrbAndContextFollowAccentButWarningsDoNot() {
+    fun theVoicesLightFollowsTheAccentButStatesDoNot() {
         val purple = Color(0xFFA78BFA)
-        assertEquals(purple, orbTint(OrbMood.Working, purple))
-        assertEquals(Amber, orbTint(OrbMood.Waiting, purple))
-        assertEquals(Danger, orbTint(OrbMood.Failed, purple))
-        assertEquals(purple, contextTint(0.2f, purple))
-        assertEquals(Amber, contextTint(0.8f, purple))
-        assertEquals(Danger, contextTint(0.95f, purple))
+        assertEquals(purple, rimLight(WatchMood.Listening, purple).far)
+        assertEquals(purple, rimLight(WatchMood.Speaking, purple).far)
+        assertEquals(Earthshine, rimLight(WatchMood.Working, purple).core)
+        assertEquals(Eclipse, rimLight(WatchMood.Waiting, purple).core)
+        assertEquals(Danger, rimLight(WatchMood.Failed, purple).core)
+        assertEquals(InkQuiet, contextInk(0.2f))
+        assertEquals(Warning, contextInk(0.8f))
+        assertEquals(Danger, contextInk(0.95f))
     }
 
     @Test
@@ -36,23 +42,34 @@ class WatchTextTest {
         assertEquals(Color(0xFFA78BFA), colors.primaryContainer)
         assertEquals(Color(0xFFA78BFA), colors.primaryDim)
         assertEquals(Color(0xFF0A0A0C), colors.onPrimaryContainer)
-        // Luna's night sky and Night text stay, whatever the accent.
-        assertEquals(Color(0xFF05070C), colors.background)
-        assertEquals(Color(0xFFEEF1F8), colors.onSurface)
+        // Luna's black ground and moonlit words stay, whatever the accent.
+        assertEquals(Color(0xFF000000), colors.background)
+        assertEquals(Color(0xFFF7F2E8), colors.onSurface)
     }
 
     @Test
-    fun noPaletteIsLunasMoonlightGold() {
+    fun moonlightRolesMatchAcrossTheWatchAndTile() {
         val colors = watchColors(null)
-        assertEquals(Color(0xFFF2CE86), colors.primaryContainer)
-        assertEquals(Color(0xFFF6DBA5), colors.primary)
-        assertEquals(Color(0xFFC2913F), colors.primaryDim)
-        assertEquals(Color(0xFF1D1405), colors.onPrimaryContainer)
+        assertEquals(Color.Black, colors.background)
+        assertEquals(Color(0xFFF7F2E8), colors.onSurface)
+        assertEquals(Color(0xFFB8B2A6), colors.onSurfaceVariant)
+        assertEquals(colors.primaryContainer, Color(TILE_LIGHT))
+        assertEquals(colors.onPrimaryContainer, Color(TILE_ON_LIGHT))
+        assertEquals(Color(0xFFF5EAD3), colors.primaryContainer)
+        assertEquals(Color(0xFFF8E9CB), colors.primary)
+        assertEquals(Color(0xFFD6C39D), colors.primaryDim)
+        assertEquals(Color(0xFF17130B), colors.onPrimaryContainer)
+        // Panes are moonlight at a few percent on black: warm, and never more than a shade.
+        for (pane in listOf(colors.surfaceContainer, colors.surfaceContainerHigh)) {
+            assertEquals(1f, pane.alpha)
+            assertTrue(pane.red in 0.05f..0.18f && pane.red >= pane.green && pane.green >= pane.blue, "$pane")
+        }
+        assertTrue(colors.surfaceContainerHigh.red > colors.surfaceContainer.red, "what is pressed stands out from its pane")
     }
 
     @Test
     fun tileRingIsTheAccentAtAQuarter() {
-        assertEquals(0x40F2CE86, softRing(0xFFF2CE86.toInt()))
+        assertEquals(0x40F5EAD3, softRing(0xFFF5EAD3.toInt()))
         assertEquals(0x40A78BFA, softRing(0xFFA78BFA.toInt()))
     }
 
@@ -72,6 +89,21 @@ class WatchTextTest {
     fun theWatchVoiceReadsWordsNotMarkdown() {
         val reply = "**Saturday** looks `sunny`. See [the forecast](https://example.com/f) or https://example.com\n```\ncode\n```"
         assertEquals("Saturday looks sunny. See the forecast or", spokenText(reply))
+    }
+
+    @Test
+    fun aReplyIsReadWithoutTheMarksThatStyleIt() {
+        assertEquals(
+            "What I changed\n\nIt keeps the last 14 snapshots, see the notes.",
+            readText("## What I changed\n\nIt keeps the **last 14** snapshots, see [the notes](https://example.com/n)."),
+        )
+        // Code keeps its own characters, in a line and in a block, and names keep their underscores.
+        assertEquals("Run ls **/*.kt in my_dir", readText("Run `ls **/*.kt` in my_dir"))
+        assertEquals("Then:\nx = a ** b\n# done\n", readText("Then:\n```python\nx = a ** b\n# done\n```"))
+        // A block cut between two pieces of a long reply leaves no fence behind.
+        assertEquals("x = 1\n", readText("x = 1\n```"))
+        assertEquals("2 * 3 ** 2 = 18", readText("2 * 3 ** 2 = 18"))
+        assertEquals("", readText(""))
     }
 
     @Test
@@ -100,17 +132,43 @@ class WatchTextTest {
     fun aCallSaysWhereItStands() {
         val live = WatchCallState("c1", CallStage.Live)
         assertEquals(WatchLine.Res(R.string.wear_call_live), callCaption(live))
-        assertEquals(OrbMood.Listening, callMood(live))
+        assertEquals(WatchMood.Listening, callMood(live))
         assertEquals(WatchLine.Res(R.string.wear_call_muted), callCaption(live.copy(muted = true)))
+        assertEquals(WatchMood.Muted, callMood(live.copy(muted = true, speaking = true)))
         assertEquals(WatchLine.Res(R.string.wear_call_working, listOf("terminal")), callCaption(live.copy(thinking = true, working = "terminal")))
         assertEquals(WatchLine.Res(R.string.wear_call_thinking), callCaption(live.copy(thinking = true)))
-        assertEquals(OrbMood.Working, callMood(live.copy(thinking = true)))
-        assertEquals(OrbMood.Speaking, callMood(live.copy(speaking = true)))
+        assertEquals(WatchMood.Working, callMood(live.copy(thinking = true)))
+        assertEquals(WatchMood.Speaking, callMood(live.copy(speaking = true)))
         assertEquals(WatchLine.Res(R.string.wear_call_ended), callCaption(live.copy(stage = CallStage.Ended)))
         // How it ended, when it says, is shown as it came.
         assertEquals(WatchLine.Raw("dropped"), callCaption(live.copy(stage = CallStage.Ended, error = "dropped")))
-        assertEquals(OrbMood.Failed, callMood(live.copy(stage = CallStage.Ended, error = "dropped")))
+        assertEquals(WatchMood.Failed, callMood(live.copy(stage = CallStage.Ended, error = "dropped")))
         assertEquals(WatchLine.Res(R.string.wear_call_connecting), callCaption(WatchCallState("c2", CallStage.Connecting)))
+    }
+
+    @Test
+    fun theCallsOwnPageAlsoSaysWhoIsHeard() {
+        val live = WatchCallState("c1", CallStage.Live)
+        assertEquals(WatchLine.Res(R.string.wear_now_listening), callState(live))
+        assertEquals(WatchLine.Res(R.string.wear_now_speaking), callState(live.copy(speaking = true)))
+        // What matters more goes first: that nobody hears you, or that Hermes is at work.
+        assertEquals(WatchLine.Res(R.string.wear_call_muted), callState(live.copy(muted = true, speaking = true)))
+        assertEquals(WatchLine.Res(R.string.wear_call_thinking), callState(live.copy(thinking = true, speaking = true)))
+        assertEquals(WatchLine.Res(R.string.wear_call_starting), callState(WatchCallState("c1", CallStage.Starting)))
+    }
+
+    @Test
+    fun theLastWordsOfALongSpeechStartWithASentenceOrAWord() {
+        assertEquals("Take the later one.", lastWords("  Take the later one. ", 40))
+        // A sentence that begins in time starts the line, whole.
+        assertEquals("The 9:10 gets you there for lunch.", lastWords("There are two trains that fit. The 9:10 gets you there for lunch.", 45))
+        // Else a word does, and never half of one.
+        assertEquals("…is quieter than the other one by far", lastWords("The first of the two trains is quieter than the other one by far", 40))
+        // Without a space to cut at, a character is still never cut in two.
+        val moons = "🌕".repeat(20)
+        val end = lastWords(moons, 11)
+        assertTrue(end.startsWith("…🌕") && !end[1].isLowSurrogate(), end)
+        assertEquals(1 + 10, end.length)
     }
 
     @Test
@@ -129,15 +187,24 @@ class WatchTextTest {
     }
 
     @Test
-    fun aLongModelNameIsCutToFitBesideTheClock() {
-        assertEquals("GPT-5", shortModel("GPT-5"))
-        assertEquals("Claude Sonn…", shortModel("Claude Sonnet 4.5 Thinking"))
+    fun theClockHasAMoonBesideItOnlyWhileThePhoneIsNotThere() {
+        assertNull(phoneMoon(PhoneState.Ready))
+        assertNull(phoneMoon(PhoneState.Unknown))
+        assertEquals(MoonState.Working, phoneMoon(PhoneState.Reconnecting))
+        for (gone in listOf(PhoneState.NotConnected, PhoneState.NoLuna, PhoneState.SignedOut, PhoneState.Unreachable)) {
+            assertEquals(MoonState.Gone, phoneMoon(gone))
+            // Each has its reason to say, and none reads as connected.
+            assertTrue(phoneProblem(gone) != null)
+            assertEquals(WatchLine.Res(R.string.wear_phone_not_connected), phoneLabel(gone))
+        }
+        assertEquals(WatchLine.Res(R.string.wear_phone_connected), phoneLabel(PhoneState.Ready))
     }
 
     @Test
-    fun theContextRingWarnsAsTheChatFillsUp() {
-        assertEquals(LunaAccentText, contextTint(0.5f))
-        assertEquals(Amber, contextTint(0.8f))
-        assertEquals(Danger, contextTint(0.95f))
+    fun aNameHasTheWorldItHasOnThePhone() {
+        // FNV-1a of "a" is E40C292C; mixed as the phone mixes it, that is the ninth world, in the warmer of the lights.
+        assertEquals(WatchWorld(R.drawable.world_io, Color(0xFFFFD2A0)), WatchWorld.of("a"))
+        assertEquals(WatchWorld.of("research"), WatchWorld.of("research"))
+        assertTrue(listOf("research", "garden", "ledger", "scribe", "ops").map { WatchWorld.of(it) }.distinct().size > 1)
     }
 }

@@ -91,9 +91,11 @@ class LunaHermesPhoneLayoutTest {
         }
         setPhoneContent { YamlFixture(actions) }
         assertTrue(textLayout(FixtureYamlPath).lineCount > 1)
-        textLayout("Enregistrer")
-        assertBelow("Enregistrer", FixtureYamlPath)
-        onNodeWithText("Enregistrer").performClick()
+        // The key says how much it saves.
+        val save = "Enregistrer 1 ligne modifiée"
+        textLayout(save)
+        assertBelow(save, FixtureYamlPath)
+        onNodeWithText(save).performClick()
         runOnIdle { assertEquals(0, saves) }
         textLayout("Remplacer config.yaml ?")
         onNodeWithText("Remplacer").performClick()
@@ -109,6 +111,8 @@ class LunaHermesPhoneLayoutTest {
                 val rotate = "Nouveau secret"
                 val delete = "Supprimer"
                 assertEquals(2, textLayout("Ajouter un abonnement").lineCount)
+                // What can be done with a subscription is on a page of its own.
+                onNodeWithText(WebhooksFixture.Route).assertHasClickAction().performScrollTo().performClick()
                 textLayout(test)
                 textLayout(rotate)
                 textLayout(delete)
@@ -146,7 +150,7 @@ class LunaHermesPhoneLayoutTest {
         setContent {
             ProvideAppLanguage("fr") {
                 CompositionLocalProvider(LocalDesktopLayout provides false, LocalDensity provides PhoneDensity) {
-                    hermesTheme(AccentPalette.Gold, HermesLook.Default)(MoonlightDawn) { content() }
+                    hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(MoonlightDawn) { content() }
                 }
             }
         }

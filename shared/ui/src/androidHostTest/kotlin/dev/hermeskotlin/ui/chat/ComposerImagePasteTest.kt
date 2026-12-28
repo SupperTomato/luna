@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -58,6 +59,16 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -83,16 +94,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -147,10 +148,10 @@ class ComposerImagePasteTest {
         val input = showChat()
         readSlowImage(input) {
             composeRule.onNodeWithContentDescription("Change model", substring = true).performClick()
-            composeRule.onNodeWithText("Reasoning effort").assertExists()
+            composeRule.onNode(isDialog()).assertExists()
         }
 
-        composeRule.onNodeWithText("Reasoning effort").assertExists()
+        composeRule.onNode(isDialog()).assertExists()
         composeRule.waitUntil(5_000) {
             composeRule.runOnIdle { viewModel.attachments.value.isNotEmpty() || viewModel.attachmentError.value != null }
         }
@@ -163,15 +164,13 @@ class ComposerImagePasteTest {
         runBlocking { gateways.save(gateway) }
         val input = showChat()
         composeRule.runOnIdle { assertTrue(input.commitText("Keep this draft", 1)) }
-        composeRule.onNodeWithText("Hermes · fixture.example").assertExists()
-        composeRule.onNodeWithText("Hermes on fixture.example · default profile").assertExists()
+        composeRule.onNodeWithText("On fixture.example").assertExists()
 
         val owner = composeRule.runOnIdle { assertNotNull(viewModel.transcript.value.owner) }
 
         runBlocking { gateways.rename(gateway.url, "Homelab") }
 
-        composeRule.onNodeWithText("Hermes · Homelab").assertExists()
-        composeRule.onNodeWithText("Hermes on Homelab · default profile").assertExists()
+        composeRule.onNodeWithText("On Homelab").assertExists()
         composeRule.onNodeWithText("Paste test").assertExists()
         composeRule.runOnIdle {
             assertSame(owner, viewModel.transcript.value.owner)
@@ -182,29 +181,44 @@ class ComposerImagePasteTest {
 
     private val target = mutableStateOf(ChatTarget(gateway, "stored", "Paste test"))
 
-    /** Beside +, the mic, the orb and the extra buttons a 360 dp phone's field had about 95 dp (seen on an emulator). */
+    /**
+     * With a draft the lit key sends, and a voice chat has a key of its own. Beside +, the options and the mic a 360 dp
+     * phone's row has no room for it without cutting the model's name short.
+     */
     @Test
-    fun aNarrowPhoneFoldsTheComposersExtraButtonsIntoThePlusSheet() {
-        showChat()
-        composeRule.onNodeWithContentDescription("Prompts and modes").assertDoesNotExist()
+    fun aNarrowPhoneFoldsTheVoiceChatBesideADraftIntoThePlusSheet() {
+        val input = showChat()
+        composeRule.runOnIdle { assertTrue(input.commitText("Keep this draft", 1)) }
+        assertEquals(0, voiceKeysShown())
 
         composeRule.onAllNodesWithContentDescription("Add photos or files")[0].performClick()
         composeRule.onNodeWithText("Files").assertExists()
-        composeRule.onNodeWithText("Prompts and modes").performClick()
-
-        composeRule.onNodeWithText("Mode for this chat").assertExists()
+        composeRule.onNodeWithText("Start a voice chat").assertExists()
     }
 
     @Test
     @Config(qualifiers = "w600dp-h800dp-xxhdpi")
-    fun aWideScreenKeepsTheExtraButtonsBesideTheField() {
-        showChat()
-        composeRule.onNodeWithContentDescription("Prompts and modes").assertExists()
+    fun aWideScreenKeepsTheVoiceChatBesideADraftInTheRow() {
+        val input = showChat()
+        composeRule.runOnIdle { assertTrue(input.commitText("Keep this draft", 1)) }
+        assertEquals(1, voiceKeysShown())
 
         composeRule.onAllNodesWithContentDescription("Add photos or files")[0].performClick()
         composeRule.onNodeWithText("Files").assertExists()
-        composeRule.onNodeWithText("Prompts and modes").assertDoesNotExist()
+        composeRule.onNodeWithText("Start a voice chat").assertDoesNotExist()
     }
+
+    @Test
+    fun theOptionsStandInTheRowOfANarrowPhone() {
+        showChat()
+        composeRule.onNodeWithContentDescription("Prompts and modes").performClick()
+
+        composeRule.onNodeWithText("Mode for this chat").assertExists()
+    }
+
+    /** The composer folded to one line is laid out all along with a key of its own, which only shows while folded. */
+    private fun voiceKeysShown(): Int =
+        composeRule.onAllNodesWithContentDescription("Start a voice chat").fetchSemanticsNodes().count { it.layoutInfo.isPlaced }
 
     @Test
     fun switchingChatsDuringAFileReadDoesNotAttachItToTheNextChat() {

@@ -24,11 +24,11 @@ import dev.hermeskotlin.ui.home.LunaCoverHome
 import dev.hermeskotlin.ui.home.LunaHomeEmptyKind
 import dev.hermeskotlin.ui.sessions.LunaHomeSample
 import dev.hermeskotlin.ui.sessions.RowStatus
-import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.chat.Waiting
 import dev.hermeskotlin.ui.chat.ChatView
 import dev.hermeskotlin.ui.chat.ModelPickerState
+import dev.hermeskotlin.ui.preview.LunaChatSamples
 import dev.hermeskotlin.ui.preview.PreviewChatActions
 import dev.hermeskotlin.ui.voice.DictationState
 import dev.hermeskotlin.ui.voice.VoiceChatState
@@ -115,7 +115,8 @@ class LunaShellSnapshotsTest {
     @Test
     fun home() {
         for ((mode, scheme) in modes) {
-            snapshot("luna-shell-home-$mode", scheme, stars = true) { LunaHomeSample(chats, statuses, nowMillis = now) }
+            // The Moon of the day it is drawn on, as Today's page beside it has.
+            snapshot("luna-shell-home-$mode", scheme, stars = true) { LunaHomeSample(chats, statuses, moon = MoonPhase.at(now), nowMillis = now) }
         }
     }
 
@@ -147,15 +148,16 @@ class LunaShellSnapshotsTest {
 
     @Test
     fun theWideSidebarBesideAPage() {
-        for ((mode, scheme) in modes) {
-            snapshot("luna-shell-wide-$mode", scheme, widthDp = 1280, heightDp = 800) {
+        val pages = listOf("wide" to LunaChatSamples.kyoto(), "wide-cards" to LunaChatSamples.cards())
+        for ((mode, scheme) in modes) for ((page, chat) in pages) {
+            snapshot("luna-shell-$page-$mode", scheme, widthDp = 1280, heightDp = 800) {
                 CompositionLocalProvider(LocalDesktopLayout provides true) {
                     Row(Modifier.fillMaxSize()) {
                         Box(Modifier.width(304.dp).fillMaxHeight().background(Theme[colors][sidebar])) {
                             LunaHomeSample(chats, busyStatuses, mode = LunaListMode.Nav, selectedId = "kyoto", selectedPage = null, nowMillis = now)
                         }
                         Box(Modifier.width(1.dp).fillMaxHeight().background(Theme[colors][stroke]))
-                        Box(Modifier.fillMaxSize()) { WideChat() }
+                        Box(Modifier.fillMaxSize()) { WideChat(chat) }
                     }
                 }
             }
@@ -164,13 +166,9 @@ class LunaShellSnapshotsTest {
 
     /** The open chat beside the list, as the main area shows it. */
     @Composable
-    private fun WideChat() {
-        val messages = listOf(
-            ChatMessage.User("u1", "Plan two easy days in Kyoto in March. Temples, and one great ramen place."),
-            ChatMessage.Assistant("a1", text = "Here's an easy-paced plan, with the temples early before the crowds:\n\n- **Day 1** Fushimi Inari at 8, Gion at dusk\n- **Day 2** Bamboo grove, riverside tea"),
-        )
+    private fun WideChat(chat: ChatState) {
         ChatView(
-            title = "Trip to Kyoto", state = ChatState(storedSessionId = "kyoto", historyLoaded = true, messages = messages),
+            title = "Trip to Kyoto", state = chat,
             picker = ModelPickerState(), connected = true,
             attachments = emptyList(), attachmentError = null, voiceChat = VoiceChatState(),
             dictation = DictationState(), suggestions = emptyList(), sprite = null,

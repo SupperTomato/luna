@@ -23,7 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
- * The bot's screen in a WebView (Giton22/kyllene PR #319, MIT). The page comes from the app's assets, so it has no web
+ * The bot's screen in a WebView (Giton22 PR #319, MIT). The page comes from the app's assets, so it has no web
  * origin of its own: the gateway accepts a display stream to such a page and refuses one from any other site. The page
  * opens the stream and reports by asking for a `luna-screen://` address, which is caught here and goes nowhere. The
  * WebView keeps no history, no cache of the stream and no form data: nothing of the screen is kept.

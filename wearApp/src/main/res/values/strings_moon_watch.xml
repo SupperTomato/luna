@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A new chat's page, before anything is said: a question in large type, two short lines at most -->
+    <string name="moon_watch_new_question">What should we work on?</string>
+    <!-- Over the earlier chats on the watch's first page -->
+    <string name="moon_watch_earlier">Earlier</string>
+    <!-- The way from the first page to every chat and every bot -->
+    <string name="moon_watch_chats_and_bots">Chats and bots</string>
+    <!-- A part of the watch's settings: how talking to Hermes starts -->
+    <string name="moon_watch_talking">Talking</string>
+    <!-- A part of the watch's settings: what is felt, the vibrations -->
+    <string name="moon_watch_wrist">On your wrist</string>
+    <!-- Two facts on one line, such as who answers and the model, or two counts -->
+    <string name="moon_watch_facts">%1$s, %2$s</string>
+</resources>

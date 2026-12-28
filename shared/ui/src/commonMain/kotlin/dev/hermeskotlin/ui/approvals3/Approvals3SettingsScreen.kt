@@ -1,53 +1,33 @@
 package dev.hermeskotlin.ui.approvals3
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.BellRing
-import com.composables.icons.lucide.CircleStop
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Languages
-import com.composables.icons.lucide.ListChecks
-import com.composables.icons.lucide.Lock
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Mic
-import com.composables.icons.lucide.PhoneIncoming
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Timer
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.approvals3.EmergencyStop
 import dev.hermeskotlin.core.approvals3.EmergencyStopLevel
 import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.Approvals3Confirm
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.SegmentedControl
+import dev.hermeskotlin.designsystem.icons.CircleStop
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.History
+import dev.hermeskotlin.designsystem.icons.ListChecks
+import dev.hermeskotlin.designsystem.icons.ShieldCheck
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.components.ScreenScaffold
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
 import dev.hermeskotlin.ui.settings.Divider
 import dev.hermeskotlin.ui.settings.Field
+import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaStack
 import dev.hermeskotlin.ui.settings.NavRow
-import dev.hermeskotlin.ui.settings.Section
 import dev.hermeskotlin.ui.settings.SwitchRow
 import org.jetbrains.compose.resources.stringResource
 
@@ -66,7 +46,7 @@ internal fun Approvals3SettingsEntry() {
     NavRow(
         title = stringResource(Res.string.approvals3_settings_title),
         detail = stringResource(Res.string.approvals3_settings_entry_detail),
-        icon = Lucide.ShieldCheck,
+        icon = Glyphs.ShieldCheck,
         onClick = { Approvals3Nav.page = Approvals3Page.Main },
     )
 }
@@ -90,33 +70,21 @@ internal fun Approvals3SettingsOverlay(
     }
 }
 
-/** A page of this area: the settings page's background and width, a header with Back, and a scrolling column. */
+/**
+ * A page of this area: its head, and under it the page's parts one after another. Not [scrollable], it has the rest of
+ * the page's width and height for one state: nothing yet, on its way, broken.
+ */
 @Composable
-internal fun Approvals3PageFrame(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Theme[colors][background])
-            .halo()
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-            SubpageHeader(title, onBack = onBack)
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
-            ) {
-                content()
-            }
-        }
+internal fun Approvals3PageFrame(title: String, onBack: () -> Unit, scrollable: Boolean = true, content: @Composable () -> Unit) {
+    ScreenScaffold(title, onBack = onBack, scrollable = scrollable) {
+        if (scrollable) LunaStack(Modifier.fillMaxWidth(), content = content) else content()
     }
 }
 
 /**
- * Settings › Chat › Approvals and calls: the countdown and reminder, slide to approve, the fingerprint before Allow,
- * answering by voice, Chinese reasons, the always-allow rules, the emergency stop, and calls from Hermes. Stateless
- * but for the emergency stop's state, so previews can draw it.
+ * Settings › Chat › Approvals and calls: the pages it leads to (the emergency stop first, as it is looked for in a
+ * hurry), then how an approval behaves, the fingerprint before Allow, and calls from Hermes. Stateless but for the
+ * emergency stop's state, so previews can draw it.
  */
 @Composable
 internal fun Approvals3SettingsView(
@@ -129,13 +97,40 @@ internal fun Approvals3SettingsView(
     val a = settings.approvals3
     val phone = settings.approvals3Phone
     Approvals3PageFrame(stringResource(Res.string.approvals3_settings_title), onBack) {
-        Section(stringResource(Res.string.approvals3_section_approvals)) {
+        LunaGroup(null, flat = true) {
+            val state = stop?.state?.collectAsState()?.value
+            NavRow(
+                title = stringResource(Res.string.approvals3_stop_title),
+                detail = when (state?.level) {
+                    EmergencyStopLevel.PhoneActions -> stringResource(Res.string.approvals3_stop_on_phone)
+                    EmergencyStopLevel.Everything -> stringResource(Res.string.approvals3_stop_on_all)
+                    else -> stringResource(Res.string.approvals3_stop_entry_detail)
+                },
+                icon = Glyphs.CircleStop,
+                onClick = { Approvals3Nav.page = Approvals3Page.EmergencyStop },
+            )
+            NavRow(
+                title = stringResource(Res.string.approvals3_rules),
+                detail = stringResource(Res.string.approvals3_rules_detail),
+                icon = Glyphs.ListChecks,
+                onClick = { Approvals3Nav.page = Approvals3Page.Rules },
+            )
+            if (!desktop) {
+                NavRow(
+                    title = stringResource(Res.string.approvals3_recent_calls),
+                    detail = stringResource(Res.string.approvals3_recent_calls_detail),
+                    icon = Glyphs.History,
+                    onClick = { Approvals3Nav.page = Approvals3Page.Calls },
+                )
+            }
+        }
+
+        LunaGroup(stringResource(Res.string.approvals3_section_approvals)) {
             SwitchRow(
                 title = stringResource(Res.string.approvals3_countdown),
                 detail = stringResource(Res.string.approvals3_countdown_detail),
                 checked = a.countdown,
                 onCheckedChange = { on -> onUpdate { it.copy(approvals3 = it.approvals3.copy(countdown = on)) } },
-                icon = Lucide.Timer,
             )
             if (!desktop) {
                 Divider()
@@ -144,7 +139,6 @@ internal fun Approvals3SettingsView(
                     detail = stringResource(Res.string.approvals3_reminder_detail),
                     checked = a.reminder,
                     onCheckedChange = { on -> onUpdate { it.copy(approvals3 = it.approvals3.copy(reminder = on)) } },
-                    icon = Lucide.BellRing,
                 )
             }
             Divider()
@@ -153,7 +147,6 @@ internal fun Approvals3SettingsView(
                 detail = stringResource(Res.string.approvals3_slide_detail),
                 checked = a.slideToApprove,
                 onCheckedChange = { on -> onUpdate { it.copy(approvals3 = it.approvals3.copy(slideToApprove = on)) } },
-                icon = Lucide.ShieldCheck,
             )
             Divider()
             SwitchRow(
@@ -161,7 +154,6 @@ internal fun Approvals3SettingsView(
                 detail = stringResource(Res.string.approvals3_voice_detail),
                 checked = a.voiceTriage,
                 onCheckedChange = { on -> onUpdate { it.copy(approvals3 = it.approvals3.copy(voiceTriage = on)) } },
-                icon = Lucide.Mic,
             )
             Divider()
             SwitchRow(
@@ -169,19 +161,11 @@ internal fun Approvals3SettingsView(
                 detail = stringResource(Res.string.approvals3_translate_detail),
                 checked = a.translateReasons,
                 onCheckedChange = { on -> onUpdate { it.copy(approvals3 = it.approvals3.copy(translateReasons = on)) } },
-                icon = Lucide.Languages,
-            )
-            Divider()
-            NavRow(
-                title = stringResource(Res.string.approvals3_rules),
-                detail = stringResource(Res.string.approvals3_rules_detail),
-                icon = Lucide.ListChecks,
-                onClick = { Approvals3Nav.page = Approvals3Page.Rules },
             )
         }
 
         if (!desktop) {
-            Section(stringResource(Res.string.approvals3_section_confirm)) {
+            LunaGroup(stringResource(Res.string.approvals3_section_confirm)) {
                 val labels = mapOf(
                     Approvals3Confirm.Off to stringResource(Res.string.approvals3_confirm_off),
                     Approvals3Confirm.FirstInChat to stringResource(Res.string.approvals3_confirm_first),
@@ -201,28 +185,11 @@ internal fun Approvals3SettingsView(
                     detail = stringResource(if (settings.appLock) Res.string.approvals3_lock_screen_off_detail else Res.string.approvals3_lock_needs_app_lock),
                     checked = phone.lockOnScreenOff,
                     onCheckedChange = { on -> onUpdate { it.copy(approvals3Phone = it.approvals3Phone.copy(lockOnScreenOff = on)) } },
-                    icon = Lucide.Lock,
                     enabled = settings.appLock || phone.lockOnScreenOff,
                 )
             }
-        }
 
-        Section(stringResource(Res.string.approvals3_section_stop)) {
-            val state = stop?.state?.collectAsState()?.value
-            NavRow(
-                title = stringResource(Res.string.approvals3_stop_title),
-                detail = when (state?.level) {
-                    EmergencyStopLevel.PhoneActions -> stringResource(Res.string.approvals3_stop_on_phone)
-                    EmergencyStopLevel.Everything -> stringResource(Res.string.approvals3_stop_on_all)
-                    else -> stringResource(Res.string.approvals3_stop_entry_detail)
-                },
-                icon = Lucide.CircleStop,
-                onClick = { Approvals3Nav.page = Approvals3Page.EmergencyStop },
-            )
-        }
-
-        if (!desktop) {
-            Section(stringResource(Res.string.approvals3_section_calls)) {
+            LunaGroup(stringResource(Res.string.approvals3_section_calls)) {
                 val seconds = listOf(0, 5, 10, 20)
                 val off = stringResource(Res.string.approvals3_auto_answer_off)
                 val secondsLabel = seconds.associateWith { if (it == 0) off else "$it s" }
@@ -241,14 +208,6 @@ internal fun Approvals3SettingsView(
                     detail = stringResource(Res.string.approvals3_missed_detail),
                     checked = phone.missedCallNotices,
                     onCheckedChange = { on -> onUpdate { it.copy(approvals3Phone = it.approvals3Phone.copy(missedCallNotices = on)) } },
-                    icon = Lucide.PhoneIncoming,
-                )
-                Divider()
-                NavRow(
-                    title = stringResource(Res.string.approvals3_recent_calls),
-                    detail = stringResource(Res.string.approvals3_recent_calls_detail),
-                    icon = Lucide.History,
-                    onClick = { Approvals3Nav.page = Approvals3Page.Calls },
                 )
             }
         }

@@ -4,17 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.LayoutTemplate
-import com.composables.icons.lucide.Lucide
 import dev.hermeskotlin.core.cron.CronBlueprint
 import dev.hermeskotlin.core.cron.CronBlueprintsApi
 import dev.hermeskotlin.core.cron.CronJob
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.LayoutTemplate
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.NavRow
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -80,18 +78,15 @@ internal fun BlueprintsPage(
         val list = state.blueprints
         val error = state.loadError
         if (list == null) {
-            if (error != null) AdminLoadError(error, model::refresh) else AdminLoading()
+            if (error != null) AdminLoadError(error, model::refresh) else AdminRowsLoading()
             return@AdminScaffold
         }
-        AdminHint(stringResource(Res.string.gwadmin_blueprints_intro))
-        AdminNoticeLine(notice)
-        if (list.isEmpty()) AdminHint(stringResource(Res.string.gwadmin_blueprints_none))
-        for ((category, group) in list.groupBy { it.category.ifBlank { "·" } }) {
-            Section(category.replaceFirstChar { it.uppercase() }) {
-                group.forEachIndexed { i, blueprint ->
-                    if (i > 0) Divider()
-                    NavRow(blueprint.title.ifBlank { blueprint.key }, blueprint.description, Lucide.LayoutTemplate, onClick = {
-                        if (busy != null) return@NavRow
+        AdminNews(notice)
+        AdminHint(stringResource(if (list.isEmpty()) Res.string.gwadmin_blueprints_none else Res.string.gwadmin_blueprints_intro))
+        for ((category, group) in list.groupBy { it.category }) {
+            LunaGroup(category.replaceFirstChar { it.uppercase() }.ifBlank { null }, flat = true) {
+                for (blueprint in group) {
+                    AdminRow(blueprint.title.ifBlank { blueprint.key }, blueprint.description, icon = Glyphs.LayoutTemplate, enabled = busy == null, onClick = {
                         forms.open(
                             AdminForm(
                                 title = blueprint.title.ifBlank { blueprint.key },

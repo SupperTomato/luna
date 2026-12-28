@@ -31,6 +31,14 @@ class PromptNavigatorRailTest {
     }
 
     @Test
+    fun thePromptsRoundTheOnePointedAtAreNamedWithIt() {
+        assertEquals(0..3, promptRailLens(0, 9))
+        assertEquals(2..8, promptRailLens(5, 9))
+        assertEquals(5..8, promptRailLens(8, 9))
+        assertEquals(0..3, promptRailLens(2, 4))
+    }
+
+    @Test
     fun thousandsOfPromptsStillMapEachPress() {
         val count = 3870
         for (ordinal in listOf(0, 1, 1934, 3869)) assertEquals(ordinal, promptRailOrdinalAt(promptRailFraction(ordinal, count), count))

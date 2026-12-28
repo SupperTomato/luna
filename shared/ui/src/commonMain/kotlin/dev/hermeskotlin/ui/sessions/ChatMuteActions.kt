@@ -8,9 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.composables.icons.lucide.Bell
-import com.composables.icons.lucide.BellOff
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.Bell
+import dev.hermeskotlin.designsystem.icons.BellOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.core.profiles.ProfileStore
 import dev.hermeskotlin.core.settings.SettingsStore
@@ -70,7 +70,7 @@ internal fun ChatMuteSheetAction(storedSessionId: String, onDismiss: () -> Unit)
             } else {
                 stringResource(Res.string.sessions_unmute_notifications)
             },
-            Lucide.Bell,
+            Glyphs.Bell,
             {
                 onDismiss()
                 scope.launch { store.update { it.withChatUnmuted(where.first, where.second, storedSessionId) } }
@@ -80,7 +80,7 @@ internal fun ChatMuteSheetAction(storedSessionId: String, onDismiss: () -> Unit)
     }
     if (!choosing) {
         // Stays open: the next tap picks how long.
-        SheetAction(stringResource(Res.string.sessions_mute_notifications), Lucide.BellOff, { choosing = true })
+        SheetAction(stringResource(Res.string.sessions_mute_notifications), Glyphs.BellOff, { choosing = true })
         return
     }
     fun mute(length: Notify3MuteFor) {
@@ -90,9 +90,9 @@ internal fun ChatMuteSheetAction(storedSessionId: String, onDismiss: () -> Unit)
         val ends = notify3MuteEnds(length, at, moment.hour * 60 + moment.minute)
         scope.launch { store.update { it.withChatMutedUntil(where.first, where.second, storedSessionId, ends, at) } }
     }
-    SheetAction(stringResource(Res.string.notify3_mute_hour), Lucide.BellOff, { mute(Notify3MuteFor.Hour) })
-    SheetAction(stringResource(Res.string.notify3_mute_morning), Lucide.BellOff, { mute(Notify3MuteFor.UntilMorning) })
-    SheetAction(stringResource(Res.string.notify3_mute_always), Lucide.BellOff, { mute(Notify3MuteFor.Always) })
+    SheetAction(stringResource(Res.string.notify3_mute_hour), Glyphs.BellOff, { mute(Notify3MuteFor.Hour) })
+    SheetAction(stringResource(Res.string.notify3_mute_morning), Glyphs.BellOff, { mute(Notify3MuteFor.UntilMorning) })
+    SheetAction(stringResource(Res.string.notify3_mute_always), Glyphs.BellOff, { mute(Notify3MuteFor.Always) })
 }
 
 /** Mute or unmute every chat in a project, in the project's actions sheet. */
@@ -106,7 +106,7 @@ internal fun ProjectMuteSheetAction(projectId: String, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     SheetAction(
         stringResource(if (muted) Res.string.sessions_unmute_project else Res.string.sessions_mute_project),
-        if (muted) Lucide.Bell else Lucide.BellOff,
+        if (muted) Glyphs.Bell else Glyphs.BellOff,
         {
             onDismiss()
             scope.launch { store.update { it.withProjectMuted(where.first, where.second, projectId, !muted) } }

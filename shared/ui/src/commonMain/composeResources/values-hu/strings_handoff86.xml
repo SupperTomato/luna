@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="handoff86_title">Élő hívás átvitele</string>
+    <string name="handoff86_requirements">Csak az átjáró által kezelt, Nous-kreditekkel fizetett GPT-Live-hívások vihetők át. Mindkét eszközön külön jelentkezz be a Luna alkalmazásba ugyanazzal a Webapp-fiókkal. Ugyanazon az átjárón, ugyanazzal a profillal nyisd meg ugyanazt a beszélgetést.</string>
+    <string name="handoff86_send">A hívást két percre ajánlhatod fel. Ha megerősítés előtt megszakítod az átvitelt, itt folytathatod a beszélgetést. Később a megszakítás már nem indítja újra a hívást.</string>
+    <string name="handoff86_receive">Kérd az ebben a beszélgetésben felajánlott hívást. Hasonlítsd össze a kódot a két eszközön. A mikrofon kikapcsolva marad.</string>
+    <string name="handoff86_wait">A másik eszközön válaszd a Beszélgetés beállításai → Élő hívás átvitele → Hívás kérése lehetőséget. Majd nézd meg itt az állapotot.</string>
+    <string name="handoff86_compare">Csak egyező kódok esetén erősítsd meg. Itt leáll a hang. Ha a szolgáltató igazolta a hívás végét, az átjáró megosztja a beszélgetés és a hívás legutóbbi szövegét a másik eszközzel és a GPT-Live-val. A szünetben mondottak elvesznek.</string>
+    <string name="handoff86_match">Hasonlítsd össze a kódot az eredeti eszközön. Ott erősítsd meg, majd itt nézd meg az állapotot. A mikrofon még ki van kapcsolva.</string>
+    <string name="handoff86_ready">Itt leállt a hang. Nézd meg az állapotot a másik eszközön, és fogadd ott a hívást. A visszavételhez csatlakozz itt mikrofonnal és az előzményekkel. Az új GPT-Live-munkamenet pénzbe kerülhet.</string>
+    <string name="handoff86_consent">Az eredeti eszköz leállt. Új GPT-Live-munkamenetet indítasz ezzel a mikrofonnal és a beszélgetés és a hívás legutóbbi szövegével? Ez díjköteles lehet.</string>
+    <string name="handoff86_retry">A hang leállt. Újraküldés előtt ellenőrizd az állapotot.</string>
+    <string name="handoff86_connecting">Újracsatlakozás. Ellenőrizd, hogy elindult-e a hívás.</string>
+    <string name="handoff86_done">A hívás létrejött. Az átvitel befejeződött.</string>
+    <string name="handoff86_code">Kód: %1$s</string>
+    <string name="handoff86_working">Átjáró ellenőrzése…</string>
+    <string name="handoff86_offer">Hívás felajánlása</string>
+    <string name="handoff86_claim">Hívás kérése</string>
+    <string name="handoff86_refresh">Állapot ellenőrzése</string>
+    <string name="handoff86_confirm">Egyezik · befejezés itt</string>
+    <string name="handoff86_accept">Csatlakozás mikrofonnal</string>
+    <string name="handoff86_resend">Szöveg újraküldése</string>
+    <string name="handoff86_cancel">Átvitel megszakítása</string>
+    <string name="handoff86_reset">Vissza az átvitelhez</string>
+    <string name="handoff86_unavailable">Feloldott eszköz, aktív GPT-Live-hívás és az átvitelt támogató átjáró szükséges.</string>
+    <string name="handoff86_missing">Nincs megfelelő átvitel. Lehet, hogy lejárt, megszakították vagy már átvették. Ellenőrizd az eszközöket és az átjáró támogatását.</string>
+    <string name="handoff86_offline">Az átvitel nem ellenőrizhető. Kapcsolódj újra az átjáróhoz, és nézd meg az állapotot.</string>
+    <string name="handoff86_changed">A hívás vagy a bejelentkezés megváltozott. Nyisd meg újra a beszélgetést.</string>
+    <string name="handoff86_not_released">A hívás itt véget ért, de ezt a szolgáltató nem erősítette meg. Ellenőrizd az állapotot. Nem indul automatikusan új hívás.</string>
+    <string name="handoff86_failed">Nem sikerült újracsatlakozni. Újrapróbálkozás előtt ellenőrizd az állapotot.</string>
+</resources>

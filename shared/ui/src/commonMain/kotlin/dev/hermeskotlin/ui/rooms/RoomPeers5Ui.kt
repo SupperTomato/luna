@@ -2,7 +2,7 @@ package dev.hermeskotlin.ui.rooms
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,20 +20,44 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.projects5.PeerBot5
 import dev.hermeskotlin.core.projects5.PeerSeat5
 import dev.hermeskotlin.core.projects5.RoomPeers5
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.bots.BotFace
+import dev.hermeskotlin.ui.bots.DialogBody
+import dev.hermeskotlin.ui.bots.PeopleGutter
+import dev.hermeskotlin.ui.bots.PeopleNotice
+import dev.hermeskotlin.ui.chat.LunaSheetCard
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
+import dev.hermeskotlin.ui.chat.LunaSheetRow
+import dev.hermeskotlin.ui.chat.LunaSheetSkeleton
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -56,96 +80,97 @@ internal fun RoomPeers5AddRow(roomId: String, onDismiss: () -> Unit) {
     val peers = remember { roomPeers5() } ?: return
     val offered by produceState(false, roomId) { value = peers.offered() }
     if (!offered) return
-    val label = stringResource(Res.string.projects5_peer_add)
     Row(
+        // Laid out as the bots to pick above it are (PickBotRow), so its icon and words line up with theirs.
         Modifier
             .fillMaxWidth()
-            .heightIn(min = MinTouchTarget)
+            .padding(horizontal = PICKS_SIDE)
             .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
             .handCursor()
-            .clickable(onClickLabel = label) {
+            .clickable(role = Role.Button) {
                 onDismiss()
                 RoomPeers5Requests.open.value = roomId
             }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .heightIn(min = MinTouchTarget)
+            .padding(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UnstyledIcon(Lucide.Globe, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(20.dp))
-        Text(label, style = Theme[typography][body], color = Theme[colors][accentText], modifier = Modifier.weight(1f))
+        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { TintedIcon(Glyphs.Globe, Theme[colors][accentText]) }
+        Text(
+            stringResource(Res.string.projects5_peer_add),
+            modifier = Modifier.weight(1f),
+            style = Theme[typography][body].copy(fontWeight = FontWeight.Medium),
+            color = Theme[colors][text],
+        )
     }
 }
 
 /** Shows the other gateways' bots to seat when asked; drawn once, by the room. */
 @Composable
 internal fun RoomPeers5Host(onSeated: () -> Unit) {
-    val roomId by RoomPeers5Requests.open.collectAsState()
-    val id = roomId ?: return
-    val peers = remember { roomPeers5() } ?: return
-    RoomPeers5Dialog(id, peers, onDismiss = { RoomPeers5Requests.open.value = null }, onSeated = onSeated)
+    val asked by RoomPeers5Requests.open.collectAsState()
+    Asked(asked) { roomId, open ->
+        remember { roomPeers5() }?.let { peers ->
+            RoomPeers5Dialog(roomId, peers, onDismiss = { RoomPeers5Requests.open.value = null }, onSeated = onSeated, visible = open)
+        }
+    }
 }
 
-/** Every bot the other signed-in gateways lend; picking one seats it, and says how it went. */
+/** The sheet of every bot the other signed-in gateways lend; picking one seats it, and says how it went. */
 @Composable
-internal fun RoomPeers5Dialog(roomId: String, peers: RoomPeers5, onDismiss: () -> Unit, onSeated: () -> Unit) {
+internal fun RoomPeers5Dialog(roomId: String, peers: RoomPeers5, onDismiss: () -> Unit, onSeated: () -> Unit, visible: Boolean = true) {
     val scope = rememberCoroutineScope()
     var bots by remember(roomId) { mutableStateOf<List<PeerBot5>?>(null) }
     var seating by remember(roomId) { mutableStateOf<PeerBot5?>(null) }
     var problem by remember(roomId) { mutableStateOf<String?>(null) }
     LaunchedEffect(roomId) { bots = peers.lendableBots() }
     val notOffered = stringResource(Res.string.projects5_peer_not_offered)
-    Dialog(
-        visible = true,
-        onDismissRequest = { if (seating == null) onDismiss() },
-        title = stringResource(Res.string.projects5_peer_title),
-        message = stringResource(Res.string.projects5_peer_detail),
-        actions = {
-            Button(stringResource(Res.string.projects5_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = seating == null)
-        },
-    ) {
-        val list = bots
-        when {
-            list == null -> Spinner(Modifier.padding(12.dp).size(20.dp))
-            list.isEmpty() -> Text(stringResource(Res.string.projects5_peer_none), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-            else -> Column(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 300.dp).verticalScrollWithBar()) {
-                list.forEach { bot ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = MinTouchTarget)
-                            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
-                            .clickable(enabled = seating == null) {
-                                seating = bot
-                                problem = null
-                                scope.launch {
-                                    when (val result = peers.seat(roomId, bot)) {
-                                        PeerSeat5.Seated -> {
-                                            onDismiss()
-                                            onSeated()
-                                        }
-                                        is PeerSeat5.NotOffered -> problem = notOffered + (result.reason?.let { " ($it)" } ?: "")
-                                        is PeerSeat5.Failed -> problem = "${result.step}: ${result.message}"
-                                    }
-                                    seating = null
-                                }
-                            }
-                            .padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(bot.label, style = Theme[typography][body], color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(bot.gatewayLabel, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (seating == bot) {
-                            Spinner(Modifier.size(16.dp))
-                        } else {
-                            UnstyledIcon(Lucide.Plus, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(18.dp))
-                        }
-                    }
+    fun seat(bot: PeerBot5) {
+        seating = bot
+        problem = null
+        scope.launch {
+            when (val result = peers.seat(roomId, bot)) {
+                PeerSeat5.Seated -> {
+                    onDismiss()
+                    onSeated()
+                }
+                is PeerSeat5.NotOffered -> problem = notOffered + (result.reason?.let { " ($it)" } ?: "")
+                is PeerSeat5.Failed -> problem = "${result.step}: ${result.message}"
+            }
+            seating = null
+        }
+    }
+    WorkingSheet(visible, busy = seating != null, onDismiss = onDismiss) {
+        LunaSheetTitle(stringResource(Res.string.projects5_peer_title))
+        DialogBody(spacing = 10.dp) {
+            SheetWords(stringResource(Res.string.projects5_peer_detail))
+            val list = bots
+            when {
+                list == null -> LunaSheetSkeleton(rows = 3)
+                list.isEmpty() -> PeopleNotice(Glyphs.Globe, stringResource(Res.string.projects5_peer_none), Modifier.padding(horizontal = PeopleGutter))
+                else -> LunaSheetCard {
+                    list.forEach { bot -> PeerRow(bot, seating, onPick = { seat(bot) }) }
                 }
             }
         }
-        problem?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
+        problem?.let {
+            Text(it, modifier = Modifier.padding(start = LunaSheetEdge, end = LunaSheetEdge, top = 10.dp), style = Theme[typography][bodySmall], color = Theme[colors][danger])
+        }
     }
+}
+
+/** A bot another gateway lends, under the world its name has there too, and whose it is. While one is [seating] the rest wait. */
+@Composable
+private fun PeerRow(bot: PeerBot5, seating: PeerBot5?, onPick: () -> Unit) {
+    val coming = seating == bot
+    val waits = seating != null && !coming
+    LunaSheetRow(
+        bot.label,
+        modifier = (if (waits) Modifier.alpha(0.5f) else Modifier).semantics { if (seating != null) disabled() },
+        subtitle = bot.gatewayLabel,
+        onClick = onPick.takeIf { seating == null },
+        leading = { BotFace(remember(bot) { Bot(name = bot.profile, displayName = bot.label) }, picture = null, 40.dp) },
+        trailing = if (coming) ({ PhaseMark(0.5f, tone = PhaseTone.Working, contentDescription = stringResource(Res.string.app_loading)) }) else null,
+    )
 }

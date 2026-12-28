@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Inbox's and Today's groups of secondary controls (ui/inbox, ui/proactive). -->
+    <string name="obsidian_activity_inbox_options">Inbox options</string>
+    <string name="obsidian_activity_planning">Planning</string>
+    <string name="obsidian_activity_no_reply">No reply</string>
+</resources>

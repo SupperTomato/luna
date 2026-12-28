@@ -57,7 +57,7 @@
     <string name="luna_settings_voice_engines">Speech engines</string>
     <string name="luna_settings_voice_engines_detail">Where speech is written down and voiced</string>
     <string name="luna_settings_group_conversation">In a chat</string>
-    <string name="luna_settings_group_chats_more">Chats and cost</string>
+    <string name="luna_settings_group_chats_more">Chats &amp; cost</string>
     <string name="luna_settings_group_activity">Activity</string>
     <string name="luna_settings_group_replies_show">Replies show</string>
     <string name="luna_settings_group_links">Links</string>

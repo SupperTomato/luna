@@ -13,7 +13,7 @@
     <string name="watchwake5_hold_title">Guardar pedidos em quedas curtas</string>
     <string name="watchwake5_hold_detail">Se o celular cair por um instante, o relógio guarda o que você disse por até um minuto e envia quando ele voltar. Desligado até ser testado no seu relógio.</string>
     <string name="watchwake5_prompts_title">Pedidos rápidos no relógio</string>
-    <string name="watchwake5_prompts_detail">Até %1$d pedidos salvos no relógio, os primeiros %2$d também no bloco dele. Um toque envia um para a conversa do relógio.</string>
+    <string name="watchwake5_prompts_detail">Até %1$d pedidos salvos no relógio, os primeiros também no bloco dele, no máximo %2$d. Um toque envia um para a conversa do relógio.</string>
     <string name="watchwake5_prompts_none">Ainda não há pedidos salvos: salve alguns no editor e escolha-os aqui.</string>
     <string name="watchwake5_prompts_count">%1$d escolhidos</string>
 </resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moon_watch_new_question">Min dolgozzunk?</string>
+    <string name="moon_watch_earlier">Korábbiak</string>
+    <string name="moon_watch_chats_and_bots">Csetek és botok</string>
+    <string name="moon_watch_talking">Beszéd</string>
+    <string name="moon_watch_wrist">A csuklódon</string>
+    <string name="moon_watch_facts">%1$s, %2$s</string>
+</resources>

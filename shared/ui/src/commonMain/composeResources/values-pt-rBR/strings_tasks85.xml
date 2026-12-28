@@ -1,0 +1,22 @@
+<resources>
+    <string name="tasks85_open_task">Abrir tarefa</string>
+    <string name="tasks85_recovery">Análise e recuperação</string>
+    <string name="tasks85_block_kind">Bloqueada: %1$s</string>
+    <string name="tasks85_blocks">Bloqueios por este motivo: %1$d</string>
+    <string name="tasks85_failures">Falhas consecutivas: %1$d</string>
+    <string name="tasks85_parents">Depende de</string>
+    <string name="tasks85_children">Tarefas dependentes</string>
+    <string name="tasks85_unblock">Desbloquear tarefa</string>
+    <string name="tasks85_reclaim">Retomar execução %1$d</string>
+    <string name="tasks85_unblock_warning">Desbloqueie %1$s em %2$s só depois de corrigir a causa. O contador de falhas será zerado. O gateway poderá executar a tarefa novamente e gerar custos.</string>
+    <string name="tasks85_reclaim_warning">Parar o processo de %1$s em %2$s e liberar a tarefa? O trabalho não salvo pode ser perdido. O contador de falhas será zerado. O gateway poderá executar a tarefa novamente e gerar custos.</string>
+    <string name="tasks85_changed">A tarefa mudou. Nada foi enviado. Confira o estado atual primeiro.</string>
+    <string name="tasks85_invalid">O gateway não confirmou a tarefa e a execução. Atualize antes de fazer outra alteração.</string>
+    <string name="tasks85_unblocked">Tarefa desbloqueada.</string>
+    <string name="tasks85_reclaimed">O gateway liberou a tarefa.</string>
+    <string name="tasks85_replay">Rever execução %1$d</string>
+    <string name="tasks85_replay_hint">Apenas eventos registrados. Nada será executado.</string>
+    <string name="tasks85_replace">Substituir esta persona?</string>
+    <string name="tasks85_replace_hint">A persona que você digitou será substituída. O bot só será criado quando você confirmar no editor.</string>
+    <string name="tasks85_no_templates">Não foi possível ler o catálogo de personas.</string>
+</resources>

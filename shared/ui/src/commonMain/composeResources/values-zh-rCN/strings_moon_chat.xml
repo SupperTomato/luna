@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The conversation: its head and More, a chat not begun, the line under a reply, the composer and the reply threads. -->
+<resources>
+    <!-- The quiet line under a chat's title. -->
+    <string name="moon_chat_waiting">在等你</string>
+    <string name="moon_chat_working_step">进行中，第 %1$d 步，共 %2$d 步</string>
+    <plurals name="moon_chat_working_subagents">
+        <item quantity="other">进行中，%1$d 个子智能体</item>
+    </plurals>
+
+    <!-- What More holds. -->
+    <string name="moon_chat_approval">Hermes 何时先询问</string>
+    <string name="moon_chat_here">本对话</string>
+    <string name="moon_chat_threads_new">回复串，有新回复</string>
+
+    <!-- A chat not begun: the question, and where it will run. The pieces are joined by commas: "On homelab, work profile, no project". -->
+    <string name="moon_chat_question">我们要做什么？</string>
+    <string name="moon_chat_place">在 %1$s</string>
+    <string name="moon_chat_profile">配置 %1$s</string>
+    <string name="moon_chat_in_project">项目 %1$s</string>
+    <string name="moon_chat_no_project">无项目</string>
+    <string name="moon_chat_talk">语音聊聊</string>
+
+    <!-- The conversation. -->
+    <string name="moon_chat_saved_copy_stale">%1$s，无法加载最新内容</string>
+    <string name="moon_chat_queued">已排队，此任务完成后发送</string>
+    <!-- Facts under a reply, joined by commas; the first of them starts with a capital. -->
+    <string name="moon_chat_took">用时 %1$s</string>
+    <string name="moon_chat_first_word">%1$s 后出现首个字</string>
+    <!-- The providers that answered, one after another. -->
+    <string name="moon_chat_then">%1$s，然后 %2$s</string>
+
+    <!-- The composer. -->
+    <string name="moon_chat_stop">停止 Hermes</string>
+    <string name="moon_chat_no_reasoning">无推理</string>
+
+    <!-- The line under the head that tells how full the chat is: "71% full, 142k of 200k". -->
+    <string name="moon_chat_context">已满 %1$s，%2$s / %3$s</string>
+    <string name="moon_chat_never_asks">从不先询问</string>
+    <string name="moon_chat_cache_live">缓存有效，还剩 %1$s</string>
+
+    <!-- Reply threads. -->
+    <string name="moon_chat_answer_in_chat">在对话中回答</string>
+    <string name="moon_chat_threads_none">还没有回复串</string>
+    <string name="moon_chat_threads_how">在消息上选择“在线程中回复”即可开始。</string>
+    <string name="moon_chat_threads_none_loaded">最近的消息中没有回复串</string>
+</resources>

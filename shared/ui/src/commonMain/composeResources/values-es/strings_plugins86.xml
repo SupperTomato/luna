@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins86_open">Abrir formulario</string>
+    <string name="plugins86_opening">Comprobando formulario…</string>
+    <string name="plugins86_check">Comprobar formulario</string>
+    <string name="plugins86_check_owner">Comprueba este formulario con %1$s.</string>
+    <string name="plugins86_owner">Envía estas respuestas a %1$s solo si confías en el complemento. No introduzcas datos confidenciales.</string>
+    <string name="plugins86_submit">Enviar respuestas</string>
+    <string name="plugins86_sending">Enviando…</string>
+    <string name="plugins86_accepted">Respuestas recibidas.</string>
+    <string name="plugins86_invalid">Revisa tus respuestas e inténtalo de nuevo.</string>
+    <string name="plugins86_stale">Este formulario ya no está vigente.</string>
+    <string name="plugins86_unavailable">El complemento o la puerta de enlace no puede confirmar este formulario.</string>
+    <string name="plugins86_unconfirmed">Entrega sin confirmar. Comprueba el formulario antes de volver a intentarlo.</string>
+</resources>

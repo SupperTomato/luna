@@ -2,8 +2,8 @@ package dev.hermeskotlin.android.notify
 
 import dev.hermeskotlin.core.chat.ChatHost
 import dev.hermeskotlin.core.chat.newFinishedReply
-import dev.hermeskotlin.core.chat.ChatSession
 import dev.hermeskotlin.core.chat.ChatState
+import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.chat.TurnOutcome
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
@@ -12,8 +12,8 @@ import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.collectLatest
@@ -21,6 +21,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -50,6 +54,17 @@ class ChatNotifier(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val service get() = keeper.hold
+    private val windows = MutableStateFlow(setOf(host))
+
+    /** Called in the bubble view model's scope: collapse and rotation keep it, closing or changing owner retires it. */
+    internal suspend fun trackBubble(bubble: ChatHost, owner: Long) {
+        windows.update { it + bubble }
+        try {
+            host.ownerVersion.first { it != owner }
+        } finally {
+            windows.update { it - bubble }
+        }
+    }
 
     fun start() {
         liveUpdates.start(scope)
@@ -58,45 +73,41 @@ class ChatNotifier(
                 if (url != null) notifications.gatewayChanged(url)
             }
         }
-        scope.launch {
-            combine(host.session, settings.settings, outsideWork) { session, prefs, outside -> Triple(session, prefs?.keepsProcessUp == true, outside) }
-                .distinctUntilChanged()
-                .collectLatest { (session, stay, outside) ->
-                    when {
-                        session != null -> follow(session)
-                        // No chat open (the app started in the background after an update or reboot):
-                        // Notifications anywhere still needs the process up, for its ntfy stream, and a watch turn the socket.
-                        stay || outside -> keepConnected()
-                        else -> service.release()
-                    }
-                }
-        }
+        scope.launch { followWork() }
+        // BotNotifier already covers replies outside the main chat. Keep the main turn history across bubble changes.
+        scope.launch { followReplies() }
     }
 
-    private suspend fun follow(session: ChatSession) = coroutineScope {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun ChatHost.work(): Flow<Work?> = session.flatMapLatest { chat ->
+        chat?.state?.map { state ->
+            Work(state.running, state.storedSessionId, state.title, chat.profile, state.inputRequests)
+        } ?: flowOf(null)
+    }.distinctUntilChanged()
+
+    /** One service and one set of posted requests, even when two windows have the same chat open. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun followWork() {
+        val work = windows.flatMapLatest { hosts -> combine(hosts.map { it.work() }) { it.filterNotNull() } }
         val notified = mutableSetOf<String>()
         var wasVisible = false
-        var previous: ChatState? = null
-        // The chat when the turn now running began: what a finished reply is new against.
-        var turnStart: ChatState? = null
         var shown: Shown? = null
         try {
-            combine(session.state, visibility.visible, settings.settings, line, outsideWork) { state, visible, stored, link, outside ->
-                Quad(state, visible, stored, link) to outside
-            }.collect { (quad, outside) ->
-                val (state, visible, stored, link) = quad
-                val prefs = stored ?: AppSettings()
+            combine(work, visibility.visible, settings.settings, line, outsideWork) { chats, visible, stored, link, outside ->
+                Snapshot(chats, visible, stored ?: AppSettings(), link, outside)
+            }.collect { (chats, visible, prefs, link, outside) ->
 
                 // Each change is a chance to start it: Android refuses while the app is in the background.
-                val wanted = state.running || prefs.keepsProcessUp || outside
+                val wanted = chats.any { it.running } || prefs.keepsProcessUp || outside
+                // Stop and Steer on the ongoing line still control only the main chat.
+                val mainRunning = host.session.value?.state?.value?.running == true
+                val now = Shown(link.state::class, prefs.pushAnywhere, link.paused, mainRunning)
                 if (wanted && !service.wanted) {
                     service.hold()
                     // The service shows the notification as it is when it starts.
-                    shown = Shown(link.state::class, prefs.pushAnywhere, link.paused, state.running)
+                    shown = now
                 }
                 if (!wanted) service.release()
-                // Its line says only whether Luna is connected, so it changes with the link, never with a turn.
-                val now = Shown(link.state::class, prefs.pushAnywhere, link.paused, state.running)
                 if (service.wanted && now != shown) {
                     notifications.postOngoing(link.state, prefs.pushAnywhere, link.paused)
                     shown = now
@@ -107,18 +118,30 @@ class ChatNotifier(
                 if (wasVisible && !visible) notifications.retainPosted(notified)
                 wasVisible = visible
                 if (!visible && prefs.notifyRequests) {
-                    for (request in state.inputRequests) {
-                        if (request.id !in notified && notifications.postRequest(state.storedSessionId, state.title, request, prefs.ringsForAnswers, prefs.phoneRingsTalk, profile = session.profile)) {
+                    for (chat in chats) for (request in chat.requests) {
+                        if (request.id !in notified && notifications.postRequest(chat.storedId, chat.title, request, prefs.ringsForAnswers, prefs.phoneRingsTalk, profile = chat.profile)) {
                             notified.add(request.id)
                         }
                     }
                 }
-                val open = state.inputRequests.mapTo(HashSet()) { it.id }
+                val open = chats.flatMapTo(HashSet()) { chat -> chat.requests.map { it.id } }
                 notified.filter { it !in open }.forEach {
                     notified.remove(it)
                     notifications.cancelRequest(it)
                 }
+            }
+        } finally {
+            notified.forEach(notifications::cancelRequest)
+        }
+    }
 
+    private suspend fun followReplies() {
+        host.session.collectLatest { session ->
+            if (session == null) return@collectLatest
+            var previous: ChatState? = null
+            // The chat when the turn now running began: what a finished reply is new against.
+            var turnStart: ChatState? = null
+            session.state.collect { state ->
                 if (state.running && previous?.running != true) turnStart = state
                 val storedId = state.storedSessionId
                 if (storedId != null) {
@@ -126,7 +149,7 @@ class ChatNotifier(
                         replies.cancel(storedId)
                         notifications.cancelReply(storedId)
                     }
-                    if (previous?.running == true && !state.running && !visible && prefs.notifyReplies) {
+                    if (previous?.running == true && !state.running && !visibility.visible.value && settings.settings.value?.notifyReplies != false) {
                         val reply = state.newFinishedReply(turnStart, previous)
                         if (reply != null && reply.outcome != TurnOutcome.Interrupted) {
                             val failed = reply.outcome == TurnOutcome.Error
@@ -143,16 +166,7 @@ class ChatNotifier(
                 }
                 previous = state
             }
-        } finally {
-            notified.forEach(notifications::cancelRequest)
         }
-    }
-
-    private suspend fun keepConnected() {
-        service.hold()
-        combine(line, settings.settings) { link, prefs -> link to (prefs?.pushAnywhere == true) }
-            .distinctUntilChanged()
-            .collect { (link, push) -> if (service.wanted) notifications.postOngoing(link.state, push, link.paused) }
     }
 
     /**
@@ -171,7 +185,9 @@ class ChatNotifier(
 
     private data class Line(val state: ConnectionState, val paused: Boolean)
 
-    private data class Quad(val state: ChatState, val visible: Boolean, val settings: AppSettings?, val link: Line)
+    private data class Work(val running: Boolean, val storedId: String?, val title: String?, val profile: String?, val requests: List<InputRequest>)
+
+    private data class Snapshot(val chats: List<Work>, val visible: Boolean, val settings: AppSettings, val link: Line, val outside: Boolean)
 
     /**
      * What the ongoing notification says: it's posted again only when this changes. [running]: it has Stop and Steer

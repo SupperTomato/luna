@@ -43,8 +43,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Plus
 import dev.hermeskotlin.core.backup.GatewayBackupEntry
 import dev.hermeskotlin.core.backup.GatewaysSection
 import dev.hermeskotlin.core.backup.SettingsSection
@@ -91,8 +91,8 @@ class LunaOnboardingSnapshotsTest {
         val errors = mutableListOf<Throwable>()
         val handler = CoroutineExceptionHandler { _, e -> errors += e }
         ImageComposeScene((widthDp * scale).toInt(), (heightDp * scale).toInt(), Density(scale, fontScale), coroutineContext = Dispatchers.Unconfined + handler) {
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
-                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
+                CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Moonlight) {
                     SkyBackground(Modifier.fillMaxSize()) { content() }
                 }
             }
@@ -209,7 +209,7 @@ class LunaOnboardingSnapshotsTest {
             GatewayList(listOf(home, office, spare), currentUrl = home.url, primaryUrl = home.url),
             signedIn = setOf(home.url, office.url),
         )
-        for ((mode, scheme) in modes) {
+        for ((mode, scheme) in modes) withStore {
             snapshot("luna-onb-gateways-$mode", scheme) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     Surface(Modifier.padding(8.dp).fillMaxWidth(), elevated = true) {
@@ -219,7 +219,7 @@ class LunaOnboardingSnapshotsTest {
                                 choices, activeUrl = home.url, connectedAt = "http://hermes.example:9119",
                                 onSwitch = {}, onSetPrimary = {}, onRename = {}, onRemove = {}, onClientCert = {}, onSameMachine = {}, onLocalUrl = {},
                             )
-                            SheetAction("Add a gateway", Lucide.Plus, onClick = {})
+                            SheetAction("Add a gateway", Glyphs.Plus, onClick = {})
                         }
                     }
                 }

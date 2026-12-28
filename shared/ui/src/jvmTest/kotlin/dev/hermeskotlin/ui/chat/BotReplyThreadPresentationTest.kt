@@ -165,8 +165,11 @@ class BotReplyThreadPresentationTest {
         }
         val steer = hasContentDescription("Steer:", substring = true)
         onNode(steer).assertIsDisplayed().performClick()
-        onNode(hasContentDescription("Queue:", substring = true)).assertIsDisplayed().performClick()
         onNode(hasSetTextAction()).performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Enter) } }
+        // The words beside the key offer the other way, and here that is Queue alone.
+        onNode(hasContentDescription("Steer. Other ways to send")).assertIsDisplayed().performClick()
+        onNodeWithText("Stop & send").assertDoesNotExist()
+        onNodeWithText("Queue").assertIsDisplayed().performClick()
         runOnIdle {
             assertEquals(listOf("live", null, null), keys)
             assertEquals("Try tabs", draft.text.toString())
@@ -204,7 +207,8 @@ class BotReplyThreadPresentationTest {
             assertEquals(1L, opened)
             shown = state.copy(messages = emptyList(), replyThreads = BotReplyThreads.fromMetadata(null))
         }
-        onNodeWithText("No reply threads yet. Use Reply in thread on a message to start one.").assertIsDisplayed()
+        onNodeWithText("No reply threads yet").assertIsDisplayed()
+        onNodeWithText("Use Reply in thread on a message to start one.").assertIsDisplayed()
     }
 
     @Test
@@ -295,7 +299,7 @@ class BotReplyThreadPresentationTest {
                 )
             }
         }
-        val liveTool = hasText("Checking the fixture keyboard") and
+        val liveTool = hasText("Running Checking the fixture keyboard") and
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Still running…")
         onNode(liveTool and !inThread).assertExists()
         onNodeWithText("The new thread reply.").assertDoesNotExist()
@@ -411,7 +415,7 @@ class BotReplyThreadPresentationTest {
         }
 
         onNodeWithText("Ran 1 command").performClick()
-        onNodeWithText("Check fixture").performClick()
+        onNodeWithText("Ran Check fixture").performClick()
         onNodeWithText("Tool details").assertIsDisplayed()
         onNodeWithText("Fixture result").assertIsDisplayed()
         onNodeWithText("The newest threaded answer.").assertDoesNotExist()

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files, changes, the terminal and result cards: the few words their redesign added. -->
+<resources>
+    <string name="obsidian_studio_diff_cut">Az első %1$d sor látszik a(z) %2$d sorból. A Másolás a teljes módosítást viszi.</string>
+    <string name="obsidian_studio_open_chat_named">A(z) „%1$s” csevegés megnyitása</string>
+</resources>

@@ -1,11 +1,6 @@
 package dev.hermeskotlin.ui.reach
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -13,18 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CircleAlert
-import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.CircleHelp
-import com.composables.icons.lucide.CircleX
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
-import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
-import com.composeunstyled.theme.Theme
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.gateway.GatewayProbe
 import dev.hermeskotlin.core.gateway.GatewayStatus
@@ -39,19 +25,26 @@ import dev.hermeskotlin.core.reach.ReachCapabilityState
 import dev.hermeskotlin.core.reach.ReachFeature
 import dev.hermeskotlin.core.reach.ReachReason
 import dev.hermeskotlin.core.reach.reachCapabilities
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.ui.admin.LunaHermesSkeletonRows
+import dev.hermeskotlin.ui.approvals3.AskAnswers
+import dev.hermeskotlin.ui.approvals3.AskKey
+import dev.hermeskotlin.ui.approvals3.AskVerdict
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaRowInset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /**
  * Settings › What works on this gateway: every feature that depends on the gateway, with whether it works on this
  * connection and why not, from `/api/status`, the `gateway.ready` handshake, the dashboard's plugins and the
- * herald-push plugin's `info`. Read-only: nothing on the gateway changes.
+ * herald-push plugin's `info`. What doesn't work comes first, as that is what one comes to read. Read-only: nothing on
+ * the gateway changes.
  */
 @Composable
 internal fun ReachCapabilitiesPage() {
@@ -88,34 +81,40 @@ internal fun ReachCapabilitiesPage() {
     ReachPageScaffold(stringResource(Res.string.reach_caps_title), stringResource(Res.string.reach_caps_detail, HermesVersion.OLDEST_SUPPORTED.let { "${it.major}.${it.minor}.${it.patch}" })) {
         val shown = list
         if (shown == null) {
-            Text(stringResource(Res.string.reach_checking), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+            AskVerdict(stringResource(Res.string.reach_checking), lit = 0.5f, modifier = Modifier.padding(horizontal = LunaRowInset))
+            val loading = stringResource(Res.string.app_loading)
+            LunaGroup(null, Modifier.clearAndSetSemantics { contentDescription = loading }, flat = true) { LunaHermesSkeletonRows(6) }
         } else {
-            Surface(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (capability in shown) CapabilityLine(capability)
-                }
-            }
+            val works = shown.filter { it.state == ReachCapabilityState.Available }
+            AskVerdict(
+                if (works.size == shown.size) stringResource(Res.string.reach_repair_done)
+                else pluralStringResource(Res.plurals.moon_asks_works_here, works.size, works.size, shown.size),
+                lit = works.size / shown.size.toFloat(),
+                modifier = Modifier.padding(horizontal = LunaRowInset),
+            )
+            Capabilities(stringResource(Res.string.moon_asks_not_here), shown.filter { it.state == ReachCapabilityState.Unavailable }, lit = 0f)
+            Capabilities(stringResource(Res.string.moon_asks_in_part), shown.filter { it.state == ReachCapabilityState.Limited }, lit = 0.5f)
+            Capabilities(stringResource(Res.string.reach_doc_unknown), shown.filter { it.state == ReachCapabilityState.Unknown }, lit = 0f)
+            Capabilities(stringResource(Res.string.reach_why_works), works, lit = 1f)
         }
-        Button(stringResource(Res.string.reach_check_again), onClick = { round++ }, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
+        AskAnswers(Modifier.padding(horizontal = LunaRowInset)) {
+            AskKey(stringResource(Res.string.reach_check_again), onClick = { round++ }, variant = ButtonVariant.Secondary)
+        }
     }
 }
 
+/** The features that stand the same, under the words for how they do ([title]), each with the reason where those don't say it all. */
 @Composable
-private fun CapabilityLine(capability: ReachCapability) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-        val (icon, tint) = when (capability.state) {
-            ReachCapabilityState.Available -> Lucide.CircleCheck to Theme[colors][success]
-            ReachCapabilityState.Limited -> Lucide.CircleAlert to Theme[colors][warning]
-            ReachCapabilityState.Unavailable -> Lucide.CircleX to Theme[colors][danger]
-            ReachCapabilityState.Unknown -> Lucide.CircleHelp to Theme[colors][textSecondary]
-        }
-        UnstyledIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-        Column(Modifier.weight(1f)) {
-            Text(featureName(capability.feature), style = Theme[typography][body], color = Theme[colors][text])
-            Text(
-                reasonText(capability.reason) + (capability.detail?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textSecondary],
+private fun Capabilities(title: String, list: List<ReachCapability>, lit: Float) {
+    if (list.isEmpty()) return
+    LunaGroup(title, flat = true) {
+        for (capability in list) {
+            ReachFinding(
+                featureName(capability.feature),
+                lit = lit,
+                said = title,
+                value = capability.detail?.takeIf { it.isNotBlank() },
+                found = if (capability.reason == ReachReason.Works) null else reasonText(capability.reason),
             )
         }
     }

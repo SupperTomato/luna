@@ -5,9 +5,9 @@ import dev.hermeskotlin.android.notify.AppVisibility
 import dev.hermeskotlin.android.notify.BatterySaver
 import dev.hermeskotlin.android.notify.BotNotifier
 import dev.hermeskotlin.android.notify.ChatNotifications
+import dev.hermeskotlin.core.auth.AuthApi
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotMeta
-import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.core.inbox.InboxRun
@@ -19,7 +19,6 @@ import dev.hermeskotlin.core.push.NtfyClient
 import dev.hermeskotlin.core.push.NtfyEvent
 import dev.hermeskotlin.core.push.PushCrypto
 import dev.hermeskotlin.core.push.PushDirection
-import dev.hermeskotlin.core.push.PushGuard
 import dev.hermeskotlin.core.push.PushMessage
 import dev.hermeskotlin.core.notify3.cronRunNotifies
 import dev.hermeskotlin.core.settings.NotificationMutes
@@ -59,17 +58,16 @@ class PushListener(
     private val phoneTools: PhoneToolsBridge,
     private val inbox: InboxStore,
     private val saver: BatterySaver,
+    private val auth: AuthApi,
     /** A muted bot chat's message isn't told (ConnectNotify). */
     private val mutes: NotificationMutes? = runCatching { GlobalContext.get().getOrNull<NotificationMutes>() }.getOrNull(),
     /** push4: the official connector's pushes through Luna's relay, approvals, the profile list and the push log. */
     private val push4: dev.hermeskotlin.android.push4.Push4Push? = runCatching { GlobalContext.get().getOrNull<dev.hermeskotlin.android.push4.Push4Push>() }.getOrNull(),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val guard = PushGuard(PushMessage.MAX_AGE_G2P_SECONDS) { System.currentTimeMillis() / 1000 }
 
     fun start() {
         scope.launch {
-            withContext(Dispatchers.IO) { guard.remember(store.seen) }
             // Battery Saver pauses the stream, not the registration; the topic's backlog is read when it ends. A
             // UnifiedPush distributor the gateway posts to holds the connection instead: no stream of Luna's own.
             combine(settings.settings, store.changes, saver.paused, store.up.changes) { prefs, _, paused, _ ->
@@ -108,7 +106,6 @@ class PushListener(
     fun receiveDistributed(body: ByteArray, done: () -> Unit) {
         scope.launch {
             try {
-                guard.remember(withContext(Dispatchers.IO) { store.seen })
                 val device = withContext(Dispatchers.IO) { store.device() }
                 val text = body.decodeToString().takeIf { it.length <= NtfyClient.MAX_BODY } ?: return@launch
                 receive(device, NtfyEvent(event = "message", topic = device.pushTopic, message = text))
@@ -143,20 +140,25 @@ class PushListener(
     }
 
     private suspend fun receive(device: PushStore.Device, event: NtfyEvent) {
+        // A distributor can still deliver after sign-out, or while only the connector is enabled.
+        val prefs = settings.settings.first { it != null } ?: return
+        val gateway = gateways.current()?.gatewayUrl ?: return
+        val gatewayUrl = gateway.value
+        if (!auth.hasStoredSession(gateway) || gateways.list.value.currentUrl != gatewayUrl) return
         // push4: the relay's envelope of a connector push, which herald-push's keys don't open (Push4ConnectorAndroid.kt).
-        if (event.message?.let { push4?.relay?.handle(it) } == true) {
+        if (event.message?.let { push4?.relay?.handle(it, gatewayUrl) } == true) {
             if (event.time > 0) store.sinceSeconds = event.time
             return
         }
-        // Only the gateway Luna is signed in to may speak: not one it left, not one it never pinned. One look at
-        // which that is, so what it says goes to the gateway that signed it even if the app switches meanwhile.
-        val gateway = gateways.current()?.gatewayUrl
-        val gatewayUrl = gateway?.value
-        val signer = gatewayUrl?.let(store::pinned)
-        val message = signer?.let { withContext(Dispatchers.Default) { open(device, event, it) } }
+        if (!prefs.pushAnywhere) return
+        val signer = store.pinned(gatewayUrl) ?: return
+        val registration = store.registrationScope(gatewayUrl) ?: return
+        val message = withContext(Dispatchers.Default) { open(device, event, signer) }
+        fun current() = gateways.list.value.currentUrl == gatewayUrl && settings.settings.value?.pushAnywhere == true &&
+            store.registrationScope(gatewayUrl) == registration
+        if (!current()) return
         if (event.time > 0) store.sinceSeconds = event.time
-        if (message == null || !guard.accept(message)) return
-        store.seen = guard.snapshot()
+        if (message == null || !store.accept(device, gatewayUrl, signer, message)) return
         // push5: the gateway's word on a reply sent from a notification; a bot's answer after one (Push5Android.kt).
         if (dev.hermeskotlin.android.push5.Push5Status.heard(message, gatewayUrl)) return
         // push4: a profile the user keeps off this phone says nothing; what's told goes into the push log.
@@ -164,16 +166,18 @@ class PushListener(
         if (dev.hermeskotlin.android.sync5.Sync5Android.onPush(message)) return
         if (push4?.accept(message, gatewayUrl) == false) return
         when (message.type) {
-            PushMessage.BOT_MESSAGE -> showBotMessage(message)
+            PushMessage.BOT_MESSAGE -> showBotMessage(message, gatewayUrl, ::current)
             PushMessage.PING -> notifications.postPushTest()
             // Only a nudge: the call itself is fetched over the authenticated socket.
             PushMessage.PHONE_REQUEST -> phoneTools.wake()
             // The agent calls: it rings now, from the push, even with no way to the gateway. One that comes late (a
             // backlog read after a restart) is past its time and doesn't ring.
             PushMessage.PHONE_CALL -> phoneTools.ring(message, gateway)
-            PushMessage.CRON_RUN -> showCronRun(message, gatewayUrl)
+            PushMessage.CRON_RUN -> showCronRun(message, gatewayUrl, ::current)
             // [159]: a bot waits on an approval; answerable off-network when the user allowed it ([178]).
-            PushMessage.APPROVAL -> if (!(visibility.visible.value && connection.state.value is ConnectionState.Connected)) push4?.showApproval(message, gatewayUrl)
+            PushMessage.APPROVAL -> if (!visibility.visible.value || !connection.isConnectedTo(gatewayUrl)) {
+                push4?.showApproval(message, gatewayUrl, registration)
+            }
         }
     }
 
@@ -181,15 +185,15 @@ class PushListener(
      * A finished run of a job this phone follows: into the Inbox kept on the phone (so it reads offline), and a
      * notification when the user asked for one. In sight and connected, the Inbox shows it already.
      */
-    private suspend fun showCronRun(message: PushMessage, url: String) {
+    private suspend fun showCronRun(message: PushMessage, url: String, current: () -> Boolean) {
         val run = InboxRun.from(message) ?: return
         // Into that gateway's Inbox, without moving the shared store there: the app may have switched meanwhile.
         val groups = inbox.receive(url, run)
-        if (!message.notify) return
+        if (!message.notify || !current()) return
         // The job's own rule (Notify3Prefs.kt): it notifies only when its report says what the user waits for.
         if (settings.settings.value?.cronRunNotifies(run.bot, run.job, run.text) == false) return
         // In sight and connected, the Inbox shows it already. A failed run too: it is in the Inbox, and the app open.
-        if (visibility.visible.value && connection.state.value is ConnectionState.Connected) return
+        if (visibility.visible.value && connection.isConnectedTo(url)) return
         // The name the user gave the job on this phone, when they did.
         notifications.postCronRun(url, run.key, run.bot, run.job, groups.nameOf(run), run.text, run.failed)
     }
@@ -205,17 +209,17 @@ class PushListener(
         return runCatching { HermesJson.decodeFromString(PushMessage.serializer(), plain.decodeToString()) }.getOrNull()
     }
 
-    private suspend fun showBotMessage(message: PushMessage) {
+    private suspend fun showBotMessage(message: PushMessage, gateway: String, current: () -> Boolean) {
         val name = message.bot?.takeIf { BOT_NAME.matches(it) } ?: return
         val session = message.session?.takeIf { SESSION_ID.matches(it) } ?: return
         val text = message.text?.trim()?.takeIf { it.isNotEmpty() } ?: return
         val prefs = settings.settings.first { it != null } ?: return
         if (!prefs.notifyReplies) return
         // In sight and connected, the app shows it already.
-        if (visibility.visible.value && connection.state.value is ConnectionState.Connected) return
+        if (visibility.visible.value && connection.isConnectedTo(gateway)) return
         val bot = bots.knownBot(name) ?: fallbackBot(name, message.label)
         if (bot.meta.hidden) return
-        if (mutes?.muted(session, null) == true) return
+        if (mutes?.muted(session, name) == true || !current()) return
         notifications.postBotMessage(bot, bots.picture(bot), session, text, viaPush = true)
     }
 

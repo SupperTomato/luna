@@ -18,6 +18,9 @@ data class GatewayStatus(
     val profiles: List<String> = emptyList(),
     val overall: String? = null,
 ) {
+    /** Source checkouts may advertise "unknown" or a placeholder. Keep the raw version for discovery. */
+    val displayVersion: String? get() = version?.trim()?.takeIf { HermesVersion.parse(it) != null }
+
     /** The bundled username/password provider is registered. */
     val supportsPasswordLogin: Boolean get() = "basic" in authProviders
 

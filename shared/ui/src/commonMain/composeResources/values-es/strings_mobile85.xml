@@ -1,0 +1,8 @@
+<resources>
+    <string name="mobile85_outbox_edit_all">Editar todos</string>
+    <string name="mobile85_outbox_hint">Elige un mensaje para devolverlo al cuadro de texto. Los demás seguirán en la cola.</string>
+    <string name="mobile85_outbox_changed">Algunos mensajes ya no están en la cola.</string>
+    <string name="mobile85_mark_shown_read">Marcar los informes mostrados como leídos</string>
+    <string name="mobile85_read_sync_failed">No se pudo sincronizar el estado de lectura de algunos informes. Vuelve a intentarlo.</string>
+    <string name="mobile85_read_local_only">Sin conexión. El estado de lectura solo se guardó en este dispositivo.</string>
+</resources>

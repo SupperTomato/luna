@@ -6,6 +6,7 @@ import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.chat.ControlAction
 import dev.hermeskotlin.core.chat.ConnectionRequest
+import dev.hermeskotlin.core.chat.ExpiredApproval
 import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.chat.SessionControl
 import dev.hermeskotlin.core.chat.TodoList
@@ -73,6 +74,10 @@ interface ChatActions {
     fun quoteSelection(text: String) {}
 
     fun answer(request: InputRequest, result: JsonObject)
+
+    fun saveApprovalRule(card: ExpiredApproval) {}
+
+    fun dismissExpiredApproval(card: ExpiredApproval) {}
 
     fun pickSuggestion(suggestion: SlashSuggestion)
 

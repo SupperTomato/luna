@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.sync5.Sync5Notices
 import dev.hermeskotlin.core.notify3.Notify3DailyCount
 import dev.hermeskotlin.core.notify3.Notify3Digest
 import dev.hermeskotlin.core.notify3.Notify3Held
@@ -24,6 +25,7 @@ import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.SettingsStore
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -220,10 +222,12 @@ class Notify3Gate(
         }
     }
 
-    /** The running-chat Live Update without the chat's name or face. */
+    /** The running-chat Live Update without the chat's name or face, or how many others there are. */
     private fun liveHidden(notification: Notification): Notification =
         Notification.Builder.recoverBuilder(context, notification)
+            .setContentTitle(str(R.string.app_name))
             .setContentText(str(R.string.notify3_hidden_live))
+            .setSubText(null)
             .setLargeIcon(null as Icon?)
             .build()
 
@@ -242,9 +246,17 @@ class Notify3Gate(
     @RequiresApi(Build.VERSION_CODES.R)
     private fun bubbled(notification: Notification, bot: String?): Notification {
         if (notification.shortcutId == null || bot == null) return notification
+        val scope = notification.extras.getString(ChatNotifications.EXTRA_CONVERSATION_SCOPE) ?: return notification
+        val session = Sync5Notices.session(notification.extras) ?: return notification
+        val registration = notification.extras.getString(ChatNotifications.EXTRA_PUSH_REGISTRATION)
         val intent = Intent(context, Notify3BubbleActivity::class.java)
             .setAction(Intent.ACTION_VIEW)
             .setData(android.net.Uri.parse("hermes://bot/${android.net.Uri.encode(bot)}"))
+            // Extras alone don't distinguish pending intents for the same bot on different gateways.
+            .setIdentifier(UUID.nameUUIDFromBytes("$scope:$registration:$session".encodeToByteArray()).toString())
+            .putExtra(ChatNotifications.EXTRA_PUSH_REGISTRATION, registration)
+            .putExtra(ChatNotifications.EXTRA_CONVERSATION_SCOPE, scope)
+            .putExtra(ChatNotifications.EXTRA_OPEN_SESSION, session)
             .putExtra(ChatNotifications.EXTRA_OPEN_BOT, bot)
         // Bubbles need a mutable intent: Android fills in how the bubble was opened.
         val pending = PendingIntent.getActivity(context, "bubble:$bot".hashCode(), intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

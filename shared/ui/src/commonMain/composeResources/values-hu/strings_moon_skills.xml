@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mit tud a Hermes, és hogyan van beállítva: a készségek és az eszközök, a hub, a bővítmények és a beállításai. -->
+<resources>
+    <plurals name="moon_skills_on_of">
+        <item quantity="one">%2$d készségből %1$d van bekapcsolva.</item>
+        <item quantity="other">%2$d készségből %1$d van bekapcsolva.</item>
+    </plurals>
+    <plurals name="moon_skills_toolsets_on_of">
+        <item quantity="one">%2$d eszközkészletből %1$d van bekapcsolva.</item>
+        <item quantity="other">%2$d eszközkészletből %1$d van bekapcsolva.</item>
+    </plurals>
+    <plurals name="moon_skills_servers_on_of">
+        <item quantity="one">%2$d szerverből %1$d van bekapcsolva.</item>
+        <item quantity="other">%2$d szerverből %1$d van bekapcsolva.</item>
+    </plurals>
+    <string name="moon_skills_add">Készségek hozzáadása</string>
+    <string name="moon_skills_more">További készségek</string>
+    <string name="moon_skills_hub_line">Mások által írt kis segítők, telepítés előtt ellenőrizve</string>
+    <string name="moon_skills_teach_line">Mondd el, hogyan csinálsz valamit, és a Hermes leírja</string>
+    <string name="moon_skills_learned_line">Amit a Hermes magától írt vagy javított</string>
+    <string name="moon_skills_bundles_line">Több készség egyetlen parancs alatt</string>
+    <string name="moon_skills_none">Még nincsenek készségek</string>
+    <string name="moon_skills_none_line">A Hermes tanulás közben írja őket. A hubban sok kész készség található.</string>
+    <string name="moon_skills_no_servers">Még nincsenek szerverek</string>
+    <string name="moon_skills_no_servers_line">Az MCP-szerver a saját eszközeit adja kölcsön a Hermesnek, például egy naptárat vagy egy adatbázist. Adj hozzá egyet itt: Átjáró kezelése, MCP-szerverek, vagy az átjárón a „hermes mcp add” paranccsal.</string>
+    <!-- Az eszközkészletek listájának két része -->
+    <string name="moon_skills_waiting">Beállításra vár</string>
+    <string name="moon_skills_ready">Használatra kész</string>
+    <!-- A „Be, ” vagy a „Ki, ” után -->
+    <string name="moon_skills_toolset_waits">beállításra vár</string>
+    <string name="moon_skills_keys_enter">Kulcsok megadása</string>
+
+    <!-- Egy készség oldala. Az első hat a kategóriája után áll, vesszővel: „Kutatás, a Hermesszel érkezett, mostanában 12 alkalommal használva” -->
+    <string name="moon_skills_from_hermes">a Hermesszel érkezett</string>
+    <string name="moon_skills_from_hub">a hubból származik</string>
+    <string name="moon_skills_from_folder">az átjáró egy másik mappájából</string>
+    <string name="moon_skills_from_itself">a Hermes írta, vagy kézzel készült</string>
+    <plurals name="moon_skills_used">
+        <item quantity="one">mostanában %1$d alkalommal használva</item>
+        <item quantity="other">mostanában %1$d alkalommal használva</item>
+    </plurals>
+    <string name="moon_skills_unused">mostanában nem használt</string>
+    <string name="moon_skills_use">Használat az új csevegésekben</string>
+    <string name="moon_skills_keep">A Hermes ne módosíthassa</string>
+    <string name="moon_skills_keep_detail">A Hermes munka közben javíthat egy készségen. Zárolva ez úgy marad, ahogy van.</string>
+    <string name="moon_skills_when">Mikor használja a Hermes</string>
+    <!-- A %1$s a készség parancsa, például /weekly-report -->
+    <string name="moon_skills_when_on">Új csevegésben a Hermes a nevét és az első sorát látja, a többit akkor nyitja meg, ha egy feladathoz illik. Te is előhívhatod ezzel: %1$s.</string>
+    <string name="moon_skills_when_off">Kikapcsolva soha. Az új csevegésekben a Hermes nem látja.</string>
+    <string name="moon_skills_touch">Mihez nyúlhat</string>
+    <string name="moon_skills_touch_detail">A készség szöveg, nem program: a Hermes a bekapcsolt eszközökkel követi.</string>
+    <string name="moon_skills_touch_none">Nem nevez meg saját eszközt, programot vagy kulcsot.</string>
+    <string name="moon_skills_fact_tools">Eszközök</string>
+    <string name="moon_skills_fact_programs">Programok</string>
+    <!-- Rendszerek listája előtt: macOS, Linux -->
+    <string name="moon_skills_fact_systems">Ezeken működik</string>
+    <string name="moon_skills_text">Mi áll benne</string>
+    <string name="moon_skills_text_failed">Nem sikerült beolvasni a szövegét.</string>
+    <string name="moon_skills_file">Fájl</string>
+
+    <!-- Egy MCP-szerver. Az első öt a „Be, ” vagy a „Ki, ” után áll -->
+    <string name="moon_skills_server_network">hálózaton át</string>
+    <string name="moon_skills_server_program">az átjárón fut</string>
+    <string name="moon_skills_server_waits">a böngészőben várja a bejelentkezésedet</string>
+    <string name="moon_skills_server_connecting">csatlakozik</string>
+    <string name="moon_skills_server_failed">nem sikerült csatlakozni</string>
+    <plurals name="moon_skills_server_answers">
+        <item quantity="one">%1$d eszközzel válaszol</item>
+        <item quantity="other">%1$d eszközzel válaszol</item>
+    </plurals>
+    <string name="moon_skills_server_plugin">Ezt a szervert a(z) %1$s bővítmény hozza, és az kapcsolja be és ki.</string>
+    <string name="moon_skills_server_test">Kapcsolat tesztelése</string>
+    <string name="moon_skills_server_brings">Eszközök, amelyeket ad</string>
+    <string name="moon_skills_server_untested">Teszteld a kapcsolatot, és látod, milyen eszközöket ad.</string>
+    <string name="moon_skills_server_no_tools">Válaszol, de nem ad eszközt.</string>
+    <string name="moon_skills_server_address">Hogyan éri el a Hermes</string>
+    <!-- A „Szerverbeállítás beillesztése” alatt -->
+    <string name="moon_skills_paste_line">A README-jéből: egy beállításblokk, egy parancs vagy egy cím</string>
+    <!-- Egy csevegésben a szerverek kapcsolói alatt. A „Készségek és eszközök” és az „MCP” az oldal és a füle neve -->
+    <string name="moon_skills_quick_reload">Az itt be- vagy kikapcsolt szerver akkor indul el vagy áll le, amikor újratöltöd a szervereket itt: Készségek és eszközök, MCP.</string>
+
+    <!-- A kurátor, amely rendben tartja a készségeket. Az öt közül az utolsó mellett az időpont áll -->
+    <string name="moon_skills_curator_running">A Hermes éppen rendezi a készségeket.</string>
+    <string name="moon_skills_curator_off">A Hermes itt nem rendezi a készségeket.</string>
+    <string name="moon_skills_curator_paused">A készségek rendezése szünetel.</string>
+    <string name="moon_skills_curator_never">A Hermes még nem rendezte a készségeket.</string>
+    <string name="moon_skills_curator_tidied">A Hermes rendezte a készségeket.</string>
+    <plurals name="moon_skills_curator_days">
+        <item quantity="one">%1$d naponta, amikor más nem fut</item>
+        <item quantity="other">%1$d naponta, amikor más nem fut</item>
+    </plurals>
+    <plurals name="moon_skills_curator_hours">
+        <item quantity="one">%1$d óránként, amikor más nem fut</item>
+        <item quantity="other">%1$d óránként, amikor más nem fut</item>
+    </plurals>
+    <string name="moon_skills_curator_what">A kurátor átnézi a készségeket, amelyeket a Hermes maga írt. Félreteszi, amit régóta nem használtak, és ha engeded, összevonja azokat, amelyek szinte ugyanazt mondják. A zárolt készségek úgy maradnak, ahogy vannak.</string>
+    <string name="moon_skills_curator_terms">Mi szerint dolgozik</string>
+    <string name="moon_skills_curator_often">Milyen gyakran</string>
+    <string name="moon_skills_curator_last">Legutóbb</string>
+    <string name="moon_skills_curator_quiet">Ennyi csendre vár</string>
+    <string name="moon_skills_curator_stale">Használaton kívüli ennyi után</string>
+    <string name="moon_skills_curator_archive">Félreteszi ennyi után</string>
+    <!-- Órák száma, röviden -->
+    <string name="moon_skills_hours">%1$s óra</string>
+    <plurals name="moon_skills_days">
+        <item quantity="one">%1$d nap</item>
+        <item quantity="other">%1$d nap</item>
+    </plurals>
+
+    <!-- Egy készségcsomag, amelynek oldalát a parancsa nevezi meg, például /research -->
+    <string name="moon_skills_bundle_how">Írd be vagy mondd ki bármelyik csevegésben</string>
+    <string name="moon_skills_bundle_loads">Készségek, amelyeket betölt</string>
+    <string name="moon_skills_bundle_told">Amit a Hermes velük együtt kap</string>
+    <!-- A „Betöltendő készségek (0 kiválasztva)” alatt -->
+    <string name="moon_skills_bundle_pick">Válassz a bekapcsoltak közül</string>
+
+    <!-- A hub. A nap készsége fölött, nagyban az oldal tetején, hogy miért van ott -->
+    <string name="moon_skills_hub_pick_featured">A mai választás a kiemeltek közül</string>
+    <string name="moon_skills_hub_pick_official">A mai választás a Hermes sajátjai közül</string>
+    <plurals name="moon_skills_hub_official_line">
+        <item quantity="one">%1$d készség a Hermes készítőitől</item>
+        <item quantity="other">%1$d készség a Hermes készítőitől</item>
+    </plurals>
+    <!-- Ezt olvassa fel a „Telepítés” szó helyett egy készség sorának végén -->
+    <string name="moon_skills_hub_install">%1$s telepítése</string>
+    <string name="moon_skills_hub_ask">Telepíted ezt: %1$s?</string>
+    <!-- Ki készített egy készséget: egy ember, egy cég vagy egy webhely -->
+    <string name="moon_skills_hub_by_hermes">A Hermes készítőitől</string>
+    <string name="moon_skills_hub_by_trusted">Készítette: %1$s, a Hermes szerint megbízható forrás</string>
+    <string name="moon_skills_hub_by_community">Készítette: %1$s, a közösségből</string>
+    <string name="moon_skills_hub_by">Készítette: %1$s</string>
+    <string name="moon_skills_hub_from">Honnan származik</string>
+    <!-- Egy katalógus vagy egy webhely neve előtt -->
+    <string name="moon_skills_hub_source">Lelőhely</string>
+    <string name="moon_skills_hub_repo">Tároló</string>
+    <string name="moon_skills_hub_topics">Témák</string>
+    <plurals name="moon_skills_hub_files">
+        <item quantity="one">%1$d fájl tartozik hozzá</item>
+        <item quantity="other">%1$d fájl tartozik hozzá</item>
+    </plurals>
+    <!-- Gomb, amely lekéri egy készség szövegét -->
+    <string name="moon_skills_hub_read">Elolvasás</string>
+    <!-- Az egy tárolóban talált készségek fölött -->
+    <string name="moon_skills_import_found">Készségek benne</string>
+    <string name="moon_skills_zip_large">Ez a fájl túl nagy ahhoz, hogy készség legyen.</string>
+
+    <!-- Az átjáró biztonsági vizsgálata egy készségről -->
+    <string name="moon_skills_scan_running">Az átjáró ellenőrzi, nincs-e benne ártalmas.</string>
+    <string name="moon_skills_scan_safe">Az átjáró biztonsági vizsgálata szerint biztonságos.</string>
+    <string name="moon_skills_scan_care">A biztonsági vizsgálat azt kéri, nézd meg, mielőtt telepíted.</string>
+    <!-- A %1$s az átjáró saját indoklása, angolul -->
+    <string name="moon_skills_scan_care_why">Nézd meg, mielőtt telepíted: %1$s</string>
+    <plurals name="moon_skills_scan_findings">
+        <item quantity="one">A vizsgálat %1$d dolgot talált</item>
+        <item quantity="other">A vizsgálat %1$d dolgot talált</item>
+    </plurals>
+    <!-- Mennyire fontos egy találat -->
+    <string name="moon_skills_finding_high">Súlyos</string>
+    <string name="moon_skills_finding_medium">Érdemes megnézni</string>
+    <string name="moon_skills_finding_low">Csekély</string>
+
+    <!-- A bővítmények, amelyeknek van oldaluk. A lista második részének neve, a telepítettek után -->
+    <string name="moon_skills_plugins_bundled">A Hermesszel érkezett</string>
+    <!-- E lista végén: az „Átjáró kezelése” és a „Bővítmények” azoknak az oldalaknak a neve, ahová menni kell -->
+    <string name="moon_skills_plugins_elsewhere">Bővítményt telepíteni, be- és kikapcsolni vagy beállítani itt lehet: Átjáró kezelése, Bővítmények.</string>
+
+    <!-- Konfiguráció, a Hermes saját beállításai. Mi található az egyes részeiben, a rész neve alatt -->
+    <string name="moon_skills_config_model">Min futnak az új csevegések, és mi lép a helyére, ha hibázik</string>
+    <string name="moon_skills_config_chat">Személyiség, időzóna, gondolkodás és reakciók</string>
+    <string name="moon_skills_config_workspace">Mappák, projektek, kód és a parancssor</string>
+    <string name="moon_skills_config_safety">Mihez kell a jóváhagyásod, mi marad rejtve, és mi vonható vissza</string>
+    <string name="moon_skills_config_browser">A saját böngészőprofilod és a hálózatod címei</string>
+    <string name="moon_skills_config_memory">Mire emlékszik a Hermes, és hogyan rövidíti a hosszú csevegéseket</string>
+    <string name="moon_skills_config_voice">Hogyan beszél, figyel, és írja le, amit mondasz</string>
+    <string name="moon_skills_config_advanced">Eszközök, korlátok, alügynökök és frissítések</string>
+    <!-- A fenti sorok helyén, ha abban a részben már módosult beállítás: hány -->
+    <plurals name="moon_skills_config_changed">
+        <item quantity="one">%1$d módosult, mióta megnyitottad ezt az oldalt</item>
+        <item quantity="other">%1$d módosult, mióta megnyitottad ezt az oldalt</item>
+    </plurals>
+    <!-- Egy módosított beállítás alatt; a %1$s a korábbi értéke -->
+    <string name="moon_skills_config_before">Előtte: %1$s</string>
+    <!-- A gomb, amely menti a config.yaml fájlt -->
+    <plurals name="moon_skills_config_save_lines">
+        <item quantity="one">%1$d módosított sor mentése</item>
+        <item quantity="other">%1$d módosított sor mentése</item>
+    </plurals>
+    <plurals name="moon_skills_config_problems">
+        <item quantity="one">A Hermes %1$d hibát talált a beállításaiban</item>
+        <item quantity="other">A Hermes %1$d hibát talált a beállításaiban</item>
+    </plurals>
+</resources>

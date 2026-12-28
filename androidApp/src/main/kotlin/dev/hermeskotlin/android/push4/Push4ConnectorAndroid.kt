@@ -1,19 +1,17 @@
 package dev.hermeskotlin.android.push4
 
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import dev.hermeskotlin.android.LunaActivity
 import dev.hermeskotlin.android.R
 import dev.hermeskotlin.android.notify.AppVisibility
 import dev.hermeskotlin.android.notify.ChatNotifications
 import dev.hermeskotlin.android.notify.Notify3Gate
-import dev.hermeskotlin.core.connection.ConnectionState
+import dev.hermeskotlin.core.auth.AuthApi
 import dev.hermeskotlin.core.connection.GatewayConnection
+import dev.hermeskotlin.core.gateway.GatewayRepository
 import dev.hermeskotlin.core.notify3.Notify3Kind
 import dev.hermeskotlin.core.phone.access.ConnectorBridge
 import dev.hermeskotlin.core.push4.Push4ConnectorNotice
@@ -25,7 +23,10 @@ import dev.hermeskotlin.core.push4.Push4SeenEvents
 import dev.hermeskotlin.core.push4.push4OpenNotice
 import dev.hermeskotlin.core.push4.push4Proposals
 import dev.hermeskotlin.core.settings.SettingsStore
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
+import java.util.UUID
 
 /**
  * What the official connector pushed through Luna's relay (R3-0-10, [159]): the relay's envelope, read off the same
@@ -42,16 +43,30 @@ class Push4ConnectorReceiver(
     private val connection: GatewayConnection,
     private val visibility: AppVisibility,
     private val log: Push4PushLog,
+    private val gateways: GatewayRepository,
+    private val notifications: ChatNotifications,
+    private val auth: AuthApi,
 ) {
     private val seen = Push4SeenEvents { System.currentTimeMillis() / 1000 }
 
+    /** Re-read the pairing on a content tap, including on a cold start after an unpair or sign-out. */
+    internal suspend fun paired(install: String, profile: String): Boolean {
+        val gateway = gateways.current() ?: return false
+        if (!auth.hasStoredSession(gateway.gatewayUrl)) return false
+        val keys = store.get(gateway.url) ?: return false
+        val prefs = settings.settings.filterNotNull().first().push4
+        return keys.installId == install && profile in keys.profiles && prefs.connectorPush &&
+            prefs.allows(gateway.url, profile) && gateways.list.value.currentUrl == gateway.url
+    }
+
     /** Whether [text] is the relay's envelope: handled here (shown or dropped). False leaves it to herald-push's path. */
-    suspend fun handle(text: String): Boolean {
+    suspend fun handle(text: String, signedInGateway: String): Boolean {
         val envelope = Push4RelayEnvelope.parse(text) ?: return false
         val prefs = settings.settings.value ?: return true
         if (!prefs.push4.connectorPush) return true
         // Only an install this phone paired: anything else posted to the topic is dropped.
         val (gateway, keys) = store.byInstallId(envelope.installId) ?: return true
+        if (gateway != signedInGateway || gateways.list.value.currentUrl != gateway || keys.profiles.isEmpty()) return true
         when (envelope.type) {
             // The connector queued a phone tool call: fetch it now rather than at the next look.
             Push4RelayEnvelope.WAKE -> runCatching { GlobalContext.get().getOrNull<ConnectorBridge>()?.wake() }
@@ -60,8 +75,9 @@ class Push4ConnectorReceiver(
             Push4RelayEnvelope.NOTIFY -> {
                 val body = envelope.body ?: return true
                 val notice = push4OpenNotice(body, keys.installId, keys.previewKey, System.currentTimeMillis() / 1000) ?: return true
-                if (!seen.firstTime(notice.eventId)) return true
+                if (notice.profile != null && notice.profile !in keys.profiles) return true
                 if (!prefs.push4.allows(gateway, notice.profile)) return true
+                if (!seen.firstTime(notice.eventId?.let { "${keys.installId}:$it" })) return true
                 if (prefs.push4.pushLog && notice.sealed) {
                     log.add(
                         Push4LogEntry(
@@ -78,14 +94,15 @@ class Push4ConnectorReceiver(
                     )
                 }
                 // In sight and connected, the app has it already (an approval's card, a reply in its chat).
-                if (visibility.visible.value && connection.state.value is ConnectionState.Connected) return true
-                show(gateway, notice, prefs.push4.proposalButtons)
+                if (visibility.visible.value && connection.isConnectedTo(gateway)) return true
+                if (gateways.list.value.currentUrl != gateway) return true
+                show(gateway, keys.installId, notice, prefs.push4.proposalButtons && !prefs.notifyHideContent)
             }
         }
         return true
     }
 
-    private fun show(gateway: String, notice: Push4ConnectorNotice, proposals: Boolean) {
+    private fun show(gateway: String, install: String, notice: Push4ConnectorNotice, proposals: Boolean) {
         val kind = when {
             notice.asks -> Notify3Kind.Request
             notice.kind == "reply" -> Notify3Kind.Reply
@@ -99,7 +116,10 @@ class Push4ConnectorReceiver(
             else -> notice.title ?: context.getString(R.string.push4_connector_title)
         }
         val text = if (notice.sealed) notice.body ?: context.getString(R.string.push4_connector_open) else context.getString(R.string.push4_connector_content_free)
-        val tag = "push4:" + (notice.requestId ?: notice.sessionId ?: notice.eventId ?: "news")
+        // The public envelope may contain a session hint. Never use it as an action or navigation target.
+        val session = notice.sessionId?.takeIf { notice.sealed && notice.profile != null }
+        val key = "$install:${notice.profile.orEmpty()}:${notice.requestId ?: session ?: notice.eventId ?: "news"}"
+        val tag = "push4:" + UUID.nameUUIDFromBytes(key.encodeToByteArray())
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
@@ -107,28 +127,16 @@ class Push4ConnectorReceiver(
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setSubText(notice.profile?.let { "@$it" })
-            .setContentIntent(openChat(notice.sessionId, notice.profile, tag))
+            .pushTarget(notifications, gateway, session, notice.profile, tag, install = install)
             .setAutoCancel(true)
             .setCategory(if (notice.asks) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(if (notice.asks) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
-        val session = notice.sessionId
-        if (proposals && notice.sealed && session != null) {
+        if (proposals && session != null) {
             push4Proposals(notice.body.orEmpty()).firstOrNull()?.let { number ->
-                Push4Actions.addProposalButtons(context, builder, gateway, notice.profile, session, number, tag, ID)
+                Push4Actions.addProposalButtons(context, builder, gateway, notice.profile, session, number, tag, ID, install)
             }
         }
         gate.post(kind, tag, ID, builder.build())
-    }
-
-    private fun openChat(session: String?, profile: String?, tag: String): PendingIntent {
-        val intent = Intent(context, LunaActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        if (session != null) {
-            intent.putExtra(ChatNotifications.EXTRA_OPEN_SESSION, session)
-            profile?.let { intent.putExtra(ChatNotifications.EXTRA_OPEN_PROFILE, it) }
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        return PendingIntent.getActivity(context, tag.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     companion object {

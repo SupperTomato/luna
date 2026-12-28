@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model85_model_limited">Model rate limit: %1$s</string>
+    <string name="model85_account_unavailable">Sign-in unavailable. Check this account in Providers.</string>
+    <string name="model85_stale">Couldn’t refresh usage. Showing the last report.</string>
+    <string name="model85_sign_in_unknown">Hermes couldn’t check the sign-in status.</string>
+    <string name="model85_sign_in_inherited">Signed in through the default profile</string>
+    <string name="model85_amount">Enter a positive amount or leave blank.</string>
+    <string name="model85_percent">Enter a whole number from 1 to 100.</string>
+    <string name="model85_tokens">Enter a positive whole number or leave blank.</string>
+    <string name="model85_budget_note">Warnings only, for this profile on this gateway. Leave an amount blank to turn it off. Hermes’s estimates may differ from your bill.</string>
+    <string name="model85_budget_unavailable">Couldn’t check the budget against usage.</string>
+    <string name="model85_compare_cost">This runs one turn with the question and recent chat text. It costs what a reply costs. The hidden chat may remain on the gateway.</string>
+    <string name="model85_compare_question">This gateway sends only the question, without the chat history. It costs what a reply costs. The hidden chat may remain on the gateway.</string>
+    <string name="model85_compare_route">Requested: %1$s · %2$s</string>
+    <string name="model85_compare_changed">The chat or connection changed. Choose a model again.</string>
+</resources>

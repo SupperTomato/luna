@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** When the light on the Moon's edge moves: only with sound going in or out, and only in sight. */
 class OrbMotionTest {
 
     @Test
@@ -35,11 +36,11 @@ class OrbMotionTest {
     @Test
     fun onlyOnScreen() {
         val media = WatchMedia(capturing = true)
-        assertTrue(orbMoves(media, shownIn(Lifecycle.State.RESUMED)))
+        assertTrue(lightMoves(media, shownIn(Lifecycle.State.RESUMED)))
         // Ambient (paused), covered or the screen off (stopped).
-        assertFalse(orbMoves(media, shownIn(Lifecycle.State.STARTED)))
-        assertFalse(orbMoves(media, shownIn(Lifecycle.State.CREATED)))
-        assertFalse(orbMoves(WatchMedia(), shownIn(Lifecycle.State.RESUMED)))
+        assertFalse(lightMoves(media, shownIn(Lifecycle.State.STARTED)))
+        assertFalse(lightMoves(media, shownIn(Lifecycle.State.CREATED)))
+        assertFalse(lightMoves(WatchMedia(), shownIn(Lifecycle.State.RESUMED)))
     }
 
     @Test

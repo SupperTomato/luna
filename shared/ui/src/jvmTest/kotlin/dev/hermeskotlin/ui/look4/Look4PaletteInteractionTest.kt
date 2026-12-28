@@ -28,7 +28,7 @@ class Look4PaletteInteractionTest {
             setContent {
                 val settings = store.settings.collectAsState().value ?: AppSettings()
                 val renderers = rememberLook4FenceRenderers(DefaultReplyFenceRenderers)
-                hermesTheme(AccentPalette.Gold)(MoonlightNight) {
+                hermesTheme(AccentPalette.Moonlight)(MoonlightNight) {
                     CompositionLocalProvider(
                         LocalAppSettings provides settings,
                         LocalLook4ThemeStore provides store,

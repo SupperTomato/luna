@@ -1,87 +1,40 @@
 package dev.hermeskotlin.ui.assistant
 
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.MessageCircleOff
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.heading
-import dev.hermeskotlin.ui.ReleaseFocusWhenKeyboardPutAway
-import dev.hermeskotlin.ui.hideKeyboardOnSend
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.LassoSelect
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Maximize2
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.ScanText
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
-import com.composeunstyled.TextInput
-import com.composeunstyled.UnstyledIcon
-import com.composeunstyled.UnstyledTextField
-import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatLink
 import dev.hermeskotlin.core.chat.ChatMessage
@@ -90,82 +43,48 @@ import dev.hermeskotlin.core.chat.InputRequest
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.settings.ThemeMode
-import dev.hermeskotlin.designsystem.AccentPalette
 import dev.hermeskotlin.designsystem.LocalAccentPalette
-import dev.hermeskotlin.designsystem.PureBlack
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
-import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.LocalCodeWrap
 import dev.hermeskotlin.designsystem.components.LocalGlow
-import dev.hermeskotlin.designsystem.components.glow
-import dev.hermeskotlin.designsystem.components.MarkdownText
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.components.halo
+import dev.hermeskotlin.designsystem.components.SheetGutter
+import dev.hermeskotlin.designsystem.components.fadeWhereMore
 import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.heading as headingStyle
 import dev.hermeskotlin.designsystem.hermesTheme
-import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.onUserBubble
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.radiusXLarge
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface2
+import dev.hermeskotlin.designsystem.scrim
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.userBubble
-import dev.hermeskotlin.ui.LocalAppSettings
-import dev.hermeskotlin.ui.resources.*
-import org.jetbrains.compose.resources.stringResource
-import dev.hermeskotlin.ui.chat.AppMark
-import dev.hermeskotlin.ui.chat.BarButton
-import dev.hermeskotlin.ui.chat.BarStatus
-import dev.hermeskotlin.ui.chat.ComposerButton
-import dev.hermeskotlin.ui.chat.ContinueLists
-import dev.hermeskotlin.designsystem.components.commitComposingOnEnter
-import dev.hermeskotlin.ui.chat.DictationButton
-import dev.hermeskotlin.ui.chat.DockShadow
-import dev.hermeskotlin.ui.chat.InputRequestPanel
 import dev.hermeskotlin.ui.KeepScreenOn
+import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.ReleaseFocusWhenKeyboardPutAway
+import dev.hermeskotlin.ui.chat.InputRequestPanel
 import dev.hermeskotlin.ui.chat.ProvideReplySpeaker
-import dev.hermeskotlin.ui.chat.ReplyHeader
-import dev.hermeskotlin.ui.chat.SendButton
-import dev.hermeskotlin.ui.chat.SendIcon
-import dev.hermeskotlin.ui.chat.SentAttachments
-import dev.hermeskotlin.ui.chat.StatusLine
-import dev.hermeskotlin.ui.chat.StatusTone
-import dev.hermeskotlin.ui.chat.bubbleGlow
-import dev.hermeskotlin.ui.chat.chatStatus
 import dev.hermeskotlin.ui.chat.connectionLabel
-import dev.hermeskotlin.ui.chat.currentAction
-import dev.hermeskotlin.ui.chat.rememberImageBitmap
-import dev.hermeskotlin.ui.chat.userBubbleShape
+import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.components.ProvideAppWords
+import dev.hermeskotlin.ui.entry3.Entry3PanelPrompts
+import dev.hermeskotlin.ui.entry3.entry3AskAboutScreen
+import dev.hermeskotlin.ui.entry3.entry3OffersPrompts
+import dev.hermeskotlin.ui.hideKeyboardOnSend
+import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.voice.DictationState
 import dev.hermeskotlin.ui.voice.briefError
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * The assistant panel, drawn over whatever app was in front: a card at the bottom with the chat so far,
- * the screen it will ask about, and a composer. Tapping above the card closes it, as with any assistant.
- * Themed like the app, since it is Luna, whatever the app behind looks like.
+ * The assistant panel, drawn over whatever app was in front: a horizon at the foot of the screen with the chat so far, the
+ * screen it will ask about, and a line to ask on. Tapping above it closes it, as with any assistant. Themed like the app,
+ * since it is Luna, whatever the app behind looks like.
  */
 @Composable
 fun AssistantPanel(
@@ -203,7 +122,7 @@ fun AssistantPanel(
     }
 }
 
-/** The panel inside the app's theme: the backdrop, and the card or the circle to search. */
+/** The panel inside the app's theme: the backdrop, and the panel or the circle to search. */
 @Composable
 private fun Panel(
     model: AssistantPanelModel,
@@ -213,7 +132,7 @@ private fun Panel(
     onOpenScreenSettings: () -> Unit,
     onClose: () -> Unit,
 ) {
-    // Each call-up comes in again: the card rises and bounces, the backdrop dims in (AssistantEntrance).
+    // Each call-up comes in again: the panel rises, the backdrop dims in (AssistantEntrance).
     val shows by model.shows.collectAsState()
     val entrance = rememberAssistantEntrance(shows)
     AssistantBackdrop(onClose, dim = entrance.dim.value) {
@@ -231,26 +150,28 @@ private fun Panel(
     }
 }
 
-/** The veiled screen behind the card, which closes the panel when tapped; [dim] fades it in. */
+/** The veiled screen behind the panel, which closes it when tapped; [dim] fades it in. */
 @Composable
 internal fun AssistantBackdrop(onClose: () -> Unit, dim: Float = 1f, content: @Composable () -> Unit) {
-    // Luna's scrim: Night's dark veil, Dawn's light frosted one, never a brown dim.
+    // Luna's scrim: Night's dark veil, the Day's light one, never a brown dim.
     val veil = Theme[colors][scrim]
     Box(
         Modifier
             .fillMaxSize()
             .background(veil.copy(alpha = veil.alpha * dim.coerceIn(0f, 1f)))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+            // A tap beside the panel closes it. No button for a screen reader, which would find a nameless one the size of
+            // the screen here: it has Close and Back.
+            .pointerInput(onClose) { detectTapGestures { onClose() } },
         contentAlignment = Alignment.BottomCenter,
     ) { content() }
 }
 
-/** What the card shows, read off [AssistantPanelModel]; previews draw it from samples. */
+/** What the panel shows, read off [AssistantPanelModel]; previews draw it from samples. */
 internal data class AssistantCardState(
     val phase: AssistantPhase,
     val chat: ChatState = ChatState(),
     val connected: Boolean = false,
-    /** What the status line says while the link is down. */
+    /** What the first line says while the link is down. */
     val linkLabel: String = "",
     val screen: ScreenCapture = ScreenCapture(),
     val includeScreen: Boolean = false,
@@ -276,7 +197,7 @@ internal data class AssistantCardState(
 internal fun holdsScreen(listening: Boolean, sending: Boolean, chat: ChatState, connection: ConnectionState): Boolean =
     listening || connection is ConnectionState.Connected && (sending || chat.running && chat.inputRequests.isEmpty())
 
-/** What the card does: [AssistantPanelModel]'s calls, or nothing in a preview. */
+/** What the panel does: [AssistantPanelModel]'s calls, or nothing in a preview. */
 internal interface AssistantActions {
     val composer: TextFieldState
     fun send()
@@ -350,14 +271,16 @@ private fun Card(
             override fun dropCircled() = model.dropCircled()
         }
     }
-    // The bot answering, named above its replies; null leaves them to the mark and "Hermes".
+    // Until a call-up is ready the model still holds the last one's chat, which this one needn't go on with.
+    val ready = phase == AssistantPhase.Ready
+    // The bot answering, named in the panel's first line; null leaves it to the moon and "Hermes".
     ProvideReplySpeaker(speaker) {
         AssistantCard(
             state = AssistantCardState(
-                phase, chat, connection is ConnectionState.Connected, connectionLabel(connection), screen, includeScreen, circled, dictation,
+                phase, if (ready) chat else ChatState(), connection is ConnectionState.Connected, connectionLabel(connection), screen, includeScreen, circled, dictation,
                 instantNote = instantNote,
                 speaking = reading.key != null && !reading.paused,
-                targetUnavailable = targetUnavailable,
+                targetUnavailable = ready && targetUnavailable,
                 screenOffered = screenOffered,
             ),
             actions = actions,
@@ -377,9 +300,10 @@ private fun Card(
 }
 
 /**
- * The card itself, a small chat page on Luna's floating sheet glass: a grabber, the moon with "Luna" and its status
- * line, replies under the Hermes header, and the chat's composer as a glass capsule at the bottom. Before the first
- * question, the moon sits large in the middle, listening or waiting.
+ * The panel itself, low and wide on its horizon ([OverAppPanel]): a first line ([AssistantHead]), what was asked and
+ * answered or what could be, the screen on offer, and the line to ask on with the one lit key. While it listens, what is
+ * being said stands in the serif over the rim of a dark moon that answers to the voice ([ListeningRim]), with the key
+ * under it.
  */
 @Composable
 internal fun AssistantCard(
@@ -394,486 +318,149 @@ internal fun AssistantCard(
     /** The picked chat is gone: opens Luna where another is picked. */
     onChooseChat: () -> Unit = onSignIn,
 ) {
-    // A sheet floating 8dp in from the edges, at the sheets' radius, as Luna's bottom sheets are.
-    val shape = RoundedCornerShape(Theme[radii][radiusSheet])
-    BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).imePadding(), contentAlignment = Alignment.BottomCenter) {
-        // On the cover screen, the recovery button needs room above the composer.
-        val maxCard = maxHeight * if (state.targetUnavailable && maxHeight < 420.dp) 0.88f else 0.75f
-        Column(
-            Modifier
-                .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
-                .widthIn(max = 640.dp)
-                .fillMaxWidth()
-                .heightIn(max = maxCard)
-                .glass(shape, Theme[colors][surfaceElevated], floating = true)
-                // The card itself doesn't close the panel.
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
-        ) {
-            // The sheet's grabber: drawn only, the panel closes with a tap above it or Back.
-            Box(
-                Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).size(width = 40.dp, height = 4.dp)
-                    .clip(CircleShape).background(Theme[colors][strokeStrong]),
-            )
-            val connected = state.connected
-            Header(
-                // The rings belong to the big moon; at 34dp they'd crowd the sheet's edge.
-                moon = assistantMoonState(state).let { if (it is MoonOrbState.Listening) MoonOrbState.Full else it },
-                status = when (state.phase) {
-                    AssistantPhase.Loading -> null
-                    AssistantPhase.SignedOut -> BarStatus(stringResource(Res.string.assistant_not_signed_in), StatusTone.Neutral)
-                    AssistantPhase.Ready -> chatStatus(state.chat, connected, state.linkLabel, place = null)
-                },
-                // A question from Hermes takes the composer's place, and circling with it; the bar keeps it then.
-                onCircle = actions::startCircling.takeIf {
-                    state.phase == AssistantPhase.Ready && state.chat.inputRequests.isNotEmpty() && state.screen.screenshot != null
-                },
-                onOpenLuna = onOpenLuna,
-                onClose = onClose,
-            )
-            when (state.phase) {
-                AssistantPhase.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    // A call-up reads the saved pick, which takes a moment: the spinner only for a wait long enough to see.
-                    val shown by produceState(false) {
-                        delay(SPINNER_DELAY_MS)
-                        value = true
-                    }
-                    Box(Modifier.alpha(if (shown) 1f else 0f)) { Spinner() }
-                }
-                AssistantPhase.SignedOut -> SignedOut(onSignIn)
-                AssistantPhase.Ready -> Ready(state, actions, connected, microphoneAllowed, onAllowMicrophone, onOpenScreenSettings, onChooseChat)
-            }
-        }
-    }
-}
-
-/** The chat's top bar in small: the moon, "Luna" in Sora over its status line, and Circle, Open and Close. */
-@Composable
-private fun Header(moon: MoonOrbState, status: BarStatus?, onCircle: (() -> Unit)?, onOpenLuna: () -> Unit, onClose: () -> Unit) {
-    Row(
-        // The moon on the card's one left edge, with the replies and the composer's frame under it.
-        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        MoonOrb(34.dp, moon)
-        Column(Modifier.weight(1f)) {
-            Text(
-                "Luna",
-                style = Theme[typography][heading],
-                color = Theme[colors][textColor],
-                maxLines = 1,
-            )
-            if (status != null && status.text.isNotBlank()) StatusLine(status)
-        }
-        onCircle?.let { IconButton(Lucide.LassoSelect, stringResource(Res.string.assistant_circle_part), onClick = it) }
-        IconButton(Lucide.Maximize2, stringResource(Res.string.assistant_open_in_app), onClick = onOpenLuna)
-        IconButton(Lucide.X, stringResource(Res.string.assistant_close), onClick = onClose)
-    }
-}
-
-/** The header's moon: listening with the microphone, glowing while the answer is read, the arc while Hermes works. */
-internal fun assistantMoonState(state: AssistantCardState): MoonOrbState = when {
-    state.dictation.recording -> MoonOrbState.Listening(dev.hermeskotlin.ui.voice.lunaVoiceLevel(state.dictation.level))
-    state.speaking -> MoonOrbState.Speaking(0.6f)
-    state.dictation.transcribing || state.chat.running || state.phase == AssistantPhase.Loading -> MoonOrbState.Thinking
-    else -> MoonOrbState.Idle
-}
-
-/**
- * Before the first question: the moon large in the middle and what it's doing, "Listening…" while the microphone
- * is open, else what can be asked.
- */
-@Composable
-private fun AssistantHero(state: AssistantCardState) {
-    val listening = state.dictation.recording
-    Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp).semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // Room round the moon for its rings.
-        Box(Modifier.padding(26.dp), contentAlignment = Alignment.Center) {
-            MoonOrb(
-                76.dp,
-                if (listening) MoonOrbState.Listening(dev.hermeskotlin.ui.voice.lunaVoiceLevel(state.dictation.level)) else assistantMoonState(state),
-                phase = if (listening) MoonPhase.Full else null,
-            )
-        }
-        Text(
-            stringResource(
-                when {
-                    listening -> Res.string.luna_voice_assistant_listening
-                    state.dictation.transcribing -> Res.string.assistant_transcribing
-                    else -> Res.string.luna_voice_assistant_hint
-                },
-            ),
-            style = if (listening) Theme[typography][heading] else Theme[typography][bodySmall],
-            color = if (listening) Theme[colors][textColor] else Theme[colors][textSecondary],
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun SignedOut(onOpenLuna: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(
-            stringResource(Res.string.assistant_sign_in),
-            style = Theme[typography][body],
-            color = Theme[colors][textSecondary],
-        )
-        Button(stringResource(Res.string.assistant_open_app), onClick = onOpenLuna, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-private fun ColumnScope.Ready(
-    state: AssistantCardState,
-    actions: AssistantActions,
-    connected: Boolean,
-    microphoneAllowed: Boolean,
-    onAllowMicrophone: () -> Unit,
-    onOpenScreenSettings: () -> Unit,
-    onChooseChat: () -> Unit,
-) {
     val chat = state.chat
-    val messages = chat.messages.filter { (it is ChatMessage.User && !it.hidden) || it is ChatMessage.Assistant }
-    // A picked chat that's gone: its message takes the moon's place, so it shows on the cover screen too.
-    if (messages.isEmpty() && chat.inputRequests.isEmpty() && !chat.running && !state.targetUnavailable) AssistantHero(state)
-    if (messages.isNotEmpty()) {
-        val scroll = rememberScrollState()
-        LaunchedEffect(messages.lastOrNull()?.let { (it as? ChatMessage.Assistant)?.text?.length ?: it.key }) {
-            scroll.animateScrollTo(scroll.maxValue)
-        }
-        Column(
-            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll).padding(top = 4.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            messages.forEach { message ->
-                when (message) {
-                    is ChatMessage.User -> Prompt(message)
-                    is ChatMessage.Assistant -> if (message.text.isNotBlank()) Reply(message)
-                    else -> Unit
-                }
-            }
-        }
-    }
-    if (chat.running) {
-        Row(
-            Modifier.padding(bottom = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // The action beside it says it all; "Loading" on top would only be read twice.
-            Spinner(Modifier.size(14.dp).clearAndSetSemantics {})
-            Text(currentAction(chat), style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-    dev.hermeskotlin.ui.voice.InstantCommandNote(state.instantNote)
-    if (state.targetUnavailable) {
-        // Not an error to read and dismiss: a notice with the one way on, which takes the moon's place.
-        ChatGoneNotice(onChooseChat)
-    } else {
-        (chat.error ?: state.dictation.error?.let(::briefError))?.let {
-            Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(bottom = 10.dp))
-        }
-    }
-
-    if (chat.inputRequests.isNotEmpty()) {
-        InputRequestPanel(chat.inputRequests, connected, onAnswer = actions::answer, onStop = actions::stop.takeIf { chat.running })
-        return
-    }
-    dev.hermeskotlin.ui.entry3.Entry3PanelChipsRow(chat, state.screen, connected) { prompt ->
-        dev.hermeskotlin.ui.entry3.entry3AskAboutScreen(actions.composer, actions::setIncludeScreen, actions::send, prompt)
-    }
-    Composer(state, actions, connected, microphoneAllowed, onAllowMicrophone, onOpenScreenSettings)
-}
-
-/** The picked chat is gone on the gateway: says so in plain words, with Choose another chat. */
-@Composable
-private fun ChatGoneNotice(onChooseChat: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 12.dp)
-            .clip(shape)
-            .background(Theme[colors][warningSoft], shape)
-            .border(1.dp, Theme[colors][warning].fade(0.35f), shape)
-            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            UnstyledIcon(Lucide.MessageCircleOff, contentDescription = null, tint = Theme[colors][warning], modifier = Modifier.padding(top = 2.dp).size(18.dp))
-            Text(stringResource(Res.string.pl4_asst_chat_gone), style = Theme[typography][bodySmall], color = Theme[colors][textColor], modifier = Modifier.weight(1f))
-        }
-        Button(
-            stringResource(Res.string.pl4_asst_choose_chat),
-            onClick = onChooseChat,
-            variant = ButtonVariant.Secondary,
-            size = ButtonSize.Small,
-            leadingIcon = Lucide.MessagesSquare,
-            modifier = Modifier.padding(start = 28.dp),
-        )
-    }
-}
-
-/** The user's prompt in the chat's bubble: the accent fill with its glow, the screen it took along above it. */
-@Composable
-private fun Prompt(message: ChatMessage.User) {
-    val shape = userBubbleShape()
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (message.attachments.isNotEmpty()) SentAttachments(message.attachments)
-        Box(Modifier.fillMaxWidth(0.84f).wrapContentWidth(Alignment.End)) {
-            Text(
-                message.text,
-                style = Theme[typography][body],
-                color = Theme[colors][onUserBubble],
-                modifier = Modifier
-                    .glow(shape, bubbleGlow(Theme[colors][userBubble]))
-                    .clip(shape)
-                    .background(Theme[colors][userBubble], shape)
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-            )
-        }
-    }
-}
-
-/** A reply as the chat shows one: the bot answering (or the mark and "Hermes") above the text. */
-@Composable
-private fun Reply(message: ChatMessage.Assistant) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ReplyHeader(message.timestamp.takeUnless { message.streaming })
-        MarkdownText(message.text, streaming = message.streaming)
-    }
-}
-
-/**
- * The chat's composer: what goes along on top (the screen or the part circled), the field, and a row of
- * buttons under it, circling on the left, the microphone and Send on the right.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Composer(
-    state: AssistantCardState,
-    actions: AssistantActions,
-    connected: Boolean,
-    canDictate: Boolean,
-    onAllowMicrophone: () -> Unit,
-    onOpenScreenSettings: () -> Unit,
-) {
-    val chat = state.chat
-    val screen = state.screen
-    val circled = state.circled
-    val dictation = state.dictation
-    // The whole screen goes with the call-up's first question only (in a picked chat too).
-    val includeScreen = state.includeScreen && state.screenOffered
-    // The picked chat is gone: nothing can be asked until another is picked in Settings.
-    val askable = !state.targetUnavailable
-    val hasText = actions.composer.text.isNotBlank()
-    val shape = RoundedCornerShape(28.dp)
+    val messages = remember(chat.messages) { assistantExchanges(chat.messages) }
+    val waits = chat.inputRequests.isNotEmpty()
+    // Signed out, with the picked chat gone or with a question of Hermes's open there is nothing to ask on.
+    val asks = state.phase != AssistantPhase.SignedOut && !state.targetUnavailable && !waits
+    val answered = !chat.running && !waits && !state.dictation.active && messages.lastOrNull().let { it is ChatMessage.Assistant && !it.streaming }
     var focused by remember { mutableStateOf(false) }
-    // As in the chat: a focused field also lights the edge.
     ReleaseFocusWhenKeyboardPutAway(focused)
-    // Only while this composer is still focused with nothing newer typed (upstream #754).
+    // Only while the panel's field is still focused with nothing newer typed (upstream #754).
     val hideKeyboard = hideKeyboardOnSend { focused && actions.composer.text.isEmpty() }
-    val tray: (@Composable () -> Unit)? = when {
-        // Nothing to ask in: the screen isn't offered either.
-        !askable -> null
-        circled != null -> { { CircledChip(circled, onCircleAgain = actions::startCircling, onRemove = actions::dropCircled) } }
-        state.screenOffered && screen.missed -> { { ScreenUnavailable(onOpenScreenSettings) } }
-        state.screenOffered && !(screen.context.isEmpty && screen.pending == 0) -> {
-            { ScreenChip(screen, included = state.includeScreen, onIncluded = actions::setIncludeScreen) }
-        }
-        else -> null
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .glass(shape, Theme[colors][surface2])
-            // As in the chat: a focused field lights the edge in gold.
-            .then(if (focused) Modifier.border(1.dp, Theme[colors][accentStroke], shape) else Modifier)
-            .onFocusChanged { focused = it.hasFocus }
-            .padding(start = 4.dp, end = 6.dp, top = if (tray == null) 14.dp else 8.dp, bottom = 6.dp),
-    ) {
-        tray?.let { Box(Modifier.padding(start = 4.dp, bottom = 10.dp)) { it() } }
-        UnstyledTextField(
-            state = actions.composer,
-            textStyle = Theme[typography][body],
-            textColor = Theme[colors][textColor],
-            cursorBrush = SolidColor(Theme[colors][accent]),
-            selectionColors = LocalTextSelectionColors.current,
-            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            // Lists go on as in the chat's composer.
-            inputTransformation = ContinueLists,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 12.dp).commitComposingOnEnter(actions.composer, ContinueLists),
-        ) {
-            TextInput(
-                placeholder = {
-                    Text(
-                        stringResource(
-                            when {
-                                dictation.recording -> Res.string.assistant_listening
-                                dictation.transcribing -> Res.string.assistant_transcribing
-                                !connected -> Res.string.assistant_connecting
-                                circled != null -> Res.string.assistant_ask_circled
-                                includeScreen -> Res.string.assistant_ask_screen
-                                chat.hasConversation -> Res.string.assistant_ask_follow_up
-                                else -> Res.string.assistant_ask_hermes
-                            },
-                        ),
-                        style = Theme[typography][body],
-                        color = Theme[colors][textTertiary],
+    val keys = AssistantKeys(state, actions, microphoneAllowed, onAllowMicrophone, hideKeyboard)
+    // They go once something is heard: from then on the words are the question.
+    val prompts = asks && state.phase == AssistantPhase.Ready && !chat.running &&
+        entry3OffersPrompts(LocalAppSettings.current, chat, state.screen, state.connected) &&
+        !(state.dictation.active && actions.composer.text.isNotBlank())
+    OverAppPanel { window ->
+        val fit = assistantCardFit(window)
+        val rim = asks && state.dictation.active && assistantShowsRim(fit.maxHeight)
+        if (rim) ListeningRim(if (state.dictation.recording) state.dictation.level else 0f, Modifier.matchParentSize())
+        PanelParts(
+            Modifier.overAppColumn(fit.maxHeight),
+            askFirst = rim && messages.isEmpty(),
+            head = {
+                if (fit.header) {
+                    AssistantHead(
+                        state, rim,
+                        onCircle = actions::startCircling.takeIf { waits && state.screen.screenshot != null },
+                        onOpenLuna = onOpenLuna.takeIf { state.phase != AssistantPhase.SignedOut && !answered },
+                        onClose = onClose,
                     )
-                },
-            )
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Circling a part works from a screenshot, before the first question or after it.
-            if (screen.screenshot != null && circled == null) {
-                ComposerButton(Lucide.LassoSelect, stringResource(Res.string.assistant_circle_part), onClick = actions::startCircling, enabled = true)
-            }
-            Spacer(Modifier.weight(1f))
-            if (canDictate) {
-                DictationButton(dictation, onClick = { actions.toggleDictation(hideKeyboard) }, enabled = askable && (!chat.running || dictation.active))
-            } else {
-                DictationButton(dictation, onClick = onAllowMicrophone, enabled = askable)
-            }
-            if (chat.running && !hasText) {
-                SendButton(SendIcon.Stop, onClick = actions::stop, enabled = connected)
-            } else {
-                // Something shown is sendable alone: it asks "What's this?" or about the screen.
-                SendButton(SendIcon.Send, onClick = { actions.send(hideKeyboard) }, enabled = askable && connected && (hasText || circled != null || includeScreen))
-            }
-        }
+                }
+            },
+            middle = {
+                if (messages.isNotEmpty()) {
+                    AssistantExchanges(messages, answered, onOpenLuna)
+                } else if (prompts) {
+                    val scroll = rememberScrollState()
+                    Column(Modifier.fillMaxWidth().fadeWhereMore(scroll).verticalScroll(scroll)) {
+                        Entry3PanelPrompts { prompt -> entry3AskAboutScreen(actions.composer, actions::setIncludeScreen, actions::send, prompt) }
+                    }
+                }
+            },
+            aside = { if (asks) AssistantScreenLine(state, actions, onOpenScreenSettings) },
+            ask = {
+                Column(Modifier.fillMaxWidth()) {
+                    val error = (chat.error ?: state.dictation.error?.let(::briefError)).takeIf { !state.targetUnavailable }
+                    if (error != null) {
+                        Text(
+                            error, style = Theme[typography][bodySmall], color = Theme[colors][danger],
+                            modifier = Modifier.padding(start = SheetGutter, end = SheetGutter, top = 4.dp, bottom = 6.dp),
+                        )
+                    }
+                    when {
+                        state.phase == AssistantPhase.SignedOut -> Errand(
+                            stringResource(Res.string.assistant_sign_in), Theme[typography][body], quiet = true,
+                            key = stringResource(Res.string.assistant_open_app), onKey = onSignIn,
+                        )
+                        // Not an error to read and dismiss: a sentence with the one way on.
+                        state.targetUnavailable -> Errand(
+                            stringResource(Res.string.pl4_asst_chat_gone), Theme[typography][headingStyle], quiet = false,
+                            key = stringResource(Res.string.pl4_asst_choose_chat), onKey = onChooseChat,
+                        )
+                        waits -> Box(Modifier.padding(start = PageCardSide, end = PageCardSide, bottom = 12.dp)) {
+                            InputRequestPanel(chat.inputRequests, state.connected, onAnswer = actions::answer, onStop = actions::stop.takeIf { chat.running })
+                        }
+                        // On a cover screen a third line of what is said would stand in the rim's light.
+                        else -> AssistantAskLine(keys, rim, headed = fit.header, lines = if (!rim) 4 else if (fit.maxHeight < 400.dp) 2 else 3, onFocus = { focused = it })
+                    }
+                }
+            },
+            foot = { if (rim) AssistantRimKey(keys) },
+        )
+    }
+}
+
+/** The one thing to do before anything can be asked: why, in a sentence, and the lit key for it over the whole width. */
+@Composable
+private fun Errand(why: String, style: TextStyle, quiet: Boolean, key: String, onKey: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(start = SheetGutter, end = SheetGutter, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Text(why, style = style, color = Theme[colors][if (quiet) textSecondary else textColor])
+        Button(key, onClick = onKey, modifier = Modifier.fillMaxWidth(), size = ButtonSize.Large)
     }
 }
 
 /**
- * The screen, offered for the first question in the composer's tray: sent only once the user says yes.
- * Shows the screenshot's thumbnail and the app it came from either way.
+ * The panel's parts, one under the other, sharing out the height there is. The first line, the line to ask on and the
+ * [foot] have theirs first; then the [aside], whole or not at all, since half a row can't be read or pressed. The [middle],
+ * which scrolls, takes what is left, and nothing where that isn't a line. With [askFirst] the line to ask on stands over
+ * the middle: what is being said takes the place where the question to it stood.
  */
 @Composable
-private fun ScreenChip(screen: ScreenCapture, included: Boolean, onIncluded: (Boolean) -> Unit) {
-    val context = screen.context
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Row(
-        Modifier
-            .clip(shape)
-            .background(if (included) Theme[colors][accentSoft] else Theme[colors][surface2], shape)
-            .border(if (included) 1.5.dp else 1.dp, if (included) Theme[colors][accentText] else Theme[colors][stroke], shape)
-            .clickable(
-                role = Role.Checkbox,
-                onClickLabel = stringResource(if (included) Res.string.assistant_leave_screen_out else Res.string.assistant_include_screen),
-            ) { onIncluded(!included) }
-            .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = if (included) 0.dp else 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val thumb = screen.screenshot?.let { rememberImageBitmap(it, maxEdge = 160) }
-        Box(
-            Modifier.size(width = 28.dp, height = 44.dp).clip(RoundedCornerShape(Theme[radii][radiusMedium])).background(Theme[colors][surface]),
-            contentAlignment = Alignment.Center,
-        ) {
-            when {
-                thumb != null -> Image(thumb, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                screen.pending > 0 -> Spinner(Modifier.size(16.dp))
-                else -> UnstyledIcon(Lucide.ScanText, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(18.dp))
+private fun PanelParts(
+    modifier: Modifier,
+    askFirst: Boolean,
+    head: @Composable () -> Unit,
+    middle: @Composable () -> Unit,
+    aside: @Composable () -> Unit,
+    ask: @Composable () -> Unit,
+    foot: @Composable () -> Unit,
+) {
+    Layout(contents = listOf(head, middle, aside, ask, foot), modifier = modifier) { (heads, middles, asides, asks, feet), constraints ->
+        var left = constraints.maxHeight
+        fun List<Measurable>.inTurn(): List<Placeable> = map { part ->
+            part.measure(constraints.copy(minHeight = 0, maxHeight = left)).also { left = (left - it.height).coerceAtLeast(0) }
+        }
+        val top = heads.inTurn()
+        val line = asks.inTurn()
+        val under = feet.inTurn()
+        val beside = asides.map { it.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)) }
+            .takeIf { whole -> whole.sumOf { it.height } <= left }.orEmpty()
+        left -= beside.sumOf { it.height }
+        val between = if (left < (LineRoom * fontScale).roundToPx()) emptyList() else middles.inTurn()
+        val parts = if (askFirst) top + line + between + beside + under else top + between + beside + line + under
+        layout(constraints.maxWidth, constraints.constrainHeight(parts.sumOf { it.height })) {
+            var y = 0
+            for (part in parts) {
+                part.placeRelative(0, y)
+                y += part.height
             }
-        }
-        Column(Modifier.weight(1f, fill = false)) {
-            Text(
-                stringResource(if (included) Res.string.assistant_this_screen else Res.string.assistant_include_this_screen),
-                style = Theme[typography][label].copy(fontWeight = FontWeight.Medium),
-                color = Theme[colors][textColor],
-            )
-            Text(
-                when {
-                    screen.pending > 0 && context.isEmpty -> stringResource(Res.string.assistant_reading_screen)
-                    context.screenshot == null -> listOfNotNull(screen.app, stringResource(Res.string.assistant_text_only)).joinToString(" · ")
-                    else -> screen.app ?: stringResource(Res.string.assistant_screenshot)
-                },
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (included) {
-            IconButton(Lucide.X, contentDescription = stringResource(Res.string.assistant_leave_screen_out), onClick = { onIncluded(false) })
-        } else {
-            Button(stringResource(Res.string.assistant_add), onClick = { onIncluded(true) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.Plus)
         }
     }
 }
+
+/** How tall the assistant's panel may be, and whether its first line fits over the line to ask on ([assistantCardFit]). */
+internal data class AssistantCardFit(val maxHeight: Dp, val header: Boolean)
 
 /**
- * Android said the screen was coming and sent none of it: the assistant settings don't share the screen.
- * Says so and where to change it, instead of a chip that waits forever.
+ * The panel's share of [window], what the keyboard leaves of the screen: three quarters of a tall one, the app behind
+ * showing above it; more of a short one (the cover screen, a phone on its side), so a reply has room there; and with
+ * the keyboard up on one of those, all but a strip and without the first line, so the field and its key stay whole. Back
+ * puts the keyboard away, and the first line is there again. It never jumps while the keyboard slides.
  */
-@Composable
-private fun ScreenUnavailable(onOpenSettings: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Row(
-        Modifier
-            .clip(shape)
-            .background(Theme[colors][surface2], shape)
-            .border(1.dp, Theme[colors][stroke], shape)
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(width = 28.dp, height = 44.dp), contentAlignment = Alignment.Center) {
-            UnstyledIcon(Lucide.ScanText, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(18.dp))
-        }
-        Column(Modifier.weight(1f, fill = false)) {
-            Text(stringResource(Res.string.assistant_cant_see_screen), style = Theme[typography][label].copy(fontWeight = FontWeight.Medium), color = Theme[colors][textColor])
-            Text(
-                stringResource(Res.string.assistant_turn_on_screen_text),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-                // Two lines: the setting's name runs longer in most languages than in English.
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Button(stringResource(Res.string.common_settings), onClick = onOpenSettings, variant = ButtonVariant.Secondary, size = ButtonSize.Small)
-    }
+internal fun assistantCardFit(window: Dp): AssistantCardFit {
+    val share = minOf(window * 0.88f, maxOf(window * 0.75f, 340.dp))
+    val height = maxOf(share, minOf(window - WindowStrip, HeaderRoom))
+    return AssistantCardFit(height, header = height >= HeaderRoom)
 }
 
-/** The part the user circled, held for their question: the crop as it is, to circle again or drop. */
-@Composable
-private fun CircledChip(part: ScreenContext, onCircleAgain: () -> Unit, onRemove: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Row(
-        Modifier
-            .clip(shape)
-            .background(Theme[colors][accentSoft], shape)
-            .border(1.5.dp, Theme[colors][accentText], shape)
-            .padding(start = 6.dp, top = 6.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val crop = part.screenshot?.let { rememberImageBitmap(it, maxEdge = 320) }
-        Box(Modifier.heightIn(max = 56.dp).width(96.dp), contentAlignment = Alignment.Center) {
-            // Whole, not cropped again: a wide strip should still read as the strip that was circled.
-            if (crop != null) {
-                Image(crop, contentDescription = stringResource(Res.string.assistant_what_you_circled), contentScale = ContentScale.Fit, modifier = Modifier.clip(RoundedCornerShape(Theme[radii][radiusMedium])))
-            } else {
-                Spinner(Modifier.size(16.dp))
-            }
-        }
-        Column(Modifier.weight(1f, fill = false)) {
-            Text(stringResource(Res.string.assistant_circled), style = Theme[typography][label].copy(fontWeight = FontWeight.Medium), color = Theme[colors][textColor])
-            part.app?.let {
-                Text(it, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        IconButton(Lucide.LassoSelect, contentDescription = stringResource(Res.string.assistant_circle_again), onClick = onCircleAgain)
-        IconButton(Lucide.X, contentDescription = stringResource(Res.string.assistant_remove_circled), onClick = onRemove)
-    }
-}
+/** What a window too short for the first line still shows of the app behind. */
+private val WindowStrip = 8.dp
 
-/** How long Loading waits before it shows its spinner: a call-up's read of the saved pick is usually done by then. */
-private const val SPINNER_DELAY_MS = 400L
+/** What the first line and the line to ask on, with the screen on offer between them, take together. */
+private val HeaderRoom = 240.dp
+
+/** A line of words with the margins round it, before the user's text size. */
+private val LineRoom = 44.dp

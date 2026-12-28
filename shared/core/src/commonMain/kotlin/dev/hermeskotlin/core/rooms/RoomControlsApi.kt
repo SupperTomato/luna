@@ -1,8 +1,6 @@
 package dev.hermeskotlin.core.rooms
 
-import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
-import dev.hermeskotlin.core.rpc.JsonRpcClient
 import dev.hermeskotlin.core.rpc.RpcException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -72,14 +70,15 @@ private val REVISION = Regex("expected[_ ]revision|stale revision|revision confl
  * The room controls beside [RoomsApi]'s core calls (rooms-bots, round 3): settings, Continue, Discard, file download
  * and member changes. Each one changes the room on the gateway for every client, so the screen asks first.
  */
-class RoomControlsApi(private val connection: GatewayConnection) {
+class RoomControlsApi(connection: GatewayConnection, route: RoomRoute? = null) {
+    private val rpc = RoomRpc(connection, route)
 
     /**
      * `groups.context`: the room's purpose, notes and routing, idempotently by [eventId]; members see them from the
      * next message. [routing] null keeps the room's routing as it is (a gateway older than routing gets none).
      */
     suspend fun setContext(roomId: String, eventId: String, purpose: String, notes: String, routing: String?, leadMemberId: String?): RoomContext? {
-        val reply = client().request("groups.context", buildJsonObject {
+        val reply = rpc.request("groups.context", buildJsonObject {
             put("room_id", roomId)
             put("event_id", eventId)
             put("purpose", purpose)
@@ -93,7 +92,7 @@ class RoomControlsApi(private val connection: GatewayConnection) {
 
     /** `groups.continue`: one more budget of rounds and messages for the discussion paused at its cap. */
     suspend fun continueDiscussion(roomId: String, discussionEventId: String) {
-        client().request("groups.continue", buildJsonObject {
+        rpc.request("groups.continue", buildJsonObject {
             put("room_id", roomId)
             put("discussion_event_id", discussionEventId)
         }, timeoutMs = SLOW_MS)
@@ -101,7 +100,7 @@ class RoomControlsApi(private val connection: GatewayConnection) {
 
     /** `groups.discard`: drops one failed member task for good, the exact attempt the room's state carried. */
     suspend fun discard(roomId: String, action: RoomPendingAction) {
-        client().request("groups.discard", buildJsonObject {
+        rpc.request("groups.discard", buildJsonObject {
             put("room_id", roomId)
             action.memberId?.let { put("member_id", it) }
             action.taskId?.let { put("task_id", it) }
@@ -112,7 +111,7 @@ class RoomControlsApi(private val connection: GatewayConnection) {
     /** `groups.attachment.download`: one committed file of the message [eventId], whole. */
     @OptIn(ExperimentalEncodingApi::class)
     suspend fun download(roomId: String, eventId: String, attachmentId: String): RoomDownload {
-        val reply = client().request("groups.attachment.download", buildJsonObject {
+        val reply = rpc.request("groups.attachment.download", buildJsonObject {
             put("room_id", roomId)
             put("event_id", eventId)
             put("attachment_id", attachmentId)
@@ -129,7 +128,7 @@ class RoomControlsApi(private val connection: GatewayConnection) {
      * it. The room must be idle: a busy one is refused (see [roomControlRefusal]).
      */
     suspend fun updateMembers(method: String, roomId: String, eventId: String, expectedRevision: Int, members: List<RoomMemberInput>): Room? {
-        val reply = client().request(method, buildJsonObject {
+        val reply = rpc.request(method, buildJsonObject {
             put("room_id", roomId)
             put("event_id", eventId)
             if (method == MEMBERS_UPDATE) put("expected_revision", expectedRevision)
@@ -145,11 +144,9 @@ class RoomControlsApi(private val connection: GatewayConnection) {
             }
         }, timeoutMs = SLOW_MS) as? JsonObject
         val room = reply?.get("room") ?: return null
-        return runCatching { dev.hermeskotlin.core.network.HermesJson.decodeFromJsonElement(Room.serializer(), room) }.getOrNull()
+        val updated = runCatching { dev.hermeskotlin.core.network.HermesJson.decodeFromJsonElement(Room.serializer(), room) }.getOrNull() ?: return null
+        return rpc.bind(updated, roomId, room)
     }
-
-    private fun client(): JsonRpcClient = (connection.state.value as? ConnectionState.Connected)?.client
-        ?: throw RpcException(0, "Not connected to the gateway.")
 
     companion object {
         /** The current gateway's member edit (with the room's revision); [SET_MEMBERS] is hermesjr's name for it. */

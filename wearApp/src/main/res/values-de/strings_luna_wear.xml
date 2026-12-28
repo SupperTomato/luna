@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Luna on the watch: the tile's counts (LunaWatchTile.kt). -->
 <resources>
+    <string name="wear_now_listening">Hört zu</string>
+    <string name="wear_now_speaking">Spricht</string>
+
     <plurals name="luna_wear_tile_chats">
         <item quantity="one">%d Chat</item>
         <item quantity="other">%d Chats</item>

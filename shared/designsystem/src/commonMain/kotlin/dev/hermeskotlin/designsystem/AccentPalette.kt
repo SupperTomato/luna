@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.lerp
 import kotlin.math.pow
 
 /** The accent the app is drawn in, for colors outside the theme's tokens (the assistant's edge light). */
-val LocalAccentPalette = staticCompositionLocalOf { AccentPalette.Blue }
+val LocalAccentPalette = staticCompositionLocalOf { AccentPalette.Moonlight }
 
 /**
  * The colors one accent gives a scheme: [accent] as a fill with [onAccent] on it, [text] for the accent as
@@ -30,12 +30,12 @@ class AccentColors(
 )
 
 /**
- * An accent the user can pick in Settings. [Blue] is Luna blue #2F6BF5: one fill with white on it in both
- * schemes, and a lighter blue for text on dark. The others use their accent as fill and text alike, so a preset
+ * An accent the user can pick in Settings; [Moonlight] is the one Luna comes with. [Blue] is one fill with white on it in
+ * both schemes, and a lighter blue for text on dark. The others use their accent as fill and text alike, so a preset
  * only needs a light and a dark accent. Light accents carry white text and dark accents near-black text, each
  * at 4.5:1 or more, and every accent's text reads at 4.5:1 on its background (AccentPaletteTest).
  *
- * Luna's Moonlight style draws each accent as [night] (its dark side) and [dawn] (its light side): Gold gives exact
+ * Luna's own look draws each accent as [night] (its dark side) and [dawn] (its light side): [Moonlight] gives exact
  * values from the design; the others are worked out from their [dark] and [light] colours (LunaContrastTest).
  */
 class AccentPalette private constructor(
@@ -49,34 +49,40 @@ class AccentPalette private constructor(
     companion object {
         private val DarkText = Color(0xFF0A0A0C)
 
+        private val MoonInk = Color(0xFF17130B)
+        private val DayInk = Color(0xFF1B1C20)
+
         /**
-         * Luna's moonlight gold, the default: a warm gold fill with deep brown text at Night, a deeper gold at Dawn.
-         * Its own values, from the design's tokens; the older styles get a gold that reads on their grounds.
+         * The Moon's own light, the default: near-white with a trace of warmth at Night, ink by Day. It is stored as
+         * "Gold", the name Luna's default accent has always had in settings and backups.
          */
-        val Gold = AccentPalette(
+        val Moonlight = AccentPalette(
             "Gold",
-            light = AccentColors(Color(0xFF855A08), Color.White, text = Color(0xFF855A08), soft = Color(0xFF855A08).copy(alpha = 0.10f)),
-            dark = AccentColors(Color(0xFFF2CE86), Color(0xFF1D1405), text = Color(0xFFF2CE86), soft = Color(0xFFF2CE86).copy(alpha = 0.14f)),
-            black = AccentColors(Color(0xFFF2CE86), Color(0xFF1D1405), text = Color(0xFFF2CE86), soft = Color(0xFFF2CE86).copy(alpha = 0.14f)),
+            light = AccentColors(DayInk, Color.White, text = DayInk, soft = DayInk.copy(alpha = 0.08f)),
+            dark = AccentColors(Color(0xFFF5EAD3), MoonInk, text = Color(0xFFF8E9CB), soft = Color(0xFFF5EAD3).copy(alpha = 0.14f)),
+            black = AccentColors(Color(0xFFF5EAD3), MoonInk, text = Color(0xFFF8E9CB), soft = Color(0xFFF5EAD3).copy(alpha = 0.14f)),
             night = AccentColors(
-                accent = Color(0xFFF2CE86), onAccent = Color(0xFF1D1405), text = Color(0xFFF6DBA5),
-                soft = Color(0xFFF2CE86).copy(alpha = 0.13f),
-                bubble = Color(0xFFF2CE86).copy(alpha = 0.195f), bubbleStroke = Color(0xFFF2CE86).copy(alpha = 0.32f),
-                high = Color(0xFFFFEFCB), low = Color(0xFFC2913F),
-                stroke = Color(0xFFF2CE86).copy(alpha = 0.34f), glow = Color(0xFFF2CE86).copy(alpha = 0.4f),
-                onBubble = Color(0xFFF8EEDA),
+                accent = Color(0xFFF5EAD3), onAccent = MoonInk, text = Color(0xFFF8E9CB),
+                soft = Color(0xFFF5EAD3).copy(alpha = 0.13f),
+                bubble = Color(0xFFF5EAD3).copy(alpha = 0.10f), bubbleStroke = Color.Transparent,
+                high = Color(0xFFFFFBF1), low = Color(0xFFD6C39D),
+                stroke = Color(0xFFF5EAD3).copy(alpha = 0.36f), glow = Color(0xFFFFEECD).copy(alpha = 0.30f),
+                onBubble = Color(0xFFF7F2E8),
             ),
             dawn = AccentColors(
-                accent = Color(0xFFDDA746), onAccent = Color(0xFF2A1C04), text = Color(0xFF6B4706),
-                soft = Color(0xFFC98A2E).copy(alpha = 0.14f),
-                bubble = Color(0xFFFEEECF), bubbleStroke = Color(0xFFB08028).copy(alpha = 0.22f),
-                high = Color(0xFFF7DA97), low = Color(0xFFA9741F),
-                stroke = Color(0xFF966414).copy(alpha = 0.3f), glow = Color(0xFFDDA746).copy(alpha = 0.45f),
-                onBubble = Color(0xFF2A2210),
+                accent = DayInk, onAccent = Color.White, text = DayInk,
+                soft = DayInk.copy(alpha = 0.08f),
+                bubble = DayInk.copy(alpha = 0.07f), bubbleStroke = Color.Transparent,
+                high = Color(0xFF3A3C43), low = Color(0xFF0D0E10),
+                stroke = DayInk.copy(alpha = 0.34f), glow = DayInk.copy(alpha = 0.18f),
+                onBubble = Color(0xFF16171A),
             ),
         )
 
-        /** Moonlight silver, periwinkle, rose and the aurora's mint: Luna's other accents. */
+        /** The gold of a harvest moon, low over the fields. */
+        val Harvest = mixed("Harvest", light = Color(0xFF7A5200), dark = Color(0xFFFFC65C))
+
+        /** Silver, rose, the aurora's mint and periwinkle: Luna's other lights. */
         val Silver = mixed("Silver", light = Color(0xFF5B6577), dark = Color(0xFFC9D1E0))
         val Rose = mixed("Rose", light = Color(0xFFB23A6E), dark = Color(0xFFF2A7C3))
         val Aurora = mixed("Aurora", light = Color(0xFF0B6E59), dark = Color(0xFF7FE0C9))
@@ -105,14 +111,14 @@ class AccentPalette private constructor(
         )
 
         /** Every preset, Luna's first: the order the accent picker shows them in. */
-        val all: List<AccentPalette> = listOf(Gold, Silver, Rose, Aurora, Periwinkle, Blue, Violet, Green, Orange, Pink, Teal, Olympus)
+        val all: List<AccentPalette> = listOf(Moonlight, Harvest, Silver, Rose, Aurora, Periwinkle, Blue, Violet, Green, Orange, Pink, Teal, Olympus)
 
         /**
-         * The palette called [name]: a preset's name, or a custom colour as `#RRGGBB` ([custom]); [Blue] for a name
-         * this version doesn't know.
+         * The palette called [name]: a preset's name, or a custom colour as `#RRGGBB` ([custom]); [Moonlight] for
+         * a name this version doesn't know.
          */
         fun named(name: String?): AccentPalette =
-            all.firstOrNull { it.name == name } ?: parseAccentHex(name)?.let(::custom) ?: Blue
+            all.firstOrNull { it.name == name } ?: parseAccentHex(name)?.let(::custom) ?: Moonlight
 
         /**
          * A palette from any one colour, as a custom or system accent is. The fill is the colour itself, with white or
@@ -146,15 +152,15 @@ class AccentPalette private constructor(
     }
 }
 
-/** The lightest Night ground accent text sits on: surface 3 with the soft tint, over the sky's top. */
-private val NIGHT_GROUND = Color(0xFF262A3A)
+/** The lightest Night ground accent text sits on: surface 3 on a sheet, just under its lit edge. */
+private val NIGHT_GROUND = Color(0xFF45423C)
 
-/** The darkest Dawn ground accent text sits on: surface 3 with the soft tint, over the paper. */
-private val DAWN_GROUND = Color(0xFFE6DBC8)
+/** The darkest Day ground accent text sits on: surface 3 with the soft tint, over the page's foot. */
+private val DAWN_GROUND = Color(0xFFC6C8CC)
 
 /**
  * An accent's Night colours, worked out from its dark ones: the same fill and text on it, its text lightened until it
- * reads on the lightest Night ground, a translucent bubble with light text, the fill's highlight and shadow.
+ * reads on the lightest Night ground, a faint bubble with light text, the fill's highlight and shadow.
  */
 internal fun moonlightNightAccent(dark: AccentColors): AccentColors {
     val fill = dark.accent
@@ -163,19 +169,19 @@ internal fun moonlightNightAccent(dark: AccentColors): AccentColors {
         onAccent = dark.onAccent,
         text = readableOn(lerp(dark.text, Color.White, 0.18f), NIGHT_GROUND),
         soft = fill.copy(alpha = 0.13f),
-        bubble = fill.copy(alpha = 0.2f),
-        bubbleStroke = fill.copy(alpha = 0.32f),
-        high = lerp(fill, Color.White, 0.6f),
-        low = lerp(fill, Color.Black, 0.22f),
-        stroke = fill.copy(alpha = 0.34f),
-        glow = fill.copy(alpha = 0.4f),
+        bubble = fill.copy(alpha = 0.16f),
+        bubbleStroke = Color.Transparent,
+        high = lerp(fill, Color.White, 0.42f),
+        low = lerp(fill, Color.Black, 0.18f),
+        stroke = fill.copy(alpha = 0.36f),
+        glow = fill.copy(alpha = 0.3f),
         onBubble = lerp(Color.White, fill, 0.2f),
     )
 }
 
 /**
- * An accent's Dawn colours, worked out from its light ones: the same fill and text on it, its text darkened until it
- * reads on the darkest Dawn ground, a pale opaque bubble with dark text.
+ * An accent's Day colours, worked out from its light ones: the same fill and text on it, its text darkened until it
+ * reads on the darkest Day ground, a pale opaque bubble with dark text.
  */
 internal fun moonlightDawnAccent(light: AccentColors): AccentColors {
     val fill = light.accent
@@ -184,13 +190,13 @@ internal fun moonlightDawnAccent(light: AccentColors): AccentColors {
         onAccent = light.onAccent,
         text = readableOn(light.text, DAWN_GROUND),
         soft = fill.copy(alpha = 0.12f),
-        bubble = fill.copy(alpha = 0.14f).compositeOver(Color.White),
-        bubbleStroke = fill.copy(alpha = 0.24f),
-        high = lerp(fill, Color.White, 0.45f),
-        low = lerp(fill, Color.Black, 0.25f),
-        stroke = lerp(fill, Color.Black, 0.2f).copy(alpha = 0.32f),
-        glow = fill.copy(alpha = 0.4f),
-        onBubble = Color(0xFF151822),
+        bubble = fill.copy(alpha = 0.12f).compositeOver(Color.White),
+        bubbleStroke = Color.Transparent,
+        high = lerp(fill, Color.White, 0.16f),
+        low = lerp(fill, Color.Black, 0.22f),
+        stroke = lerp(fill, Color.Black, 0.2f).copy(alpha = 0.34f),
+        glow = fill.copy(alpha = 0.24f),
+        onBubble = Color(0xFF16171A),
     )
 }
 

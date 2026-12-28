@@ -21,3 +21,13 @@ internal fun SavedGateway.savedLabel(): String {
         .collectAsStateWithLifecycle(gateways.list.value.labelOf())
     return saved
 }
+
+/** Where a page's numbers come from, said under its title: the gateway's label while there are others to tell it from, else null. */
+@Composable
+internal fun SavedGateway.savedPlace(): String? {
+    val gateways = koinInject<GatewayRepository>()
+    fun GatewayList.placeOf() = (find(url)?.label ?: label).takeIf { this.gateways.size > 1 }
+    val place by remember(gateways, this) { gateways.list.map { it.placeOf() }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(gateways.list.value.placeOf())
+    return place
+}

@@ -10,11 +10,13 @@ import dev.hermeskotlin.core.magpie.ToolsPeriod
 import dev.hermeskotlin.core.magpie.ToolsReply
 import dev.hermeskotlin.core.magpie.ToolsSearch
 import dev.hermeskotlin.core.magpie.ToolsSearchApi
+import dev.hermeskotlin.core.magpie.ToolsSearchFailed
 import dev.hermeskotlin.core.magpie.ToolsSearchHermes
 import dev.hermeskotlin.core.magpie.ToolsServer
 import dev.hermeskotlin.core.magpie.ToolsStats
 import dev.hermeskotlin.core.magpie.ToolsTool
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Draws the Tools tab from made-up data, on a phone (light and dark) and a desktop window. */
@@ -117,6 +119,41 @@ class MagpieToolsSnapshotTest {
     fun desktop() {
         val file = magpieLunaSnapshot("tools-desktop", widthDp = 1100, heightDp = 3000) { MagpieToolsView(reply, ToolsPeriod.Week) }
         assertTrue(file.length() > 1000)
+    }
+
+    /** What a tap opens: a server with its days and its tools, one that waits to be signed in to, a failure, and a server to add. */
+    @Test
+    fun pages() {
+        val files = listOf(
+            magpieLunaSnapshot("tools-server", heightDp = 1200) { MagpieToolsServerPage(reply.servers.first(), reply) },
+            magpieLunaSnapshot("tools-server-signed-out", heightDp = 500, dark = true) { MagpieToolsServerPage(reply.servers.first { it.name == "maps" }, reply) },
+            magpieLunaSnapshot("tools-failure", heightDp = 500, dark = true) { MagpieToolsFailurePage(reply.failures.first(), "Acme Search") },
+            magpieLunaSnapshot("tools-to-add", heightDp = 500) { MagpieToolsCataloguePage(reply.catalog.first()) },
+        )
+        files.forEach { assertTrue(it.length() > 1000, "nothing drawn to $it") }
+    }
+
+    /** Hermes searches with a backend of its own, and the provider picked for the other apps couldn't answer the last time. */
+    @Test
+    fun aSearchPastMagpie() {
+        val search = ToolsSearch(
+            hermes = ToolsSearchHermes("own-search"),
+            mode = "named",
+            provider = "model-c",
+            failed = ToolsSearchFailed(instead = "Search API 1", why = "no credit left"),
+            apisFirst = true,
+            apis = reply.search?.apis.orEmpty(),
+            mix = "all",
+        )
+        val file = magpieLunaSnapshot("tools-own-search", heightDp = 5200, dark = true) { MagpieToolsView(reply.copy(search = search)) }
+        assertTrue(file.length() > 1000)
+    }
+
+    @Test
+    fun whatNeedsALookStandsFirst() {
+        val failing = server("broken", "", "remote", listOf(10), listOf(4))
+        // Then the one that isn't signed in, and the others by how often they were called.
+        assertEquals(listOf("broken", "maps", "acme-search", "notes", "calendar"), toolsInOrder(reply.servers + failing).take(5).map { it.name })
     }
 
     @Test

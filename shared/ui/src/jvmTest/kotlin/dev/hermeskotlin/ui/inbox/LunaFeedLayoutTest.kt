@@ -19,13 +19,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -113,7 +114,9 @@ class LunaFeedLayoutTest {
             }
         }
         val names = listOf("Morning server check", "Renew the TLS certificates")
-        for (name in names) {
+        val ids = names.map { name -> jobs.jobs.first { it.displayName == name }.id }
+        for ((id, name) in ids.zip(names)) {
+            onNode(hasScrollToIndexAction()).performScrollToKey(id)
             val title = onNodeWithText(name, useUnmergedTree = true)
             title.assertIsDisplayed()
             val layout = title.layout()
@@ -124,12 +127,14 @@ class LunaFeedLayoutTest {
             assertTrue(layout.getLineBottom(lastLine) <= layout.size.height + 1f, "Clipped height $context")
             val rightEdge = (0..lastLine).maxOf(layout::getLineRight)
             assertTrue(rightEdge <= layout.size.width + 1f, "Clipped width $context, right edge $rightEdge")
-            onNodeWithContentDescription("Run $name on schedule").assertIsDisplayed()
         }
-        onNodeWithText("next run", useUnmergedTree = true).assertIsDisplayed()
-        onNodeWithText("last run", useUnmergedTree = true).assertIsDisplayed()
-        onNodeWithContentDescription("Run ${names.first()} on schedule").assertIsOn().performClick()
-        runOnIdle { assertEquals(listOf(jobs.jobs.first { it.displayName == names.first() }.id to true), changed) }
+        // The one that broke says so in its row.
+        onNodeWithText("Last run failed", useUnmergedTree = true).assertIsDisplayed()
+        // Holding a row offers to pause its job.
+        onNode(hasScrollToIndexAction()).performScrollToKey(ids.first())
+        onNodeWithText(names.first()).performTouchInput { longClick() }
+        onNodeWithText("Pause").performClick()
+        runOnIdle { assertEquals(listOf(ids.first() to true), changed) }
     }
 
     @Test
@@ -145,7 +150,7 @@ class LunaFeedLayoutTest {
                         InboxView(InboxUiState(runs = runs, loading = false, groups = InboxGroups(layout = InboxLayout.List)),
                             PreviewInboxActions, onBack = {}, onOpenSettings = {}, runsList = list, needs = emptyList())
                     }
-                    LunaHomeDock(LunaDockPlace.Inbox, true, { dockPlace = it }, {}, {}, footer.align(Alignment.BottomCenter))
+                    LunaHomeDock(LunaDockPlace.Inbox, 2, { dockPlace = it }, {}, {}, {}, footer.align(Alignment.BottomCenter))
                 }
             }
         }
@@ -158,8 +163,9 @@ class LunaFeedLayoutTest {
         val last = onNodeWithText(runs.last().text, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val home = onNodeWithContentDescription("Chats").assertIsDisplayed()
         val homeBounds = home.fetchSemanticsNode().boundsInRoot
-        assertTrue(last.bottom < homeBounds.top)
-        assertTrue(homeBounds.top - last.bottom < homeBounds.height * 2, "Excess gap above the dock")
+        val ask = onNodeWithText("Ask or find anything").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(last.bottom < ask.top)
+        assertTrue(ask.top - last.bottom < homeBounds.height * 2, "Excess gap above the bar")
         home.performClick()
         runOnIdle { assertEquals(LunaDockPlace.Chats, dockPlace) }
     }
@@ -227,7 +233,7 @@ class LunaFeedLayoutTest {
 
     @Composable
     private fun Phone(fontScale: Float = 1f, content: @Composable () -> Unit) {
-        hermesTheme(AccentPalette.Gold)(MoonlightNight) {
+        hermesTheme(AccentPalette.Moonlight)(MoonlightNight) {
             CompositionLocalProvider(LocalDesktopLayout provides false, LocalDensity provides Density(1f, fontScale)) {
                 Box(Modifier.size(360.dp, 640.dp)) { content() }
             }

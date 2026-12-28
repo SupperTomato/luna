@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Inbox and Today: what waits for the user, what came earlier, and the day as the Moon's path. -->
+<resources>
+    <string-array name="moon_feed_things_need_you">
+        <item>Egy dolog vár rád</item>
+        <item>Két dolog vár rád</item>
+        <item>Három dolog vár rád</item>
+        <item>Négy dolog vár rád</item>
+        <item>Öt dolog vár rád</item>
+        <item>Hat dolog vár rád</item>
+        <item>Hét dolog vár rád</item>
+        <item>Nyolc dolog vár rád</item>
+        <item>Kilenc dolog vár rád</item>
+    </string-array>
+    <string name="moon_feed_many_need_you">%1$d dolog vár rád</string>
+    <plurals name="moon_feed_new_reports">
+        <item quantity="one">%1$d új jelentés</item>
+        <item quantity="other">%1$d új jelentés</item>
+    </plurals>
+    <string name="moon_feed_nothing_new">Nincs újdonság</string>
+    <string name="moon_feed_type_answer">Válasz beírása</string>
+    <string name="moon_feed_earlier">Korábban</string>
+    <string name="moon_feed_failed_because">Sikertelen: %1$s</string>
+    <string name="moon_feed_failed_when">Sikertelen, %1$s</string>
+    <string name="moon_feed_select_several">Több kijelölése</string>
+    <string name="moon_feed_filters_are">A szűrők</string>
+    <string name="moon_feed_groups_hint">Rendezd a feladatokat saját csoportokba, például Munka vagy Személyes. Amíg nincs ilyen, minden feladat külön áll.</string>
+    <string name="moon_feed_follow_off_detail">A jelentései nem kerülnek a beérkezett üzenetek közé</string>
+    <string name="moon_feed_follow_inbox_detail">A jelentései csendben várnak itt</string>
+    <string name="moon_feed_follow_notify_detail">A jelentései ide érkeznek, és értesítenek</string>
+    <string name="moon_feed_month_day">%1$s %2$d.</string>
+    <string name="moon_feed_date_and_moon">%1$s %2$s</string>
+    <string name="moon_feed_day_from_to">A nap %1$s és %2$s között, most %3$s</string>
+    <string-array name="moon_feed_things_left">
+        <item>Egy dolog van hátra.</item>
+        <item>Két dolog van hátra.</item>
+        <item>Három dolog van hátra.</item>
+        <item>Négy dolog van hátra.</item>
+        <item>Öt dolog van hátra.</item>
+        <item>Hat dolog van hátra.</item>
+        <item>Hét dolog van hátra.</item>
+        <item>Nyolc dolog van hátra.</item>
+        <item>Kilenc dolog van hátra.</item>
+    </string-array>
+    <string name="moon_feed_many_left">%1$d dolog van hátra.</string>
+    <string name="moon_feed_none_left">Mára nem maradt semmi.</string>
+    <string name="moon_feed_nothing_planned">A nap hátralévő részére nincs semmi tervezve.</string>
+    <string name="moon_feed_next_is">%2$s-kor következik: %1$s.</string>
+    <string name="moon_feed_hermes_runs">A Hermes %2$s-kor futtatja: %1$s.</string>
+    <string name="moon_feed_still_to_come">Még hátravan</string>
+    <string name="moon_feed_done_by_hermes">A Hermes elvégezte</string>
+    <string name="moon_feed_runs_alone">Magától fut</string>
+    <string name="moon_feed_runs_alone_on">%1$s, magától fut</string>
+    <string name="moon_feed_brief_paused">A feladata szünetel, így új nem jön magától.</string>
+    <string name="moon_feed_brief_waits">Az első összefoglaló itt jelenik meg, amint a feladata lefutott. Ütemezése: %1$s. Ha most futtatod, az fizetős modellhívás.</string>
+    <string name="moon_feed_brief_next">A legutóbbi egy elmúlt napról szól. Ütemezése: %1$s. Ha most futtatod, az fizetős modellhívás.</string>
+    <string name="moon_feed_brief_setup">A Hermes egy pillantásra leírja a napodat: mi vár döntésre, mi esedékes, elfogadható javaslatok és ami közeleg. A kezdőképernyő widgetjét is ez tölti fel.</string>
+    <string name="moon_feed_also_today">Ma még</string>
+    <string name="moon_feed_yes">Igen, csináld</string>
+    <string name="moon_feed_percent">%1$d%</string>
+    <string name="moon_feed_goal_due">határidő: %1$s</string>
+    <string name="moon_feed_goal_led_by">vezeti: %1$s</string>
+    <string name="moon_feed_goal_milestones">Mérföldkövek</string>
+    <string name="moon_feed_goal_delete_detail">Eltűnik az átjáróról, a mérföldköveivel együtt.</string>
+    <string name="moon_feed_goal_whose">Kié a cél</string>
+    <string name="moon_feed_goal_stands">Hol tart</string>
+    <string name="moon_feed_recap_away">%1$s távollét</string>
+</resources>

@@ -1,17 +1,17 @@
 package dev.hermeskotlin.core.rooms
 
 import dev.hermeskotlin.core.chat.OutgoingAttachment
-import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.network.HermesJson
-import dev.hermeskotlin.core.rpc.JsonRpcClient
 import dev.hermeskotlin.core.rpc.RpcException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -21,20 +21,26 @@ import kotlinx.serialization.json.putJsonObject
  * system the gateway serves for every client (`groups.*`). Room log events are read with a cursor and
  * the transcript is rebuilt from them, so a missed stretch of socket costs nothing.
  */
-class RoomsApi(private val connection: GatewayConnection) {
+class RoomsApi(private val connection: GatewayConnection, private val route: RoomRoute? = null) {
+    private val rpc = RoomRpc(connection, route)
+
+    /** The returned API cannot fall back to another profile if a read or write is refused. */
+    fun forRoute(route: RoomRoute?): RoomsApi = if (this.route == route) this else RoomsApi(connection, route)
 
     /** `groups.capabilities`: whether this gateway hosts rooms at all (`driver`), and its limits. */
     suspend fun capabilities(): RoomCapabilities =
-        decode(client().request("groups.capabilities", JsonObject(emptyMap())), RoomCapabilities.serializer(), "room capabilities")
+        decode(rpc.request("groups.capabilities", JsonObject(emptyMap())), RoomCapabilities.serializer(), "room capabilities")
+
+    /** Explicit, host-wide groups.list_all; older and profile-scoped connections get a labelled groups.list. */
+    suspend fun listAll(profile: String?): HostedRooms = rpc.connected().hostedRooms(profile)
 
     /** `groups.list`: rooms this gateway hosts, most recently changed first. */
     suspend fun list(): List<Room> {
-        val reply = client().request("groups.list", JsonObject(emptyMap())) as? JsonObject ?: return emptyList()
-        val rows = reply["rooms"] ?: return emptyList()
+        val reply = rpc.request("groups.list", JsonObject(emptyMap())) as? JsonObject
+        val rows = reply?.get("rooms") ?: throw RpcException(0, "The gateway did not return a room list.")
         // A deleted room can linger as a tombstone; it's gone as far as the user is concerned.
-        return runCatching { HermesJson.decodeFromJsonElement(ListSerializer(Room.serializer()), rows) }
-            .getOrDefault(emptyList())
-            .filter { it.disbandedAt == null }
+        return decode(rows, ListSerializer(Room.serializer()), "a room list").filter { it.disbandedAt == null }
+            .let { if (route == null) it else it.map { room -> room.copy(route = route) } }
     }
 
     /**
@@ -42,7 +48,7 @@ class RoomsApi(private val connection: GatewayConnection) {
      * (2-6): the gateway validates the roster (unique handles, no reserved words) and says so plainly.
      */
     suspend fun create(roomId: String, name: String, members: List<RoomMemberInput>): Room {
-        val reply = client().request(
+        val reply = rpc.request(
             "groups.create",
             buildJsonObject {
                 put("room_id", roomId)
@@ -60,33 +66,36 @@ class RoomsApi(private val connection: GatewayConnection) {
             },
         ) as? JsonObject
         val room = reply?.get("room") ?: throw RpcException(0, "The gateway didn't say what it made.")
-        return decode(room, Room.serializer(), "a room")
+        return rpc.bind(decode(room, Room.serializer(), "a room"), roomId, room)
     }
 
     /** `groups.state`: the room plus how its driver is doing and what waits on the user. */
     suspend fun state(roomId: String): RoomState {
-        val reply = client().request("groups.state", buildJsonObject { put("room_id", roomId) }) as? JsonObject
+        val reply = rpc.request("groups.state", buildJsonObject { put("room_id", roomId) }) as? JsonObject
             ?: throw RpcException(0, "The gateway didn't answer for the room.")
-        return decode(reply, RoomState.serializer(), "a room state")
+        val state = decode(reply, RoomState.serializer(), "a room state")
+        return state.copy(room = rpc.bind(state.room, roomId, reply["room"]))
     }
 
     /** `groups.log`: everything after [sinceSeq], up to [limit] events. */
     suspend fun log(roomId: String, sinceSeq: Int, limit: Int): RoomLogPage {
-        val reply = client().request(
+        val reply = rpc.request(
             "groups.log",
             buildJsonObject {
                 put("room_id", roomId)
                 put("since_seq", sinceSeq)
                 put("limit", limit)
             },
-        ) as? JsonObject ?: return RoomLogPage()
-        return runCatching { HermesJson.decodeFromJsonElement(RoomLogPage.serializer(), reply) }
-            .getOrDefault(RoomLogPage())
+        ) as? JsonObject
+        if (reply?.get("events") !is JsonArray) throw RpcException(0, "The gateway did not return a room log.")
+        val page = decode(reply, RoomLogPage.serializer(), "a room log")
+        if (page.events.any { it.roomId != roomId }) throw RpcException(0, "The gateway returned another room’s messages.")
+        return page
     }
 
     /** Upload to the room authority, not an individual member's runtime session. */
     suspend fun upload(roomId: String, uploadId: String, file: OutgoingAttachment): RoomAttachment {
-        val reply = client().request("groups.attachment.upload", buildJsonObject {
+        val reply = rpc.request("groups.attachment.upload", buildJsonObject {
             put("room_id", roomId)
             put("upload_id", uploadId)
             put("kind", when (file.kind) {
@@ -106,7 +115,7 @@ class RoomsApi(private val connection: GatewayConnection) {
      * double-posts. [threadId] names the conversation line it belongs to.
      */
     suspend fun send(roomId: String, text: String, threadId: String, eventId: String, attachments: List<RoomAttachment> = emptyList()): RoomEvent {
-        val reply = client().request(
+        val reply = rpc.request(
             "groups.send",
             buildJsonObject {
                 put("room_id", roomId)
@@ -120,12 +129,14 @@ class RoomsApi(private val connection: GatewayConnection) {
             timeoutMs = SEND_TIMEOUT_MS,
         ) as? JsonObject
         val event = reply?.get("event") ?: throw RpcException(0, "The gateway didn't take the message.")
-        return decode(event, RoomEvent.serializer(), "a message")
+        return decode(event, RoomEvent.serializer(), "a message").also {
+            if (it.roomId != roomId) throw RpcException(0, "The gateway answered for a different room.")
+        }
     }
 
     /** `groups.stop`: asks the whole room to stop; identified by [cancelId] so a retry is the same ask. */
     suspend fun stop(roomId: String, cancelId: String) {
-        client().request(
+        rpc.request(
             "groups.stop",
             buildJsonObject {
                 put("room_id", roomId)
@@ -139,19 +150,25 @@ class RoomsApi(private val connection: GatewayConnection) {
      * Identified by [cancelId] so a retry after a lost answer is the same ask.
      */
     suspend fun disband(roomId: String, cancelId: String) {
-        client().request(
+        val reply = rpc.request(
             "groups.disband",
             buildJsonObject {
                 put("room_id", roomId)
                 put("cancel_id", cancelId)
             },
             timeoutMs = SEND_TIMEOUT_MS,
-        )
+        ) as? JsonObject
+        // Only a matching tombstone confirms deletion. A partial reply keeps the same cancel id for retry.
+        val tombstone = reply?.get("tombstone") as? JsonObject
+        val ended = (tombstone?.get("disbanded_at") as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull
+        if (tombstone?.get("room_id") != JsonPrimitive(roomId) || ended?.isFinite() != true) {
+            throw RpcException(0, "The gateway did not confirm the room was deleted.")
+        }
     }
 
     /** `groups.rename`: renames the room, idempotently by [eventId]; the renamed room comes back. */
     suspend fun rename(roomId: String, name: String, eventId: String): Room {
-        val reply = client().request(
+        val reply = rpc.request(
             "groups.rename",
             buildJsonObject {
                 put("room_id", roomId)
@@ -160,16 +177,18 @@ class RoomsApi(private val connection: GatewayConnection) {
             },
         ) as? JsonObject
         val room = reply?.get("room") ?: throw RpcException(0, "The gateway didn't say what it renamed.")
-        return decode(room, Room.serializer(), "a room")
+        return rpc.bind(decode(room, Room.serializer(), "a room"), roomId, room)
     }
 
     /** `groups.retry`: gives the failed turn [taskId] another go. */
-    suspend fun retry(roomId: String, taskId: String) {
-        client().request(
+    suspend fun retry(roomId: String, taskId: String, memberId: String? = null, executionGeneration: Int? = null) {
+        rpc.request(
             "groups.retry",
             buildJsonObject {
                 put("room_id", roomId)
                 put("task_id", taskId)
+                memberId?.let { put("member_id", it) }
+                executionGeneration?.let { put("execution_generation", it) }
             },
         )
     }
@@ -187,7 +206,7 @@ class RoomsApi(private val connection: GatewayConnection) {
         choice: String,
         requestId: String,
     ) {
-        client().request(
+        rpc.request(
             "groups.approve",
             buildJsonObject {
                 put("room_id", roomId)
@@ -208,7 +227,7 @@ class RoomsApi(private val connection: GatewayConnection) {
      */
     suspend fun memberSession(roomId: String, profile: String): String? {
         val reply = try {
-            client().request("session.list", buildJsonObject {
+            rpc.connected().client.request("session.list", buildJsonObject {
                 put("profile", profile)
                 put("title", roomSessionTitle(roomId))
             }) as? JsonObject
@@ -224,9 +243,6 @@ class RoomsApi(private val connection: GatewayConnection) {
     private fun <T> decode(element: JsonElement, serializer: KSerializer<T>, what: String): T =
         runCatching { HermesJson.decodeFromJsonElement(serializer, element) }
             .getOrElse { throw RpcException(0, "The gateway's answer wasn't $what.") }
-
-    private fun client(): JsonRpcClient = (connection.state.value as? ConnectionState.Connected)?.client
-        ?: throw RpcException(0, "Not connected to the gateway.")
 
     private companion object {
         /**

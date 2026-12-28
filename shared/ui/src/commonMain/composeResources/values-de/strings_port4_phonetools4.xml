@@ -38,7 +38,7 @@
     <string name="ptl4_at_arm_needs_code">Lege zuerst einen Diebstahlcode fest.</string>
     <string name="ptl4_at_section_tools">Werkzeuge</string>
     <string name="ptl4_at_tools_master_off">Telefon-Werkzeuge sind aus: Schalte sie unter Einstellungen › Telefon-Werkzeuge ein, damit diese den Agenten erreichen.</string>
-    <string name="ptl4_at_ask_note">Solange „Zuerst fragen“ eines Werkzeugs an ist (Einstellungen › Telefon-Werkzeuge), fragt jede Nutzung zuerst auf dem Telefon. Wer ein gesperrtes Telefon hält, kann nichts erlauben: Für ein verlorenes oder gestohlenes Telefon schalte „Zuerst fragen“ für die Werkzeuge aus, die sofort handeln sollen.</string>
+    <string name="ptl4_at_ask_note">Noch lassen sich diese Werkzeuge nicht ohne Rückfrage nutzen. Auf einem verlorenen Telefon bleiben ihre Fragen unbeantwortet.</string>
     <string name="ptl4_at_section_allow">Was Android erlauben muss</string>
     <string name="ptl4_at_allow_camera">Kamera erlauben</string>
     <string name="ptl4_at_allow_mic">Mikrofon erlauben</string>

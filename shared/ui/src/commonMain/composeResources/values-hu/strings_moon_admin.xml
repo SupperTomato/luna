@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Átjáró kezelése: hogy van a gép, hol tart egy-egy oldal, mit csinál egy feladat és hogyan sikerült. -->
+<resources>
+    <string name="moon_admin_show">%1$s megjelenítése</string>
+    <string name="moon_admin_hide">%1$s elrejtése</string>
+    <plurals name="moon_admin_printed">
+        <item quantity="one">Amit kiírt, %1$d sor</item>
+        <item quantity="other">Amit kiírt, %1$d sor</item>
+    </plurals>
+    <string name="moon_admin_well">Minden rendben.</string>
+    <plurals name="moon_admin_well_days">
+        <item quantity="one">Minden rendben. %1$d napja fut.</item>
+        <item quantity="other">Minden rendben. %1$d napja fut.</item>
+    </plurals>
+    <plurals name="moon_admin_well_hours">
+        <item quantity="one">Minden rendben. %1$d órája fut.</item>
+        <item quantity="other">Minden rendben. %1$d órája fut.</item>
+    </plurals>
+    <plurals name="moon_admin_well_minutes">
+        <item quantity="one">Minden rendben. %1$d perce fut.</item>
+        <item quantity="other">Minden rendben. %1$d perce fut.</item>
+    </plurals>
+    <string name="moon_admin_memory_full">A memória majdnem tele van.</string>
+    <string name="moon_admin_disk_full">A lemez majdnem tele van.</string>
+    <string name="moon_admin_both_full">A memória és a lemez majdnem tele van.</string>
+    <string name="moon_admin_unwell">A Hermes fut, de hibát jelez.</string>
+    <string name="moon_admin_unreachable">Az átjáró nem válaszol.</string>
+    <string name="moon_admin_hermes">Hermes %1$s</string>
+    <string name="moon_admin_of">%1$s / %2$s</string>
+    <string name="moon_admin_load">Terhelés</string>
+    <plurals name="moon_admin_load_of">
+        <item quantity="one">%1$s, %2$d magon</item>
+        <item quantity="other">%1$s, %2$d magon</item>
+    </plurals>
+    <plurals name="moon_admin_cores">
+        <item quantity="one">%1$d mag</item>
+        <item quantity="other">%1$d mag</item>
+    </plurals>
+    <string name="moon_admin_state_up_to_date">Naprakész</string>
+    <string name="moon_admin_state_update_ready">Frissítés vár</string>
+    <string name="moon_admin_state_none">Még nincs</string>
+    <string name="moon_admin_state_none_signed_in">Egyik szolgáltatónál sem vagy bejelentkezve</string>
+    <plurals name="moon_admin_state_signed_in">
+        <item quantity="one">Bejelentkezve %1$d szolgáltatónál</item>
+        <item quantity="other">Bejelentkezve %1$d szolgáltatónál</item>
+    </plurals>
+    <string name="moon_admin_state_no_keys">Nincs megadott kulcs</string>
+    <plurals name="moon_admin_state_keys">
+        <item quantity="one">%1$d kulcs megadva</item>
+        <item quantity="other">%1$d kulcs megadva</item>
+    </plurals>
+    <plurals name="moon_admin_state_servers">
+        <item quantity="one">%1$d szerver bekapcsolva</item>
+        <item quantity="other">%1$d szerver bekapcsolva</item>
+    </plurals>
+    <plurals name="moon_admin_state_off">
+        <item quantity="one">%1$d kikapcsolva</item>
+        <item quantity="other">%1$d kikapcsolva</item>
+    </plurals>
+    <plurals name="moon_admin_state_pairing">
+        <item quantity="one">%1$d ember vár az engedélyedre</item>
+        <item quantity="other">%1$d ember vár az engedélyedre</item>
+    </plurals>
+    <string name="moon_admin_state_platform_failed">A(z) %1$s nem tud csatlakozni</string>
+    <plurals name="moon_admin_state_platforms">
+        <item quantity="one">%1$d platform csatlakozva</item>
+        <item quantity="other">%1$d platform csatlakozva</item>
+    </plurals>
+    <plurals name="moon_admin_state_platforms_on">
+        <item quantity="one">%1$d platform bekapcsolva</item>
+        <item quantity="other">%1$d platform bekapcsolva</item>
+    </plurals>
+    <string name="moon_admin_state_no_platform">Nincs bekapcsolt platform</string>
+    <plurals name="moon_admin_state_subscriptions">
+        <item quantity="one">%1$d feliratkozás</item>
+        <item quantity="other">%1$d feliratkozás</item>
+    </plurals>
+    <plurals name="moon_admin_state_hooks_unapproved">
+        <item quantity="one">%1$d hook nincs jóváhagyva</item>
+        <item quantity="other">%1$d hook nincs jóváhagyva</item>
+    </plurals>
+    <plurals name="moon_admin_state_hooks_broken">
+        <item quantity="one">%1$d hook nem tud lefutni</item>
+        <item quantity="other">%1$d hook nem tud lefutni</item>
+    </plurals>
+    <plurals name="moon_admin_state_hooks">
+        <item quantity="one">%1$d hook, jóváhagyva</item>
+        <item quantity="other">%1$d hook, mind jóváhagyva</item>
+    </plurals>
+    <string name="moon_admin_state_memory">Ezzel: %1$s</string>
+    <string name="moon_admin_state_memory_unready">A(z) %1$s még nincs kész</string>
+    <string name="moon_admin_state_preset">Használatban: %1$s</string>
+    <plurals name="moon_admin_state_presets">
+        <item quantity="one">%1$d mentett előbeállítás</item>
+        <item quantity="other">%1$d mentett előbeállítás</item>
+    </plurals>
+    <plurals name="moon_admin_state_chats">
+        <item quantity="one">%1$d csevegés</item>
+        <item quantity="other">%1$d csevegés</item>
+    </plurals>
+    <plurals name="moon_admin_state_archived">
+        <item quantity="one">%1$d archiválva</item>
+        <item quantity="other">%1$d archiválva</item>
+    </plurals>
+    <string name="moon_admin_newer">Megjelent egy újabb Hermes.</string>
+    <string name="moon_admin_updating">A Hermes éppen frissül.</string>
+    <plurals name="moon_admin_behind">
+        <item quantity="one">%1$d commit lemaradás</item>
+        <item quantity="other">%1$d commit lemaradás</item>
+    </plurals>
+    <plurals name="moon_admin_changes">
+        <item quantity="one">Ami változik, %1$d commit</item>
+        <item quantity="other">Ami változik, %1$d commit</item>
+    </plurals>
+    <string name="moon_admin_channel">Frissítési csatorna</string>
+    <string name="moon_admin_task_restart">Amint egy csevegés sem válaszol</string>
+    <string name="moon_admin_task_restart_now">Megszakítja az éppen válaszoló csevegéseket</string>
+    <string name="moon_admin_task_drain">Hagyja befejezni, ami fut, és nem fogad újat</string>
+    <string name="moon_admin_task_resume">Újra fogad kéréseket</string>
+    <string name="moon_admin_task_doctor">Átnézi a telepítést, és megmondja, mit kell javítani</string>
+    <string name="moon_admin_task_audit">Ismert biztonsági hibákat keres</string>
+    <string name="moon_admin_task_backup">A profil zipben, az átjárón marad</string>
+    <string name="moon_admin_task_prompt_size">Mennyit foglal a prompt egy-egy része</string>
+    <string name="moon_admin_task_dump">Verziók és beállítások, titkok nélkül</string>
+    <string name="moon_admin_task_migrate">A régi beállítások mai nevet kapnak</string>
+    <string name="moon_admin_wait">Még %1$d fut. A Luna %2$d perc múlva feladja.</string>
+    <plurals name="moon_admin_doctor_findings">
+        <item quantity="one">%1$d dologra érdemes ránézni</item>
+        <item quantity="other">%1$d dologra érdemes ránézni</item>
+    </plurals>
+    <plurals name="moon_admin_doctor_fine">
+        <item quantity="one">%1$d ellenőrzés rendben</item>
+        <item quantity="other">%1$d ellenőrzés rendben</item>
+    </plurals>
+    <string name="moon_admin_failed">Sikertelen</string>
+    <string name="moon_admin_warning">Figyelmeztetés</string>
+    <string name="moon_admin_gpu_scale">Minden vonal rögzített skálán fut. A rézszín azt jelzi, hogy közel van az a pont, ahol az illesztőprogram lassítja a kártyát; ez nem biztonsági minősítés.</string>
+    <string name="moon_admin_models_offered">Elérhető modellek</string>
+    <plurals name="moon_admin_moa_asks">
+        <item quantity="one">%1$d modellt kérdez</item>
+        <item quantity="other">%1$d modellt kérdez</item>
+    </plurals>
+    <plurals name="moon_admin_keys_unset">
+        <item quantity="one">%1$d kulcs nincs megadva</item>
+        <item quantity="other">%1$d kulcs nincs megadva</item>
+    </plurals>
+    <string name="moon_admin_log_shown">Mi látsszon</string>
+    <string name="moon_admin_log_file">Fájl</string>
+    <string name="moon_admin_log_level">Legalább</string>
+    <string name="moon_admin_log_level_up">%1$s és feljebb</string>
+    <string name="moon_admin_log_followed">élőben követve</string>
+    <string name="moon_admin_type_command">Írj be egy parancsot</string>
+    <string name="moon_admin_browser_own">Az ügynök a saját böngészőjét használja.</string>
+    <string name="moon_admin_browser_attached">Az ügynök egy megnyitott Chrome-ban dolgozik.</string>
+    <string name="moon_admin_address">Cím</string>
+    <string name="moon_admin_transport">Átvitel</string>
+    <string name="moon_admin_webhooks_off">A webhookok ki vannak kapcsolva.</string>
+    <string name="moon_admin_containers_running">%2$d közül %1$d fut.</string>
+    <string name="moon_admin_container_image">Lemezkép</string>
+    <string name="moon_admin_container_ports">Portok</string>
+    <string name="moon_admin_memory_own">A Hermes maga vezeti a memóriáját.</string>
+    <string name="moon_admin_memory_with">A Hermes ezzel emlékszik: %1$s.</string>
+    <string name="moon_admin_memory_ready">Kész</string>
+    <string name="moon_admin_memory_needs_settings">Hiányoznak a beállításai</string>
+    <string name="moon_admin_memory_needs_setup">Még be kell állítani</string>
+    <string name="moon_admin_memory_missing">Már nincs az átjárón</string>
+    <string name="moon_admin_plugin_inactive">Nincs betöltve</string>
+    <plurals name="moon_admin_checkpoints">
+        <item quantity="one">%2$s megőrizve %1$d csevegéshez</item>
+        <item quantity="other">%2$s megőrizve %1$d csevegéshez</item>
+    </plurals>
+    <plurals name="moon_admin_chats_kept">
+        <item quantity="one">csevegés, %1$d archiválva, %2$s üzenet</item>
+        <item quantity="other">csevegés, %1$d archiválva, %2$s üzenet</item>
+    </plurals>
+    <string name="moon_admin_api_where">API-szerver, %1$s</string>
+</resources>

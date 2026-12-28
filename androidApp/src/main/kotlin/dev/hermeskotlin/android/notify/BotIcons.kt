@@ -1,5 +1,6 @@
 package dev.hermeskotlin.android.notify
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -18,24 +19,35 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * A bot's face as an Android icon, for its notifications and shortcuts: its picture when it has one,
- * else the same coloured shape with eyes the app draws. Shortcuts and conversation icons get cropped to
- * a circle by the launcher, so the face sits on a soft tint of its colour with room around it.
+ * A bot's face as an Android icon, for its notifications and shortcuts, the one it has in the app: its picture
+ * when it has one; the coloured shape with eyes, when the user gave it one; else its world. Android crops these
+ * to a circle or to the launcher's own shape: a drawn face sits inside one, on a black sky.
  */
 object BotIcons {
 
-    fun icon(bot: Bot, picture: ByteArray?, adaptive: Boolean = false): IconCompat {
-        val photo = picture?.takeIf { showsPicture(bot, it) }?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-        if (adaptive) return IconCompat.createWithAdaptiveBitmap(padded(photo ?: drawn(bot), bot))
-        // Android crops conversation faces to a circle: a drawn face sits inside one, on its own tint.
-        return IconCompat.createWithBitmap(photo ?: framed(drawn(bot), bot))
+    /** For a notification, where Android crops it to a circle. */
+    fun icon(context: Context, bot: Bot, picture: ByteArray?): IconCompat = IconCompat.createWithBitmap(face(context, bot, picture))
+
+    /** The face itself, right for a round crop. */
+    internal fun face(context: Context, bot: Bot, picture: ByteArray?): Bitmap =
+        photo(bot, picture) ?: if (bot.meta.custom) onSky(drawn(bot), across = 0.6f) else WorldIcons.world(context, bot.name)
+
+    /** For the bot's shortcut: the launcher shows the middle two thirds, in its own shape. */
+    fun shortcut(context: Context, bot: Bot, picture: ByteArray?): IconCompat {
+        photo(bot, picture)?.let { return IconCompat.createWithBitmap(it) }
+        val face = if (bot.meta.custom) onSky(drawn(bot), across = 0.4f, size = 216) else onSky(WorldIcons.world(context, bot.name), across = 0.62f, size = 216)
+        return IconCompat.createWithAdaptiveBitmap(face)
     }
 
+    private fun photo(bot: Bot, picture: ByteArray?): Bitmap? =
+        picture?.takeIf { showsPicture(bot, it) }?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+
     /**
-     * The bot's status-bar icon: Android draws those white from the alpha alone, so it's the bot's shape
-     * with its eyes cut out, the same silhouette whatever its colour or picture.
+     * The bot's status-bar icon: Android draws those white from the alpha alone, so it's the outline of the bot's
+     * world, or its shape with the eyes cut out, the same whatever its colour or picture.
      */
     fun statusIcon(bot: Bot, size: Int = 96): IconCompat {
+        if (!bot.meta.custom) return IconCompat.createWithBitmap(WorldIcons.outline(bot.name, size))
         val look = botLook(bot)
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
@@ -58,14 +70,12 @@ object BotIcons {
         return IconCompat.createWithBitmap(bitmap)
     }
 
-    /** The drawn face on a soft disc of its colour, with room for a round crop. */
-    private fun framed(face: Bitmap, bot: Bot, size: Int = 192): Bitmap {
-        val look = botLook(bot)
+    /** A [face] in the middle of a black sky, taking [across] of it, so that a crop leaves it whole. */
+    private fun onSky(face: Bitmap, across: Float, size: Int = 192): Bitmap {
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(Color.rgb(28, 28, 32))
-        canvas.drawColor(Color.argb(60, look.color shr 16 and 0xFF, look.color shr 8 and 0xFF, look.color and 0xFF))
-        val inset = size * 0.2f
+        canvas.drawColor(Color.BLACK)
+        val inset = size * (1 - across) / 2
         canvas.drawBitmap(face, null, RectF(inset, inset, size - inset, size - inset), Paint(Paint.FILTER_BITMAP_FLAG))
         return bitmap
     }
@@ -89,18 +99,6 @@ object BotIcons {
         listOf(w / 2 - w * 0.13f, w / 2 + w * 0.13f).forEach { x ->
             canvas.drawRoundRect(RectF(x - ew / 2, cy - eh / 2, x + ew / 2, cy + eh / 2), ew / 2, ew / 2, eye)
         }
-        return bitmap
-    }
-
-    /** The face at the middle 60% of a tinted square, the adaptive-icon safe zone. */
-    private fun padded(face: Bitmap, bot: Bot, size: Int = 216): Bitmap {
-        val look = botLook(bot)
-        val bitmap = createBitmap(size, size)
-        val canvas = Canvas(bitmap)
-        canvas.drawColor(Color.argb(56, look.color shr 16 and 0xFF, look.color shr 8 and 0xFF, look.color and 0xFF))
-        canvas.drawColor(Color.argb(200, 24, 24, 27), android.graphics.PorterDuff.Mode.DST_OVER)
-        val inset = size * 0.2f
-        canvas.drawBitmap(face, null, RectF(inset, inset, size - inset, size - inset), Paint(Paint.FILTER_BITMAP_FLAG))
         return bitmap
     }
 

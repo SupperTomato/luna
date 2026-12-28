@@ -1,6 +1,5 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.ui.unit.IntSize
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.network.GatewayFailure
 import dev.hermeskotlin.ui.inbox.words
@@ -65,11 +64,10 @@ class ChatScreenTest {
     }
 
     @Test
-    fun aTrimNeverLeavesANegativeSize() {
-        assertEquals(IntSize(32, 40), trimmedSize(width = 48, height = 44, end = 16, top = 4))
-        // The largest text on the cover screen squeezed Copy to nothing; it used to lay out at -42 wide and crash.
-        assertEquals(IntSize(0, 111), trimmedSize(width = 0, height = 115, end = 42, top = 4))
-        assertEquals(IntSize(0, 0), trimmedSize(width = 10, height = 2, end = 42, top = 4))
+    fun aTrimNeverLeavesANegativeHeight() {
+        assertEquals(40, trimmedHeight(height = 44, top = 4))
+        // Something shorter than its trim keeps no height; laid out below nothing it would crash.
+        assertEquals(0, trimmedHeight(height = 2, top = 4))
     }
 
     @Test

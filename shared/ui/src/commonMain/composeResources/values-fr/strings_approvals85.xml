@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="approvals85_expired">Approbation expirée. La demande a été refusée.</string>
+    <string name="approvals85_review">Examiner la règle</string>
+    <string name="approvals85_title">Enregistrer une règle pour la prochaine fois ?</string>
+    <string name="approvals85_scope">Profil : %1$s · Passerelle : %2$s</string>
+    <string name="approvals85_launch">Profil de démarrage de la passerelle</string>
+    <string name="approvals85_impact">Dans toutes les discussions de ce profil, Hermes autorisera sans demander les futures commandes correspondant à ces motifs jusqu’à la suppression de la règle. La commande expirée ne sera pas exécutée.</string>
+    <string name="approvals85_command">Commande expirée (refusée)</string>
+    <string name="approvals85_confirm">Enregistrer</string>
+    <string name="approvals85_auth">Enregistrer une règle permanente pour les futures commandes uniquement.</string>
+    <string name="approvals85_failed">Identité non confirmée. Aucune règle envoyée.</string>
+    <string name="approvals85_no_rule">La passerelle n’a proposé aucune règle admissible pour cette demande.</string>
+    <string name="approvals85_saving">Enregistrement de la règle pour les futures commandes…</string>
+    <string name="approvals85_saved">Règle enregistrée pour les futures commandes.</string>
+    <string name="approvals85_covered">Ce profil couvre déjà ces motifs.</string>
+    <string name="approvals85_already">Cette règle était déjà enregistrée.</string>
+    <string name="approvals85_pending">La demande est toujours en attente sur la passerelle. Aucune règle enregistrée.</string>
+    <string name="approvals85_unknown">La passerelle n’a plus cette demande expirée. Aucune règle enregistrée.</string>
+    <string name="approvals85_denied">La passerelle ne permet pas d’enregistrer cette règle.</string>
+    <string name="approvals85_gone">Ce profil n’existe plus. Aucune règle enregistrée.</string>
+    <string name="approvals85_not_saved">La passerelle n’a pas pu enregistrer la règle. Examinez-la à nouveau pour réessayer.</string>
+    <string name="approvals85_unsupported">Cette passerelle ne permet pas d’enregistrer de règles à partir d’approbations expirées. Aucune règle enregistrée.</string>
+    <string name="approvals85_rejected">La passerelle a refusé l’enregistrement. Vérifiez la session et le profil.</string>
+    <string name="approvals85_unconfirmed">Enregistrement non confirmé. Vérifiez les règles « Toujours autoriser » du profil.</string>
+</resources>

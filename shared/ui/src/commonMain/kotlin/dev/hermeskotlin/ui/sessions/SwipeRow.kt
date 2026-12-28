@@ -9,12 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -24,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
@@ -40,17 +36,14 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.inverse
-import dev.hermeskotlin.designsystem.onAccent
-import dev.hermeskotlin.designsystem.onInverse
+import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.sidebar
 import dev.hermeskotlin.designsystem.surface2
+import dev.hermeskotlin.designsystem.surface3
+import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 import kotlinx.coroutines.Job
@@ -70,8 +63,8 @@ internal class SwipeAction(val label: String, val icon: ImageVector, val kind: S
 internal fun readerActions(start: SwipeAction?, end: SwipeAction?): List<SwipeAction> = listOfNotNull(start, end).distinctBy { it.label }
 
 /**
- * A row that can be swiped sideways: [start] shows under it as it moves right, [end] as it moves left (on
- * screen, in either layout direction). Past the threshold the action fills in and ticks; letting go there
+ * A row that can be swiped sideways: what [start] does stands in a word under it as it moves right, [end] as it moves
+ * left (on screen, in either layout direction). Past the threshold the word lights up and it ticks; letting go there
  * does it. [content] puts the modifier it gets on its clickable node, which offers the actions to screen
  * readers, as they can't swipe a row.
  */
@@ -110,13 +103,9 @@ internal fun SwipeRow(
         else -> null
     }
     val armed = abs(offset) >= threshold
-    val (fillToken, onFillToken) = when (action?.kind) {
-        SwipeKind.Pin -> accent to onAccent
-        SwipeKind.Delete -> danger to onAccent
-        else -> inverse to onInverse
-    }
-    val fill by animateColorAsState(if (armed) Theme[colors][fillToken] else Theme[colors][surface2])
-    val tint by animateColorAsState(if (armed) Theme[colors][onFillToken] else Theme[colors][textTertiary])
+    // One pane and one ink for every action: past the threshold both come up a step. Only what destroys has its own colour.
+    val fill by animateColorAsState(Theme[colors][if (armed) surface3 else surface2])
+    val tint by animateColorAsState(Theme[colors][if (!armed) textTertiary else if (action?.kind == SwipeKind.Delete) danger else text])
 
     // On the row's own clickable node, which is the one a screen reader lands on and lists actions for.
     val actions = Modifier.semantics {
@@ -124,14 +113,12 @@ internal fun SwipeRow(
     }
     Box(modifier.onSizeChanged { width = it.width }) {
         if (action != null) {
-            Row(
+            Box(
                 Modifier.matchParentSize().clip(shape).background(fill).padding(horizontal = 20.dp).clearAndSetSemantics { },
                 // The drag moves the row left or right on screen whatever the layout direction, so the gap is too.
-                horizontalArrangement = Arrangement.spacedBy(8.dp, if (offset > 0f) AbsoluteAlignment.Left else AbsoluteAlignment.Right),
-                verticalAlignment = Alignment.CenterVertically,
+                contentAlignment = if (offset > 0f) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight,
             ) {
-                UnstyledIcon(action.icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-                Text(action.label, style = Theme[typography][caption], color = tint, maxLines = 1)
+                Text(action.label, style = Theme[typography][label], color = tint, maxLines = 1)
             }
         }
         Box(

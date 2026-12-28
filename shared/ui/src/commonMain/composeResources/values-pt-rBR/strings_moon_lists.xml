@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round the list of chats: a chat's menu, projects, catching up, the gateways and the ways to them, the scratchpad. -->
+<resources>
+    <string name="moon_lists_menu_tools">Nesta conversa</string>
+    <string name="moon_lists_menu_work">O que ela fez</string>
+    <string name="moon_lists_menu_place">Onde ela fica</string>
+    <string name="moon_lists_menu_copies">Levar uma cópia</string>
+    <string name="moon_lists_project_hint">Dê um nome</string>
+    <string name="moon_lists_here_now">Está aqui agora</string>
+    <string name="moon_lists_side_chats">Outros chats com %1$s</string>
+    <plurals name="moon_lists_catchup_intro">
+        <item quantity="one">%1$d conversa tem algo para você.</item>
+        <item quantity="other">%1$d conversas têm algo para você.</item>
+    </plurals>
+    <string name="moon_lists_catchup_all_read">Tudo lido</string>
+    <string name="moon_lists_catchup_was_read">Lida</string>
+    <string name="moon_lists_catchup_was_kept">Mantida não lida</string>
+    <string name="moon_lists_saving">Salvando</string>
+    <string name="moon_lists_recents_setting_detail">Deslize para o lado com dois dedos sobre uma conversa para abrir a conversa recente seguinte ou anterior; faça pinça com dois dedos para ver todas. Um dedo só, e uma tabela larga ou bloco de código rolados para o lado, não são afetados. Desligado: os gestos da conversa ficam como estão.</string>
+    <string name="moon_lists_emoji_setting_detail">Depois da primeira troca real de uma conversa, pede-se ao modelo do seu gateway, numa única chamada curta, um emoji que combine com ela. A lista o mostra depois do título. Saudações e comandos com barra não contam, e nenhuma conversa é consultada duas vezes. Desligado: nenhuma chamada é feita.</string>
+    <string name="moon_lists_gw_in_use_primary">Em uso, principal</string>
+    <string name="moon_lists_gw_primary_signed_out">Principal, desconectado</string>
+    <string name="moon_lists_gw_connected_home">Conectado na própria rede</string>
+    <string name="moon_lists_gw_connected_public">Conectado pelo endereço público</string>
+    <string name="moon_lists_gw_primary_detail">Aparece primeiro e assume quando o que está em uso é removido.</string>
+    <string name="moon_lists_gw_switch">Mudar para este</string>
+    <string name="moon_lists_way_tailnet">Pela sua tailnet</string>
+    <string name="moon_lists_way_tailnet_name">Tailnet</string>
+    <string name="moon_lists_terminal_none">Ainda não há host SSH</string>
+    <plurals name="moon_lists_relay_running">
+        <item quantity="one">Retransmitindo. %1$d mensagem repassada até agora.</item>
+        <item quantity="other">Retransmitindo. %1$d mensagens repassadas até agora.</item>
+    </plurals>
+    <plurals name="moon_lists_shell_processes">
+        <item quantity="one">%1$d processo do terminal</item>
+        <item quantity="other">%1$d processos do terminal</item>
+    </plurals>
+    <string name="moon_lists_note_hint">Anote aqui</string>
+</resources>

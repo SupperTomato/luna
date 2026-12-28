@@ -5,7 +5,7 @@
     <string name="luna_sky_stars">Étoiles sur l’écran d’accueil</string>
     <string name="luna_sky_stars_detail">Elles scintillent doucement ; éteintes en économie d’énergie</string>
     <string name="luna_sky_glow">Lueur de lune</string>
-    <string name="luna_sky_glow_detail">Une lumière douce derrière le haut de chaque écran</string>
+    <string name="luna_sky_glow_detail">Des étoiles aux tons chauds la nuit et une lumière douce à l’aube.</string>
     <string name="luna_real_moon">Suivre la vraie lune</string>
     <string name="luna_real_moon_detail">La lune de Hermes montre la phase de ce soir (%1$s)</string>
     <string name="luna_moon_new">Nouvelle lune</string>
@@ -16,7 +16,6 @@
     <string name="luna_moon_waning_gibbous">Gibbeuse décroissante</string>
     <string name="luna_moon_last_quarter">Dernier quartier</string>
     <string name="luna_moon_waning_crescent">Dernier croissant</string>
-    <string name="luna_accent_gold">Or</string>
     <string name="luna_accent_silver">Argent</string>
     <string name="luna_accent_rose">Rose</string>
     <string name="luna_accent_aurora">Aurore</string>

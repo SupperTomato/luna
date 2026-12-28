@@ -39,6 +39,9 @@ import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.preview.PreviewChatActions
 import dev.hermeskotlin.ui.voice.DictationState
 import dev.hermeskotlin.ui.voice.VoiceChatState
+import kotlin.math.abs
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -51,9 +54,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** The phone's dock with Opaque composer on, and the blur around the transcript's controls over a wallpaper. */
 @RunWith(RobolectricTestRunner::class)
@@ -71,16 +71,16 @@ class OpaqueDockBackingTest {
         conversation(opaque = true, offline = true, editing = true) { page = it }
 
         val banner = bounds("Retry now")
-        val plan = bounds("Last plan 1/1")
+        val plan = bounds("Last plan, 1 of 1 done")
         val edit = bounds(EDITING, substring = true)
         val draft = bounds("Draft in progress")
         assertTrue(banner.bottom <= plan.top && plan.bottom <= edit.top && edit.bottom <= draft.top)
         val shot = shot()
         // Beside the banner, between it and the plan, and above and below the editing banner.
-        assertEquals(page, shot.edge((banner.top + banner.bottom) / 2))
-        assertEquals(page, shot.edge((banner.bottom + plan.top) / 2))
-        assertEquals(page, shot.edge((plan.bottom + edit.top) / 2))
-        assertEquals(page, shot.edge((edit.bottom + draft.top) / 2))
+        assertGround(page, shot.edge((banner.top + banner.bottom) / 2))
+        assertGround(page, shot.edge((banner.bottom + plan.top) / 2))
+        assertGround(page, shot.edge((plan.bottom + edit.top) / 2))
+        assertGround(page, shot.edge((edit.bottom + draft.top) / 2))
     }
 
     @Test
@@ -93,9 +93,9 @@ class OpaqueDockBackingTest {
         val jump = compose.onNodeWithContentDescription("Jump to latest", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val shot = shot()
         val y = ((jump.top + jump.bottom) / 2).toInt()
-        // The arrow sits 11 dp inside the button. Just outside the button, inside its blurred rim, the wallpaper
+        // The arrow sits 14 dp inside the button. Just outside the button, inside its blurred rim, the wallpaper
         // shows as it does further out.
-        val rim = shot[(jump.left - 15 * DENSITY).toInt(), y]
+        val rim = shot[(jump.left - 18 * DENSITY).toInt(), y]
         val wall = shot[(jump.left - 60 * DENSITY).toInt(), y]
         assertTrue(!wall.near(page), "the wallpaper $wall should show beside the button")
         assertTrue(rim.near(wall),"rim $rim should be close to the wallpaper $wall, not the page $page")
@@ -106,11 +106,11 @@ class OpaqueDockBackingTest {
         val opaque = mutableStateOf(false)
         conversation(opaque = opaque, offline = true, editing = false) {}
         val off = bounds("Retry now")
-        val offPlan = bounds("Last plan 1/1")
+        val offPlan = bounds("Last plan, 1 of 1 done")
         compose.runOnIdle { opaque.value = true }
         compose.waitForIdle()
         assertEquals(off, bounds("Retry now"))
-        assertEquals(offPlan, bounds("Last plan 1/1"))
+        assertEquals(offPlan, bounds("Last plan, 1 of 1 done"))
     }
 
     private fun conversation(opaque: Boolean, offline: Boolean, editing: Boolean, page: (Color) -> Unit) =
@@ -169,6 +169,10 @@ class OpaqueDockBackingTest {
 
     /** A pixel 2 dp in from the left edge, outside every panel's side padding. */
     private fun PixelMap.edge(y: Float): Color = this[(2 * DENSITY).toInt(), y.toInt()]
+
+    /** [page] and nothing of the conversation: the composer's light may still move it by a step or two of 255. */
+    private fun assertGround(page: Color, seen: Color) =
+        assertTrue(maxOf(abs(page.red - seen.red), abs(page.green - seen.green), abs(page.blue - seen.blue)) < 2.5f / 255f, "expected the page's $page, was $seen")
 
     private fun Color.near(other: Color) =
         abs(red - other.red) < 0.06f && abs(green - other.green) < 0.06f && abs(blue - other.blue) < 0.06f

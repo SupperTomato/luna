@@ -2,25 +2,14 @@ package dev.hermeskotlin.ui.voice
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.TriangleAlert
-import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.settings.SpeechOutputSource
@@ -28,9 +17,18 @@ import dev.hermeskotlin.core.voice.VoiceOutput3Services
 import dev.hermeskotlin.core.voice.engines.KOKORO4_ON_PHONE
 import dev.hermeskotlin.core.voice.engines.KokoroPack
 import dev.hermeskotlin.core.voice.engines.KokoroState
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.icons.Download
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.TriangleAlert
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.ui.chat.formatBytes
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -38,8 +36,8 @@ import org.koin.mp.KoinPlatform
 
 /*
  * The voice screen's Kokoro line (round 4, kokoro4): with This phone picked and Kokoro not on the phone yet, one line
- * says the phone's own voice reads meanwhile, with the same one-tap download as Settings › Voice (its size on the
- * button), then its progress and Stop. Nothing in a live call (GPT-Live speaks there), once Kokoro is here, or where
+ * says the phone's own voice reads meanwhile, with the same one-tap download as Settings › Voice (its size in the
+ * line), then its progress and Stop. Nothing in a live call (GPT-Live speaks there), once Kokoro is here, or where
  * there's no Kokoro (the desktop, foss, tests).
  */
 
@@ -56,57 +54,38 @@ internal fun Kokoro4VoiceHint(live: Boolean, compact: Boolean = false) {
     Kokoro4VoiceHintView(state, compact, onDownload = kokoro::download, onStop = kokoro::cancel)
 }
 
-/** The line as drawn for [state] (anything but installed): what reads meanwhile, and Download, Stop or Try again. */
+/**
+ * The line as drawn for [state] (anything but installed): what reads meanwhile, and Download, Stop or Try again; under it a
+ * thin line that fills while Kokoro comes. An aside to the conversation, so its key is never the lit one. It stands in a
+ * column a pane's inset in from the page, as the voice screen's asides do, and its words on the page's margin.
+ */
 @Composable
 internal fun Kokoro4VoiceHintView(state: KokoroState, compact: Boolean = false, onDownload: () -> Unit = {}, onStop: () -> Unit = {}) {
     val size = formatBytes(KokoroPack.totalBytes)
-    val line = when (state) {
-        is KokoroState.Downloading -> stringResource(Res.string.kokoro4_hint_downloading, formatBytes(state.done), formatBytes(state.total))
-        is KokoroState.Failed -> stringResource(Res.string.kokoro4_hint_failed)
-        else -> stringResource(if (compact) Res.string.kokoro4_hint_short else Res.string.kokoro4_hint, size)
-    }
+    val downloading = state as? KokoroState.Downloading
     val failed = state is KokoroState.Failed
-    Row(
-        Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(vertical = if (compact) 2.dp else 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        UnstyledIcon(
-            if (failed) Lucide.TriangleAlert else Lucide.Download,
-            contentDescription = null,
-            tint = if (failed) Theme[colors][warning] else Theme[colors][textSecondary],
-            modifier = Modifier.size(16.dp),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                line,
-                style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium),
-                color = Theme[colors][text],
-                maxLines = if (compact) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (state is KokoroState.Downloading) dev.hermeskotlin.ui.settings.Kokoro4Progress(state.done, state.total)
-        }
-        when (state) {
-            is KokoroState.Downloading -> Button(
-                stringResource(Res.string.speng_model_stop),
-                onClick = onStop,
+    val line = when {
+        downloading != null -> stringResource(Res.string.kokoro4_hint_downloading, formatBytes(downloading.done), formatBytes(downloading.total))
+        failed -> stringResource(Res.string.kokoro4_hint_failed)
+        else -> stringResource(if (compact) Res.string.moon_voice_kokoro_short else Res.string.kokoro4_hint, size)
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = PageGutter - PageCardSide), verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 4.dp)) {
+        LunaVoiceNotice(
+            if (failed) Glyphs.TriangleAlert else Glyphs.Download,
+            line,
+            Modifier.fillMaxWidth(),
+            tint = Theme[colors][if (failed) eclipse else textSecondary],
+            maxLines = if (compact) 1 else 3,
+        ) {
+            Button(
+                stringResource(if (downloading != null) Res.string.speng_model_stop else if (failed) Res.string.kokoro4_hint_retry else Res.string.speng_model_download),
+                onClick = if (downloading != null) onStop else onDownload,
+                modifier = Modifier.lunaThumbHeight(),
                 variant = ButtonVariant.Secondary,
                 size = ButtonSize.Small,
             )
-            is KokoroState.Failed -> Button(
-                stringResource(Res.string.kokoro4_hint_retry),
-                onClick = onDownload,
-                variant = ButtonVariant.Primary,
-                size = ButtonSize.Small,
-            )
-            else -> Button(
-                stringResource(Res.string.speng_model_download),
-                onClick = onDownload,
-                variant = ButtonVariant.Primary,
-                size = ButtonSize.Small,
-            )
         }
+        if (downloading != null) LunaVoiceProgress(if (downloading.total <= 0) 0f else downloading.done.toFloat() / downloading.total)
     }
 }
 

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Bots page, a bot's own page, rooms and what bots remember. -->
+<resources>
+    <string-array name="moon_people_numbers">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+    </string-array>
+    <plurals name="moon_people_waiting">
+        <item quantity="other">%1$s 个需要你</item>
+    </plurals>
+    <plurals name="moon_people_working">
+        <item quantity="other">%1$s 个在工作</item>
+    </plurals>
+    <plurals name="moon_people_resting">
+        <item quantity="other">%1$s 个空闲</item>
+    </plurals>
+    <string name="moon_people_add">新建机器人或房间</string>
+    <string name="moon_people_resting_section">空闲中</string>
+    <string name="moon_people_talk">和 %1$s 对话</string>
+
+    <!-- A bot's own page. -->
+    <string name="moon_people_who">它是谁</string>
+    <string name="moon_people_may">它可以做什么</string>
+    <string name="moon_people_sound">它的声音</string>
+    <string name="moon_people_routines_detail">它在什么时候主动开口</string>
+    <string name="moon_people_look">外观</string>
+    <string name="moon_people_look_world">与它的名字对应的星球</string>
+    <string name="moon_people_look_moon">月亮</string>
+    <string name="moon_people_look_own">自己的形状和颜色</string>
+    <string name="moon_people_look_photo">照片</string>
+    <string name="moon_people_look_another">换个外观</string>
+    <string name="moon_people_photo_later">创建后就可以给它加上照片。</string>
+    <string name="moon_people_title_default">直接用名称称呼它</string>
+    <string name="moon_people_persona_default">根据名称、头衔和描述撰写</string>
+    <string name="moon_people_persona_none">还没有写任何内容</string>
+    <string name="moon_people_unread">无法读取它的描述和人设。</string>
+    <string name="moon_people_new_intro">每个机器人都有自己的对话、记忆和技能。</string>
+    <string name="moon_people_start_from">或者从这里开始</string>
+    <string name="moon_people_catalog_detail">现成的角色，可以随意修改</string>
+    <string name="moon_people_import_detail">在这里或其他 Hermes 上导出的机器人</string>
+    <string name="moon_people_remembers">它记得的事</string>
+    <string name="moon_people_remembers_none">还没有。它在对话中了解到的内容会出现在这里。</string>
+    <string name="moon_people_remembers_failed">无法读取它记得的内容。</string>
+    <string name="moon_people_remembers_all">显示全部 %1$s 条</string>
+    <string name="moon_people_remembers_fewer">收起</string>
+    <string name="moon_people_memory_about_you">关于你</string>
+    <string name="moon_people_memory_kept">它记在心里的事</string>
+    <string name="moon_people_correct">更正</string>
+    <string name="moon_people_memory_unanswered">网关没有回应，所以现在无法修改。</string>
+    <string name="moon_people_check_answered">有回应，用时 %1$s 秒</string>
+    <string name="moon_people_check_failed">没有回应：%1$s</string>
+
+    <!-- Rooms. -->
+    <string name="moon_people_pick_bots">选择 %1$s 到 %2$s 个机器人</string>
+    <string name="moon_people_replying_then">%1$s 正在回复，然后是 %2$s</string>
+    <string name="moon_people_tokens">输入 %1$s、输出 %2$s 个 token，缓存 %3$s</string>
+    <string name="moon_people_note_settings">房间设置已更改。由谁回答：%1$s</string>
+    <string name="moon_people_note_follow_up">自动追问：%1$s</string>
+
+    <!-- The Fleet and the Arena. -->
+    <string name="moon_people_fleet_empty">机器人一有聊天，就会显示在这里。</string>
+    <string name="moon_people_arena_how">怎么进行</string>
+    <string name="moon_people_arena_done">共 %2$s 轮，已完成 %1$s 轮</string>
+    <string name="moon_people_arena_again">换个问题</string>
+
+    <!-- The Memory page, what waits for a yes, and a chat's personality. -->
+    <string name="moon_people_fill">%3$s 已用 %1$s / %2$s 个字符，还可写入 %4$s 个</string>
+    <string name="moon_people_waiting_detail">智能体想记住或更改的内容。你同意之前，什么都不会发生。</string>
+    <string name="moon_people_pending_intro">你同意之前，这些都不会执行。批准会完全按这里写的执行，拒绝则丢弃。</string>
+    <string name="moon_people_pending_clear">智能体在保存前询问你时，内容会在这里等你答复。</string>
+    <string name="moon_people_pending_adds">添加到“%1$s”</string>
+    <string name="moon_people_pending_changes">修改“%1$s”</string>
+    <string name="moon_people_pending_removes">从“%1$s”中删除内容</string>
+    <string name="moon_people_pending_skill">写入技能“%1$s”</string>
+    <string name="moon_people_pending_skill_gone">删除技能“%1$s”</string>
+    <string name="moon_people_pending_was">原文：%1$s</string>
+    <string name="moon_people_tool_saved">已存入记忆，%1$s</string>
+    <string name="moon_people_personality_config">来自机器人自己的配置</string>
+    <string name="moon_people_apply_detail">为 %3$s 将 %1$s 设为 %2$s。这会替换每个机器人在网关配置中的当前值。</string>
+</resources>

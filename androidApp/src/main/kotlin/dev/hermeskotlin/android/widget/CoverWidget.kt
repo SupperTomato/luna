@@ -15,10 +15,10 @@ import dev.hermeskotlin.android.R
 
 /**
  * The cover-screen widget for flip phones (Samsung's Flex Window on the Galaxy Z Flip): Call Hermes, Dictate and
- * New chat as three big buttons, to start talking without opening the phone. Samsung lists a widget in Settings ›
- * Cover screen › Widgets when its provider has `widgetCategory="keyguard"` and a `com.samsung.android.appwidget.provider`
- * meta-data with `display="sub_screen"` (res/xml/cover_widget_samsung.xml). Elsewhere it is an ordinary lock-screen
- * widget, and launchers that take keyguard widgets only show it there.
+ * New chat as three big buttons under tonight's Moon, to start talking without opening the phone. Samsung lists a
+ * widget in Settings › Cover screen › Widgets when its provider has `widgetCategory="keyguard"` and a
+ * `com.samsung.android.appwidget.provider` meta-data with `display="sub_screen"` (res/xml/cover_widget_samsung.xml).
+ * Elsewhere it is an ordinary lock-screen widget, and launchers that take keyguard widgets only show it there.
  *
  * A tap starts the app on the display the widget is on, as far as Android can tell ([launchDisplay]): on the cover
  * screen when the phone is closed, so the call or the dictation runs there; App lock and the phone's own lock still
@@ -43,6 +43,7 @@ class CoverWidget : AppWidgetProvider() {
 
         internal fun views(context: Context): RemoteViews =
             RemoteViews(context.packageName, R.layout.cover_widget).apply {
+                setImageViewResource(R.id.cover_widget_moon, tonightsMoon())
                 val display = launchDisplay(context)
                 ACTIONS.forEachIndexed { i, (id, link) -> setOnClickPendingIntent(id, link(context, link, REQUEST_BASE + i, display)) }
             }

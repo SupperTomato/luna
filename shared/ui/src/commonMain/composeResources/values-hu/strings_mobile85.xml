@@ -1,0 +1,8 @@
+<resources>
+    <string name="mobile85_outbox_edit_all">Összes szerkesztése</string>
+    <string name="mobile85_outbox_hint">Válaszd ki, melyik üzenet kerüljön vissza a szövegmezőbe. A többi a sorban marad.</string>
+    <string name="mobile85_outbox_changed">Néhány üzenet már nincs a sorban.</string>
+    <string name="mobile85_mark_shown_read">A megjelenített jelentések megjelölése olvasottként</string>
+    <string name="mobile85_read_sync_failed">Néhány jelentés olvasottsági állapotát nem sikerült szinkronizálni. Próbáld újra.</string>
+    <string name="mobile85_read_local_only">Nincs kapcsolat. Az olvasottsági állapot csak ezen az eszközön lett mentve.</string>
+</resources>

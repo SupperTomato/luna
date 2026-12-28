@@ -4,8 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -117,7 +116,7 @@ class MagpieChatsSnapshotTest {
                         }
                     }
                 }
-                waitUntil { onAllNodes(hasText("Input"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+                waitUntil { onAllNodes(hasText("1k tokens in", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
                 val section = onAllNodes(hasText("Through Magpie"), useUnmergedTree = true).fetchSemanticsNodes()
                 assertEquals(found, section.isNotEmpty(), "the section shows only for a chat Magpie lists")
                 if (found) {
@@ -130,44 +129,33 @@ class MagpieChatsSnapshotTest {
 
     @Test
     fun drawsTheTabOnAPhoneLight() {
-        val file = magpieLunaSnapshot("chats-phone-light", heightDp = 2300, page = MagpieTab.Chats) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { MagpieChatsView(ChatsSamples.reply) }
-        }
+        val file = magpieLunaSnapshot("chats-phone-light", heightDp = 2300, page = MagpieTab.Chats) { MagpieChatsView(ChatsSamples.reply) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun drawsTheTabOnAPhoneDark() {
-        val file = magpieLunaSnapshot("chats-phone-dark", heightDp = 2300, dark = true, page = MagpieTab.Chats) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { MagpieChatsView(ChatsSamples.reply) }
-        }
+        val file = magpieLunaSnapshot("chats-phone-dark", heightDp = 2300, dark = true, page = MagpieTab.Chats) { MagpieChatsView(ChatsSamples.reply) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun drawsTheTabOnADesktop() {
-        val file = magpieLunaSnapshot("chats-desktop", widthDp = 1100, heightDp = 1500) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { MagpieChatsView(ChatsSamples.reply) }
-        }
+        val file = magpieLunaSnapshot("chats-desktop", widthDp = 1100, heightDp = 1500) { MagpieChatsView(ChatsSamples.reply) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun drawsAnEmptyPeriod() {
-        val file = magpieLunaSnapshot("chats-empty", heightDp = 700) {
-            Column(Modifier.padding(16.dp)) { MagpieChatsView(ChatsReply(days = 1)) }
-        }
+        val file = magpieLunaSnapshot("chats-empty", heightDp = 700) { MagpieChatsView(ChatsReply(days = 1)) }
         assertTrue(file.length() > 1000)
     }
 
     @Test
     fun drawsAChatsDetail() {
-        val file = magpieLunaSnapshot("chats-detail", heightDp = 1200) {
-            Column(Modifier.fillMaxWidth().background(Theme[colors][surface]).padding(20.dp)) {
-                val palette = (0 until 7).map { chatsSeriesColor(it) }
-                MagpieChatsDetail(ChatsSamples.tripPlan, ChatsSamples.reply, palette[0]) { name ->
-                    palette[ChatsSamples.tripPlan.models.indexOfFirst { it.name == name }.coerceAtLeast(0) % palette.size]
-                }
+        val file = magpieLunaSnapshot("chats-detail", heightDp = 1500) {
+            Column(Modifier.fillMaxWidth().background(Theme[colors][surface]).padding(vertical = 20.dp)) {
+                MagpieChatsDetail(ChatsSamples.tripPlan, ChatsSamples.reply)
             }
         }
         assertTrue(file.length() > 1000)
@@ -177,18 +165,20 @@ class MagpieChatsSnapshotTest {
     fun drawsTheUsageSheetSection() {
         for (dark in listOf(false, true)) {
             val file = magpieLunaSnapshot("chats-usage-section-${if (dark) "dark" else "light"}", heightDp = 620, dark = dark) {
-                Column(Modifier.fillMaxWidth().background(Theme[colors][surface]).padding(20.dp)) {
-                    MagpieChatsUsageSection(ChatsMatch(ChatsSamples.tripPlan, exact = true))
-                }
+                OnTheUsageSheet { MagpieChatsUsageSection(ChatsMatch(ChatsSamples.tripPlan, exact = true)) }
             }
             assertTrue(file.length() > 1000)
         }
         val estimate = magpieLunaSnapshot("chats-usage-section-estimate", heightDp = 420) {
-            Column(Modifier.fillMaxWidth().background(Theme[colors][surface]).padding(20.dp)) {
-                MagpieChatsUsageSection(ChatsMatch(ChatsSamples.estimate, exact = false))
-            }
+            OnTheUsageSheet { MagpieChatsUsageSection(ChatsMatch(ChatsSamples.estimate, exact = false)) }
         }
         assertTrue(estimate.length() > 1000)
+    }
+
+    /** The side and the ground the usage sheet gives what stands on it. */
+    @Composable
+    private fun OnTheUsageSheet(content: @Composable () -> Unit) {
+        Column(Modifier.fillMaxWidth().background(Theme[colors][surface]).padding(horizontal = 12.dp, vertical = 20.dp)) { content() }
     }
 
     @Test

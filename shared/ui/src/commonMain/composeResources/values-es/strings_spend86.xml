@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spend86_title">Límite estricto de gasto</string>
+    <string name="spend86_off">Desactivado. Los avisos no impiden enviar mensajes.</string>
+    <string name="spend86_active">Activo · %1$s al mes (UTC). Editar un aviso no cambia el límite.</string>
+    <string name="spend86_scope">Para los chats de Luna de este dispositivo, cuenta, pasarela y perfil. Se envía el límite a la pasarela con cada mensaje. No limita al proveedor: otros clientes y tareas pueden seguir gastando.</string>
+    <string name="spend86_mode">Una respuesta de texto de hasta 1024 tokens, sin herramientas. Requiere GPT-4o o GPT-4o mini directo de OpenAI y precios verificados en la pasarela. Se reserva primero el coste de todo el contexto. Se bloquean los demás modos y las solicitudes no verificables.</string>
+    <string name="spend86_edit">Configura un aviso mensual en USD mayor que cero, con dos decimales como máximo.</string>
+    <string name="spend86_set">Fijar límite: %1$s</string>
+    <string name="spend86_disable">Desactivar límite</string>
+    <string name="spend86_confirm">Los mensajes nuevos y los reintentos de envío podrían superar el límite.</string>
+    <string name="spend86_unavailable">Conéctate a una pasarela compatible para gestionar el límite. Si ya está activo, se siguen bloqueando los envíos sin verificar.</string>
+    <string name="spend86_limit">No hay presupuesto para el coste máximo. Revisa Estadísticas → Presupuestos o espera al próximo mes UTC.</string>
+    <string name="spend86_pricing">Faltan precios o están desactualizados. Pide al administrador de la pasarela que los verifique antes de reintentar.</string>
+    <string name="spend86_usage">No se pudo verificar el gasto. Comprueba el uso y las solicitudes pendientes antes de reintentar. Ve a Estadísticas → Presupuestos.</string>
+    <string name="spend86_update">La protección requiere una pasarela compatible. Actualízala y vuelve a conectarte. Ve a Estadísticas → Presupuestos.</string>
+    <string name="spend86_unsupported">Este límite solo permite respuestas de texto acotadas. Revisa el modelo y el modo en Estadísticas → Presupuestos.</string>
+    <string name="spend86_changed">El chat o el límite han cambiado. Revisa Estadísticas → Presupuestos y vuelve a intentarlo.</string>
+</resources>

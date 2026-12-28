@@ -1,0 +1,11 @@
+<resources>
+    <string name="timeline85_title">对话时间线</string>
+    <string name="timeline85_history">早期消息</string>
+    <string name="timeline85_more">加载更多提问 · %1$d/%2$d</string>
+    <string name="timeline85_empty">还没有提问。</string>
+    <string name="timeline85_unsupported">此网关只能显示已加载的提问。</string>
+    <string name="timeline85_missing">此对话或提问已不可用。</string>
+    <string name="timeline85_invalid">网关返回了异常的历史记录。</string>
+    <string name="timeline85_refused">你没有权限阅读此历史记录。</string>
+    <string name="timeline85_newer">后面还有更多消息。请返回选择其他提问，或跳到最新消息。</string>
+</resources>

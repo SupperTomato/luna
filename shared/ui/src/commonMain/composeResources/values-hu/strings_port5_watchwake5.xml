@@ -13,7 +13,7 @@
     <string name="watchwake5_hold_title">Kérések megőrzése rövid kiesésnél</string>
     <string name="watchwake5_hold_detail">Ha a telefon rövid időre kiesik, az óra legfeljebb egy percig megőrzi, amit mondtál, és elküldi, amint visszatér. Kikapcsolva, amíg ki nem próbálod az órádon.</string>
     <string name="watchwake5_prompts_title">Gyors kérések az órán</string>
-    <string name="watchwake5_prompts_detail">Legfeljebb %1$d mentett kérés az órán, az első %2$d a csempéjén is. Egy koppintás elküldi az óra csevegésébe.</string>
+    <string name="watchwake5_prompts_detail">Legfeljebb %1$d mentett kérés az órán, az elsők a csempéjén is, legfeljebb %2$d. Egy koppintás elküldi az óra csevegésébe.</string>
     <string name="watchwake5_prompts_none">Még nincs mentett kérés: előbb ments néhányat a szerkesztőben, aztán válaszd ki őket itt.</string>
     <string name="watchwake5_prompts_count">%1$d kiválasztva</string>
 </resources>

@@ -1,18 +1,11 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,24 +13,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.composables.icons.lucide.CalendarCheck
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.LoaderCircle
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.TriangleAlert
-import com.composables.icons.lucide.Zap
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.cron.CronApi
@@ -51,7 +33,10 @@ import dev.hermeskotlin.core.cron.problem
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonSize
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.proactive.LocalProactiveChat
 import dev.hermeskotlin.ui.resources.*
@@ -59,6 +44,7 @@ import dev.hermeskotlin.ui.sessions.readableScheduleText
 import dev.hermeskotlin.ui.sessions.shortAge
 import dev.hermeskotlin.ui.sessions.shortUntil
 import dev.hermeskotlin.ui.sessions.untilOf
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -67,11 +53,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /**
- * The chip over a chat for the scheduled jobs it made (ported from Iris's `ChatJobsChip.svelte`): a job running,
- * red after a failed run, when the next one runs, or a while after the last one ended. A tap lists them, each with
- * Run now and Pause or Resume. The jobs are read only while the chat is on screen and only for a chat that made
- * one ([Ops4ChatJobs]): once when it opens, after each scheduled-jobs tool call, when a run comes due, and every
- * minute while one runs. Nothing reads in the background.
+ * The line over a chat for the scheduled jobs it made (ported from Iris's `ChatJobsChip.svelte`): a job running, a failed
+ * run in the danger colour, when the next one runs, or a while after the last one ended. A tap lists them, each with
+ * Run now and Pause or Resume. The jobs are read only while the chat is on screen and only for a chat that made one
+ * ([Ops4ChatJobs]): once when it opens, after each scheduled-jobs tool call, when a run comes due, and every minute
+ * while one runs. Nothing reads in the background.
  */
 @Composable
 internal fun Ops4ChatJobsChip(state: ChatState) {
@@ -80,7 +66,7 @@ internal fun Ops4ChatJobsChip(state: ChatState) {
     val chatId = state.storedSessionId ?: chat.sessionId ?: return
     val api = remember { ops4Koin<CronApi>() } ?: return
     val links = remember { ops4Koin<Ops4ChatJobLinks>() }
-    // The chat's own scheduled-jobs tool calls; a reply that can't be read leaves the chip as it was.
+    // The chat's own scheduled-jobs tool calls; a reply that can't be read leaves the line as it was.
     val (made, removed) = remember(state.messages) {
         runCatching { Ops4ChatJobs.fromMessages(state.messages) }.getOrDefault(emptyList<String>() to emptySet())
     }
@@ -101,7 +87,7 @@ internal fun Ops4ChatJobsChip(state: ChatState) {
             while (true) {
                 val read = api.jobs(chat.gateway)
                 if (read is ApiResult.Success) jobs = Ops4ChatJobs.jobsFor(read.value, linked, chatIds)
-                // Read again when something on the chip changes: a run comes due, or one in progress ends.
+                // Read again when something in the line changes: a run comes due, or one in progress ends.
                 val now = nowSeconds()
                 val wait = when {
                     jobs.any { it.ops4Running(now) } -> RUNNING_POLL_MS
@@ -120,57 +106,30 @@ internal fun Ops4ChatJobsChip(state: ChatState) {
     }
 }
 
-/** The chip itself, drawn from what [Ops4ChatJobs.chip] decided. */
+/** The line itself, drawn from what [Ops4ChatJobs.chip] decided: how the jobs stand, then how many they are. */
 @Composable
 internal fun Ops4JobsChipView(chip: Ops4JobsChip, onClick: () -> Unit) {
-    val failed = chip.kind == Ops4JobsChipKind.Failed
-    val running = chip.kind == Ops4JobsChipKind.Running
-    val tint = if (failed) Theme[colors][danger] else Theme[colors][accentText]
-    // Running wears the accent and a failed run the danger colour, fill and words alike; idle stays plain glass.
-    val fill = when {
-        failed -> Theme[colors][dangerSoft]
-        running -> Theme[colors][accentSoft]
-        else -> Theme[colors][surface]
-    }
-    val edge = when {
-        failed -> Theme[colors][danger].fade(0.5f)
-        running -> Theme[colors][accentText].fade(0.65f)
-        else -> Theme[colors][strokeStrong]
-    }
-    val ink = when {
-        failed -> Theme[colors][danger]
-        running -> Theme[colors][accentText]
-        else -> Theme[colors][text]
-    }
-    val words = when (chip.kind) {
-        Ops4JobsChipKind.Running -> stringResource(Res.string.ops4_jobs_running)
-        Ops4JobsChipKind.Failed -> stringResource(Res.string.ops4_jobs_failed)
-        Ops4JobsChipKind.Scheduled -> untilOf(chip.nextRunEpochSeconds)?.let { stringResource(Res.string.ops4_jobs_next, shortUntil(it)) }
-            ?: stringResource(Res.string.ops4_jobs_scheduled)
-        Ops4JobsChipKind.Ended -> stringResource(Res.string.ops4_jobs_ended)
-    }
     val count = pluralStringResource(Res.plurals.ops4_jobs_count, chip.jobs.size, chip.jobs.size)
-    Row(
-        Modifier
-            .heightIn(min = 32.dp)
-            .background(fill, CircleShape)
-            .border(1.dp, edge, CircleShape)
-            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.ops4_jobs_open), onClick = onClick)
-            .handCursor()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val words = when (chip.kind) {
+        Ops4JobsChipKind.Running -> "${stringResource(Res.string.ops4_jobs_running)}, $count"
+        Ops4JobsChipKind.Failed -> "${stringResource(Res.string.ops4_jobs_failed)}, $count"
+        Ops4JobsChipKind.Scheduled -> untilOf(chip.nextRunEpochSeconds)?.let { "$count, ${stringResource(Res.string.ops4_jobs_next, shortUntil(it))}" }
+            ?: "${stringResource(Res.string.ops4_jobs_scheduled)}, $count"
+        Ops4JobsChipKind.Ended -> "${stringResource(Res.string.ops4_jobs_ended)}, $count"
+    }
+    val state = when (chip.kind) {
+        Ops4JobsChipKind.Running -> WorkState.UnderWay
+        Ops4JobsChipKind.Failed -> WorkState.Failed
+        Ops4JobsChipKind.Scheduled -> WorkState.Waiting
+        Ops4JobsChipKind.Ended -> WorkState.Done
+    }
+    Ops4StatusLine(
+        words,
+        label = stringResource(Res.string.ops4_jobs_open),
+        onClick = onClick,
+        ink = Theme[colors][if (state == WorkState.Failed) danger else textSecondary],
     ) {
-        UnstyledIcon(
-            when (chip.kind) {
-                Ops4JobsChipKind.Running -> Lucide.LoaderCircle
-                Ops4JobsChipKind.Failed -> Lucide.TriangleAlert
-                Ops4JobsChipKind.Scheduled -> Lucide.CalendarClock
-                Ops4JobsChipKind.Ended -> Lucide.CalendarCheck
-            },
-            contentDescription = null, tint = tint, modifier = Modifier.size(14.dp),
-        )
-        Text("$count · $words", style = Theme[typography][caption].copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        WorkMoon(state, size = 12.dp, breathes = false)
     }
 }
 
@@ -180,9 +139,12 @@ private fun Ops4ChatJobsSheet(jobs: List<CronJob>, gateway: GatewayUrl, api: Cro
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf<String?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
-    BottomSheet(visible = true, onDismiss = onDismiss) {
-        SheetHeader(stringResource(Res.string.ops4_jobs_title), stringResource(Res.string.ops4_jobs_subtitle))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LunaChatSheet(visible = true, onDismiss = onDismiss) {
+        LunaSheetTitle(stringResource(Res.string.ops4_jobs_title), stringResource(Res.string.ops4_jobs_subtitle))
+        Column(
+            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScrollWithBar().padding(start = LunaSheetEdge, end = LunaSheetEdge, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
             for (job in jobs) {
                 Ops4ChatJobRow(job, busy = busy == job.id) { action ->
                     busy = job.id
@@ -205,36 +167,46 @@ private fun Ops4ChatJobsSheet(jobs: List<CronJob>, gateway: GatewayUrl, api: Cro
 
 private enum class Ops4JobAction { RunNow, Pause, Resume }
 
+/** One job on the sheet itself: its moon, its name, when it runs and how it stands, and its two keys under the words. */
 @Composable
 private fun Ops4ChatJobRow(job: CronJob, busy: Boolean, onAction: (Ops4JobAction) -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    val now = nowSeconds()
-    Column(Modifier.fillMaxWidth().glass(shape).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(job.displayName, style = Theme[typography][body], color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
-        job.scheduleDisplay.takeIf { it.isNotBlank() && it != "?" }?.let {
-            Text(readableScheduleText(it), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-        }
-        val status = when {
-            job.ops4Running(now) -> stringResource(Res.string.ops4_jobs_running)
-            job.problem != null -> job.problem.orEmpty()
-            job.paused -> stringResource(Res.string.ops4_jobs_paused)
-            job.nextRunEpochSeconds != null -> untilOf(job.nextRunEpochSeconds)?.let { stringResource(Res.string.ops4_jobs_next, shortUntil(it)) }
-            job.lastRunEpochSeconds != null -> stringResource(Res.string.ops4_jobs_last, shortAge(job.lastRunEpochSeconds))
-            else -> null
-        }
-        status?.let {
-            Text(it, style = Theme[typography][caption], color = if (job.problem != null) Theme[colors][danger] else Theme[colors][textTertiary], maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(stringResource(Res.string.ops4_jobs_run_now), onClick = { onAction(Ops4JobAction.RunNow) }, size = ButtonSize.Small, leadingIcon = Lucide.Zap, loading = busy)
-            if (job.state != "completed") {
-                Button(
-                    stringResource(if (job.paused) Res.string.ops4_jobs_resume else Res.string.ops4_jobs_pause),
-                    onClick = { onAction(if (job.paused) Ops4JobAction.Resume else Ops4JobAction.Pause) },
-                    variant = ButtonVariant.Secondary, size = ButtonSize.Small,
-                    leadingIcon = if (job.paused) Lucide.Play else Lucide.Pause,
-                    enabled = !busy,
-                )
+    val running = job.ops4Running(nowSeconds())
+    val problem = job.problem.takeUnless { running }
+    val next = if (running || problem != null || job.paused) null else untilOf(job.nextRunEpochSeconds)?.let { stringResource(Res.string.ops4_jobs_next, shortUntil(it)) }
+    val schedule = job.scheduleDisplay.takeIf { it.isNotBlank() && it != "?" }?.let { readableScheduleText(it) }
+    val status = when {
+        running -> stringResource(Res.string.ops4_jobs_running)
+        problem != null -> problem
+        job.paused -> stringResource(Res.string.ops4_jobs_paused)
+        job.nextRunEpochSeconds == null && job.lastRunEpochSeconds != null -> stringResource(Res.string.ops4_jobs_last, shortAge(job.lastRunEpochSeconds))
+        else -> null
+    }
+    val state = when {
+        running -> WorkState.UnderWay
+        problem != null -> WorkState.Failed
+        job.paused || job.nextRunEpochSeconds != null -> WorkState.Waiting
+        else -> WorkState.Done
+    }
+    val name = lunaRowWords
+    Row(Modifier.fillMaxWidth()) {
+        WorkMoon(state, Modifier.padding(start = 3.dp, end = 3.dp + WorkGap, top = ((name.lineHeightDp() - WorkMoonSize) / 2).coerceAtLeast(0.dp)), breathes = false)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(job.displayName, style = name, color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            listOfNotNull(schedule, next).takeIf { it.isNotEmpty() }?.let {
+                Text(it.joinToString(", "), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+            }
+            status?.let {
+                Text(it, style = Theme[typography][bodySmall], color = Theme[colors][if (problem != null) danger else textSecondary], maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(stringResource(Res.string.ops4_jobs_run_now), onClick = { onAction(Ops4JobAction.RunNow) }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, loading = busy)
+                if (job.state != "completed") {
+                    Button(
+                        stringResource(if (job.paused) Res.string.ops4_jobs_resume else Res.string.ops4_jobs_pause),
+                        onClick = { onAction(if (job.paused) Ops4JobAction.Resume else Ops4JobAction.Pause) },
+                        variant = ButtonVariant.Ghost, size = ButtonSize.Small, enabled = !busy,
+                    )
+                }
             }
         }
     }

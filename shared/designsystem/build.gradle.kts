@@ -15,9 +15,10 @@ kotlin {
         }
         minSdk = libs.versions.android.minSdk.get().toInt()
         // The RTL layout harness renders the real components under Robolectric, so the host test needs the
-        // module's merged Android resources (the bundled Geist fonts) rather than stubs.
+        // module's merged Android resources (the bundled fonts) rather than stubs.
         withHostTest { isIncludeAndroidResources = true }
-        // For the bundled Geist and Sora fonts in res/font (licences: GEIST-OFL.txt, SORA-OFL.txt).
+        // For the bundled fonts in res/font (licences: HANKEN-GROTESK-OFL.txt, NEWSREADER-OFL.txt, PLEX-MONO-OFL.txt)
+        // and the pictures in res/drawable-nodpi (docs/CREDITS.md).
         androidResources { enable = true }
     }
     // The desktop app (experimental). Lambdas as classes, which the app's warm-up loads ahead (see shared/ui).
@@ -27,8 +28,9 @@ kotlin {
 
     sourceSets {
         jvmMain {
-            // The same Geist files, loaded from the classpath.
+            // The same fonts and pictures, loaded from the classpath.
             resources.srcDir("src/androidMain/res/font")
+            resources.srcDir("src/androidMain/res/drawable-nodpi")
             dependencies {
                 implementation(libs.jlatexmath)
             }
@@ -39,7 +41,6 @@ kotlin {
             api(libs.compose.ui)
             api(libs.compose.unstyled)
             api(libs.compose.unstyled.colored.indication)
-            api(libs.icons.lucide)
             implementation(libs.markdown.renderer)
             implementation(libs.highlights)
             implementation(libs.compose.ui.tooling.preview)

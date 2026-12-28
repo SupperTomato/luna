@@ -4,11 +4,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.designsystem.icons.CircleCheck
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.phone.InstantCommandRunner
 import dev.hermeskotlin.core.phone.parseInstantCommand
-import dev.hermeskotlin.designsystem.*
+import dev.hermeskotlin.ui.components.PageGutter
 import kotlinx.coroutines.CancellationException
 import org.koin.mp.KoinPlatform
 
@@ -33,14 +33,9 @@ internal suspend fun instantCommandReply(text: String): String? {
     return runner.run(command)
 }
 
-/** The panel's line for a command that ran on the phone, under its composer. */
+/** The panel's line for a command that ran on the phone, ticked as done, under its composer. */
 @Composable
 internal fun InstantCommandNote(note: String?, modifier: Modifier = Modifier) {
     if (note == null) return
-    Text(
-        note,
-        style = Theme[typography][bodySmall],
-        color = Theme[colors][textSecondary],
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-    )
+    LunaVoiceNotice(Glyphs.CircleCheck, note, modifier.padding(horizontal = PageGutter, vertical = 8.dp))
 }

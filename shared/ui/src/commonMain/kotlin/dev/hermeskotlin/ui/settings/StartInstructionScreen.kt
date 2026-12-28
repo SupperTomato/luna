@@ -1,45 +1,40 @@
 package dev.hermeskotlin.ui.settings
 
-import dev.hermeskotlin.ui.isDesktop
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
-import kotlinx.coroutines.flow.drop
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
-import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.TextField
-import dev.hermeskotlin.designsystem.components.halo
-import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.PenLine
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.section
+import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.components.ScreenScaffold
+import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.sessions.SubpageHeader
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
 /** Settings › Starting instruction: what every new chat tells the agent first. Saved as it's typed. */
@@ -57,65 +52,48 @@ internal fun StartInstructionView(text: String, onChange: (String) -> Unit, onBa
         // The first value is the one the page opened with; every edit after it is saved, back to that one too.
         snapshotFlow { field.text.toString() }.drop(1).collect { onChange(it) }
     }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Theme[colors][background])
-            .halo()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-            SubpageHeader(stringResource(Res.string.settings_start_instruction), onBack = onBack)
-            Column(
-                Modifier.weight(1f).verticalScrollWithBar().padding(start = 14.dp, end = 14.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    stringResource(Res.string.start_instruction_what),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textTertiary],
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                TextField(
-                    field,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = stringResource(Res.string.start_instruction_placeholder),
-                    singleLine = false,
-                    maxLines = 12,
-                    clearable = true,
-                    autofocus = true,
-                )
-                Text(
-                    stringResource(Res.string.start_instruction_suggestions),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textTertiary],
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                // In the app's language, and written into the field as they are shown.
-                val suggestions = if (isDesktop) {
-                    listOf(
-                        stringResource(Res.string.start_instruction_suggestion_computer),
-                        stringResource(Res.string.start_instruction_suggestion_direct),
-                    )
+    ScreenScaffold(stringResource(Res.string.settings_start_instruction), onBack = onBack) {
+        LunaStack(spacing = 18.dp) {
+            LunaPageNote(stringResource(Res.string.moon_settings_start_what))
+            TextField(
+                field,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = stringResource(Res.string.start_instruction_placeholder),
+                singleLine = false,
+                maxLines = 12,
+                clearable = true,
+                autofocus = true,
+            )
+            // In the app's language, and written into the field as they are shown.
+            LunaGroup(null, flat = true) {
+                if (isDesktop) {
+                    SuggestedInstruction(stringResource(Res.string.start_instruction_suggestion_computer), field)
+                    SuggestedInstruction(stringResource(Res.string.start_instruction_suggestion_direct), field)
                 } else {
-                    listOf(
-                        stringResource(Res.string.start_instruction_suggestion_phone),
-                        stringResource(Res.string.start_instruction_suggestion_short),
-                    )
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    suggestions.forEach { suggestion ->
-                        Button(
-                            suggestion,
-                            onClick = { field.setTextAndPlaceCursorAtEnd(suggestion) },
-                            variant = ButtonVariant.Secondary,
-                            size = ButtonSize.Small,
-                        )
-                    }
+                    SuggestedInstruction(stringResource(Res.string.start_instruction_suggestion_phone), field)
+                    SuggestedInstruction(stringResource(Res.string.start_instruction_suggestion_short), field)
                 }
             }
+            LunaPageNote(stringResource(Res.string.moon_settings_start_note))
         }
+    }
+}
+
+/** An instruction one could give, in the serif of what a person says. A tap writes it into [field] in place of what's there. */
+@Composable
+private fun SuggestedInstruction(words: String, field: TextFieldState) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor()
+            .clickable(role = Role.Button) { field.setTextAndPlaceCursorAtEnd(words) }
+            .padding(horizontal = LunaRowInset, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
+        verticalAlignment = Alignment.Top,
+    ) {
+        LunaIconTile(Glyphs.PenLine)
+        Text(words, style = Theme[typography][section], color = Theme[colors][textColor], modifier = Modifier.weight(1f))
     }
 }

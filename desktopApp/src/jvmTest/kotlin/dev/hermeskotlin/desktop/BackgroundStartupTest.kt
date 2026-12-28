@@ -96,7 +96,7 @@ class BackgroundStartupTest {
             assertEquals("Iniciar al iniciar sesión", getString(Res.string.startup_at_login))
             val startup = BackgroundStartup.load(InMemoryKeyValueStore()) { StartupGrant(false, true) }
             startup.set(true)
-            assertEquals("El inicio automático mostrará una ventana.", getString(startup.state.value.message!!.text))
+            assertEquals("Luna abrirá su ventana al iniciar sesión.", getString(startup.state.value.message!!.text))
         }
     }
 

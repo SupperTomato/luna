@@ -39,12 +39,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.min
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
-import com.composables.icons.lucide.CircleUser
-import com.composables.icons.lucide.House
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Server
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.ChevronUp
+import dev.hermeskotlin.designsystem.icons.CircleUser
+import dev.hermeskotlin.designsystem.icons.House
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Server
 import com.composeunstyled.AnchorAlignment
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
@@ -178,7 +178,7 @@ private fun ProjectButton(places: GreetingPlaces, cwd: String?, label: String, s
         items = {
             MenuChoice(
                 home?.label ?: stringResource(Res.string.chat_greeting_home),
-                Lucide.House,
+                Glyphs.House,
                 selected = cwd == null,
                 onClick = { places.onProject(null) },
                 count = home?.sessionCount,
@@ -220,7 +220,7 @@ private fun ProjectButton(places: GreetingPlaces, cwd: String?, label: String, s
                     modifier = Modifier.weight(1f, fill = false).offset(y = -lift),
                 )
                 UnstyledIcon(
-                    if (open) Lucide.ChevronUp else Lucide.ChevronDown,
+                    if (open) Glyphs.ChevronUp else Glyphs.ChevronDown,
                     contentDescription = null,
                     tint = style.color,
                     // Left where it is, it sits on the middle of the lowercase letters.
@@ -254,11 +254,11 @@ internal fun PlaceLine(places: GreetingPlaces?, text: String) {
         items = {
             if (places.profiles.size > 1) places.profiles.forEach { profile ->
                 val picked = profile.name == places.profile
-                MenuChoice(profile.label, Lucide.CircleUser, selected = picked, onClick = { if (!picked) places.onProfile(profile) })
+                MenuChoice(profile.label, Glyphs.CircleUser, selected = picked, onClick = { if (!picked) places.onProfile(profile) })
             }
             if (places.gateways.size > 1) places.gateways.forEach { gateway ->
                 val picked = gateway.url == places.gateway
-                MenuChoice(gateway.label, Lucide.Server, selected = picked, onClick = { if (!picked) places.onGateway(gateway) })
+                MenuChoice(gateway.label, Glyphs.Server, selected = picked, onClick = { if (!picked) places.onGateway(gateway) })
             }
         },
     ) {
@@ -271,7 +271,7 @@ internal fun PlaceLine(places: GreetingPlaces?, text: String) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UnstyledIcon(Lucide.Server, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+            UnstyledIcon(Glyphs.Server, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
             Text(
                 text,
                 style = Theme[typography][bodySmall],
@@ -280,7 +280,7 @@ internal fun PlaceLine(places: GreetingPlaces?, text: String) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            UnstyledIcon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+            UnstyledIcon(if (open) Glyphs.ChevronUp else Glyphs.ChevronDown, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
         }
     }
 }

@@ -94,7 +94,8 @@ class ReplyGifTest {
         compose.waitUntilExactlyOneExists(hasContentDescription("GIF viewer"), 5_000)
         val imageBounds = viewer.fetchSemanticsNode().boundsInRoot
         val actionBounds = close.fetchSemanticsNode().boundsInRoot
-        assertTrue(actionBounds.top >= imageBounds.bottom)
+        // The picture has the whole window; what can be done with it lies over its foot.
+        assertTrue(actionBounds.top > imageBounds.center.y && actionBounds.bottom <= imageBounds.bottom)
         compose.mainClock.advanceTimeBy(3_000)
         close.assertDoesNotExist()
         viewer.performTouchInput { click(center) }

@@ -16,6 +16,7 @@ import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.storage.InMemoryKeyValueStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,15 +74,44 @@ class HomeWidgetTest {
         assertEquals(false, shown(short, R.id.widget_new_chat_label))
         assertEquals(true, shown(short, R.id.widget_call))
 
-        // One row: the gateway in use is still on it.
+        // One row: the gateway in use is still on it, with the moon of the one picked by its name, and it says so.
         val oneRow = drawn(list, heightDp = 140f)
         assertEquals(true, shown(oneRow, R.id.widget_gateways))
         assertEquals(false, shown(oneRow, R.id.widget_gateways_more))
-        assertEquals("● Four", oneRow.gateway(R.id.widget_gateway_2).text.toString())
+        val inUse = oneRow.gateway(R.id.widget_gateway_2)
+        assertEquals("Four", inUse.text.toString())
+        assertEquals(context.getString(R.string.widget_gateway_in_use, "Four"), inUse.contentDescription)
+        assertNotNull(inUse.compoundDrawablesRelative[0])
+        val another = oneRow.gateway(R.id.widget_gateway_0)
+        assertEquals(context.getString(R.string.widget_gateway_switch, "One"), another.contentDescription)
+        assertNull(another.compoundDrawablesRelative[0])
 
         val full = drawn(list, heightDp = 170f)
         assertEquals(true, shown(full, R.id.widget_gateways_more))
         assertEquals(true, shown(full, R.id.widget_new_chat_label))
+    }
+
+    @Test
+    fun theWidgetAsksInOneOfThreeForms() {
+        // 70dp of words: over the keys with the height for it, on their line with the width for it, else a pencil.
+        assertEquals(AskForm.Page, askForm(labels = true, widthDp = 180f, quietKeys = 3, askDp = 70f))
+        assertEquals(AskForm.Line, askForm(labels = false, widthDp = 290f, quietKeys = 3, askDp = 70f))
+        assertEquals(AskForm.Pencil, askForm(labels = false, widthDp = 289f, quietKeys = 3, askDp = 70f))
+        // Camera and Photos turned off leave their room to the words.
+        assertEquals(AskForm.Line, askForm(labels = false, widthDp = 194f, quietKeys = 1, askDp = 70f))
+    }
+
+    @Test
+    fun aNewChatIsATapAwayInEveryForm() {
+        val list = GatewayList(listOf(one), currentUrl = one.url, primaryUrl = one.url)
+        val asks = listOf(R.id.widget_new_chat_label, R.id.widget_ask, R.id.widget_new_chat)
+        for ((height, width) in listOf(200f to 360f, 70f to 400f, 70f to 180f)) {
+            val view = HomeWidget.views(context, list, height, width).apply(context, FrameLayout(context))
+            view.findViewById<View>(asks.single { shown(view, it) }).performClick()
+            assertEquals("hermes://new-chat", shadowOf(context).nextStartedActivity.dataString)
+            // The keys beside it are there in every form too.
+            listOf(R.id.widget_dictate, R.id.ea3_widget_camera, R.id.ea3_widget_photos, R.id.widget_call).forEach { assertTrue(shown(view, it)) }
+        }
     }
 
     @Test

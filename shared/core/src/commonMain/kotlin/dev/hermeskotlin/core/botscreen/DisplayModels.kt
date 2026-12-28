@@ -12,7 +12,7 @@ import kotlinx.serialization.json.longOrNull
 /*
  * A bot's screen: the gateway's Bot Desktop (a virtual X display with Xfce on a Linux gateway host, `display.*` in
  * tui_gateway/methods_display.py), watched live and taken over by the user. Not the in-chat agent screens (A2UI).
- * Ported from Giton22/kyllene PR #319 (MIT).
+ * Ported from Giton22 PR #319 (MIT).
  */
 
 /**

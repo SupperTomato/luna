@@ -1,30 +1,23 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import dev.hermeskotlin.designsystem.surface2
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Brain
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.AutoEffort5
 import dev.hermeskotlin.core.chat.AutoEffort5Level
@@ -33,8 +26,14 @@ import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.ChatSession
 import dev.hermeskotlin.core.chat.SendOutcome
 import dev.hermeskotlin.core.settings.AppSettings
-import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusSmall
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
@@ -133,7 +132,10 @@ internal object AutoEffort5Turns {
     }
 }
 
-/** Under a prompt the automatic effort handled: what it picked; a tap picks the level for the next message. */
+/**
+ * Under a prompt the automatic effort handled, on its text margin: a small moon as full as the thinking it picked, and the
+ * level in words. A tap picks the level for the next message.
+ */
 @Composable
 internal fun AutoEffort5Chip(message: ChatMessage) {
     if (message !is ChatMessage.User || !LocalAppSettings.current.chat5.autoEffort) return
@@ -142,36 +144,40 @@ internal fun AutoEffort5Chip(message: ChatMessage) {
     val nextPick by AutoEffort5Turns.next.collectAsState()
     val mine = nextPick?.takeIf { it.first == message.key && it.second == message.text }?.third
     val level = stringResource(levelWord(turn.pick.level))
-    val label = if (mine != null) stringResource(Res.string.chat5_effort_chip_next, level, stringResource(levelWord(mine)))
+    val label = if (mine != null) stringResource(Res.string.moon_sheets_effort_next, level, stringResource(levelWord(mine)))
     else stringResource(Res.string.chat5_effort_chip, level)
-    val change = stringResource(Res.string.chat5_effort_change)
-    val cycle = {
-        val after = when (mine ?: turn.pick.level) {
-            AutoEffort5Level.Light -> AutoEffort5Level.Normal
-            AutoEffort5Level.Normal -> AutoEffort5Level.Deep
-            AutoEffort5Level.Deep -> AutoEffort5Level.Light
-        }
-        AutoEffort5Turns.next.value = Triple(message.key, message.text, after)
-    }
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        Row(
-            Modifier.heightIn(min = 40.dp)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = label
-                    onClick(change) { cycle(); true }
+    Row(
+        Modifier
+            // What lights up under the finger reaches a little past the words, which stay on the prompt's margin.
+            .offset(x = -TAP_EDGE)
+            .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
+            .handCursor()
+            .clickable(onClickLabel = stringResource(Res.string.chat5_effort_change), role = Role.Button) {
+                val after = when (mine ?: turn.pick.level) {
+                    AutoEffort5Level.Light -> AutoEffort5Level.Normal
+                    AutoEffort5Level.Normal -> AutoEffort5Level.Deep
+                    AutoEffort5Level.Deep -> AutoEffort5Level.Light
                 }
-                .clickable { cycle() }
-                .padding(vertical = 4.dp)
-                .clip(RoundedCornerShape(percent = 50))
-                .background(Theme[colors][surface2])
-                .padding(horizontal = 10.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            UnstyledIcon(Lucide.Brain, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(13.dp))
-            Text(label, style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        }
+                AutoEffort5Turns.next.value = Triple(message.key, message.text, after)
+            }
+            .semantics { contentDescription = label }
+            .heightIn(min = MinTouchTarget)
+            .padding(horizontal = TAP_EDGE),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PhaseMark(levelLight(turn.pick.level), tone = PhaseTone.Quiet)
+        Text(label, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
     }
+}
+
+private val TAP_EDGE = 10.dp
+
+/** How much of a level's moon is lit. */
+private fun levelLight(level: AutoEffort5Level): Float = when (level) {
+    AutoEffort5Level.Light -> 0.25f
+    AutoEffort5Level.Normal -> 0.5f
+    AutoEffort5Level.Deep -> 1f
 }
 
 private fun levelWord(level: AutoEffort5Level) = when (level) {

@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 
 /**
  * The Magpie page in Luna's look at the design's phone size (360×880) in Night and Dawn: the page itself while a tab is
- * read, when a read failed, and when the gateway hasn't the plugin, plus the shared stat tiles. Each tab's own views,
+ * read, when a read failed, and when the gateway hasn't the plugin, plus the tabs' shared parts. Each tab's own views,
  * from invented replies, are drawn by its `Magpie<Tab>SnapshotTest` (names ending -phone-dark and -phone-light).
  */
 class LunaMagpieSnapshotsTest {
@@ -37,7 +37,7 @@ class LunaMagpieSnapshotsTest {
     fun thePageWithoutThePlugin() {
         for ((mode, dark) in modes) {
             val file = magpieLunaSnapshot("luna-magpie-not-installed-$mode", heightDp = 880, dark = dark) {
-                MagpieView(MagpieUiState(installed = false), onBack = {}, onSelect = {}, onSelectGroup = {}, onRefresh = {}, place = "Home gateway")
+                MagpieView(MagpieUiState(installed = false), onBack = {}, onSelect = {}, onRefresh = {}, place = "Home gateway")
             }
             assertTrue(file.length() > 1000)
         }

@@ -60,14 +60,14 @@ class LunaMenuBackTest {
         var menu by mutableStateOf(false)
         var edit by mutableStateOf(false)
         compose.setContent {
-            val appearance = rememberAppearance3Theme(settings, AccentPalette.Gold)
+            val appearance = rememberAppearance3Theme(settings, AccentPalette.Moonlight)
             hermesTheme(appearance.palette, appearance.look)(MoonlightDawn) {
                 CompositionLocalProvider(
                     LocalDesktopLayout provides false,
                     LocalDensity provides Density(LocalDensity.current.density, 1.3f),
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        LunaHomeDock(LunaDockPlace.Chats, false, {}, {}, { menu = true })
+                        LunaHomeDock(LunaDockPlace.Chats, 0, {}, {}, {}, { menu = true })
                     }
                     LunaMenuSheet(menu, lunaMenuShown(settings), "Sample", true, 0, {}, {}, {}, { edit = true }, { menu = false })
                     LunaMenuEditSheet(edit, settings, {}, { edit = false })

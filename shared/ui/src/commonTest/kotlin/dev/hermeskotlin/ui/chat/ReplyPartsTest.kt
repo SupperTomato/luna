@@ -1,10 +1,10 @@
 package dev.hermeskotlin.ui.chat
 
-import com.composables.icons.lucide.FileDiff
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.Wrench
+import dev.hermeskotlin.designsystem.icons.FileDiff
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.SquareTerminal
+import dev.hermeskotlin.designsystem.icons.Wrench
 import dev.hermeskotlin.core.chat.ToolActivity
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,14 +45,20 @@ class ReplyPartsTest {
 
     @Test
     fun toolsGetTheIconOfTheirKind() {
-        assertEquals(Lucide.SquareTerminal, toolIcon("terminal"))
-        assertEquals(Lucide.FileDiff, toolIcon("patch"))
-        assertEquals(Lucide.Globe, toolIcon("browser_navigate"))
-        assertEquals(Lucide.Wrench, toolIcon("some_plugin_tool"))
+        assertEquals(Glyphs.SquareTerminal, toolIcon("terminal"))
+        assertEquals(Glyphs.FileDiff, toolIcon("patch"))
+        assertEquals(Glyphs.Globe, toolIcon("browser_navigate"))
+        assertEquals(Glyphs.Wrench, toolIcon("some_plugin_tool"))
     }
 
     @Test
-    fun usageReadsInThenOut() {
-        assertEquals("18.4k ↓ · 612 ↑", replyUsage(18_400, 612))
+    fun theLineUnderAReplyWrapsBetweenItsFactsAndNeverInsideOne() {
+        assertEquals(
+            "Opus\u00A05.5, took\u00A014.5s, 18.4k\u00A0tokens\u00A0in, 612\u00A0out",
+            factsLine(listOf("Opus 5.5", "took 14.5s", "18.4k tokens in, 612 out")),
+        )
+        // Nor at the slash of a rate, where a line may break too.
+        assertEquals("48\u00A0tok/\uFEFFs", factsLine(listOf("48 tok/s")))
+        assertEquals("", factsLine(emptyList()))
     }
 }

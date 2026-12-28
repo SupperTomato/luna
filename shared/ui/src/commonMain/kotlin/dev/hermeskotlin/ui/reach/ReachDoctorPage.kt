@@ -2,10 +2,7 @@ package dev.hermeskotlin.ui.reach
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -13,19 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CircleAlert
-import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.CircleHelp
-import com.composables.icons.lucide.ClipboardCopy
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.connection.ConnectionState
 import dev.hermeskotlin.core.push.PushSetup
@@ -34,26 +23,39 @@ import dev.hermeskotlin.core.reach.LocalNetworkAccess
 import dev.hermeskotlin.core.reach.ReachDoctorCheck
 import dev.hermeskotlin.core.reach.ReachDoctorInputs
 import dev.hermeskotlin.core.reach.ReachDoctorMark
-import dev.hermeskotlin.core.reach.ReachDoctorRow
 import dev.hermeskotlin.core.reach.reachDoctor
 import dev.hermeskotlin.core.reach.reachDoctorReport
 import dev.hermeskotlin.core.reach.reachIsTailnet
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.LocalAppVersion
+import dev.hermeskotlin.ui.approvals3.AskAnswers
+import dev.hermeskotlin.ui.approvals3.AskKey
+import dev.hermeskotlin.ui.approvals3.AskVerdict
+import dev.hermeskotlin.ui.approvals3.AskWord
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.Divider
+import dev.hermeskotlin.ui.settings.LunaGroup
+import dev.hermeskotlin.ui.settings.LunaRowInset
 import dev.hermeskotlin.ui.voice.rememberMicrophonePermission
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /**
- * Settings › Check this phone's setup: everything the phone needs for Hermes, checked at once, each with ✓, ✗ or ?
- * and one way to fix it, and a report to copy that names no address.
+ * Settings › Check this phone's setup: everything the phone needs for Hermes, checked at once. How it stands comes first
+ * and in words, then what needs the user, each with the one way to put it right, then what is fine as a quiet list, and a
+ * report to copy that names no address.
  */
 @Composable
 internal fun ReachDoctorPage() {
@@ -102,78 +104,106 @@ internal fun ReachDoctorPage() {
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
 
+    // The one way to put a check right, where this device has one.
+    fun fixFor(check: ReachDoctorCheck): DoctorFix? = when (check) {
+        ReachDoctorCheck.Gateway, ReachDoctorCheck.SignIn ->
+            if (gateway != null) DoctorFix(Res.string.reach_troubleshoot) { ReachPages.show(ReachPage.Repair(gateway.url)) } else null
+        ReachDoctorCheck.LocalNetwork -> DoctorFix(Res.string.reach_allow_local_network) {
+            scope.launch {
+                reachAllowAndRetry(gateway?.gatewayUrl?.host)
+                round++
+            }
+        }
+        ReachDoctorCheck.Tailscale -> if (tailscale.installed()) {
+            DoctorFix(Res.string.reach_ts_connect) {
+                tailscale.connect(fromTap = true)
+                round++
+            }
+        } else {
+            null
+        }
+        ReachDoctorCheck.Notifications -> openNotifications?.let { DoctorFix(Res.string.reach_open_settings, it) }
+        ReachDoctorCheck.Battery -> openBattery?.let { DoctorFix(Res.string.reach_open_settings, it) }
+        ReachDoctorCheck.Microphone -> DoctorFix(Res.string.reach_allow) {
+            mic.withMicrophone(onDenied = { openApp?.invoke() }, onGranted = { round++ })
+        }
+        ReachDoctorCheck.PushAnywhere -> null
+    }
+
+    val problems = rows.filter { it.mark == ReachDoctorMark.Problem }
+    val fine = rows.filter { it.mark == ReachDoctorMark.Ok }
+    val open = rows.filter { it.mark == ReachDoctorMark.Unknown || it.mark == ReachDoctorMark.NotNeeded }
+    // One lit key on the page: the first thing that can be put right.
+    val first = problems.firstOrNull { fixFor(it.check) != null }?.check
+
     ReachPageScaffold(stringResource(Res.string.reach_doctor_title), stringResource(Res.string.reach_doctor_detail)) {
-        Surface(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (row in rows) {
-                    DoctorLine(row) {
-                        when (row.check) {
-                            ReachDoctorCheck.Gateway, ReachDoctorCheck.SignIn -> if (row.mark == ReachDoctorMark.Problem && gateway != null) {
-                                Button(stringResource(Res.string.reach_troubleshoot), onClick = { ReachPages.show(ReachPage.Repair(gateway.url)) }, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AskVerdict(
+                when {
+                    problems.isNotEmpty() -> pluralStringResource(Res.plurals.moon_asks_setup_todo, problems.size, problems.size)
+                    open.isNotEmpty() -> stringResource(Res.string.moon_home_quiet)
+                    else -> stringResource(Res.string.reach_repair_done)
+                },
+                lit = if (problems.isNotEmpty()) null else fine.size / rows.size.toFloat(),
+                modifier = Modifier.padding(horizontal = LunaRowInset),
+            )
+            if (problems.isNotEmpty()) LunaGroup(null) {
+                for (row in problems) {
+                    Divider()
+                    val fix = fixFor(row.check)
+                    ReachFinding(
+                        doctorTitle(row.check),
+                        lit = 1f,
+                        tone = PhaseTone.NeedsYou,
+                        found = doctorProblem(row.check),
+                        fix = if (fix == null) null else ({
+                            if (row.check == ReachDoctorCheck.Battery) {
+                                Text(reachBatteryAdviceText(device.batteryAdvice), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
                             }
-                            ReachDoctorCheck.LocalNetwork -> if (row.mark == ReachDoctorMark.Problem) {
-                                Button(stringResource(Res.string.reach_allow_local_network), onClick = { scope.launch { reachAllowAndRetry(gateway?.gatewayUrl?.host); round++ } }, size = ButtonSize.Small)
-                            }
-                            ReachDoctorCheck.Tailscale -> if (row.mark == ReachDoctorMark.Problem) {
-                                if (tailscale.installed()) Button(stringResource(Res.string.reach_ts_connect), onClick = { tailscale.connect(fromTap = true); round++ }, size = ButtonSize.Small)
-                            }
-                            ReachDoctorCheck.Notifications -> if (row.mark == ReachDoctorMark.Problem && openNotifications != null) {
-                                Button(stringResource(Res.string.reach_open_settings), onClick = openNotifications, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
-                            }
-                            ReachDoctorCheck.Battery -> if (row.mark == ReachDoctorMark.Problem && openBattery != null) {
-                                ReachBatteryAdviceBlock(device.batteryAdvice)
-                                Button(stringResource(Res.string.reach_open_settings), onClick = openBattery, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
-                            }
-                            ReachDoctorCheck.Microphone -> if (row.mark == ReachDoctorMark.Problem) {
-                                Button(
-                                    stringResource(Res.string.reach_allow),
-                                    onClick = { mic.withMicrophone(onDenied = { openApp?.invoke() }, onGranted = { round++ }) },
-                                    size = ButtonSize.Small,
-                                )
-                            }
-                            ReachDoctorCheck.PushAnywhere -> Unit
-                        }
-                    }
+                            ReachKey(stringResource(fix.words), onClick = fix.act, lit = row.check == first)
+                        }),
+                    )
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(stringResource(Res.string.reach_check_again), onClick = { round++; copied = false }, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
-            Button(
-                stringResource(if (copied) Res.string.reach_copied else Res.string.reach_copy_report),
+        if (open.isNotEmpty()) {
+            val said = stringResource(Res.string.reach_doc_unknown)
+            LunaGroup(said, flat = true) {
+                for (row in open) ReachFinding(doctorTitle(row.check), lit = 0f, said = said)
+            }
+        }
+        if (fine.isNotEmpty()) {
+            val said = stringResource(Res.string.reach_doc_ok)
+            LunaGroup(said, flat = true) {
+                for (row in fine) ReachFinding(doctorTitle(row.check), lit = 1f, said = said, value = row.detail)
+            }
+        }
+        AskAnswers(
+            Modifier.padding(horizontal = LunaRowInset),
+            words = {
+                AskWord(
+                    stringResource(if (copied) Res.string.reach_copied else Res.string.reach_copy_report),
+                    onClick = {
+                        clipboard.setText(AnnotatedString(reachDoctorReport(rows, version, if (isDesktop) "desktop" else "android")))
+                        copied = true
+                    },
+                )
+            },
+        ) {
+            AskKey(
+                stringResource(Res.string.reach_check_again),
                 onClick = {
-                    clipboard.setText(AnnotatedString(reachDoctorReport(rows, version, if (isDesktop) "desktop" else "android")))
-                    copied = true
+                    round++
+                    copied = false
                 },
-                variant = ButtonVariant.Ghost,
-                leadingIcon = Lucide.ClipboardCopy,
+                variant = ButtonVariant.Secondary,
             )
         }
     }
 }
 
-@Composable
-private fun DoctorLine(row: ReachDoctorRow, fix: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            val (icon, tint) = when (row.mark) {
-                ReachDoctorMark.Ok -> Lucide.CircleCheck to Theme[colors][success]
-                ReachDoctorMark.Problem -> Lucide.CircleAlert to Theme[colors][danger]
-                ReachDoctorMark.Unknown, ReachDoctorMark.NotNeeded -> Lucide.CircleHelp to Theme[colors][textSecondary]
-            }
-            UnstyledIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-            Column(Modifier.weight(1f)) {
-                Text(doctorTitle(row.check), style = Theme[typography][body], color = Theme[colors][text])
-                Text(
-                    doctorDetail(row) + (row.detail?.let { " · $it" } ?: ""),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][textSecondary],
-                )
-            }
-        }
-        fix()
-    }
-}
+/** A way to put a check right: what its key says and does. */
+private class DoctorFix(val words: StringResource, val act: () -> Unit)
 
 @Composable
 private fun doctorTitle(check: ReachDoctorCheck): String = stringResource(
@@ -189,20 +219,17 @@ private fun doctorTitle(check: ReachDoctorCheck): String = stringResource(
     },
 )
 
+/** What is wrong where [check] found a problem. */
 @Composable
-private fun doctorDetail(row: ReachDoctorRow): String = stringResource(
-    when (row.mark) {
-        ReachDoctorMark.Ok -> Res.string.reach_doc_ok
-        ReachDoctorMark.Problem -> when (row.check) {
-            ReachDoctorCheck.Gateway -> Res.string.reach_doc_gateway_bad
-            ReachDoctorCheck.SignIn -> Res.string.reach_doc_sign_in_bad
-            ReachDoctorCheck.LocalNetwork -> Res.string.reach_doc_local_network_bad
-            ReachDoctorCheck.Tailscale -> Res.string.reach_doc_tailscale_bad
-            ReachDoctorCheck.Notifications -> Res.string.reach_doc_notifications_bad
-            ReachDoctorCheck.Battery -> Res.string.reach_doc_battery_bad
-            ReachDoctorCheck.Microphone -> Res.string.reach_doc_microphone_bad
-            ReachDoctorCheck.PushAnywhere -> Res.string.reach_doc_push_bad
-        }
-        ReachDoctorMark.Unknown, ReachDoctorMark.NotNeeded -> Res.string.reach_doc_unknown
+private fun doctorProblem(check: ReachDoctorCheck): String = stringResource(
+    when (check) {
+        ReachDoctorCheck.Gateway -> Res.string.reach_doc_gateway_bad
+        ReachDoctorCheck.SignIn -> Res.string.reach_doc_sign_in_bad
+        ReachDoctorCheck.LocalNetwork -> Res.string.reach_doc_local_network_bad
+        ReachDoctorCheck.Tailscale -> Res.string.reach_doc_tailscale_bad
+        ReachDoctorCheck.Notifications -> Res.string.reach_doc_notifications_bad
+        ReachDoctorCheck.Battery -> Res.string.reach_doc_battery_bad
+        ReachDoctorCheck.Microphone -> Res.string.reach_doc_microphone_bad
+        ReachDoctorCheck.PushAnywhere -> Res.string.reach_doc_push_bad
     },
 )

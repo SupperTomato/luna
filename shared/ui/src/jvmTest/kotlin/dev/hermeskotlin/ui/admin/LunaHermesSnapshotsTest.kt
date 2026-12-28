@@ -72,10 +72,10 @@ class LunaHermesSnapshotsTest {
                 ProvideAppLanguage(if (compact) "fr" else "en") {
                     CompositionLocalProvider(
                         LocalDensity provides Density(LocalDensity.current.density, if (compact) 1.3f else 1f),
-                        LocalAccentPalette provides AccentPalette.Gold,
+                        LocalAccentPalette provides AccentPalette.Moonlight,
                         LocalLunaMotion provides false,
                     ) {
-                        hermesTheme(AccentPalette.Gold, HermesLook.Default)(if (dark) MoonlightNight else MoonlightDawn) {
+                        hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(if (dark) MoonlightNight else MoonlightDawn) {
                             SkyBackground(Modifier.fillMaxSize()) { content() }
                         }
                     }
@@ -107,6 +107,7 @@ class LunaHermesSnapshotsTest {
     @Test
     fun insightsAndUsage() {
         shoot("insights") { InsightsFixture() }
+        shoot("insights-tall", heightDp = 1240) { InsightsFixture() }
         shoot("insights-compact", compact = true) { InsightsFixture() }
         shoot("usage") { SubscriptionFixture() }
         shoot("usage-compact", compact = true) { SubscriptionFixture() }
@@ -136,7 +137,7 @@ class LunaHermesSnapshotsTest {
         shoot("admin-compact", compact = true) { AdminHubView(subtitle = "Passerelle de démonstration", onBack = {}, onOpen = {}) }
         WebhooksFixture().use { fixture ->
             shoot("admin-detail") { fixture.Page() }
-            // Fit the whole scrollable subscription row and its actions into one image.
+            // Tall enough for the whole of the scrolling page.
             shoot("admin-detail-compact", compact = true, heightDp = 1150) { fixture.Page() }
         }
         shoot("admin-loading") { AdminScaffold("Keys", onBack = {}, loading = true) { AdminLoading() } }

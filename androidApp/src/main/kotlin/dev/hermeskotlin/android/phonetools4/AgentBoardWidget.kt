@@ -6,11 +6,24 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.text.format.DateUtils
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import dev.hermeskotlin.android.LunaActivity
 import dev.hermeskotlin.android.R
+import dev.hermeskotlin.android.widget.QUIET_SP
+import dev.hermeskotlin.android.widget.TITLE_SP
+import dev.hermeskotlin.android.widget.WidgetRoom
+import dev.hermeskotlin.android.widget.WidgetSky
+import dev.hermeskotlin.android.widget.drawnForEach
+import dev.hermeskotlin.android.widget.hangMoon
+import dev.hermeskotlin.android.widget.headlineLines
+import dev.hermeskotlin.android.widget.ledgerFit
+import dev.hermeskotlin.android.widget.quietDp
+import dev.hermeskotlin.android.widget.quietLines
+import dev.hermeskotlin.android.widget.sayIf
 import dev.hermeskotlin.core.phone.PhoneTool
 import dev.hermeskotlin.core.phone.enabledPhoneTools
 import dev.hermeskotlin.core.phonetools4.AgentBoard
@@ -34,7 +47,12 @@ import java.text.DateFormat
  * tap only opens Luna. With App lock on it shows no lines, as the status widgets show no titles then.
  */
 class AgentBoardWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = draw(context, ids)
+
+    /** Resized: what fits has changed. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) = draw(context, intArrayOf(id))
+
+    private fun draw(context: Context, ids: IntArray) {
         val koin = GlobalContext.getOrNull() ?: return
         val pending = goAsync()
         koin.get<CoroutineScope>().launch {
@@ -50,6 +68,9 @@ class AgentBoardWidget : AppWidgetProvider() {
 object AgentBoardWidgets {
     private val ROWS = intArrayOf(R.id.ptl4_board_row1, R.id.ptl4_board_row2, R.id.ptl4_board_row3, R.id.ptl4_board_row4, R.id.ptl4_board_row5, R.id.ptl4_board_row6)
 
+    /** The size the board asks for (ptl4_board_widget_info.xml), for a launcher that doesn't say which it gave it. */
+    private val USUAL = SizeF(180f, 110f)
+
     fun ids(context: Context): IntArray =
         runCatching { AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, AgentBoardWidget::class.java)) }.getOrDefault(IntArray(0))
 
@@ -60,24 +81,19 @@ object AgentBoardWidgets {
         val board = runCatching { koin.getOrNull<AgentBoardStore>()?.board() }.getOrNull() ?: AgentBoard()
         // A process woken for the widget is still reading the settings: wait a little, then draw what's known.
         val settings = withTimeoutOrNull(5_000) { koin.getOrNull<SettingsStore>()?.settings?.filterNotNull()?.first() }
-        val views = views(context, board, settings)
         val manager = AppWidgetManager.getInstance(context)
-        ids.forEach { runCatching { manager.updateAppWidget(it, views) } }
+        ids.forEach { id ->
+            runCatching { manager.updateAppWidget(id, drawnForEach(context, manager.getAppWidgetOptions(id), USUAL) { views(context, board, settings, it) }) }
+        }
     }
 
-    internal fun views(context: Context, board: AgentBoard, settings: AppSettings?): RemoteViews =
+    internal fun views(context: Context, board: AgentBoard, settings: AppSettings?, room: WidgetRoom = WidgetRoom.Ample): RemoteViews =
         RemoteViews(context.packageName, R.layout.ptl4_board_widget).apply {
             setOnClickPendingIntent(R.id.ptl4_board_root, openApp(context))
             val on = settings?.enabledPhoneTools()?.contains(PhoneTool.Board) == true
             val locked = settings?.appLock == true
             val shown = if (on && !locked) board.lines.take(AgentBoardText.MAX_LINES) else emptyList()
-            setTextViewText(R.id.ptl4_board_title, board.title.takeIf { on && !locked && it.isNotBlank() } ?: context.getString(R.string.ptl4_board_title_default))
-            ROWS.forEachIndexed { i, id ->
-                val line = shown.getOrNull(i)
-                setViewVisibility(id, if (line == null) View.GONE else View.VISIBLE)
-                // Plain String, never a Spanned: nothing in it can become a link or markup.
-                setTextViewText(id, line.orEmpty())
-            }
+            val title = board.title.takeIf { on && !locked && it.isNotBlank() } ?: context.getString(R.string.ptl4_board_title_default)
             val footer = when {
                 settings != null && !on -> context.getString(R.string.ptl4_board_off)
                 locked -> context.getString(R.string.ptl4_board_locked)
@@ -88,8 +104,23 @@ object AgentBoardWidgets {
                 )
                 else -> ""
             }
-            setTextViewText(R.id.ptl4_board_footer, footer)
-            setViewVisibility(R.id.ptl4_board_footer, if (footer.isEmpty()) View.GONE else View.VISIBLE)
+            val fit = ledgerFit(
+                room,
+                kicker = false,
+                lines = headlineLines(context, title, room, most = 2),
+                rows = shown.map { 8f + quietDp(TITLE_SP, quietLines(context, it, TITLE_SP, room, most = 2), room) },
+                foot = if (footer.isEmpty()) 0 else quietLines(context, footer, QUIET_SP, room, most = 5),
+                footFirst = true,
+            )
+            // With no lines the foot is all there is to say: without the room for both, the title gives way to it.
+            val footAlone = shown.isEmpty() && footer.isNotEmpty() && !fit.foot
+            hangMoon(context, if (footAlone) WidgetSky(null) else fit.sky, R.id.ptl4_board_title)
+            setTextViewText(R.id.ptl4_board_title, title)
+            setInt(R.id.ptl4_board_title, "setMaxLines", fit.lines)
+            setViewVisibility(R.id.ptl4_board_title, if (footAlone) View.GONE else View.VISIBLE)
+            // Plain Strings, never a Spanned: nothing in a line can become a link or markup.
+            ROWS.forEachIndexed { i, id -> sayIf(id, shown.getOrNull(i)?.takeIf { i < fit.rows }.orEmpty()) }
+            sayIf(R.id.ptl4_board_footer, if (fit.foot || footAlone) footer else "")
         }
 
     private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(

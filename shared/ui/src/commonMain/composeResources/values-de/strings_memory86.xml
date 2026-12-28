@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mem86_update">Aktualisiere das Gateway, um Einträge sicher zu speichern oder zu entfernen. Du kannst den Text weiterhin lesen und kopieren.</string>
+    <string name="mem86_moved">Der Eintrag wurde verschoben, geändert oder entfernt. Nichts wurde gespeichert. Kopiere deinen Entwurf, bevor du die Liste erneut öffnest.</string>
+    <string name="mem86_refused">Das Gateway hat die Änderung abgelehnt. Prüfe den Text, die Größenbegrenzung und angeheftete Einträge.</string>
+    <string name="mem86_check_entry">Prüfe vor dem Ersetzen, ob es noch derselbe Gedächtniseintrag ist.</string>
+    <string name="mem86_reset_changed">Die Gedächtnisdateien haben sich geändert. Nichts wurde gelöscht. Prüfe die Dateigrößen und bestätige erneut.</string>
+</resources>

@@ -3,6 +3,11 @@
     <!-- Window theme only; all UI styling lives in the shared design system. -->
     <style name="Theme.HermesKotlin" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <!-- The system's bars have the window's own ground from the first frame, until the app draws under them itself. -->
+        <item name="android:statusBarColor">@color/window_background</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_bars</item>
+        <item name="android:navigationBarColor">@color/window_navigation</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/window_light_bars</item>
         <!-- The app draws its own dark themes: the system's automatic Force Dark mustn't recolour them. -->
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
     </style>

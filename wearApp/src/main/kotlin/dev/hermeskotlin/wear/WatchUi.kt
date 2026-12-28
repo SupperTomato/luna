@@ -1,1155 +1,199 @@
 package dev.hermeskotlin.wear
 
-import android.app.role.RoleManager
-import android.content.Context
-import android.graphics.BitmapFactory
-import android.content.Intent
-import android.media.AudioManager
-import android.os.SystemClock
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.annotation.StringRes
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.CurvedTextStyle
 import androidx.wear.compose.foundation.curvedComposable
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
-import androidx.wear.compose.material3.ColorScheme
-import androidx.wear.compose.material3.FilledIconButton
-import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.IconButtonDefaults
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.SwitchButton
-import androidx.wear.compose.material3.SwitchButtonDefaults
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.timeTextCurvedText
-import androidx.wear.compose.material3.timeTextSeparator
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
-import dev.hermeskotlin.wearlink.CallPicture
-import dev.hermeskotlin.wearlink.WatchChat
-import dev.hermeskotlin.wearlink.WatchBot
-import dev.hermeskotlin.wearlink.ChatList
 import dev.hermeskotlin.wearlink.ReplyPhase
-import dev.hermeskotlin.wearlink.WatchAccent
-import kotlinx.coroutines.delay
+import dev.hermeskotlin.wearlink.WatchRing
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.math.sqrt
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
-/** Luna's body typeface, as on the phone (Sora, for headings, is in LunaWatchTheme.kt). */
-private val Geist = FontFamily(
-    Font(R.font.geist_regular, FontWeight.Normal),
-    Font(R.font.geist_medium, FontWeight.Medium),
-    Font(R.font.geist_semibold, FontWeight.SemiBold),
-)
-
-/** Night's text, secondary and tertiary text (`--t1..t3`). */
-internal val Text1 = Color(0xFFEEF1F8)
-internal val Text2 = Color(0xFFAAB3C8)
-internal val Muted = Color(0xFF8791AB)
-private val Surface = Color(0xFF111318)
-internal val Surface2 = LunaWatchGlass
-
-/** Luna's Moonlight on the watch: moonlight gold on the night sky, with the phone's Night text and glass. */
-private val LunaWatchColors = ColorScheme(
-    primary = LunaGoldText,
-    primaryDim = LunaGoldLow,
-    primaryContainer = LunaGold,
-    onPrimary = LunaOnGold,
-    onPrimaryContainer = LunaOnGold,
-    background = LunaWatchSky,
-    onBackground = Text1,
-    surfaceContainerLow = Surface,
-    surfaceContainer = Surface2,
-    surfaceContainerHigh = LunaWatchGlass2,
-    onSurface = Text1,
-    onSurfaceVariant = Muted,
-    error = Danger,
-)
-
-/** The watch's colours: Luna's gold until the phone sends its own accent, which then takes the accent's roles. */
-internal fun watchColors(accent: WatchAccent?): ColorScheme =
-    if (accent == null) LunaWatchColors else LunaWatchColors.copy(
-        primary = Color(accent.text),
-        primaryDim = Color(accent.dim),
-        primaryContainer = Color(accent.fill),
-        onPrimaryContainer = Color(accent.onFill),
-    )
-
-internal fun geist(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = Text1, line: Int = 0) =
-    TextStyle(fontFamily = Geist, fontSize = size.sp, fontWeight = weight, color = color, lineHeight = if (line > 0) line.sp else (size * 1.3f).sp)
-
+/**
+ * Luna on the watch. The chats are its first page, and over them lies the page of whatever is opened: the talk page, a chat
+ * to read, the settings. Swiping goes back one, and out of the app from the chats.
+ *
+ * [ringing] are the approvals and questions that ring now ([onRing] opens one). [onMic] starts talking, [onFinishRecording]
+ * sends what was said, and [onDropRecording] lets it go.
+ */
 @Composable
 fun LunaWatchApp(
     link: WatchLink,
     store: WatchStore,
     speech: SpeechOut,
     listening: StateFlow<Listening>,
+    ringing: StateFlow<Map<String, WatchRing>>,
+    onRing: (WatchRing) -> Unit,
     onMic: () -> Unit,
     onFinishRecording: () -> Unit,
+    onDropRecording: () -> Unit,
     onDismissListeningError: () -> Unit,
 ) {
     val accent by store.accent.collectAsState()
-    MaterialTheme(colorScheme = watchColors(accent)) {
-        AppScaffold(timeText = { EdgeStatus(link, store) }) {
+    LunaWatchTheme(accent) {
+        AppScaffold(
+            timeText = {
+                val phone by link.phone.collectAsState()
+                WatchClock(phone)
+            },
+        ) {
             val nav = rememberSwipeDismissableNavController()
+
+            // One page for however many taps come before it is there.
+            fun goTo(page: String) = nav.navigate(page) { launchSingleTop = true }
+
+            // Never a second one over the first: leaving the talk page drops a recording.
+            fun toTalkPage() {
+                if (nav.currentDestination?.route == TALK || nav.popBackStack(TALK, inclusive = false)) return
+                nav.popBackStack(HOME, inclusive = false)
+                nav.navigate(TALK)
+            }
+
+            fun talk() {
+                toTalkPage()
+                onMic()
+            }
+
             val profileReset by link.profileReset.collectAsState()
             LaunchedEffect(profileReset) {
-                if (profileReset > 0) nav.popBackStack(TALK, inclusive = false)
+                // What is open belongs to the profile or gateway left behind. The talk page follows by itself.
+                if (profileReset > 0 && nav.currentDestination?.route != TALK && !nav.popBackStack(TALK, inclusive = false)) {
+                    nav.popBackStack(HOME, inclusive = false)
+                }
             }
-            SwipeDismissableNavHost(navController = nav, startDestination = TALK) {
+            // The one ask that isn't followed on the talk page: a reply into a thread, which comes in where it was written.
+            var threadAsk by rememberSaveable { mutableStateOf<String?>(null) }
+            // The tile, a shake, a raised wrist, the wake phrase or a ring answered can start talking from any page.
+            val now by remember(link, listening) { combine(link.call, link.turn, listening, ::talkNow).distinctUntilChanged() }.collectAsState(null)
+            LaunchedEffect(now) { if (now != null && now != threadAsk) toTalkPage() }
+
+            SwipeDismissableNavHost(navController = nav, startDestination = HOME) {
+                composable(HOME) {
+                    WatchHomeScreen(
+                        link = link,
+                        store = store,
+                        speech = speech,
+                        ringing = ringing,
+                        onRing = onRing,
+                        onTalk = { talk() },
+                        onTalkPage = { toTalkPage() },
+                        onChatPage = { goTo(HISTORY) },
+                        onAllChats = { goTo(CHATS) },
+                        onPrompts = { goTo(PROMPTS) },
+                        onGateways = { goTo(GATEWAYS) },
+                        onSettings = { goTo(SETTINGS) },
+                    )
+                }
                 composable(TALK) {
-                    TalkScreen(
+                    WatchTalkScreen(
                         link = link,
                         store = store,
                         speech = speech,
                         listening = listening,
                         onMic = onMic,
                         onFinishRecording = onFinishRecording,
+                        onDropRecording = onDropRecording,
                         onDismissListeningError = onDismissListeningError,
-                        onChats = { nav.navigate(CHATS) },
-                        onHistory = { nav.navigate(HISTORY) },
-                        onPrompts = { nav.navigate(PROMPTS) },
+                        onChats = { goTo(CHATS) },
+                        onHistory = { goTo(HISTORY) },
+                        onPrompts = { goTo(PROMPTS) },
                     )
                 }
-                // Quick prompts the phone picked (B1-8): a tap sends one to the chat the watch is on.
+                // Quick prompts the phone picked (B1-8): a tap sends one to the chat the watch is on, and only one.
                 composable(PROMPTS) {
                     WatchQuickPromptsScreen { prompt ->
+                        if (nav.currentDestination?.route != PROMPTS) return@WatchQuickPromptsScreen
                         link.ask(prompt.text)
-                        nav.popBackStack(TALK, inclusive = false)
+                        toTalkPage()
                     }
                 }
                 composable(CHATS) {
-                    ChatsScreen(link = link, store = store, onPicked = { nav.popBackStack() }, onSettings = { nav.navigate(SETTINGS) }, onGateways = { nav.navigate(GATEWAYS) })
+                    WatchChatsScreen(
+                        link = link,
+                        store = store,
+                        onNewChat = { toTalkPage() },
+                        // In place of the list, so that going back leads past it.
+                        onPicked = {
+                            nav.popBackStack(CHATS, inclusive = true)
+                            goTo(HISTORY)
+                        },
+                    )
                 }
-                // Switched, the phone's new gateway resets the watch to the talk screen (profileReset above).
-                composable(GATEWAYS) { WatchGatewaysScreen(link = link, onPicked = { nav.popBackStack() }) }
-                composable(HISTORY) { WatchHistoryScreen(link, store, speech) }
-                composable(SETTINGS) { SettingsScreen(link = link, store = store) }
+                // Switched, the phone's new gateway leaves nothing open that belongs to the last one (profileReset above).
+                composable(GATEWAYS) { WatchGatewaysScreen(link = link, onPicked = { nav.popBackStack(GATEWAYS, inclusive = true) }) }
+                composable(HISTORY) {
+                    WatchHistoryScreen(link, store, speech, onTalk = { talk() }, onTalkPage = { toTalkPage() }, onThreadAsk = { threadAsk = it })
+                }
+                composable(SETTINGS) { WatchSettingsScreen(link = link, store = store) }
             }
         }
     }
 }
 
 /**
- * The clock along the top edge, then a dot for how the phone stands (green: connected to the gateway; amber:
- * getting there; red: no phone, no Luna or signed out) and the chat's model once a turn has named it.
+ * The clock along the top edge, in the page's own ink. While the phone isn't simply there a small moon stands beside it:
+ * half lit while Luna there reconnects, dark while there is no phone, no Luna on it or nobody signed in. [fixed] is a
+ * picture's time.
  */
 @Composable
-private fun EdgeStatus(link: WatchLink, store: WatchStore) {
-    val phone by link.phone.collectAsState()
-    val chat by store.chat.collectAsState()
-    val dot = phoneDot(phone)
-    val dotLabel = phoneDotLabel(phone).text()
-    val model = chat.model?.let(::shortModel)
+internal fun WatchClock(phone: PhoneState, fixed: String? = null) {
+    val moon = phoneMoon(phone)
+    val words = phoneLabel(phone)?.text().orEmpty()
+    val style = remember { CurvedTextStyle(color = Ink, fontSize = 14.sp, fontFamily = WatchText, fontWeight = FontWeight.SemiBold) }
     TimeText { time ->
-        timeTextCurvedText(time)
-        if (dot != null || model != null) timeTextSeparator()
-        if (dot != null) {
+        timeTextCurvedText(fixed ?: time, style)
+        if (moon != null) {
             curvedComposable {
-                Box(
-                    Modifier
-                        .padding(horizontal = 3.dp)
-                        .size(6.dp)
-                        .background(dot, CircleShape)
-                        .semantics { contentDescription = dotLabel },
-                )
+                StateMoon(moon, Modifier.padding(start = 6.dp).semantics { contentDescription = words }, size = 8.dp)
             }
         }
-        if (model != null) timeTextCurvedText(model, CurvedTextStyle(color = Muted, fontSize = 11.sp, fontFamily = Geist, fontWeight = FontWeight.Medium))
     }
 }
 
-private val Connected = LunaSuccess
+/** The moon beside the clock for how the phone stands; none while it is there, or hasn't said. */
+internal fun phoneMoon(phone: PhoneState): MoonState? = when (phone) {
+    PhoneState.Unknown, PhoneState.Ready -> null
+    PhoneState.Reconnecting -> MoonState.Working
+    PhoneState.NotConnected, PhoneState.NoLuna, PhoneState.SignedOut, PhoneState.Unreachable -> MoonState.Gone
+}
 
-private fun phoneDot(phone: PhoneState): Color? = when (phone) {
-    PhoneState.Ready -> Connected
-    PhoneState.Reconnecting -> Amber
-    PhoneState.NotConnected, PhoneState.NoLuna, PhoneState.SignedOut, PhoneState.Unreachable -> Danger
+/** How the phone stands, in a word; null while it hasn't said. */
+internal fun phoneLabel(phone: PhoneState): WatchLine? = when (phone) {
     PhoneState.Unknown -> null
+    PhoneState.Ready -> WatchLine.Res(R.string.wear_phone_connected)
+    PhoneState.Reconnecting -> WatchLine.Res(R.string.wear_phone_reconnecting)
+    PhoneState.NotConnected, PhoneState.NoLuna, PhoneState.SignedOut, PhoneState.Unreachable -> WatchLine.Res(R.string.wear_phone_not_connected)
 }
 
-private fun phoneDotLabel(phone: PhoneState): WatchLine = WatchLine.Res(
-    when (phone) {
-        PhoneState.Ready -> R.string.wear_phone_connected
-        PhoneState.Reconnecting -> R.string.wear_phone_reconnecting
-        else -> R.string.wear_phone_not_connected
-    },
-)
-
-/** The model's name, short enough for the edge beside the clock. */
-internal fun shortModel(name: String): String =
-    if (name.length <= MAX_EDGE_MODEL) name else name.take(MAX_EDGE_MODEL - 1).trimEnd() + "…"
-
-private const val MAX_EDGE_MODEL = 12
-
-/**
- * The orb in the middle is the mic: tap it to talk, tap it again to stop Hermes or its voice. Above it the chat
- * it talks in; under it what's going on, then what you said and the reply. In a call, mute and hang up flank it.
- */
-@Composable
-private fun TalkScreen(
-    link: WatchLink,
-    store: WatchStore,
-    speech: SpeechOut,
-    listening: StateFlow<Listening>,
-    onMic: () -> Unit,
-    onFinishRecording: () -> Unit,
-    onDismissListeningError: () -> Unit,
-    onChats: () -> Unit,
-    onHistory: () -> Unit,
-    onPrompts: () -> Unit = {},
-) {
-    val turn by link.turn.collectAsState()
-    val promptsContext = LocalContext.current
-    val quickPrompts by remember(promptsContext) { WatchTalk5Prefs.of(promptsContext) }.settings.collectAsState()
-    val phone by link.phone.collectAsState()
-    val chat by store.chat.collectAsState()
-    val speaking by speech.speaking.collectAsState()
-    val replyPlaying by speech.sounding.collectAsState()
-    val mic by listening.collectAsState()
-    val callState by link.call.collectAsState()
-    val listState = rememberTransformingLazyColumnState()
-    val current = turn
-    val call = callState
-    val inCall = call?.active == true
-    val running = current?.running == true
-    // Held through a gap in the link (B3-1): its Stop is Cancel.
-    val heldTurns by link.heldTurns.collectAsState()
-    val held = current != null && current.askId in heldTurns
-    val mood = when {
-        call != null -> callMood(call)
-        mic.recording -> OrbMood.Listening
-        current?.update?.phase == ReplyPhase.WaitingOnPhone -> OrbMood.Waiting
-        running -> OrbMood.Working
-        speaking -> OrbMood.Speaking
-        current?.update?.phase == ReplyPhase.Failed || mic.error != null -> OrbMood.Failed
-        else -> OrbMood.Idle
-    }
-    // The orb moves only with the microphone or speaker in use, on screen (OrbMotion).
-    val moving = orbMoves(talkMedia(mic, replyPlaying) + callMedia(call), orbShown())
-    val onOrb = {
-        when {
-            mic.recording -> onFinishRecording()
-            running || speaking -> link.stop()
-            else -> onMic()
-        }
-    }
-
-    // Each new ask starts at the top, where the orb shows it working.
-    LaunchedEffect(current?.askId) { if (current != null) listState.scrollToItem(0) }
-
-    if (inCall) {
-        ScreenScaffold(modifier = Modifier.halo(mood, MaterialTheme.colorScheme.primaryContainer)) {
-            CallScreen(call, mood, moving, title = chat.title ?: stringResource(if (chat.id == null) R.string.wear_new_chat else R.string.wear_chat), onMute = link::toggleMute, onEnd = link::endCall)
-        }
-        return
-    }
-
-    val orbLabel = stringResource(
-        when {
-            mic.recording -> R.string.wear_done_talking
-            held -> R.string.port5_t5_cancel
-            running || speaking -> R.string.wear_stop
-            else -> R.string.wear_talk_to_hermes
-        },
-    ) + chat.contextPercent?.let { stringResource(R.string.wear_context_full, it) }.orEmpty()
-    // A new chat with Hermes is headed Hermes, as on the mockup's watch; a bot's or a named chat by its title.
-    val chatTitle = chat.title ?: stringResource(if (chat.id == null) R.string.wear_history_assistant else R.string.wear_chat)
-    val problem = phoneProblem(phone)
-    val pill = when {
-        call != null || mic.waiting -> null
-        mic.recording -> LunaPill(R.string.wear_done_talking, R.drawable.ic_mic, gold = true, onOrb)
-        running || speaking -> LunaPill(if (held) R.string.port5_t5_cancel else R.string.wear_stop, null, gold = false, onOrb)
-        else -> LunaPill(R.string.wear_tap_to_talk, R.drawable.ic_mic, gold = true, onOrb)
-    }
-    val captionLine = (if (call != null) callCaption(call) else caption(mood, current, mic, phone))
-        // The pill already says it.
-        ?.takeUnless { pill != null && (it == WatchLine.Res(R.string.wear_tap_to_talk) || it == WatchLine.Res(R.string.wear_tap_to_stop)) }
-        ?.text()
-    // At rest, the last reply's first line, quiet under the pill (the mockup's “Rain after 4 pm”).
-    val glance = if (call == null && current == null && problem == null && !mic.recording && !mic.waiting) {
-        store.lastReply?.let(::spokenText)?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()
-    } else null
-    val phoneMic = wear3PhoneMicOn()
-    val showTurn = call == null && current != null && !mic.recording
-    LunaTalkView(
-        mood = mood,
-        level = mic.level,
-        moving = moving,
-        contextPercent = chat.contextPercent,
-        orbLabel = orbLabel,
-        chatTitle = chatTitle,
-        pill = pill,
-        caption = captionLine,
-        glance = glance,
-        notice = mic.error?.text(),
-        said = current?.said?.takeIf { showTurn },
-        reply = current?.update?.text?.takeIf { showTurn && it.isNotBlank() },
-        big = mic.recording || (call == null && current == null),
-        canOpenHistory = chat.id != null || chat.botProfile != null,
-        listState = listState,
-        onOrb = onOrb,
-        onChats = onChats,
-        onHistory = onHistory,
-        onDismissNotice = onDismissListeningError,
-        phoneMic = if (phoneMic && !mic.recording) { { Wear3PhoneMic(link) } } else null,
-        // At rest, with prompts picked on the phone: the way to them (B1-8).
-        onPrompts = onPrompts.takeIf { quickPrompts.prompts.isNotEmpty() && call == null && current == null && !mic.recording },
-    )
-}
-
-/**
- * The watch's home, as the mockup's watch draws it: the moon (tap to talk, or to stop), the chat's name (tap for the
- * chats), the one gold “Tap to talk” pill, what's going on, and at rest the last reply's first line; then what was said
- * and the reply. A chat with history ends with a “View chat” action.
- */
-@Composable
-internal fun LunaTalkView(
-    mood: OrbMood,
-    level: Float,
-    moving: Boolean,
-    contextPercent: Int?,
-    orbLabel: String,
-    chatTitle: String,
-    pill: LunaPill?,
-    caption: String?,
-    glance: String?,
-    notice: String?,
-    said: String?,
-    reply: String?,
-    big: Boolean,
-    canOpenHistory: Boolean,
-    onOrb: () -> Unit,
-    onChats: () -> Unit,
-    onHistory: () -> Unit,
-    onDismissNotice: () -> Unit,
-    listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
-    phoneMic: (@Composable () -> Unit)? = null,
-    onPrompts: (() -> Unit)? = null,
-) {
-    ScreenScaffold(
-        scrollState = listState,
-        modifier = Modifier.halo(mood, MaterialTheme.colorScheme.primaryContainer),
-        contentPadding = LunaWatchScrollPadding,
-    ) { contentPadding ->
-        TransformingLazyColumn(
-            state = listState,
-            contentPadding = contentPadding,
-            modifier = Modifier.fillMaxSize().watchScrollEdges(listState),
-            verticalArrangement = Arrangement.Top,
-        ) {
-            item {
-                // Smaller once there's more to show: a turn, or how a call ended.
-                // The disc is 62 % of the box, with room for the clock above its halo.
-                val moonSize by animateFloatAsState(if (big) 72f else 58f, if (moving) tween(350) else snap(), label = "moon")
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    WatchMoon(
-                        mood = mood,
-                        level = level,
-                        moving = moving,
-                        context = contextPercent?.let { it / 100f },
-                        modifier = Modifier
-                            .size(moonSize.dp)
-                            .clip(CircleShape)
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onOrb)
-                            .semantics { contentDescription = orbLabel },
-                    )
-                }
-            }
-            item { ChatTitle(chatTitle, onChats) }
-            if (pill != null) item {
-                Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), contentAlignment = Alignment.Center) {
-                    LunaWatchPill(stringResource(pill.label), pill.icon, pill.gold, pill.onClick)
-                }
-            }
-            if (!caption.isNullOrBlank()) item { Caption(caption, mood) }
-            if (glance != null) item { Glance(glance) }
-            // The watch as the phone microphone's push-to-talk remote (wear3), when it's on in Settings.
-            if (phoneMic != null) item { phoneMic() }
-            if (onPrompts != null) item {
-                Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
-                    LunaWatchPill(stringResource(R.string.port5_qp_open), icon = null, gold = false, onClick = onPrompts)
-                }
-            }
-            if (notice != null) item { Notice(notice, onClick = onDismissNotice) }
-            if (said != null) item { Said(said) }
-            if (reply != null) item { Reply(reply) }
-            if (canOpenHistory) item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    LunaWatchPill(stringResource(R.string.wear_history_view), icon = null, gold = false, onClick = onHistory)
-                }
-            }
-        }
-    }
-}
-
-/** The talk screen's pill: what it says, its icon, whether it's the gold primary, and what a tap does. */
-internal class LunaPill(@StringRes val label: Int, val icon: Int?, val gold: Boolean, val onClick: () -> Unit)
-
-/**
- * A call, laid out as the watch's own call screen: who's on the line at the top, mute and the volume either
- * side of the orb, the time or what's happening under them, and hang up below. No captions:
- * the voice is heard, and the words land in the chat. Placed by fractions of the screen, as the system's is.
- */
-@Composable
-internal fun CallScreen(call: WatchCallState, mood: OrbMood, moving: Boolean, title: String, onMute: () -> Unit, onEnd: () -> Unit) {
-    val context = LocalContext.current
-    val picture = remember(call.id, call.scope, call.picture) {
-        val bytes = call.scope?.let { call.picture?.bytesFor(call.id, it) }
-        bytes?.let {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(it, 0, it.size, bounds)
-            if (bounds.outWidth in 1..CallPicture.MAX_EDGE && bounds.outHeight in 1..CallPicture.MAX_EDGE) {
-                BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap()
-            } else null
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val w = maxWidth
-        val h = maxHeight
-        val side = (w * 0.23f).coerceAtLeast(48.dp)
-        Text(
-            title,
-            style = sora(16),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.TopCenter).offset(y = h * 0.19f).widthIn(max = w * 0.68f),
-        )
-        CallButton(
-            icon = if (call.muted) R.drawable.ic_mic_off else R.drawable.ic_mic,
-            label = stringResource(if (call.muted) R.string.wear_unmute else R.string.wear_mute),
-            color = if (call.muted) Text1 else Surface2,
-            tint = if (call.muted) Color.Black else Text1,
-            enabled = call.stage == CallStage.Live,
-            onClick = onMute,
-            modifier = Modifier.size(side).align(Alignment.Center).offset(x = -w * 0.31f),
-        )
-        WatchMoon(
-            mood = mood,
-            level = call.level,
-            moving = moving,
-            picture = picture,
-            // Where the system shows the caller's picture: a little above the buttons, clear of the time. The disc is
-            // the box's middle 62 %, the rest its glow and rings.
-            modifier = Modifier.size(w * 0.36f).align(Alignment.Center).offset(y = -h * 0.06f),
-        )
-        CallButton(
-            icon = R.drawable.ic_volume,
-            label = stringResource(R.string.wear_volume),
-            color = Surface2,
-            tint = Text1,
-            enabled = true,
-            onClick = { showCallVolume(context) },
-            modifier = Modifier.size(side).align(Alignment.Center).offset(x = w * 0.31f),
-        )
-        // Beneath the orb, between the controls and hang up.
-        val since = call.liveSince?.takeIf { call.stage == CallStage.Live && !call.muted && !call.thinking }
-        val status = Modifier.align(Alignment.TopCenter).widthIn(max = w * 0.60f).offset(y = h * 0.60f - 2.dp)
-        if (since != null) {
-            CallTimer(since, status)
-        } else {
-            Text(callCaption(call).text(), style = geist(14, FontWeight.Medium, color = Muted), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = status)
-        }
-        CallButton(
-            icon = R.drawable.ic_call_end,
-            label = stringResource(R.string.wear_end_call),
-            color = EndCall,
-            tint = OnEndCall,
-            enabled = true,
-            onClick = onEnd,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = h * 0.07f).size(side),
-        )
-    }
-}
-
-/**
- * Hermes calling for an answer, as the watch's own incoming call: who's calling at the top, why under the orb, and
- * decline and answer either side. It never shows the question itself: that's asked on the call.
- */
-@Composable
-fun RingScreen(title: String, approval: Boolean, onDecline: () -> Unit, onAnswer: () -> Unit, agent: Boolean = false) {
-    MaterialTheme(colorScheme = LunaWatchColors) {
-        BoxWithConstraints(Modifier.fillMaxSize().halo(OrbMood.Waiting, LunaGold)) {
-            val w = maxWidth
-            val h = maxHeight
-            val side = (w * 0.23f).coerceAtLeast(48.dp)
-            Text(
-                title,
-                style = sora(15),
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                // Two lines end above the buttons beside the orb.
-                modifier = Modifier.align(Alignment.TopCenter).widthIn(max = w * 0.66f).offset(y = h * 0.16f),
-            )
-            // Still: a ring is the system's vibration and sound, not the app's speaker.
-            WatchMoon(mood = OrbMood.Speaking, level = 0f, moving = false, modifier = Modifier.size(w * 0.36f).align(Alignment.Center).offset(y = -h * 0.02f))
-            CallButton(
-                icon = R.drawable.ic_call_end,
-                label = stringResource(R.string.wear_decline),
-                color = EndCall,
-                tint = OnEndCall,
-                enabled = true,
-                onClick = onDecline,
-                modifier = Modifier.size(side).align(Alignment.Center).offset(x = -w * 0.31f),
-            )
-            CallButton(
-                icon = R.drawable.ic_call,
-                label = stringResource(R.string.wear_answer),
-                color = LunaSuccess,
-                tint = LunaOnSuccess,
-                enabled = true,
-                onClick = onAnswer,
-                modifier = Modifier.size(side).align(Alignment.Center).offset(x = w * 0.31f),
-            )
-            Text(
-                stringResource(ringReason(approval, agent)),
-                style = geist(14, FontWeight.Medium, color = Muted),
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.TopCenter).widthIn(max = w * 0.6f).offset(y = h * 0.66f),
-            )
-        }
-    }
-}
-
-/** Why Hermes calls, never what it asks: [agent], it called on its own, and says why on the call. */
+/** Why the phone can't answer, and what to do about it; null while it can, or may yet. */
 @StringRes
-internal fun ringReason(approval: Boolean, agent: Boolean = false): Int = when {
-    agent -> R.string.wear_ring_agent
-    approval -> R.string.wear_ring_approval
-    else -> R.string.wear_ring_question
-}
-
-/** The time on the call, counting: only this redraws each second, and only while it shows. */
-@Composable
-private fun CallTimer(since: Long, modifier: Modifier) {
-    val now by produceState(SystemClock.elapsedRealtime(), since) {
-        while (true) {
-            value = SystemClock.elapsedRealtime()
-            delay(1000 - (value - since) % 1000)
-        }
-    }
-    Text(callTimer(now - since), style = geist(14, FontWeight.Medium, color = Connected), textAlign = TextAlign.Center, maxLines = 1, modifier = modifier)
-}
-
-/** The system's own call volume, shown for the call's stream. */
-private fun showCallVolume(context: Context) {
-    context.getSystemService(AudioManager::class.java)
-        ?.adjustStreamVolume(AudioManager.STREAM_VOICE_CALL, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
-}
-
-/** How long a call has been on, as a call screen shows it: 04:07, or 1:02:03 past an hour. */
-internal fun callTimer(ms: Long): String {
-    val s = (ms / 1000).coerceAtLeast(0)
-    fun two(n: Long) = n.toString().padStart(2, '0')
-    val clock = two(s % 3600 / 60) + ":" + two(s % 60)
-    return if (s >= 3600) "${s / 3600}:$clock" else clock
-}
-
-/** Hang up's colours: Night's danger, with dark ink on it. */
-private val EndCall = Danger
-private val OnEndCall = LunaOnDanger
-
-/** A round button beside the orb in a call. */
-@Composable
-private fun CallButton(icon: Int, label: String, color: Color, tint: Color, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    FilledIconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier,
-        colors = IconButtonDefaults.filledIconButtonColors(containerColor = color, contentColor = tint),
-    ) {
-        Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(24.dp), tint = tint)
-    }
-}
-
-/** The orb in a call: working while it connects or Hermes is on a request, the voice's waves, or your voice. */
-internal fun callMood(call: WatchCallState): OrbMood = when (call.stage) {
-    CallStage.Starting, CallStage.Connecting -> OrbMood.Working
-    CallStage.Live -> when {
-        call.muted -> OrbMood.Idle
-        call.thinking -> OrbMood.Working
-        call.speaking -> OrbMood.Speaking
-        else -> OrbMood.Listening
-    }
-    CallStage.Ended -> if (call.error != null) OrbMood.Failed else OrbMood.Idle
-}
-
-/** What a call is doing, under the orb. */
-internal fun callCaption(call: WatchCallState): WatchLine = when (call.stage) {
-    CallStage.Starting -> WatchLine.Res(R.string.wear_call_starting)
-    CallStage.Connecting -> WatchLine.Res(R.string.wear_call_connecting)
-    CallStage.Live -> when {
-        call.muted -> WatchLine.Res(R.string.wear_call_muted)
-        call.thinking -> call.working?.let { WatchLine.Res(R.string.wear_call_working, listOf(it)) } ?: WatchLine.Res(R.string.wear_call_thinking)
-        else -> WatchLine.Res(R.string.wear_call_live)
-    }
-    CallStage.Ended -> call.error?.let(WatchLine::Raw) ?: WatchLine.Res(R.string.wear_call_ended)
-}
-
-/** What's going on, under the orb. */
-private fun caption(mood: OrbMood, turn: WatchTurn?, mic: Listening, phone: PhoneState): WatchLine? = when {
-    mic.recording -> WatchLine.Res(R.string.wear_listening)
-    mic.waiting -> WatchLine.Res(R.string.wear_checking_phone)
-    mood == OrbMood.Speaking -> WatchLine.Res(R.string.wear_tap_to_stop)
-    turn != null && turn.update.phase == ReplyPhase.Failed -> turn.update.error?.let(WatchLine::Raw) ?: WatchLine.Res(R.string.wear_something_wrong)
-    turn != null && turn.running -> activityLine(turn.update.phase, turn.update.activity)
-    turn == null -> phoneProblem(phone)?.let { WatchLine.Res(it) } ?: WatchLine.Res(R.string.wear_tap_to_talk)
-    else -> null
-}
-
-/**
- * The chat it talks in, under the orb where a round screen is widest, on up to two lines; the › says a tap
- * opens the chats.
- */
-@Composable
-private fun ChatTitle(title: String, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 2.dp), contentAlignment = Alignment.Center) {
-        Text(
-            "$title ›",
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.wear_open_chats), onClick = onClick)
-                .padding(horizontal = 18.dp, vertical = 2.dp),
-            style = sora(16, Text1, line = 20),
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun Caption(text: String?, mood: OrbMood) {
-    if (text.isNullOrBlank()) return
-    val color by animateColorAsState(
-        when (mood) {
-            OrbMood.Failed -> Danger
-            OrbMood.Waiting -> Amber
-            OrbMood.Idle -> Text2
-            else -> MaterialTheme.colorScheme.primary
-        },
-        label = "caption",
-    )
-    Text(
-        text,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp, vertical = 2.dp),
-        style = geist(13, FontWeight.Medium, color),
-        textAlign = TextAlign.Center,
-        maxLines = 3,
-    )
-}
-
-/** At rest, the last reply's first line: a glance, quiet and short (the mockup's watch). */
-@Composable
-private fun Glance(text: String) {
-    Text(
-        text,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 2.dp),
-        style = geist(12, color = Text2, line = 16),
-        textAlign = TextAlign.Center,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-/** What was said, quoted, quiet. */
-@Composable
-private fun Said(text: String) {
-    Text(
-        stringResource(R.string.wear_said, text),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp, vertical = 4.dp),
-        style = geist(13, color = Muted),
-        textAlign = TextAlign.Center,
-        maxLines = 4,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-@Composable
-private fun Reply(text: String) {
-    Text(
-        text,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp, vertical = 6.dp),
-        style = geist(15, color = Text1, line = 21),
-    )
-}
-
-/** A short notice in a dark card; a tap dismisses it. */
-@Composable
-private fun Notice(text: String, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Surface2)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = geist(13, color = Danger), textAlign = TextAlign.Center)
-    }
-}
-
-/**
- * Luna's night sky ([lunaWatchSky]), then an [accent] light rising from the bottom of the screen, faint at rest and
- * brighter while something happens; amber or red to warn.
- */
-internal fun Modifier.halo(mood: OrbMood, accent: Color): Modifier = lunaWatchSky().drawBehind {
-    val strength = when (mood) {
-        OrbMood.Idle -> 0.08f
-        OrbMood.Failed -> 0.16f
-        else -> 0.22f
-    }
-    val center = Offset(size.width / 2f, size.height * 1.08f)
-    drawRect(Brush.radialGradient(listOf(orbTint(mood, accent).copy(alpha = strength), Color.Transparent), center = center, radius = size.width * 0.8f))
-}
-
-private const val TabHeight = 56f
-private const val CrownRatio = 72.2f / 112f
-
-private fun tabHalfWidth(width: Float, height: Float) =
-    sqrt(height * CrownRatio * (width / 2 - height * (3f / 56f)))
-
-// Keep text inside the rounded shoulder at the label baseline.
-internal fun chatTabInset(width: Float) = width / 2 - tabHalfWidth(width, TabHeight) + 7f
-
-// The small hang-up EdgeButton's ellipse and round shoulders, mirrored for the top edge.
-private val CallTabsShape = GenericShape { size, _ ->
-    val crown = size.height * CrownRatio
-    val shoulder = size.height - crown
-    val halfWidth = tabHalfWidth(size.width, size.height)
-    val center = size.width / 2
-    moveTo(center + halfWidth - shoulder, size.height)
-    arcTo(Rect(center + halfWidth - 2 * shoulder, crown - shoulder, center + halfWidth, size.height), 90f, -90f, false)
-    arcTo(Rect(center - halfWidth, 0f, center + halfWidth, 2 * crown), 0f, -180f, false)
-    arcTo(Rect(center - halfWidth, crown - shoulder, center - halfWidth + 2 * shoulder, size.height), 180f, -90f, false)
-    close()
-}
-
-@Composable
-private fun ChatsScreen(link: WatchLink, store: WatchStore, onPicked: () -> Unit, onSettings: () -> Unit, onGateways: () -> Unit) {
-    val list by link.chats.collectAsState()
-    val chat by store.chat.collectAsState()
-    var showBots by rememberSaveable { mutableStateOf(store.chat.value.botProfile != null) }
-    val chatsState = rememberTransformingLazyColumnState()
-    val botsState = rememberTransformingLazyColumnState()
-    LaunchedEffect(Unit) { link.refreshChats() }
-    LunaChatsView(
-        list = list,
-        showBots = showBots,
-        onShowBots = { showBots = it },
-        pickedChat = chat.id.takeIf { chat.botProfile == null },
-        pickedBot = chat.botProfile,
-        listState = if (showBots) botsState else chatsState,
-        onNewChat = {
-            link.newChat()
-            onPicked()
-        },
-        onSettings = onSettings,
-        onRetry = link::refreshChats,
-        onPickChat = {
-            link.pickChat(it)
-            onPicked()
-        },
-        onPickBot = {
-            link.pickBot(it)
-            onPicked()
-        },
-        gatewayRow = { WatchGatewayRow(link, onGateways) },
-    )
-}
-
-/**
- * The chats and the bots, as two tabs along the top edge: New chat (gold, the screen's one primary action) beside
- * Settings, the gateway in use, then each chat with the moon (Hermes) or each bot with its initial. The one the watch
- * talks in is picked in gold. [list] null is loading; its error, or none, says so.
- */
-@Composable
-internal fun LunaChatsView(
-    list: ChatList?,
-    showBots: Boolean,
-    onShowBots: (Boolean) -> Unit,
-    pickedChat: String?,
-    pickedBot: String?,
-    onNewChat: () -> Unit,
-    onSettings: () -> Unit,
-    onRetry: () -> Unit,
-    onPickChat: (WatchChat) -> Unit,
-    onPickBot: (WatchBot) -> Unit,
-    listState: TransformingLazyColumnState = rememberTransformingLazyColumnState(),
-    nowMillis: Long = System.currentTimeMillis(),
-    gatewayRow: (@Composable () -> Unit)? = null,
-) {
-    ScreenScaffold(
-        scrollState = listState,
-        modifier = Modifier.halo(OrbMood.Idle, MaterialTheme.colorScheme.primaryContainer),
-        contentPadding = PaddingValues(top = 20.dp, bottom = LunaWatchScrollPadding.calculateBottomPadding()),
-    ) { contentPadding ->
-        TransformingLazyColumn(
-            state = listState,
-            contentPadding = contentPadding,
-            modifier = Modifier.fillMaxSize().watchScrollEdges(listState),
-        ) {
-            item(key = "picker") {
-                BoxWithConstraints(Modifier.fillMaxWidth().height(TabHeight.dp).clip(CallTabsShape)) {
-                    val inset = chatTabInset(maxWidth.value).dp
-                    val tabSize = if (maxWidth < 210.dp) 12 else 14
-                    Row(Modifier.fillMaxSize()) {
-                        listOf(stringResource(R.string.wear_chats), stringResource(R.string.wear_bots)).forEachIndexed { index, title ->
-                            val picked = showBots == (index == 1)
-                            if (index != 0) Box(Modifier.width(1.dp).fillMaxHeight().background(LunaWatchSky))
-                            Box(Modifier.weight(1f).fillMaxHeight().background(if (picked) LunaGoldSoft else Surface2)
-                                .clickable(role = Role.Tab) { onShowBots(index == 1) }.semantics { selected = picked }
-                                .padding(start = if (index == 0) inset else 0.dp, end = if (index == 1) inset else 0.dp, bottom = 8.dp),
-                                contentAlignment = Alignment.BottomCenter) {
-                                Text(title, color = if (picked) MaterialTheme.colorScheme.primary else Text2, style = geist(tabSize, FontWeight.SemiBold), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-            }
-            // Settings at the top, beside New chat: under a long list of chats they'd be a long way down.
-            if (!showBots) item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(
-                        onClick = onNewChat,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
-                        label = {
-                            Text(stringResource(R.string.wear_new_chat), modifier = Modifier.fillMaxWidth(), style = geist(15, FontWeight.SemiBold, MaterialTheme.colorScheme.onPrimaryContainer), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        },
-                    )
-                    FilledIconButton(
-                        onClick = onSettings,
-                        modifier = Modifier.size(48.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = LunaWatchGlass2, contentColor = Text1),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.wear_settings), tint = Text1)
-                    }
-                }
-            }
-            if (!showBots && gatewayRow != null) item(key = "gateway") { gatewayRow() }
-            val current = list
-            val error = if (showBots) current?.botError else current?.error
-            when {
-                current == null -> item {
-                    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
-                }
-                error != null -> item { Box(Modifier.padding(horizontal = 12.dp)) { Notice(error, onClick = onRetry) } }
-                showBots && current.bots.isEmpty() || !showBots && current.chats.isEmpty() -> item {
-                    Text(stringResource(if (showBots) R.string.wear_no_bots else R.string.wear_no_chats), modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), style = geist(13, color = Text2), textAlign = TextAlign.Center)
-                }
-                showBots -> current.bots.forEach { row ->
-                    item(key = "bot:${row.profile}") {
-                        ChatRow(row.title, row.activityAt, picked = row.profile == pickedBot, nowMillis = nowMillis, avatar = { BotInitial(row.title) }) { onPickBot(row) }
-                    }
-                }
-                else -> current.chats.forEach { row ->
-                    item(key = row.id) {
-                        ChatRow(row.title, row.activityAt, picked = row.id == pickedChat, nowMillis = nowMillis, avatar = { SmallMoon() }) { onPickChat(row) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Hermes in a list: a small full moon, as the phone's home rows draw it. */
-@Composable
-private fun SmallMoon() {
-    Box(Modifier.size(24.dp).drawBehind { drawMoonDisc(center, size.minDimension / 2, WatchMoonPhase.Full, craters = false) })
-}
-
-/** A bot in a list: its initial in a lilac circle, as the phone's bot faces are tinted. */
-@Composable
-private fun BotInitial(title: String) {
-    Box(Modifier.size(24.dp).background(BotTint.copy(alpha = 0.22f), CircleShape), contentAlignment = Alignment.Center) {
-        Text(title.trim().take(1).uppercase(), style = geist(12, FontWeight.SemiBold, BotTint))
-    }
-}
-
-/** The design's lilac tint (`#C6A8FF`). */
-private val BotTint = Color(0xFFC6A8FF)
-
-/**
- * The assistant's screen, when Android calls Luna through the assistant role: the orb and what it's doing,
- * nothing else. The talk screen in [MainActivity] keeps the chats and the settings; this one is a glance over
- * the watch face, so it closes when the user swipes it away. Without [showsLast] (a locked watch) it shows no
- * turn it didn't ask itself: the session window is shown over the lock screen.
- */
-@Composable
-fun AssistPanel(
-    link: WatchLink,
-    store: WatchStore,
-    speech: SpeechOut,
-    listening: Listening,
-    showsLast: Boolean,
-    onOrb: () -> Unit,
-    onNotice: () -> Unit,
-) {
-    val accent by store.accent.collectAsState()
-    val lastTurn by link.turn.collectAsState()
-    val turn = lastTurn.takeIf { showsLast }
-    val phone by link.phone.collectAsState()
-    val chat by store.chat.collectAsState()
-    val speaking by speech.speaking.collectAsState()
-    val replyPlaying by speech.sounding.collectAsState()
-    MaterialTheme(colorScheme = watchColors(accent)) {
-        val mood = when {
-            listening.recording -> OrbMood.Listening
-            listening.waiting -> OrbMood.Waiting
-            turn?.update?.phase == ReplyPhase.WaitingOnPhone -> OrbMood.Waiting
-            turn?.running == true -> OrbMood.Working
-            speaking -> OrbMood.Speaking
-            turn?.update?.phase == ReplyPhase.Failed || listening.error != null -> OrbMood.Failed
-            else -> OrbMood.Idle
-        }
-        val orbLabel = stringResource(
-            when {
-                listening.recording -> R.string.wear_done_talking
-                listening.waiting -> R.string.wear_cancel
-                else -> R.string.wear_talk_to_hermes
-            },
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .halo(mood, MaterialTheme.colorScheme.primaryContainer)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            WatchMoon(
-                mood = mood,
-                level = listening.level,
-                moving = orbMoves(talkMedia(listening, replyPlaying), orbShown()),
-                context = chat.contextPercent?.takeIf { showsLast }?.let { it / 100f },
-                modifier = Modifier
-                    .size(100.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onOrb,
-                    )
-                    .semantics { contentDescription = orbLabel },
-            )
-            Spacer(Modifier.height(6.dp))
-            Caption(caption(mood, turn, listening, phone)?.text(), mood)
-            listening.error?.let { Notice(it.text(), onClick = onNotice) }
-            if (!listening.recording && !listening.waiting) {
-                turn?.said?.let { Said(it) }
-                turn?.update?.text?.takeIf { it.isNotBlank() }?.let { Reply(it) }
-            }
-        }
-    }
-}
-
-/** How the watch talks: live in a call (when the gateway can), and whether replies are read aloud. */
-@Composable
-private fun SettingsScreen(link: WatchLink, store: WatchStore) {
-    val speak by store.speak.collectAsState()
-    val live by store.live.collectAsState()
-    val liveVoice by link.liveVoice.collectAsState()
-    // The assistant role belongs to the system, so it is asked rather than remembered: it can be taken away in
-    // Settings at any time. A watch without the role (some builds drop it) simply doesn't show the row.
-    val context = LocalContext.current
-    val roles = remember(context) { context.getSystemService(RoleManager::class.java) }
-    val canBeAssistant = remember(roles) { roles?.isRoleAvailable(RoleManager.ROLE_ASSISTANT) == true }
-    var isAssistant by remember { mutableStateOf(roles?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true) }
-    // Wear's own "Digital assistant app" screen is where the role is picked there: some builds refuse the
-    // role request itself ("Role is not requestable"). The system picker stays the fallback for the ones that
-    // have no such screen.
-    val assistantRequest = remember(context, roles) {
-        Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).takeIf { context.packageManager.resolveActivity(it, 0) != null }
-            ?: roles?.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT)
-    }
-    // The picker closing with nothing picked is that refusal, so the row says so instead of doing nothing again.
-    var refused by remember { mutableStateOf(false) }
-    val askAssistant = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        isAssistant = roles?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
-        refused = !isAssistant && assistantRequest?.action != Settings.ACTION_VOICE_INPUT_SETTINGS
-    }
-    val listState = rememberTransformingLazyColumnState()
-    ScreenScaffold(scrollState = listState, modifier = Modifier.halo(OrbMood.Idle, MaterialTheme.colorScheme.primaryContainer)) { contentPadding ->
-        TransformingLazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-            item {
-                Text(stringResource(R.string.wear_settings), modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp), style = sora(16), textAlign = TextAlign.Center)
-            }
-            // One short line each, and what it means under it: longer labels wrap on a round screen.
-            if (liveVoice) {
-                item { VoiceSwitch(stringResource(R.string.wear_talk_live), stringResource(R.string.wear_talk_live_detail), live, store::setLive) }
-            }
-            item { VoiceSwitch(stringResource(R.string.wear_read_aloud), stringResource(R.string.wear_read_aloud_detail), speak, store::setSpeak) }
-            // Hands-free gestures, each off until turned on (WatchMotionTalk.kt).
-            item {
-                val motion = remember(context) { WatchMotionPrefs.of(context) }
-                val shake by motion.shake.collectAsState()
-                VoiceSwitch(stringResource(R.string.wl3_watch_shake), stringResource(R.string.wl3_watch_shake_detail), shake, motion::setShake)
-            }
-            item {
-                val motion = remember(context) { WatchMotionPrefs.of(context) }
-                val raise by motion.raise.collectAsState()
-                VoiceSwitch(stringResource(R.string.wl3_watch_raise), stringResource(R.string.wl3_watch_raise_detail), raise, motion::setRaise)
-            }
-            // The wake phrase out of view, once the phone turned it on (talkwatch4, WatchWake.kt).
-            item { WatchWakeBackgroundRow() }
-            // Round 3 (wear3): the phone mic remote.
-            item {
-                val wear3 = remember(context) { Wear3WatchPrefs.of(context) }
-                val phoneMic by wear3.phoneMic.collectAsState()
-                VoiceSwitch(stringResource(R.string.wear3_phone_mic), stringResource(R.string.wear3_phone_mic_detail), phoneMic, wear3::setPhoneMic)
-            }
-            item {
-                val wear3 = remember(context) { Wear3WatchPrefs.of(context) }
-                val haptics by wear3.haptics.collectAsState()
-                VoiceSwitch(stringResource(R.string.wear3_haptics), stringResource(R.string.wear3_haptics_detail), haptics, wear3::setHaptics)
-            }
-            item {
-                val wear3 = remember(context) { Wear3WatchPrefs.of(context) }
-                val haptics by wear3.haptics.collectAsState()
-                val strong by wear3.strongHaptics.collectAsState()
-                if (haptics) VoiceSwitch(stringResource(R.string.wear3_strong_haptics), stringResource(R.string.wear3_strong_haptics_detail), strong, wear3::setStrongHaptics)
-            }
-            // Not a switch: the system's picker decides it, and it can be taken away there too.
-            if (canBeAssistant && assistantRequest != null) {
-                item {
-                    Button(
-                        onClick = { askAssistant.launch(assistantRequest) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Surface2, contentColor = Text1, secondaryContentColor = Muted),
-                        label = { Text(stringResource(R.string.wear_assistant), style = geist(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        secondaryLabel = {
-                            Text(
-                                stringResource(
-                                    when {
-                                        isAssistant -> R.string.wear_assistant_set
-                                        refused -> R.string.wear_assistant_refused
-                                        else -> R.string.wear_assistant_unset
-                                    },
-                                ),
-                                style = geist(12, color = Text2),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun VoiceSwitch(label: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
-    SwitchButton(
-        checked = checked,
-        onCheckedChange = onChange,
-        enabled = enabled,
-        // A row that can't be turned on here is dimmed whole, not only its switch.
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).alpha(if (enabled) 1f else DISABLED_ROW_ALPHA),
-        // Glass rows whether on or off: the switch itself turns gold, as the phone's do.
-        colors = SwitchButtonDefaults.switchButtonColors(
-            checkedContainerColor = Surface2,
-            checkedContentColor = Text1,
-            checkedSecondaryContentColor = Text2,
-            uncheckedContainerColor = Surface2,
-            uncheckedContentColor = Text1,
-            uncheckedSecondaryContentColor = Text2,
-        ),
-        label = { Text(label, style = geist(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        secondaryLabel = { Text(detail, style = geist(12, color = Text2), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    )
-}
-
-/** One chat: its [avatar], its title and how long ago it was active; the one the watch talks in is picked in gold. */
-@Composable
-private fun ChatRow(title: String, activityAt: Double?, picked: Boolean, nowMillis: Long, avatar: @Composable () -> Unit, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = if (picked) LunaGoldSoft else Surface2, contentColor = Text1, secondaryContentColor = Muted),
-        icon = { avatar() },
-        secondaryLabel = ago(activityAt, nowMillis)?.let { { Text(it.text(), style = geist(12, color = if (picked) LunaGoldText else Muted)) } },
-        label = { Text(title, style = geist(14, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-    )
+internal fun phoneProblem(phone: PhoneState): Int? = when (phone) {
+    PhoneState.NotConnected -> R.string.wear_phone_not_connected_detail
+    PhoneState.NoLuna -> R.string.wear_phone_no_app
+    PhoneState.SignedOut -> R.string.wear_phone_signed_out
+    PhoneState.Unreachable -> R.string.wear_phone_unreachable
+    PhoneState.Unknown, PhoneState.Ready, PhoneState.Reconnecting -> null
 }
 
 /** How long ago [epochSeconds] was, the way a list says it: "now", "5m", "3h", "2d". */
@@ -1165,15 +209,7 @@ internal fun ago(epochSeconds: Double?, nowMillis: Long = System.currentTimeMill
     }
 }
 
-@StringRes
-private fun phoneProblem(phone: PhoneState): Int? = when (phone) {
-    PhoneState.NotConnected -> R.string.wear_phone_not_connected_detail
-    PhoneState.NoLuna -> R.string.wear_phone_no_app
-    PhoneState.SignedOut -> R.string.wear_phone_signed_out
-    PhoneState.Unreachable -> R.string.wear_phone_unreachable
-    PhoneState.Unknown, PhoneState.Ready, PhoneState.Reconnecting -> null
-}
-
+/** What Hermes does for a turn: the [activity] it named, else what the turn's [phase] says. */
 internal fun activityLine(phase: ReplyPhase, activity: String?): WatchLine = activity?.let { WatchLine.Raw(it) } ?: when (phase) {
     ReplyPhase.Transcribing -> WatchLine.Res(R.string.wear_transcribing)
     ReplyPhase.Sending -> WatchLine.Res(R.string.wear_sending)
@@ -1182,12 +218,10 @@ internal fun activityLine(phase: ReplyPhase, activity: String?): WatchLine = act
     ReplyPhase.Done, ReplyPhase.Failed -> WatchLine.Raw("")
 }
 
+private const val HOME = "home"
 private const val TALK = "talk"
 private const val CHATS = "chats"
 private const val HISTORY = "history"
 private const val SETTINGS = "settings"
 private const val GATEWAYS = "gateways"
 private const val PROMPTS = "prompts"
-
-/** How a watch settings row that can't be turned on is shown (talkwatch4). */
-private const val DISABLED_ROW_ALPHA = 0.45f

@@ -20,28 +20,7 @@ import dev.hermeskotlin.core.voice.engines.SpeechServerAccess
 import dev.hermeskotlin.core.voice.engines.SpeechServerCredentials
 import dev.hermeskotlin.designsystem.components.TextField
 import dev.hermeskotlin.ui.isDesktop
-import dev.hermeskotlin.ui.resources.Res
-import dev.hermeskotlin.ui.resources.port4_voice4_adaptive
-import dev.hermeskotlin.ui.resources.port4_voice4_adaptive_detail
-import dev.hermeskotlin.ui.resources.port4_voice4_digest
-import dev.hermeskotlin.ui.resources.port4_voice4_digest_detail
-import dev.hermeskotlin.ui.resources.port4_voice4_phantoms
-import dev.hermeskotlin.ui.resources.port4_voice4_phantoms_detail
-import dev.hermeskotlin.ui.resources.port4_voice4_prime
-import dev.hermeskotlin.ui.resources.port4_voice4_prime_detail
-import dev.hermeskotlin.ui.resources.port4_voice4_progress_model
-import dev.hermeskotlin.ui.resources.port4_voice4_progress_model_detail
-import dev.hermeskotlin.ui.resources.port4_voice4_server_address
-import dev.hermeskotlin.ui.resources.port4_voice4_server_address_detail
-import dev.hermeskotlin.ui.resources.port4_voice4_server_key
-import dev.hermeskotlin.ui.resources.port4_voice4_server_key_detail
-import dev.hermeskotlin.ui.resources.port4_voice4_server_key_saved
-import dev.hermeskotlin.ui.resources.port4_voice4_server_model
-import dev.hermeskotlin.ui.resources.port4_voice4_server_model_detail
-import dev.hermeskotlin.ui.resources.port4_voice4_server_voice
-import dev.hermeskotlin.ui.resources.port4_voice4_server_voice_detail
-import dev.hermeskotlin.ui.resources.port4_voice4_silent_mic
-import dev.hermeskotlin.ui.resources.port4_voice4_silent_mic_detail
+import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -52,7 +31,8 @@ import org.koin.mp.KoinPlatform
 
 /*
  * Settings rows for speech in and out, round 4 (voice4). Each set is called with one line from LunaSettingsPages.kt
- * (Voice chat, Speech engines) or SpeechEnginesSettings.kt (the speech server's rows).
+ * (Voice chat, Speech engines) or SpeechEnginesSettings.kt (the speech server's rows). A switch says in a sentence what
+ * one hears of it, and on a line of its own what it costs.
  */
 
 private fun AppSettings.withVoice4(change: Voice4Settings.() -> Voice4Settings): AppSettings = copy(voice4 = voice4.change())
@@ -61,15 +41,31 @@ private fun AppSettings.withVoice4(change: Voice4Settings.() -> Voice4Settings):
 @Composable
 internal fun Voice4PhantomRow(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     Divider()
-    SwitchRow(
+    DeviceSwitch(
         title = stringResource(Res.string.port4_voice4_phantoms),
-        detail = stringResource(Res.string.port4_voice4_phantoms_detail),
+        short = stringResource(Res.string.moon_device_phantoms_short),
+        full = stringResource(Res.string.port4_voice4_phantoms_detail),
         checked = settings.voice4.dropWhisperPhantoms,
         onCheckedChange = { on -> onUpdate { it.withVoice4 { copy(dropWhisperPhantoms = on) } } },
     )
 }
 
-/** Settings › Voice › Voice chat: priming, the silent earphone microphone (phone only), digests, progress, volume. */
+/** Settings › Voice › Voice chat, with the earphones' other rows ([VoiceAudioSettings]): away from a microphone that sends only silence. */
+@Composable
+internal fun Voice4SilentMicRow(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    DeviceSwitch(
+        title = stringResource(Res.string.port4_voice4_silent_mic),
+        short = stringResource(Res.string.moon_device_silent_mic_short),
+        full = stringResource(Res.string.port4_voice4_silent_mic_detail),
+        checked = settings.voice4.silentHeadsetMicFallback,
+        onCheckedChange = { on -> onUpdate { it.withVoice4 { copy(silentHeadsetMicFallback = on) } } },
+    )
+}
+
+/**
+ * Settings › Voice › Voice chat, what one hears of it: the notes and the words while one waits, how much of a long reply
+ * is read, how loud, and on a phone the voice that steps in and priming.
+ */
 @Composable
 internal fun Voice4ChatRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     Voice4ChatRowsBody(settings, onUpdate, phone = !isDesktop)
@@ -79,42 +75,74 @@ internal fun Voice4ChatRows(settings: AppSettings, onUpdate: ((AppSettings) -> A
 @Composable
 internal fun Voice4ChatRowsBody(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit, phone: Boolean = true) {
     val v = settings.voice4
-    if (phone) {
-        Divider()
-        SwitchRow(
-            title = stringResource(Res.string.port4_voice4_prime),
-            detail = stringResource(Res.string.port4_voice4_prime_detail),
-            checked = v.primeLockedOutput,
-            onCheckedChange = { on -> onUpdate { it.withVoice4 { copy(primeLockedOutput = on) } } },
-        )
-        Divider()
-        SwitchRow(
-            title = stringResource(Res.string.port4_voice4_silent_mic),
-            detail = stringResource(Res.string.port4_voice4_silent_mic_detail),
-            checked = v.silentHeadsetMicFallback,
-            onCheckedChange = { on -> onUpdate { it.withVoice4 { copy(silentHeadsetMicFallback = on) } } },
-        )
-    }
     Divider()
-    SwitchRow(
-        title = stringResource(Res.string.port4_voice4_digest),
-        detail = stringResource(Res.string.port4_voice4_digest_detail),
-        checked = v.spokenDigest,
-        onCheckedChange = { on -> onUpdate { it.withVoice4 { copy(spokenDigest = on) } } },
+    DevicePart(stringResource(Res.string.moon_device_chat_hear))
+    DeviceSwitch(
+        title = stringResource(Res.string.port_voice_sounds),
+        short = stringResource(Res.string.moon_device_sounds_short),
+        full = stringResource(Res.string.port_voice_sounds_detail),
+        checked = settings.voiceCues,
+        onCheckedChange = { on -> onUpdate { it.copy(voiceCues = on) } },
     )
     Divider()
-    SwitchRow(
+    DeviceSwitch(
+        title = stringResource(Res.string.port_voice_narration),
+        short = stringResource(Res.string.moon_device_narration_short),
+        full = stringResource(Res.string.port_voice_narration_detail),
+        checked = settings.voiceNarration,
+        onCheckedChange = { on -> onUpdate { it.copy(voiceNarration = on) } },
+    )
+    Divider()
+    DeviceSwitch(
         title = stringResource(Res.string.port4_voice4_progress_model),
-        detail = stringResource(Res.string.port4_voice4_progress_model_detail),
+        short = stringResource(Res.string.moon_device_progress_short),
+        full = stringResource(Res.string.port4_voice4_progress_model_detail),
         checked = v.spokenProgressFromModel,
         onCheckedChange = { on -> onUpdate { it.withVoice4 { copy(spokenProgressFromModel = on) } } },
+        cost = stringResource(Res.string.moon_device_progress_cost),
     )
     Divider()
-    SwitchRow(
+    DeviceSwitch(
+        title = stringResource(Res.string.port_voice_short_replies),
+        short = stringResource(Res.string.moon_device_short_replies_short),
+        full = stringResource(Res.string.port_voice_short_replies_detail),
+        checked = settings.voiceShortReplies,
+        onCheckedChange = { on -> onUpdate { it.copy(voiceShortReplies = on) } },
+    )
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.port4_voice4_digest),
+        short = stringResource(Res.string.moon_device_digest_short),
+        full = stringResource(Res.string.port4_voice4_digest_detail),
+        checked = v.spokenDigest,
+        onCheckedChange = { on -> onUpdate { it.withVoice4 { copy(spokenDigest = on) } } },
+        cost = stringResource(Res.string.moon_device_digest_cost),
+    )
+    Divider()
+    DeviceSwitch(
         title = stringResource(Res.string.port4_voice4_adaptive),
-        detail = stringResource(Res.string.port4_voice4_adaptive_detail),
+        short = stringResource(Res.string.moon_device_adaptive_short),
+        full = stringResource(Res.string.port4_voice4_adaptive_detail),
         checked = v.adaptiveReplyVolume,
         onCheckedChange = { on -> onUpdate { it.withVoice4 { copy(adaptiveReplyVolume = on) } } },
+    )
+    if (!phone) return
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.port_voice_device_speech),
+        short = stringResource(Res.string.moon_device_chat_fallback_short),
+        full = stringResource(Res.string.port_voice_device_speech_detail),
+        checked = settings.voiceDeviceSpeech,
+        onCheckedChange = { on -> onUpdate { it.copy(voiceDeviceSpeech = on) } },
+    )
+    Divider()
+    DeviceSwitch(
+        title = stringResource(Res.string.port4_voice4_prime),
+        short = stringResource(Res.string.moon_device_prime_short),
+        full = stringResource(Res.string.port4_voice4_prime_detail),
+        checked = v.primeLockedOutput,
+        onCheckedChange = { on -> onUpdate { it.withVoice4 { copy(primeLockedOutput = on) } } },
+        cost = stringResource(Res.string.moon_device_prime_cost),
     )
 }
 
@@ -170,11 +198,19 @@ internal fun SpeechServerRowsBody(
         }
     }
     Divider()
-    Field(stringResource(Res.string.port4_voice4_server_address), detail = stringResource(Res.string.port4_voice4_server_address_detail)) {
+    DeviceField(
+        stringResource(Res.string.port4_voice4_server_address),
+        stringResource(Res.string.moon_device_server_address_short),
+        stringResource(Res.string.port4_voice4_server_address_detail),
+    ) {
         TextField(address, Modifier.fillMaxWidth(), placeholder = "http://host:8880")
     }
     Divider()
-    Field(stringResource(Res.string.port4_voice4_server_key), detail = stringResource(Res.string.port4_voice4_server_key_detail)) {
+    DeviceField(
+        stringResource(Res.string.port4_voice4_server_key),
+        stringResource(Res.string.moon_device_server_key_short),
+        stringResource(Res.string.port4_voice4_server_key_detail),
+    ) {
         TextField(
             key,
             Modifier.fillMaxWidth(),
@@ -210,7 +246,7 @@ private fun ServerSettingField(title: String, detail: String, saved: String, pla
             if (typed.trim() != current) save(typed.trim())
         }
     }
-    Field(title, detail = detail) {
+    DeviceField(title, detail) {
         TextField(state, Modifier.fillMaxWidth(), placeholder = placeholder)
     }
 }

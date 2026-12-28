@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings: names of Luna's lights, how each page is set, and the words of its own small pages. -->
+<resources>
+    <string name="moon_accent_moonlight">Holdfény</string>
+    <string name="moon_accent_harvest">Aratáshold</string>
+
+    <!-- The root: who is signed in where, and how each page is set. -->
+    <string name="moon_settings_signed_in_as">Bejelentkezve: %1$s</string>
+    <string name="moon_settings_signed_in_as_version">Bejelentkezve: %1$s, Hermes %2$s</string>
+    <string name="moon_settings_signed_in_version">Bejelentkezve, Hermes %1$s</string>
+    <string name="moon_settings_hermes_old">A Hermes %1$s túl régi a Lunához</string>
+    <string name="moon_settings_switch">Váltás</string>
+    <string name="moon_settings_look">%1$s, %2$s</string>
+    <string name="moon_settings_look_by_time">A napszakkal együtt változik</string>
+    <string name="moon_settings_notify_both">Válaszok és ami rád vár</string>
+    <string name="moon_settings_notify_requests">Csak ami rád vár</string>
+    <string name="moon_settings_notify_replies">Csak a kész válaszok</string>
+    <string name="moon_settings_notify_off">Nincsenek értesítések</string>
+    <string name="moon_settings_voice_reads">Hangosan válaszol, ha beszélsz hozzá</string>
+    <string name="moon_settings_voice_listens">Figyel a nevére</string>
+    <string name="moon_settings_voice_dictation">Diktálás bekapcsolva</string>
+    <string name="moon_settings_voice_dictation_off">Diktálás kikapcsolva</string>
+    <string name="moon_settings_approve_every">Az ujjlenyomatod minden engedélyhez</string>
+    <string name="moon_settings_approve_first">Az ujjlenyomatod csevegésenként egyszer</string>
+    <string name="moon_settings_approve_tap">Egy koppintás engedélyez egy lépést</string>
+    <string name="moon_settings_approve_click">Egy kattintás engedélyez egy lépést</string>
+    <string name="moon_settings_group_chats">Csevegések</string>
+    <string name="moon_settings_chats_times_folded">Időbélyegekkel, összecsukott gondolatmenettel</string>
+    <string name="moon_settings_chats_times_hidden">Időbélyegekkel, rejtett gondolatmenettel</string>
+    <string name="moon_settings_chats_folded">Időbélyegek nélkül, összecsukott gondolatmenettel</string>
+    <string name="moon_settings_chats_hidden">Időbélyegek nélkül, rejtett gondolatmenettel</string>
+    <string name="moon_settings_chats_reading">Olvasó mód, csak a szavak</string>
+    <string name="moon_settings_sync_on">A beállítások közösek a többi eszközöddel</string>
+    <string name="moon_settings_sync_off">A beállítások ezen az eszközön maradnak</string>
+    <plurals name="moon_settings_phone_tools">
+        <item quantity="one">%1$d telefoneszköz bekapcsolva</item>
+        <item quantity="other">%1$d telefoneszköz bekapcsolva</item>
+    </plurals>
+    <string name="moon_settings_phone_tools_off">Telefoneszközök kikapcsolva</string>
+    <plurals name="moon_settings_ways_in">
+        <item quantity="one">%1$d belépési mód más alkalmazásokból</item>
+        <item quantity="other">%1$d belépési mód más alkalmazásokból</item>
+    </plurals>
+    <string name="moon_settings_ways_in_none">Nincs belépési mód más alkalmazásokból</string>
+    <string name="moon_settings_lock_on">Ujjlenyomattal vagy PIN-kóddal zárolva</string>
+    <string name="moon_settings_lock_off">Nincs alkalmazászár</string>
+    <string name="moon_settings_update_ready">Megjelent a %1$s verzió</string>
+    <string name="moon_settings_desktop_tray">Az értesítési területen marad, nagyítás: %1$d%</string>
+    <string name="moon_settings_desktop_window">Az ablakával együtt bezárul, nagyítás: %1$d%</string>
+    <string name="moon_settings_desktop_zoom">Nagyítás: %1$d%</string>
+
+    <!-- Appearance. The sample is an invented chat; %1$s in it is moon_settings_sample_link, drawn as a link. -->
+    <string name="moon_settings_night">Éjszaka</string>
+    <string name="moon_settings_with_sun">A Nappal együtt</string>
+    <string name="moon_settings_day">Nappal</string>
+    <string name="moon_settings_with_sun_phone">A telefonod nappali és éjszakai módját követi.</string>
+    <string name="moon_settings_with_sun_computer">A számítógéped nappali és éjszakai módját követi.</string>
+    <string name="moon_settings_sample_prompt">Olcsóbb lehet a második nap?</string>
+    <string name="moon_settings_sample_reply">Utazz a %1$s, és tedd át Nishikit péntek délre.</string>
+    <string name="moon_settings_sample_link">Keihan-vonallal</string>
+    <string name="moon_settings_light_system">A rendszer színe</string>
+    <string name="moon_settings_light_own">A saját színed</string>
+    <string name="moon_settings_typeface_own">Newsreader és Hanken Grotesk</string>
+    <string name="moon_settings_page_colours">Színek és témák</string>
+    <string name="moon_settings_page_pictures">Hátterek és arcok</string>
+    <string name="moon_settings_page_layout">Elrendezés és képernyők</string>
+    <string name="moon_settings_style_at_night">Éjjel: %1$s</string>
+    <string name="moon_settings_picture_on">A képed minden csevegés mögött</string>
+    <string name="moon_settings_picture_off">Nincs kép a csevegések mögött</string>
+    <string name="moon_settings_menu_all">Minden oldal a menüben</string>
+    <plurals name="moon_settings_menu_hidden">
+        <item quantity="one">%1$d oldal elrejtve a menüből</item>
+        <item quantity="other">%1$d oldal elrejtve a menüből</item>
+    </plurals>
+    <string name="moon_settings_group_themes">Témák</string>
+    <string name="moon_settings_group_faces">Arcok</string>
+    <string name="moon_settings_group_light">Fény</string>
+    <string name="moon_settings_group_screens">Képernyők</string>
+    <string name="moon_settings_mark_detail">Saját kép Luna jele helyett az üres csevegésben. Ezen az eszközön marad.</string>
+
+    <!-- How the pages under Chats & replies and Voice are set. -->
+    <string name="moon_settings_replies_suggest">Javasolja a következő üzenetedet</string>
+    <string name="moon_settings_replies_plain">Kártyák és Markdown, javaslatok nélkül</string>
+    <string name="moon_settings_usage_on">Tokenek minden válasz alatt</string>
+    <string name="moon_settings_usage_off">Nincsenek tokenek a válaszok alatt</string>
+    <string name="moon_settings_wake_off">Nem figyel a nevére</string>
+
+    <!-- The small pages: credits, the menu's pages, the starting instruction and the watch. -->
+    <string name="moon_settings_credits_open">Minden név a saját GitHub-oldalát nyitja meg.</string>
+    <string name="moon_settings_pages_order">A fogantyújánál fogva húzhatod az oldalt a helyére a menüben.</string>
+    <string name="moon_settings_page_move">Húzd a(z) %1$s elemet az átrendezéshez</string>
+    <string name="moon_settings_start_what">Minden új csevegés a Lunában ezt mondja el először az ügynöknek.</string>
+    <string name="moon_settings_start_note">A csevegésben nem jelenik meg, sem itt, sem a többi Hermes-alkalmazásodban. A már folyó csevegések megtartják, amivel indultak. Hagyd üresen, ha nem kell.</string>
+    <string name="moon_settings_watch_own">A Wear OS órán futó Lunának saját beállításai vannak. Az órán nyisd meg a Luna csevegéseit, és koppints a Beállítások elemre.</string>
+    <string name="moon_settings_watch_rings">Ha a Hermes hív, az óra is csörög</string>
+    <string name="moon_settings_watch_quiet">Ha a Hermes hív, csak a telefon csörög</string>
+
+    <!-- Backups and saved logins. -->
+    <string name="moon_settings_backup_made_with">Luna %1$s készítette</string>
+    <string name="moon_settings_backup_failed">Ezt a mentést nem sikerült visszaállítani</string>
+    <string name="moon_settings_backup_list_failed">Nem sikerült beolvasni a mentéseket</string>
+    <string name="moon_settings_vault_none">Még nincs mentett belépési adat</string>
+    <string name="moon_settings_vault_none_detail">Adj hozzá egyet, és a Hermes bejelentkezhet helyetted azon az oldalon. A jelszó ennek a profilnak a Gateway-en lévő tárolójába kerül, és soha nem jön vissza a Lunába.</string>
+    <string name="moon_settings_vault_codes">A 2FA-kódjait is a Hermes állítja elő</string>
+
+    <!-- Themes: what Hermes sent, the palette and the VS Code themes. -->
+    <string name="moon_settings_theme_in_use">Hermes témája, használatban</string>
+    <string name="moon_settings_palette_each">Színenként</string>
+    <string name="moon_settings_vscode_by">%1$s, %2$s telepítés</string>
+
+    <!-- A pet made by the gateway: %1$d is a draft's place among the four, %1$s the pet's name. -->
+    <string name="moon_settings_pet_none">Még nincs képmodell</string>
+    <string name="moon_settings_pet_draft">%1$d. vázlat</string>
+    <string name="moon_settings_pet_hatched">%1$s kikelt. Csak akkor lesz a kisállatod, ha örökbe fogadod.</string>
+
+    <!-- The pages under Chats & replies: names of their groups, and the two fields of a link rule. -->
+    <string name="moon_settings_group_work">Amit a Hermes csinált</string>
+    <string name="moon_settings_group_tables">Táblázatok és formátumok</string>
+    <string name="moon_settings_group_kept">Ezen az eszközön tárolva</string>
+    <string name="moon_settings_group_swipes">Húzás</string>
+    <string name="moon_settings_rule_pattern">Minta</string>
+    <string name="moon_settings_rule_address">Cím</string>
+
+    <!-- A newer herald-push plugin: %1$s is the version on the gateway, %2$s the one Luna offers. -->
+    <string name="moon_settings_plugin_update">A bővítmény frissítése: %1$s helyett %2$s</string>
+</resources>

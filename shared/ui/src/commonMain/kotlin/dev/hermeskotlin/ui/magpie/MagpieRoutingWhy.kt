@@ -1,309 +1,230 @@
 package dev.hermeskotlin.ui.magpie
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import dev.hermeskotlin.designsystem.components.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.core.magpie.RoutingCandidate
 import dev.hermeskotlin.core.magpie.RoutingDecision
+import dev.hermeskotlin.core.magpie.RoutingDecisionCounts
 import dev.hermeskotlin.core.magpie.RoutingDecisionsReply
 import dev.hermeskotlin.core.magpie.routingReasonGroups
-import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.body
-import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.Skeleton
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.well
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// "Why this account": how Magpie chose the account for each of Hermes's requests today (`/routing`), in its own
-// words: today's counts, the latest decision with its candidates, the reasons grouped, and every recent request.
+// "Why this account": how Magpie chose the account for each of Hermes's requests today (`/routing`), in its own words:
+// the latest request step by step, the reasons there were, who was picked first, and every request to look up.
 
-private const val SOME = 8
+/** How many reasons and how many of the latest requests are named; the rest of the requests come with a tap. */
+private const val REASONS_NAMED = 5
+private const val RECENT_FIRST = 5
 
-private enum class RoutingListState { Closed, Some, All }
-
+/** Why Hermes's requests went where they did today; [onOpen] opens the page of one of them. */
 @Composable
-internal fun RoutingWhyCard(load: MagpieLoad<RoutingDecisionsReply>, expanded: Boolean = false) {
+internal fun RoutingWhy(load: MagpieLoad<RoutingDecisionsReply>, onOpen: (RoutingDecision) -> Unit) {
     val r = load.value
     val counts = r?.counts
-    val exact = r?.filter?.exact == true
-    MagpieCard(
-        title = stringResource(Res.string.magpie_routing_why_title),
-        subtitle = when {
-            r?.filter == null -> stringResource(Res.string.magpie_routing_why_subtitle)
-            exact -> stringResource(Res.string.magpie_routing_why_today_own)
-            else -> stringResource(Res.string.magpie_routing_why_today_shared)
-        },
+    val filter = r?.filter
+    HandbookPart(
+        stringResource(Res.string.magpie_routing_why_title),
+        line = stringResource(
+            when {
+                filter == null -> Res.string.magpie_routing_why_subtitle
+                filter.exact -> Res.string.moon_magpieb_why_own
+                else -> Res.string.moon_magpieb_why_shared
+            },
+        ),
     ) {
         if (r == null || counts == null) {
             when {
-                load.error != null -> MagpieNotice(stringResource(Res.string.magpie_routing_why_failed, load.error), MagpieTone.Warn)
-                load.notes.isNotEmpty() -> MagpieNotice(stringResource(Res.string.magpie_routing_why_failed, load.notes.joinToString(" · ")), MagpieTone.Warn)
-                r != null -> MagpieEmpty(stringResource(Res.string.magpie_routing_why_none))
-                else -> Skeleton(Modifier.fillMaxWidth().height(72.dp))
+                load.error != null -> MagpieNotice(stringResource(Res.string.magpie_routing_why_failed, load.error))
+                load.notes.isNotEmpty() -> MagpieNotice(stringResource(Res.string.magpie_routing_why_failed, load.notes.joinToString(", ")))
+                r != null -> HandbookWords(stringResource(Res.string.magpie_routing_why_none))
+                else -> HandbookWaiting(2)
             }
-            return@MagpieCard
-        }
-        val decisions = r.decisions
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            RoutingWhyChip(counts.requests, stringResource(Res.string.magpie_routing_c_requests))
-            RoutingWhyChip(counts.choices, stringResource(Res.string.magpie_routing_c_choices))
-            RoutingWhyChip(counts.rerouted, stringResource(Res.string.magpie_routing_c_rerouted), MagpieTone.Warn)
-            RoutingWhyChip(counts.retries, stringResource(Res.string.magpie_routing_c_retries))
-            RoutingWhyChip(counts.errors, stringResource(Res.string.magpie_routing_c_errors), MagpieTone.Bad)
-            if (counts.canceled > 0) RoutingWhyChip(counts.canceled, stringResource(Res.string.magpie_routing_c_canceled))
-        }
-        val latest = decisions.firstOrNull()
-        if (latest == null) {
-            MagpieEmpty(stringResource(Res.string.magpie_routing_why_none))
         } else {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Theme[colors][accent].copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                    .border(1.dp, Theme[colors][accent].copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                RoutingLabel(stringResource(Res.string.magpie_routing_latest, magpieAgo(latest.time), latest.target))
-                Text(latest.reason, style = Theme[typography][body], color = Theme[colors][text])
-                if (latest.candidates.size > 1) RoutingCandidates(latest.candidates)
+            val latest = r.decisions.firstOrNull()
+            if (latest == null) HandbookWords(stringResource(Res.string.magpie_routing_why_none)) else RoutingChain(latest)
+            RoutingToday(counts)
+        }
+    }
+    if (r == null || counts == null) return
+    RoutingReasons(r.decisions)
+    if (r.accounts.size > 1) RoutingPicked(r)
+    if (r.decisions.isNotEmpty()) RoutingRecent(r.decisions, onOpen)
+    val foot = listOfNotNull(
+        filter?.how?.ifBlank { null }?.let { stringResource(Res.string.magpie_routing_counted_from, it) },
+        if (r.truncated) stringResource(Res.string.magpie_routing_truncated, magpieCount(r.gatewayRows)) else null,
+    ) + load.notes
+    if (foot.isNotEmpty()) HandbookWords(foot.joinToString(". "), ink = Theme[colors][textTertiary])
+}
+
+/** Today's requests in a sentence, and in a second one what didn't go smoothly. */
+@Composable
+private fun RoutingToday(c: RoutingDecisionCounts) {
+    val made = pluralStringResource(Res.plurals.moon_magpieb_why_counts, handbookMany(c.requests), magpieCount(c.requests), magpieCount(c.choices))
+    val rough = if (c.rerouted + c.retries + c.errors + c.canceled > 0) {
+        stringResource(Res.string.moon_magpieb_why_rough, magpieCount(c.rerouted), magpieCount(c.retries), magpieCount(c.errors), magpieCount(c.canceled))
+    } else {
+        null
+    }
+    HandbookWords(listOfNotNull(made, rough).joinToString(" "))
+}
+
+// One request, step by step.
+
+/** Why one request went where it did: what was asked for, why Magpie chose as it did and between whom, then what came of it. */
+@Composable
+internal fun RoutingChain(d: RoutingDecision, modifier: Modifier = Modifier) {
+    val again = listOfNotNull(
+        if (d.rerouted) stringResource(Res.string.magpie_routing_c_rerouted) else null,
+        if (d.retries > 0) pluralStringResource(Res.plurals.magpie_routing_retries, d.retries, d.retries) else null,
+    )
+    Column(modifier.fillMaxWidth().padding(horizontal = HandbookInset)) {
+        HandbookStep(1f, before = false) {
+            HandbookStepWords(stringResource(Res.string.moon_magpieb_asked_for, d.target), line = magpieAgo(d.time))
+        }
+        if (d.reason.isNotBlank() || d.candidates.isNotEmpty()) {
+            HandbookStep(1f) {
+                if (d.reason.isNotBlank()) Text(d.reason, style = Theme[typography][body], color = Theme[colors][text])
+                d.candidates.forEach { RoutingCandidateWords(it) }
             }
         }
-        val groups = remember(decisions) { routingReasonGroups(decisions) }
-        if (groups.size > 1) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                RoutingLabel(stringResource(Res.string.magpie_routing_reasons, decisions.size))
-                groups.take(5).forEach { g ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("${g.decisions.size}×", style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-                        Text(g.reason, style = Theme[typography][caption], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        } else if (latest != null && decisions.size > 1) {
-            Text(stringResource(Res.string.magpie_routing_same_reason, decisions.size), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+        if (again.isNotEmpty()) {
+            HandbookStep(0.5f, tone = PhaseTone.NeedsYou) { HandbookStepWords(again.joinToString(", ").replaceFirstChar { it.uppercase() }) }
         }
-        if (r.accounts.size > 1) {
-            Text(
-                stringResource(Res.string.magpie_routing_picked_first, r.accounts.joinToString(" · ") { "${it.who} ${magpieCount(it.requests)}×" }),
-                style = Theme[typography][caption],
-                color = Theme[colors][textSecondary],
+        val (lit, tone) = routingMoon(d)
+        HandbookStep(lit, tone = tone, after = false) {
+            HandbookStepWords(
+                routingOutcome(d).replaceFirstChar { it.uppercase() },
+                line = listOfNotNull(
+                    if (d.servedModel.isNotBlank()) stringResource(Res.string.magpie_routing_served, d.servedModel) else null,
+                    if (d.ms > 0) stringResource(Res.string.magpie_routing_took, magpieDuration(d.ms)) else null,
+                    if (d.ttftMs > 0) stringResource(Res.string.magpie_routing_first_token, magpieDuration(d.ttftMs)) else null,
+                ).joinToString(", "),
+                trouble = d.error,
             )
         }
-        val foot = listOfNotNull(
-            r.filter?.how?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.magpie_routing_counted_from, it) },
-            if (r.truncated) stringResource(Res.string.magpie_routing_truncated, magpieCount(r.gatewayRows)) else null,
-        ) + load.notes
-        if (foot.isNotEmpty()) Text(foot.joinToString(". "), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        if (decisions.isNotEmpty()) RoutingRecent(decisions, expanded)
     }
 }
 
+/** An account that was weighed for a request: how much of its allowance is used, when that renews, and what Magpie noted. */
 @Composable
-private fun RoutingWhyChip(count: Long, label: String, tone: MagpieTone = MagpieTone.Neutral) {
-    val shape = RoundedCornerShape(50)
-    Row(
-        Modifier.background(Theme[colors][well], shape).padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        if (tone != MagpieTone.Neutral) {
-            Box(Modifier.size(8.dp).background(if (count > 0) tone.color() else Theme[colors][textTertiary].copy(alpha = 0.4f), CircleShape))
-        }
-        Text(magpieCount(count), style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
-        Text(label, style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 1)
-    }
-}
-
-@Composable
-private fun RoutingCandidates(list: List<RoutingCandidate>) {
-    // Not stretched across a wide window: who and how much used stay within a glance.
-    Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        list.forEachIndexed { i, c ->
-            val first = i == 0
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(if (first) Theme[colors][accent].copy(alpha = 0.09f) else Color.Transparent, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 6.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                RoutingRank("${i + 1}", fill = if (first) Theme[colors][accent].copy(alpha = 0.16f) else Theme[colors][surface], size = 20.dp, strong = first, ring = !first)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(c.who, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    val sub = listOfNotNull(
-                        c.model.takeIf { it.isNotBlank() },
-                        c.renews.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.magpie_routing_renews, magpieUntil(it)) },
-                    ).joinToString(" · ")
-                    if (sub.isNotEmpty()) Text(sub, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (c.note.isNotBlank()) Text(c.note, style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Column(Modifier.width(76.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    if (c.known) {
-                        val fraction = (c.used / 100).coerceIn(0.0, 1.0)
-                        MagpieMeter(
-                            fraction,
-                            tone = when {
-                                c.resting || c.used >= 98 -> MagpieTone.Bad
-                                c.used >= 90 -> MagpieTone.Warn
-                                else -> MagpieTone.Accent
-                            },
-                            height = 5.dp,
-                        )
-                        Text(magpiePercent(fraction), style = Theme[typography][caption], color = Theme[colors][textSecondary])
-                    } else {
-                        Text("—", style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RoutingRecent(decisions: List<RoutingDecision>, expanded: Boolean) {
-    var state by rememberSaveable { mutableStateOf(if (expanded) RoutingListState.Some else RoutingListState.Closed) }
-    var openId by rememberSaveable { mutableStateOf(if (expanded) decisions.firstOrNull()?.id else null) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        MagpieDivider()
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .clickable { state = if (state == RoutingListState.Closed) RoutingListState.Some else RoutingListState.Closed }
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            RoutingCaret(state != RoutingListState.Closed)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.magpie_routing_recent, decisions.size), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text])
-                Text(stringResource(Res.string.magpie_routing_recent_hint), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-            }
-        }
-        val shown = when (state) {
-            RoutingListState.Closed -> emptyList()
-            RoutingListState.Some -> decisions.take(SOME)
-            RoutingListState.All -> decisions
-        }
-        shown.forEach { d ->
-            RoutingDecisionRow(d, open = openId == d.id) { openId = if (openId == d.id) null else d.id }
-        }
-        if (state != RoutingListState.Closed && decisions.size > SOME) {
-            RoutingLink(
-                if (state == RoutingListState.All) stringResource(Res.string.magpie_routing_show_fewer) else stringResource(Res.string.magpie_routing_show_all, decisions.size),
-            ) { state = if (state == RoutingListState.All) RoutingListState.Some else RoutingListState.All }
-        }
-    }
-}
-
-@Composable
-private fun RoutingCaret(open: Boolean) {
-    UnstyledIcon(
-        Lucide.ChevronRight,
-        contentDescription = null,
-        tint = Theme[colors][textTertiary],
-        modifier = Modifier.size(13.dp).rotate(if (open) 90f else 0f),
+private fun RoutingCandidateWords(c: RoutingCandidate) {
+    val used = if (c.known) (c.used / 100).coerceIn(0.0, 1.0) else null
+    HandbookUsed(
+        c.who,
+        if (used != null) magpiePercent(used) else "—",
+        used = used,
+        tone = when {
+            used == null -> MagpieTone.Neutral
+            c.resting || c.used >= 98 -> MagpieTone.Bad
+            c.used >= 90 -> MagpieTone.Warn
+            else -> MagpieTone.Neutral
+        },
+        line = listOfNotNull(
+            c.model.ifBlank { null },
+            if (c.renews.isNotBlank()) stringResource(Res.string.magpie_routing_renews, magpieUntil(c.renews)) else null,
+            c.note.ifBlank { null },
+        ).joinToString(", "),
     )
 }
 
+/** What came of a request, in words: who answered it, or why nobody did. */
 @Composable
-private fun RoutingDecisionRow(d: RoutingDecision, open: Boolean, onToggle: () -> Unit) {
-    val shape = RoundedCornerShape(9.dp)
-    Column(
-        Modifier.fillMaxWidth().border(1.dp, if (open) Theme[colors][stroke] else Color.Transparent, shape),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().clip(shape).clickable(onClick = onToggle).padding(horizontal = 4.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            RoutingCaret(open)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(d.target, style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    magpieAgo(d.time) + " · → " + d.answeredBy.ifBlank { stringResource(Res.string.magpie_routing_nobody) },
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+private fun routingOutcome(d: RoutingDecision): String = when {
+    d.canceled -> stringResource(Res.string.magpie_routing_c_canceled)
+    d.succeeded && d.answeredBy.isNotBlank() -> stringResource(Res.string.moon_magpieb_answered, d.answeredBy)
+    d.succeeded -> stringResource(Res.string.moon_magpieb_was_answered)
+    d.status > 0 -> stringResource(Res.string.moon_magpieb_failed_with, d.status)
+    d.answeredBy.isNotBlank() -> stringResource(Res.string.moon_magpieb_went_to, d.answeredBy)
+    else -> stringResource(Res.string.moon_magpieb_nobody_answered)
+}
+
+/** The same on a moon: lit when it was answered, dark when it was stopped, copper when it failed, half while nobody knows. */
+internal fun routingMoon(d: RoutingDecision): Pair<Float, PhaseTone> = when {
+    d.canceled -> 0f to PhaseTone.Quiet
+    d.succeeded -> 1f to PhaseTone.Lit
+    d.status > 0 -> 1f to PhaseTone.NeedsYou
+    else -> 0.5f to PhaseTone.Quiet
+}
+
+/** One request's page: its steps, and the way of routing it went by. */
+@Composable
+internal fun MagpieRoutingDecisionPage(d: RoutingDecision) {
+    Column(Modifier.fillMaxWidth()) {
+        LunaSheetTitle(d.target, subtitle = d.model.takeIf { it.isNotBlank() && it != d.target })
+        HandbookLeaf {
+            RoutingChain(d)
+            if (d.routing.isNotBlank()) HandbookWords(stringResource(Res.string.magpie_routing_routing_mode, d.routing).replaceFirstChar { it.uppercase() }, ink = Theme[colors][textTertiary])
+        }
+    }
+}
+
+// Today's requests together.
+
+/** The reasons Magpie gave, the same but for their numbers counted as one; a single reason for all of them is a sentence. */
+@Composable
+private fun RoutingReasons(decisions: List<RoutingDecision>) {
+    val groups = remember(decisions) { routingReasonGroups(decisions) }
+    if (groups.size > 1) {
+        HandbookPart(stringResource(Res.string.magpie_routing_reasons, decisions.size)) {
+            groups.take(REASONS_NAMED).forEach { g ->
+                HandbookRow(pluralStringResource(Res.plurals.moon_magpieb_times, g.decisions.size, g.decisions.size), line = g.reason, lines = 8)
             }
-            if (d.retries > 0) MagpiePill(pluralStringResource(Res.plurals.magpie_routing_retries, d.retries, d.retries), MagpieTone.Warn)
-            if (d.rerouted) MagpiePill(stringResource(Res.string.magpie_routing_c_rerouted), MagpieTone.Warn)
-            MagpiePill(
-                when {
-                    d.canceled -> stringResource(Res.string.magpie_routing_c_canceled)
-                    d.status > 0 -> d.status.toString()
-                    else -> "—"
-                },
-                when {
-                    d.canceled -> MagpieTone.Neutral
-                    d.succeeded -> MagpieTone.Good
-                    d.status > 0 -> MagpieTone.Bad
-                    else -> MagpieTone.Neutral
-                },
+        }
+    } else if (decisions.size > 1) {
+        HandbookWords(stringResource(Res.string.magpie_routing_same_reason, decisions.size))
+    }
+}
+
+/** The accounts that were picked first today, by how often. */
+@Composable
+private fun RoutingPicked(r: RoutingDecisionsReply) {
+    val total = r.accounts.sumOf { it.requests }
+    HandbookPart(stringResource(Res.string.moon_magpieb_picked_first)) {
+        r.accounts.forEach {
+            HandbookRow(it.who, figure = magpieCount(it.requests), share = if (total > 0) it.requests.toDouble() / total else null, under = gatewayShare(it.requests.toDouble() / total.coerceAtLeast(1), 0))
+        }
+    }
+}
+
+/** The latest requests, each opening its own steps. */
+@Composable
+private fun RoutingRecent(decisions: List<RoutingDecision>, onOpen: (RoutingDecision) -> Unit) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    HandbookPart(stringResource(Res.string.moon_magpieb_recent), count = decisions.size) {
+        (if (all) decisions else decisions.take(RECENT_FIRST)).forEach { d ->
+            val (lit, tone) = routingMoon(d)
+            val came = listOfNotNull(
+                routingOutcome(d),
+                if (d.rerouted) stringResource(Res.string.magpie_routing_c_rerouted) else null,
+                if (d.retries > 0) pluralStringResource(Res.plurals.magpie_routing_retries, d.retries, d.retries) else null,
+            ).joinToString(", ").replaceFirstChar { it.uppercase() }
+            HandbookRow(
+                d.target,
+                line = came,
+                stamp = magpieAgo(d.time),
+                onClick = { onOpen(d) },
+                mark = { HandbookMoon(lit, tone) },
             )
         }
-        if (open) {
-            Column(Modifier.fillMaxWidth().padding(start = 25.dp, end = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(d.reason, style = Theme[typography][bodySmall], color = Theme[colors][text])
-                if (d.candidates.isNotEmpty()) RoutingCandidates(d.candidates)
-                val facts = listOfNotNull(
-                    d.servedModel.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.magpie_routing_served, it) },
-                    d.ms.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_routing_took, magpieDuration(it)) },
-                    d.ttftMs.takeIf { it > 0 }?.let { stringResource(Res.string.magpie_routing_first_token, magpieDuration(it)) },
-                    d.routing.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.magpie_routing_routing_mode, it) },
-                    d.error.takeIf { it.isNotBlank() },
-                ).joinToString(" · ")
-                if (facts.isNotEmpty()) Text(facts, style = Theme[typography][caption], color = Theme[colors][textTertiary])
-            }
-        }
+        if (decisions.size > RECENT_FIRST) HandbookMore(all, decisions.size) { all = !all }
     }
 }

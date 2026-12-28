@@ -1,147 +1,139 @@
 package dev.hermeskotlin.ui.bots
 
-import dev.hermeskotlin.ui.approvals3.Approvals3Board
-import dev.hermeskotlin.ui.approvals3.Approvals3NeedsYouActions
-import dev.hermeskotlin.designsystem.components.handCursor
-
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import dev.hermeskotlin.designsystem.components.VerticalScrollbar
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Eye
-import com.composables.icons.lucide.EyeOff
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquarePlus
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Pin
-import com.composables.icons.lucide.PinOff
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.TriangleAlert
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import dev.hermeskotlin.designsystem.fade
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotTrouble
+import dev.hermeskotlin.core.bots.BotsOrder5
+import dev.hermeskotlin.core.bots.lastActivity
 import dev.hermeskotlin.core.bots.rosterPreview
-import dev.hermeskotlin.core.bots.showsPicture
 import dev.hermeskotlin.core.chat.Waiting
 import dev.hermeskotlin.core.cron.CronJob
 import dev.hermeskotlin.core.rooms.DesktopRoom
 import dev.hermeskotlin.core.rooms.Room
 import dev.hermeskotlin.core.rooms.RoomMember
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
 import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.ActionSheet
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
 import dev.hermeskotlin.designsystem.components.DropdownMenu
+import dev.hermeskotlin.designsystem.components.FadingColumn
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MenuAction
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.RealMoon
+import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.SheetHeader
 import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.components.Surface
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.VerticalScrollbar
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.fade
+import dev.hermeskotlin.designsystem.icons.Bot
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.EyeOff
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Info
+import dev.hermeskotlin.designsystem.icons.MessagesSquare
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.Pin
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.designsystem.icons.UsersRound
+import dev.hermeskotlin.designsystem.icons.X
+import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.designsystem.rememberHoverIndication
 import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.surface2
 import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textMuted
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.ui.components.relativeTime
-import dev.hermeskotlin.ui.rooms.RoomAsk
-import dev.hermeskotlin.ui.rooms.RoomAskDialogs
-import dev.hermeskotlin.ui.rooms.RoomFaces
-import dev.hermeskotlin.ui.rooms.RoomMenuActions
-import dev.hermeskotlin.ui.rooms.roomMembers
-import dev.hermeskotlin.ui.rooms.rowSubtitle
-import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.LocalWindowFit
+import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.WindowFit
+import dev.hermeskotlin.ui.approvals3.Approvals3Board
+import dev.hermeskotlin.ui.approvals3.Approvals3NeedsYouActions
+import dev.hermeskotlin.ui.components.ListSkeleton
+import dev.hermeskotlin.ui.home.LunaGutter
+import dev.hermeskotlin.ui.home.LunaSectionLabel
+import dev.hermeskotlin.ui.home.ledgerTime
+import dev.hermeskotlin.ui.home.reach
 import dev.hermeskotlin.ui.inbox.Words
 import dev.hermeskotlin.ui.inbox.text
 import dev.hermeskotlin.ui.inbox.wordsThen
+import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
-import dev.hermeskotlin.ui.sessions.ListNotice
-import dev.hermeskotlin.ui.sessions.RowContextMenu
-import dev.hermeskotlin.ui.sessions.RowMenuItem
-import dev.hermeskotlin.ui.sessions.onSecondaryPress
-import dev.hermeskotlin.ui.sessions.ListSpinner
-import dev.hermeskotlin.ui.sessions.MessageBanner
+import dev.hermeskotlin.ui.rooms.RoomAsk
+import dev.hermeskotlin.ui.rooms.RoomAskDialogs
+import dev.hermeskotlin.ui.rooms.RoomConjunction
+import dev.hermeskotlin.ui.rooms.roomMembers
+import dev.hermeskotlin.ui.rooms.rowSubtitle
 import dev.hermeskotlin.ui.sessions.LocalFooterInset
-import dev.hermeskotlin.designsystem.components.glass
-import dev.hermeskotlin.designsystem.accentStroke
-import dev.hermeskotlin.designsystem.label
+import dev.hermeskotlin.ui.sessions.MessageBanner
+import dev.hermeskotlin.ui.sessions.onSecondaryPress
+import dev.hermeskotlin.ui.sessions.waitingWord
+import dev.hermeskotlin.ui.shell.LocalLunaListMode
+import dev.hermeskotlin.ui.shell.LunaListMode
+import org.jetbrains.compose.resources.stringResource
 
-/** What a roster card's long-press menu can ask for. */
+/** What a bot's actions on the Bots page can ask for. */
 interface BotActions {
     fun open(bot: Bot)
     fun setPinned(bot: Bot, pinned: Boolean)
@@ -174,15 +166,16 @@ interface BotActions {
 }
 
 /**
- * The Bots side of the sidebar: what needs the user first, as cards, then a card per bot with its face,
- * name and what it's up to, then the rooms. Tapping a bot opens its one permanent chat;
- * a long press offers the rest.
+ * The Bots page: how many of them work and rest, what needs the user, then Hermes as the Moon with the others' worlds
+ * round it ([BotSystem]), the rooms, and the bots at rest as rows. Where that has no room, or says less than a list would
+ * (many bots, large text, high contrast, a cover screen), every bot has its row instead. Tapping a bot opens its one
+ * permanent chat; holding it offers the rest ([BotMenu]).
  */
 @Composable
 fun BotsRoster(
     state: BotsUiState,
     avatars: Map<String, ByteArray>,
-    /** The stored session open in the chat pane; its bot's card is highlighted. */
+    /** The stored session open in the chat pane; its bot is highlighted. */
     selectedId: String?,
     /** The open chat has a turn running, so its bot is thinking. */
     selectedRunning: Boolean,
@@ -218,36 +211,44 @@ fun BotsRoster(
     /** Why a room's rename or delete didn't work. */
     roomsNotice: Words? = null,
     onDismissRoomsNotice: () -> Unit = {},
-    /** The open chat's profile: when it's one of a bot's other chats, not its Bot Chat, that bot's card is outlined. */
+    /** The open chat's profile: when it's one of a bot's other chats, not its Bot Chat, that bot is marked. */
     openProfile: String? = null,
     /** The open bot's Side chats, drawn under the bots and above the rooms. */
     sideChats: LazyListScope.() -> Unit = {},
-    /** Under the rooms: the other signed-in gateways' bots and the rooms across gateways (ui/chatlist4). */
+    /** At the page's end: the other signed-in gateways' bots and the rooms across gateways (ui/chatlist4). */
     acrossGateways: LazyListScope.() -> Unit = {},
     /** The gateway the roster is of, which keeps its own sort (By activity or Manual, projects5); null: by activity. */
     orderKey: String? = null,
+    /** Explicit host-wide read. The ordinary list and + still use the gateway launch profile. */
+    onBrowseRooms: (() -> Unit)? = null,
+    launchProfile: String? = null,
 ) {
     val heldUp = remember(needsYou) { needsYou.filterIsInstance<NeedsYou.Answer>().associate { it.bot.name to it.waiting } }
-    var roomAsk by remember { mutableStateOf<RoomAsk?>(null) }
+    var roomAsk by remember(orderKey) { mutableStateOf<RoomAsk?>(null) }
     RoomAskDialogs(roomAsk, onDismiss = { roomAsk = null }, onRename = onRenameRoom, onDelete = onDeleteRoom)
     var hiddenOpen by remember { mutableStateOf(false) }
     var startOver by remember { mutableStateOf<Bot?>(null) }
     var deleting by remember { mutableStateOf<Bot?>(null) }
+    // Whose actions are open: a bot's, by its profile, or a room's.
+    var heldBot by remember { mutableStateOf<String?>(null) }
+    var heldRoom by remember(orderKey) { mutableStateOf<Room?>(null) }
     // Two bots that read the same get their @handles, like Desktop's roster.
-    val sameName = remember(state.all) { state.all.groupBy { it.label.lowercase() }.filterValues { it.size > 1 }.keys }
-    // A room's members are drawn with the same faces as their bots' cards.
-    val roomFaces = remember(state.all, avatars) { BotFaces(state.all, avatars) }
+    val sameName = remember(state.all) { sharedLabels(state.all) }
+    // One set of faces, so a bot looks the same by itself, in a room and in what needs the user.
+    val faces = remember(state.all, avatars) { BotFaces(state.all, avatars) }
     val desktopRooms = state.desktopRooms
     // By activity, or the manual order with Reorder (BotsOrder5Roster.kt).
     val order5 = rememberBotsOrder5(orderKey)
     val (shownBots, hiddenBots) = botsOrder5Arranged(order5, state.bots, state.hidden)
     var reordering by remember { mutableStateOf(false) }
-    val card: @Composable (Bot, Boolean, Modifier) -> Unit = { bot, hidden, modifier ->
+    if (reordering) PlatformBackHandler(true) { reordering = false }
+
+    fun now(bot: Bot, hidden: Boolean): BotNow {
         val chat = bot.canonicalSession
         val selected = selectedId != null && chat != null && (selectedId == chat.id || selectedId == chat.openId)
-        BotCard(
+        return BotNow(
             bot = bot,
-            picture = avatars[bot.name]?.takeIf { showsPicture(bot, it) },
+            picture = faces.picture(bot),
             selected = selected,
             outlined = !selected && openProfile == bot.name,
             unread = bot.name in state.unread,
@@ -259,139 +260,188 @@ fun BotsRoster(
             trouble = troubles[bot.name],
             failingRoutine = failingRoutines[bot.name],
             waiting = heldUp[bot.name],
-            actions = actions,
-            onStartOver = { startOver = bot },
-            onDelete = { deleting = bot },
-            modifier = modifier,
         )
     }
-    Box(Modifier.fillMaxSize()) {
-        fun LazyListScope.botRows(bots: List<Bot>, prefix: String, hidden: Boolean) {
-            items(bots, key = { "$prefix:${it.name}" }) { bot ->
-                card(bot, hidden, Modifier.fillMaxWidth().padding(bottom = 8.dp))
+    val shown = shownBots.map { now(it, hidden = false) }
+    val away = hiddenBots.map { now(it, hidden = true) }
+    val nowMillis = (nowSeconds * 1000).toLong()
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val pageWidth = maxWidth
+        val settings = LocalAppSettings.current
+        val plain = LocalWindowFit.current == WindowFit.Cover || settings.eInk4.enabled || settings.appearance3.highContrast.isNotBlank()
+        val hermes = shown.firstOrNull { it.bot.isHermes }
+        val others = shown.filter { it !== hermes }
+        val system = botsAsSystem(others.size, pageWidth, LocalDensity.current.fontScale, plain)
+
+        fun LazyListScope.botRows(bots: List<BotNow>, prefix: String) {
+            // Row keys carry a ':', which no profile name has, so a bot named like a key can't collide.
+            items(bots, key = { "$prefix:${it.bot.name}" }) { one ->
+                BotRow(one, nowMillis, held = heldBot == one.bot.name, onOpen = { actions.open(one.bot) }, onActions = { heldBot = one.bot.name })
             }
         }
+
+        fun LazyListScope.hiddenRows() {
+            if (away.isEmpty()) return
+            item(key = "hidden-label") {
+                LunaSectionLabel(
+                    stringResource(Res.string.bots_hidden_count, away.size),
+                    collapsed = !hiddenOpen,
+                    onToggle = { hiddenOpen = !hiddenOpen },
+                    toggleLabel = stringResource(if (hiddenOpen) Res.string.bots_collapse_hidden else Res.string.bots_show_hidden),
+                )
+            }
+            if (hiddenOpen) botRows(away, "hidden")
+        }
+
+        // Working now, with Stop, and a quick brief to any bot (approvals3).
+        fun LazyListScope.board() = item(key = "approvals3:board") {
+            Approvals3Board(state.all, runningBots, needing = remember(needsYou) { needsYou.mapTo(HashSet()) { it.bot.name } })
+        }
+
+        // Hosted rooms when the gateway runs them, and Desktop's own read-only copies beside them.
+        fun LazyListScope.roomRows() {
+            if (roomsAvailable || onBrowseRooms != null || desktopRooms.isNotEmpty()) {
+                item(key = "rooms-label") { PeopleHeader(stringResource(Res.string.rooms_section), count = if (roomsAvailable) rooms.size else 0, top = 12.dp) }
+            }
+            if (onBrowseRooms != null) item(key = "rooms-browse") {
+                BrowseRoomsRow(
+                    // Whose rooms are listed under it.
+                    profile = if (roomsAvailable) {
+                        launchProfile?.let { stringResource(Res.string.bots_profile_named, it) } ?: stringResource(Res.string.rooms85_launch)
+                    } else null,
+                    onClick = onBrowseRooms,
+                )
+            }
+            if (roomsAvailable) {
+                roomsNotice?.let { message ->
+                    item(key = "rooms-notice") { MessageBanner(message.text(), onDismiss = onDismissRoomsNotice, modifier = Modifier.padding(vertical = 4.dp)) }
+                }
+                // With Desktop rooms below, the page does have rooms to show; only say "none" when there are none.
+                if (rooms.isEmpty() && desktopRooms.isEmpty()) item(key = "rooms-empty") {
+                    PeopleNotice(Glyphs.MessagesSquare, stringResource(Res.string.rooms_none, 2, 6), action = stringResource(Res.string.rooms_new_room), onAction = onNewRoom)
+                }
+                items(rooms, key = { "room:${it.roomId}" }) { room ->
+                    RoomRow(
+                        room,
+                        nowMillis,
+                        faces,
+                        unread = room.roomId in unreadRooms,
+                        held = heldRoom?.roomId == room.roomId,
+                        onOpen = { onOpenRoom(room) },
+                        onActions = { heldRoom = room },
+                    )
+                }
+            }
+            if (desktopRooms.isNotEmpty()) {
+                item(key = "desktop-rooms-label") {
+                    // Right under "Rooms" when the gateway has none of its own to list in between.
+                    val alone = !roomsAvailable && onBrowseRooms == null
+                    PeopleHeader(stringResource(Res.string.rooms_desktop_status), count = desktopRooms.size, top = if (alone) 0.dp else 12.dp)
+                }
+                items(desktopRooms, key = { "desktop-room:${it.key}" }) { room -> DesktopRoomRow(room, nowMillis, faces, onOpen = { onOpenDesktopRoom(room) }) }
+            }
+        }
+
         val list = rememberLazyListState()
-        LazyColumn(
+        LaunchedEffect(reordering) { if (reordering) list.requestScrollToItem(0) }
+        FadingColumn(
             modifier = Modifier.fillMaxSize(),
             state = list,
-            // Room to scroll the last cards out from under the floating footer.
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = LocalFooterInset.current),
+            // Room to scroll the last rows out from under the floating footer.
+            contentPadding = PaddingValues(start = PeopleGutter, end = PeopleGutter, top = 4.dp, bottom = LocalFooterInset.current),
         ) {
             if (top != null) item(key = "top") { top() }
-            // Working now, with Stop, and a quick brief to any bot (approvals3).
-            item(key = "approvals3:board") {
-                Approvals3Board(state.all, runningBots, needing = remember(needsYou) { needsYou.mapTo(HashSet()) { it.bot.name } })
-            }
-            // Row keys carry a ':', which no profile name has, so a bot named like a key can't collide.
-            items(needsYou, key = { "needs:${it.bot.name}" }) { item ->
-                Column(Modifier.padding(bottom = 8.dp)) {
-                    NeedsYouCard(
-                        item,
-                        picture = avatars[item.bot.name]?.takeIf { showsPicture(item.bot, it) },
-                        // A failing routine is mended on its page; anything else in the bot's chat.
-                        onClick = { if (item is NeedsYou.Routine) actions.routines(item.bot) else actions.open(item.bot) },
-                        onDismiss = if (item is NeedsYou.Routine && item.job.routineFailureOccurrence != null) {
-                            onDismissRoutine?.let { dismiss -> { dismiss(item) } }
-                        } else null,
-                    )
-                    // An approval's Deny / Allow once on the card itself (approvals3).
-                    Approvals3NeedsYouActions(item)
+            if (reordering) {
+                // One item, so a dragged row moves among the others without the list recycling it.
+                item(key = "bots5-reorder") {
+                    BotsOrder5Reorder(shownBots, hiddenBots, faces, onDone = { names ->
+                        order5.set(BotsOrder5(manual = true, order = names))
+                        reordering = false
+                    }, onCancel = { reordering = false })
                 }
+                return@FadingColumn
             }
+            val resting = shown.filter { it.mark == null }
+            // The order is the rows': its key stands at the head of theirs, or of the page where they have none.
+            val sort: (@Composable () -> Unit)? = if (orderKey == null || state.all.size < 2) null else {
+                { BotsOrder5Menu(order5, shownBots, hiddenBots, onReorder = { reordering = true }) }
+            }
+            val restingApart = system && resting.isNotEmpty()
             item(key = "label") {
-                SectionHeader(stringResource(Res.string.bots_section), top = if (needsYou.isEmpty()) 0.dp else 10.dp) {
-                    if (orderKey != null && state.all.size > 1 && !reordering) BotsOrder5Menu(order5, shownBots, hiddenBots, onReorder = { reordering = true })
-                    IconButton(Lucide.Plus, contentDescription = stringResource(Res.string.bots_new_bot), onClick = actions::create, tint = Theme[colors][textTertiary])
+                BotsHead(if (shown.isEmpty()) "" else remember(shown) { botTally(shown.map { it.mark }) }.words()) {
+                    if (!restingApart) sort?.invoke()
+                    AddKey(onBot = actions::create, onRoom = onNewRoom.takeIf { roomsAvailable })
                 }
+            }
+            if (needsYou.isNotEmpty()) item(key = "needs") {
+                NeedsYouPane(
+                    needsYou,
+                    faces,
+                    // A failing routine is mended on its page; anything else in the bot's chat.
+                    onOpen = { if (it is NeedsYou.Routine) actions.routines(it.bot) else actions.open(it.bot) },
+                    onDismissRoutine = onDismissRoutine,
+                )
             }
             when {
-                state.loading && state.all.isEmpty() -> item(key = "loading") { ListSpinner() }
+                state.loading && state.all.isEmpty() -> item(key = "loading") { Box(Modifier.reach(PeopleGutter, PeopleGutter)) { ListSkeleton() } }
                 state.unsupported -> item(key = "unsupported") {
-                    ListNotice(stringResource(Res.string.bots_unsupported))
+                    PeopleNotice(Glyphs.Info, stringResource(Res.string.bots_unsupported))
                 }
                 state.error != null && state.all.isEmpty() -> item(key = "error") {
-                    ListNotice(
+                    PeopleNotice(
+                        Glyphs.CloudOff,
                         wordsThen(Res.string.bots_load_failed, state.error).text(),
+                        trouble = true,
                         action = stringResource(Res.string.bots_try_again),
                         onAction = onRetry,
                     )
                 }
-                state.all.isEmpty() -> item(key = "empty") { ListNotice(stringResource(Res.string.bots_none)) }
+                state.all.isEmpty() -> item(key = "empty") { PeopleNotice(Glyphs.Bot, stringResource(Res.string.bots_none)) }
                 state.bots.isEmpty() -> item(key = "all-hidden") {
-                    ListNotice(stringResource(Res.string.bots_all_hidden), action = stringResource(Res.string.bots_show_hidden)) { hiddenOpen = true }
+                    PeopleNotice(
+                        Glyphs.EyeOff,
+                        stringResource(Res.string.bots_all_hidden),
+                        // The way to them, until they're listed below.
+                        action = if (hiddenOpen) null else stringResource(Res.string.bots_show_hidden),
+                        onAction = { hiddenOpen = true },
+                    )
                 }
             }
-            if (reordering) {
-                // One item, so a dragged row moves among the others without the list recycling it.
-                item(key = "bots5-reorder") {
-                    BotsOrder5Reorder(shownBots, hiddenBots, onDone = { names ->
-                        order5.set(dev.hermeskotlin.core.bots.BotsOrder5(manual = true, order = names))
-                        reordering = false
-                    }, onCancel = { reordering = false })
+            if (system) {
+                item(key = "system") {
+                    BotSystem(
+                        orbiters = others.map { one ->
+                            Orbiter(one.bot.name, botNearness(busy = one.mark != null, idleSeconds = one.bot.lastActivity()?.let { nowSeconds - it }))
+                        },
+                        width = pageWidth,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp).reach(PeopleGutter, PeopleGutter),
+                        moon = { size ->
+                            // Hidden, Hermes is still what the others go round, but there is nothing to open.
+                            if (hermes == null) RealMoon(size, Modifier.padding(top = SYSTEM_AIR))
+                            else BotWorld(hermes, size, middle = true, held = heldBot == hermes.bot.name, onOpen = { actions.open(hermes.bot) }, onActions = { heldBot = hermes.bot.name })
+                        },
+                        world = { name, size ->
+                            others.firstOrNull { it.bot.name == name }?.let { one ->
+                                BotWorld(one, size, middle = false, held = heldBot == name, onOpen = { actions.open(one.bot) }, onActions = { heldBot = name })
+                            }
+                        },
+                    )
                 }
-            } else botRows(shownBots, "bots", hidden = false)
-            sideChats()
-            if (state.hidden.isNotEmpty() && !reordering) {
-                item(key = "hidden-label") {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = MinTouchTarget)
-                            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
-                            .handCursor()
-                            .clickable(
-                                onClickLabel = stringResource(if (hiddenOpen) Res.string.bots_collapse_hidden else Res.string.bots_show_hidden),
-                            ) { hiddenOpen = !hiddenOpen }
-                            .padding(horizontal = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        UnstyledIcon(
-                            if (hiddenOpen) Lucide.ChevronDown else Lucide.ChevronRight,
-                            contentDescription = null,
-                            tint = Theme[colors][textTertiary],
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(stringResource(Res.string.bots_hidden_count, state.hidden.size), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                    }
+                board()
+                sideChats()
+                roomRows()
+                if (resting.isNotEmpty()) item(key = "resting-label") {
+                    PeopleHeader(stringResource(Res.string.moon_people_resting_section), top = 12.dp) { sort?.invoke() }
                 }
-                if (hiddenOpen) botRows(hiddenBots, "hidden", hidden = true)
-            }
-            // Hosted rooms when the gateway runs them, and Desktop's own read-only copies beside them.
-            if (roomsAvailable || desktopRooms.isNotEmpty()) {
-                item(key = "rooms-label") {
-                    SectionHeader(stringResource(Res.string.rooms_section), top = 10.dp) {
-                        // Only a gateway that hosts rooms can make one; Desktop's are made on Desktop.
-                        if (roomsAvailable) IconButton(Lucide.Plus, contentDescription = stringResource(Res.string.rooms_new_room), onClick = onNewRoom, tint = Theme[colors][textTertiary])
-                    }
-                }
-                if (roomsAvailable) {
-                    roomsNotice?.let { message ->
-                        item(key = "rooms-notice") { MessageBanner(message.text(), onDismiss = onDismissRoomsNotice, modifier = Modifier.padding(vertical = 4.dp)) }
-                    }
-                    if (rooms.isEmpty()) {
-                        // With Desktop rooms below, the page does have rooms to show; only say "none" when there are none.
-                        if (desktopRooms.isEmpty()) item(key = "rooms-empty") { ListNotice(stringResource(Res.string.rooms_none, 2, 6)) }
-                    } else {
-                        items(rooms, key = { "room:${it.roomId}" }) { room ->
-                            RoomRow(
-                                room,
-                                roomFaces,
-                                unread = room.roomId in unreadRooms,
-                                onClick = { onOpenRoom(room) },
-                                onRename = { roomAsk = RoomAsk.Rename(room) },
-                                onDelete = { roomAsk = RoomAsk.Delete(room) },
-                            )
-                        }
-                    }
-                }
-                if (desktopRooms.isNotEmpty()) {
-                    item(key = "desktop-rooms-label") { SectionHeader(stringResource(Res.string.rooms_desktop_status), top = 10.dp) {} }
-                    items(desktopRooms, key = { "desktop-room:${it.key}" }) { room ->
-                        DesktopRoomRow(room, roomFaces, onClick = { onOpenDesktopRoom(room) })
-                    }
-                }
+                botRows(resting, "bots")
+                hiddenRows()
+            } else {
+                board()
+                botRows(shown, "bots")
+                sideChats()
+                hiddenRows()
+                roomRows()
             }
             acrossGateways()
         }
@@ -400,32 +450,364 @@ fun BotsRoster(
             MessageBanner(message.text(), onDismiss = onDismissNotice, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = LocalFooterInset.current - 8.dp))
         }
     }
+
+    // Beside the list rather than in its rows: a row that goes meanwhile doesn't take its open actions along.
+    for (one in shown + away) key(one.bot.name) {
+        BotMenu(
+            one,
+            open = heldBot == one.bot.name,
+            listed = !one.hidden || hiddenOpen,
+            actions = actions,
+            onStartOver = { startOver = one.bot },
+            onDelete = { deleting = one.bot },
+            onDismiss = { if (heldBot == one.bot.name) heldBot = null },
+        )
+    }
+    RoomActionsSheet(heldRoom, onDismiss = { heldRoom = null }, onRename = { roomAsk = RoomAsk.Rename(it) }, onDelete = { roomAsk = RoomAsk.Delete(it) })
     StartOverDialog(startOver, onDismiss = { startOver = null }, onConfirm = actions::startFresh)
     DeleteBotDialog(deleting, onDismiss = { deleting = null }, onConfirm = actions::delete)
 }
 
-/** A section's label, in sentence case at the page's edge, with its action (a +) at the other end. */
+/** The page's first line: how the bots are, in [words], and its keys at the end. On a phone it stands under the page's large title. */
 @Composable
-private fun SectionHeader(title: String, top: Dp, action: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).padding(start = 12.dp, top = top),
-        verticalAlignment = Alignment.CenterVertically,
+private fun BotsHead(words: String, keys: @Composable RowScope.() -> Unit) {
+    if (LocalLunaListMode.current == LunaListMode.Home) {
+        Row(Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).padding(start = LunaGutter), verticalAlignment = Alignment.CenterVertically) {
+            Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f))
+            keys()
+        }
+        return
+    }
+    Column {
+        PeopleHeader(stringResource(Res.string.bots_section), actions = keys)
+        if (words.isNotEmpty()) {
+            Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(start = LunaGutter, end = LunaGutter, bottom = 6.dp))
+        }
+    }
+}
+
+/** The page's one way to add to it: a bot, or a room too ([onRoom]) where the gateway hosts them; Desktop's are made on Desktop. */
+@Composable
+private fun AddKey(onBot: () -> Unit, onRoom: (() -> Unit)?) {
+    val newBot = stringResource(Res.string.bots_new_bot)
+    if (onRoom == null) {
+        IconButton(Glyphs.Plus, contentDescription = newBot, onClick = onBot, tint = Theme[colors][accentText])
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    DropdownMenu(
+        expanded = open,
+        onExpandedChange = { open = it },
+        items = {
+            MenuAction(newBot, Glyphs.Bot, onClick = onBot)
+            MenuAction(stringResource(Res.string.rooms_new_room), Glyphs.UsersRound, onClick = onRoom)
+        },
     ) {
-        Text(
-            title,
-            style = Theme[typography][label],
-            color = Theme[colors][textTertiary],
-            modifier = Modifier.weight(1f).semantics {
-                heading()
-                contentDescription = title
+        IconButton(Glyphs.Plus, contentDescription = stringResource(Res.string.moon_people_add), onClick = { open = true }, tint = Theme[colors][accentText])
+    }
+}
+
+/**
+ * A tap opens it, said as [words]; holding it, or a desktop's right-click, offers what else there is to do with it, said
+ * as [actions].
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.opens(words: String?, onOpen: () -> Unit, actions: String? = null, onActions: () -> Unit = {}): Modifier {
+    val haptics = LocalHapticFeedback.current
+    return handCursor()
+        .combinedClickable(
+            onClick = onOpen,
+            onClickLabel = words,
+            onLongClick = if (actions == null) null else {
+                {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onActions()
+                }
             },
+            onLongClickLabel = actions,
+            interactionSource = null,
+            indication = rememberHoverIndication(Theme[colors][text]),
         )
-        action()
+        .then(if (isDesktop && actions != null) Modifier.onSecondaryPress { onActions() } else Modifier)
+}
+
+/** The ground of what is open beside the list, or has its actions open; [half] as strong for a bot one of whose other chats is. */
+@Composable
+private fun Modifier.lit(full: Boolean, half: Boolean = false): Modifier = when {
+    full -> background(Theme[colors][surface2])
+    half -> background(Theme[colors][surface2].fade(0.5f))
+    else -> this
+}
+
+/**
+ * A bot in the system: its world with its name under it and what it is at. In the [middle] stands Hermes, the Moon
+ * whatever look was picked for him; only a picture of his own takes its place.
+ */
+@Composable
+private fun BotWorld(now: BotNow, size: Dp, middle: Boolean, held: Boolean, onOpen: () -> Unit, onActions: () -> Unit) {
+    val bot = now.bot
+    val state = botState(now)
+    Column(
+        Modifier
+            .peopleRow()
+            .lit(now.selected || held, half = now.outlined)
+            .opens(stringResource(Res.string.bots_open_chat_of, bot.label), onOpen, stringResource(Res.string.bots_actions_of, bot.label), onActions)
+            .semantics { selected = now.selected }
+            .widthIn(min = MinTouchTarget)
+            .padding(start = 5.dp, end = 5.dp, top = SYSTEM_AIR, bottom = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        RimmedFace(now, size, ground = rowGround(now.selected || held), unread = now.unread) {
+            if (middle && now.picture == null) RealMoon(size) else BotFace(bot, now.picture, size)
+        }
+        Text(
+            bot.label,
+            style = Theme[typography][label].copy(fontWeight = if (middle || now.unread) FontWeight.SemiBold else FontWeight.Medium),
+            color = Theme[colors][text],
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 7.dp),
+        )
+        when {
+            now.opening -> Spinner(Modifier.padding(top = 3.dp).size(14.dp))
+            state != null -> Text(
+                state,
+                style = Theme[typography][caption],
+                color = now.mark.ink(),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            now.showHandle -> Text("@${bot.name}", style = Theme[typography][code], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A bot as a row: its face, its name and when it last did something, then what it's at or said last. */
+@Composable
+private fun BotRow(now: BotNow, nowMillis: Long, held: Boolean, onOpen: () -> Unit, onActions: () -> Unit) {
+    val bot = now.bot
+    val state = botState(now)
+    val preview = remember(bot) { bot.rosterPreview() }
+    PeopleRowLayout(
+        name = bot.label,
+        time = ledgerTime(bot.lastActivity(), nowMillis),
+        line = when {
+            state != null -> state
+            preview?.fromBot != null -> "${preview.fromBot}: ${preview.text}"
+            preview != null -> preview.text
+            else -> bot.description?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.bots_say_hello)
+        },
+        fresh = now.unread,
+        freshLabel = stringResource(Res.string.bots_unread),
+        lineColor = now.mark.ink(rest = Theme[colors][if (now.unread) textSecondary else textTertiary]),
+        // Another bot's words, not its own.
+        aside = state == null && preview?.fromBot != null,
+        handle = if (now.showHandle) "@${bot.name}" else null,
+        pinned = bot.meta.pinned,
+        busy = now.opening,
+        modifier = Modifier
+            .fillMaxWidth()
+            .peopleRow()
+            .lit(now.selected || held, half = now.outlined)
+            .opens(stringResource(Res.string.bots_open_chat_of, bot.label), onOpen, stringResource(Res.string.bots_actions_of, bot.label), onActions)
+            .semantics { selected = now.selected }
+            .alpha(if (now.hidden) 0.6f else 1f),
+    ) {
+        RimmedFace(now, PeopleFace, ground = rowGround(now.selected || held)) { BotFace(bot, now.picture, PeopleFace) }
+    }
+}
+
+/**
+ * What a bot's and a room's row have in common, so that their names start on one line down the page: the [face], the name
+ * with its pin and at the end the [time], then the [line] under it with a dot for news.
+ */
+@Composable
+private fun PeopleRowLayout(
+    name: String,
+    time: String,
+    line: String,
+    fresh: Boolean,
+    /** What a screen reader hears for the dot; null where [line] says it already. */
+    freshLabel: String?,
+    modifier: Modifier,
+    lineColor: Color = Theme[colors][if (fresh) textSecondary else textTertiary],
+    aside: Boolean = false,
+    handle: String? = null,
+    pinned: Boolean = false,
+    busy: Boolean = false,
+    face: @Composable () -> Unit,
+) {
+    Row(modifier.peopleRowPadding(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        face()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Every name starts on one line down the list; the pin follows it, and the time keeps to the end.
+                Row(Modifier.weight(1f).alignByBaseline(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        name,
+                        style = Theme[typography][body].copy(fontWeight = if (fresh) FontWeight.SemiBold else FontWeight.Medium),
+                        color = Theme[colors][text],
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (pinned) UnstyledIcon(Glyphs.Pin, contentDescription = stringResource(Res.string.bots_pinned), tint = Theme[colors][textTertiary], modifier = Modifier.size(13.dp))
+                }
+                if (busy) Spinner(Modifier.align(Alignment.CenterVertically).size(14.dp))
+                else if (time.isNotEmpty()) Text(time, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, modifier = Modifier.alignByBaseline())
+            }
+            if (handle != null) Text(handle, style = Theme[typography][code], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    line,
+                    style = Theme[typography][bodySmall].copy(fontStyle = if (aside) FontStyle.Italic else FontStyle.Normal),
+                    color = lineColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (fresh) UnreadDot(freshLabel)
+            }
+        }
+    }
+}
+
+/**
+ * What the bots need the user for, together on the page's one pane: each row says who and why and opens the bot's chat, or
+ * its routines where one of those went wrong. An approval is answered right here (approvals3).
+ */
+@Composable
+private fun NeedsYouPane(items: List<NeedsYou>, faces: BotFaces, onOpen: (NeedsYou) -> Unit, onDismissRoutine: ((NeedsYou.Routine) -> Unit)?) {
+    val line = Theme[colors][stroke]
+    Surface(Modifier.padding(bottom = 8.dp).reach(PANE_REACH, PANE_REACH).fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 4.dp)) {
+            items.forEachIndexed { i, item ->
+                key(item.bot.name) {
+                    if (i > 0) Box(Modifier.padding(start = NEEDS_WORDS, end = LunaGutter + PANE_REACH).fillMaxWidth().height(1.dp).background(line))
+                    NeedsYouRow(
+                        item,
+                        faces.picture(item.bot),
+                        onOpen = { onOpen(item) },
+                        onDismiss = if (item is NeedsYou.Routine && item.job.routineFailureOccurrence != null) {
+                            onDismissRoutine?.let { dismiss -> { dismiss(item) } }
+                        } else null,
+                    )
+                    // Its words start 49 dp in by themselves; here they stand under the row's.
+                    Box(Modifier.padding(start = NEEDS_WORDS - 49.dp)) { Approvals3NeedsYouActions(item) }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun DeleteBotDialog(bot: Bot?, onDismiss: () -> Unit, onConfirm: (Bot) -> Unit) {
+private fun NeedsYouRow(item: NeedsYou, picture: ByteArray?, onOpen: () -> Unit, onDismiss: (() -> Unit)?) {
+    val bot = item.bot
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .opens(stringResource(if (item is NeedsYou.Routine) Res.string.bots_open_routines_of else Res.string.bots_open_chat_of, bot.label), onOpen)
+            .heightIn(min = 70.dp)
+            .padding(start = LunaGutter + PANE_REACH, end = if (onDismiss != null) 0.dp else LunaGutter + PANE_REACH, top = 10.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BotFace(bot, picture, PeopleFace)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                stringResource(Res.string.bots_needs_you, bot.label),
+                style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold),
+                color = Theme[colors][text],
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            // What it waits for is said as every list says it, in the user's language; the reason itself is the core's English.
+            val why = if (item is NeedsYou.Answer) stringResource(waitingWord(item.waiting)) else item.reason.text()
+            Text(why, style = Theme[typography][bodySmall], color = Theme[colors][eclipse], maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (onDismiss != null) {
+            IconButton(Glyphs.X, contentDescription = stringResource(Res.string.bots_dismiss_routine_failure), onClick = onDismiss)
+        } else if (item !is NeedsYou.Answer || item.waiting != Waiting.Approval) {
+            // Does what the row does, so a screen reader hears of it once. An approval has its own keys under the row.
+            Box(Modifier.clearAndSetSemantics {}) { Button(stringResource(Res.string.moon_home_review), onClick = onOpen, variant = ButtonVariant.Secondary, size = ButtonSize.Small) }
+        }
+    }
+}
+
+/** The way to the rooms of every profile on the gateway; [profile] says whose are listed here. */
+@Composable
+private fun BrowseRoomsRow(profile: String?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().peopleRow().opens(words = null, onClick).peopleRowPadding(),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(PeopleFace), contentAlignment = Alignment.Center) { TintedIcon(Glyphs.Globe, Theme[colors][accentText]) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(stringResource(Res.string.rooms85_browse), style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = Theme[colors][text])
+            if (profile != null) Text(profile, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A hosted room: its members' worlds, its name, who is in it and when it last moved. */
+@Composable
+private fun RoomRow(room: Room, nowMillis: Long, faces: BotFaces, unread: Boolean, held: Boolean, onOpen: () -> Unit, onActions: () -> Unit) {
+    PeopleRowLayout(
+        name = room.name,
+        time = ledgerTime(room.updatedAt, nowMillis),
+        line = room.membersLine(),
+        fresh = unread,
+        freshLabel = stringResource(Res.string.bots_unread),
+        modifier = Modifier
+            .fillMaxWidth()
+            .peopleRow()
+            .lit(held)
+            .opens(stringResource(Res.string.rooms_open_named, room.name), onOpen, stringResource(Res.string.bots_actions_of, room.name), onActions),
+    ) { RoomConjunction(room.members, faces, PeopleFace) }
+}
+
+/**
+ * A Desktop room: the mirror's copy, read-only, with no actions of its own, since the room belongs to Desktop and
+ * continuing happens there. Its newest line is the second line, and a dot marks one whose newest member line asks for the
+ * user (`@user`), Desktop's own needs-you rule.
+ */
+@Composable
+private fun DesktopRoomRow(room: DesktopRoom, nowMillis: Long, faces: BotFaces, onOpen: () -> Unit) {
+    val members: List<RoomMember> = remember(room.members) { room.roomMembers() }
+    PeopleRowLayout(
+        name = room.name,
+        // The mirror's times are epoch millis; rows read seconds like every other row.
+        time = ledgerTime(room.updatedAt?.div(1000.0), nowMillis),
+        line = remember(room, faces) { room.rowSubtitle(faces) }.text(),
+        fresh = room.needsYou,
+        freshLabel = null,
+        modifier = Modifier.fillMaxWidth().peopleRow().opens(stringResource(Res.string.rooms_open_named, room.name), onOpen),
+    ) { RoomConjunction(members, faces, PeopleFace) }
+}
+
+@Composable
+private fun Room.membersLine(): String = if (members.isEmpty()) stringResource(Res.string.rooms_no_members) else members.joinToString(", ") { it.label }
+
+/** What can be done with a hosted room, held or right-clicked; the last one stays drawn while its sheet goes away. */
+@Composable
+private fun RoomActionsSheet(room: Room?, onDismiss: () -> Unit, onRename: (Room) -> Unit, onDelete: (Room) -> Unit) {
+    var last by remember { mutableStateOf(room) }
+    if (room != null) last = room
+    val held = last ?: return
+    ActionSheet(visible = room != null, onDismiss = onDismiss) {
+        SheetHeader(held.name, held.membersLine())
+        SheetAction(stringResource(Res.string.rooms_rename), Glyphs.Pencil, onClick = { onDismiss(); onRename(held) })
+        SheetAction(stringResource(Res.string.rooms_delete_room), Glyphs.Trash2, onClick = { onDismiss(); onDelete(held) }, destructive = true)
+    }
+}
+
+/** Asks before [bot] is deleted for good; shown while [bot] is set. */
+@Composable
+internal fun DeleteBotDialog(bot: Bot?, onDismiss: () -> Unit, onConfirm: (Bot) -> Unit) {
     var shown by remember { mutableStateOf(bot) }
     if (bot != null) shown = bot
     val b = shown ?: return
@@ -439,256 +821,6 @@ private fun DeleteBotDialog(bot: Bot?, onDismiss: () -> Unit, onConfirm: (Bot) -
             Button(stringResource(Res.string.bots_delete), onClick = { onDismiss(); onConfirm(b) }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
         },
     )
-}
-
-/** How a bot stands, for its row's indicator and second line. */
-private enum class BotTone { Active, Attention, Idle }
-
-/** A bot's face, name, status and latest activity in one compact row. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun BotCard(
-    bot: Bot,
-    picture: ByteArray?,
-    selected: Boolean,
-    /** One of its other chats is open: an accent edge, without the fill of its Bot Chat being open. */
-    outlined: Boolean = false,
-    unread: Boolean,
-    thinking: Boolean,
-    working: Boolean,
-    opening: Boolean,
-    hidden: Boolean,
-    showHandle: Boolean,
-    trouble: BotTrouble?,
-    failingRoutine: CronJob?,
-    /** Its chat is held up on the user. */
-    waiting: Waiting?,
-    actions: BotActions,
-    onStartOver: () -> Unit,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    val haptics = LocalHapticFeedback.current
-    var menuOpen by remember { mutableStateOf(false) }
-    val pinned = bot.meta.pinned
-    // Only a conversation that isn't the Bot Chat is worth opening as "recent".
-    val recent = bot.lastSession?.id?.takeIf { it != bot.canonicalSession?.id && it != bot.canonicalSession?.openId }
-    val tone = when {
-        waiting != null || trouble != null || failingRoutine != null -> BotTone.Attention
-        working || thinking -> BotTone.Active
-        else -> BotTone.Idle
-    }
-    val preview = bot.rosterPreview()
-    // Whom its running turn is for: the user, another bot or a routine (chatnav4/ChatNav4RunFor.kt).
-    val run = dev.hermeskotlin.ui.chatnav4.rememberBotRun(bot.name, active = thinking)
-    val runInk = run?.let { dev.hermeskotlin.ui.chatnav4.botRunInk(it) }
-    val (line, italic) = when {
-        // Held up on the user beats everything: nothing moves until they answer.
-        waiting != null -> waiting.label to false
-        trouble != null -> trouble.problem.hint to false
-        failingRoutine != null -> stringResource(Res.string.bots_routine_failed, failingRoutine.displayName) to false
-        thinking -> (run?.let { dev.hermeskotlin.ui.chatnav4.botRunLine(it) } ?: stringResource(Res.string.bots_thinking)) to false
-        working -> stringResource(Res.string.bots_working) to false
-        preview?.fromBot != null -> "${preview.fromBot}: ${preview.text}" to true
-        preview != null -> preview.text to false
-        else -> (bot.description?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.bots_say_hello)) to false
-    }
-    var contextMenuOpen by remember { mutableStateOf(false) }
-    // Said here, where the language is known: the menu's own lambda isn't composed.
-    val checkAgain = stringResource(Res.string.common_check_again)
-    val pinLabel = stringResource(if (pinned) Res.string.bots_unpin else Res.string.bots_pin)
-    val hideLabel = stringResource(if (hidden) Res.string.bots_unhide else Res.string.bots_hide)
-    val openRecent = stringResource(Res.string.bots_open_recent)
-    val chatsLabel = stringResource(Res.string.port_bot_chats_action)
-    val newChat = stringResource(Res.string.bots_new_chat_with, bot.label)
-    val routines = stringResource(Res.string.bots_routines)
-    val startFresh = stringResource(Res.string.bots_start_fresh)
-    val edit = stringResource(Res.string.bots_edit)
-    val duplicate = stringResource(Res.string.bots_duplicate)
-    val delete = stringResource(Res.string.bots_delete)
-    // "Bot's screen", where the gateway offers one (botscreen/BotScreenEntry.kt).
-    val botScreen = dev.hermeskotlin.ui.botscreen.rememberBotScreenMenuItem(bot)
-    // "Pause bot" / "Resume bot": its running work and routines, asked about first (agents4/BotPauseUi.kt).
-    val pauseItem = dev.hermeskotlin.ui.agents4.rememberBotPauseMenuItem(bot)
-    val menuItems = {
-        listOfNotNull(
-            RowMenuItem(checkAgain, Lucide.RefreshCw) { actions.checkAgain(bot) }.takeIf { trouble != null },
-            RowMenuItem(pinLabel, if (pinned) Lucide.PinOff else Lucide.Pin) { actions.setPinned(bot, !pinned) },
-            RowMenuItem(hideLabel, if (hidden) Lucide.Eye else Lucide.EyeOff) { actions.setHidden(bot, !hidden) },
-            RowMenuItem(openRecent, Lucide.History) { actions.openRecent(bot) }.takeIf { recent != null },
-            RowMenuItem(newChat, Lucide.MessageSquarePlus) { actions.newChat(bot) },
-            RowMenuItem(chatsLabel, Lucide.MessagesSquare) { actions.chats(bot) },
-            RowMenuItem(routines, Lucide.CalendarClock) { actions.routines(bot) },
-            pauseItem,
-            botScreen,
-            RowMenuItem(startFresh, Lucide.RotateCcw, run = onStartOver).takeIf { bot.canonicalSession != null },
-            RowMenuItem(edit, Lucide.Pencil) { actions.edit(bot) },
-            RowMenuItem(duplicate, Lucide.Copy) { actions.duplicate(bot) },
-            // The gateway keeps its primary profile.
-            RowMenuItem(delete, Lucide.Trash2, destructive = true, run = onDelete).takeIf { bot.name != Bot.DEFAULT },
-        )
-    }
-    DropdownMenu(
-        expanded = menuOpen,
-        onExpandedChange = { menuOpen = it },
-        modifier = modifier,
-        items = { menuItems().forEach { item -> MenuAction(item.label, item.icon, { menuOpen = false; item.run() }) } },
-    ) {
-        // A desktop's way to the same actions: a right-click, with the menu at the pointer.
-        RowContextMenu(contextMenuOpen, onDismiss = { contextMenuOpen = false }, items = menuItems)
-        val warningColor = Theme[colors][warning]
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .glass(shape, color = if (selected) Theme[colors][accentSoft] else Theme[colors][surface])
-                .then(if (outlined || selected) Modifier.border(1.dp, Theme[colors][accentStroke], shape) else Modifier)
-                .clip(shape)
-                .drawBehind {
-                    if (selected && tone == BotTone.Attention) {
-                        val edge = 3.dp.toPx()
-                        val start = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - edge
-                        drawRect(warningColor, topLeft = Offset(start, 0f), size = Size(edge, size.height))
-                    }
-                }
-                // Lit as under the pointer while its right-click menu is open, so it's clear which bot that is.
-                .then(if (contextMenuOpen) Modifier.background(Theme[colors][text].copy(alpha = 0.08f)) else Modifier)
-                .handCursor()
-                .combinedClickable(
-                    onClick = { actions.open(bot) },
-                    onClickLabel = stringResource(Res.string.bots_open_chat_of, bot.label),
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menuOpen = true
-                    },
-                    onLongClickLabel = stringResource(Res.string.bots_actions_of, bot.label),
-                    interactionSource = null,
-                    indication = rememberHoverIndication(Theme[colors][text]),
-                )
-                .then(if (isDesktop) Modifier.onSecondaryPress { contextMenuOpen = true } else Modifier)
-                .semantics { this.selected = selected }
-                .alpha(if (hidden) 0.6f else 1f)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BotAvatar(bot, picture, size = 44.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (pinned) UnstyledIcon(Lucide.Pin, contentDescription = stringResource(Res.string.bots_pinned), tint = Theme[colors][textTertiary], modifier = Modifier.size(12.dp))
-                    Text(
-                        bot.label,
-                        style = Theme[typography][body].copy(fontSize = 15.sp, fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold),
-                        color = Theme[colors][text],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                }
-                if (showHandle) {
-                    Text("@${bot.name}", style = Theme[typography][code].copy(fontSize = 11.5.sp), color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(
-                    line,
-                    style = Theme[typography][bodySmall].copy(fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal),
-                    color = when (tone) {
-                        BotTone.Attention -> Theme[colors][textSecondary]
-                        BotTone.Active -> runInk ?: Theme[colors][accentText]
-                        BotTone.Idle -> Theme[colors][textTertiary]
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (opening) Spinner(Modifier.size(14.dp)) else BotStatus(tone, unread, runInk)
-        }
-    }
-}
-
-/** A warning when the bot needs help, or a dot for its activity and unread state. */
-@Composable
-private fun BotStatus(tone: BotTone, unread: Boolean, activeInk: Color? = null) {
-    val unreadLabel = stringResource(Res.string.bots_unread)
-    if (tone == BotTone.Attention) {
-        Box(Modifier.semantics { if (unread) contentDescription = unreadLabel }) {
-            UnstyledIcon(
-                Lucide.TriangleAlert,
-                contentDescription = stringResource(Res.string.bots_needs_attention),
-                tint = Theme[colors][warning],
-                modifier = Modifier.size(14.dp),
-            )
-        }
-        return
-    }
-    val (dot, ring) = when {
-        tone == BotTone.Active -> (activeInk ?: Theme[colors][accent]) to (activeInk?.fade(0.22f) ?: Theme[colors][accentSoft])
-        unread -> Theme[colors][accent] to Color.Transparent
-        else -> Theme[colors][textMuted].copy(alpha = 0.5f) to Color.Transparent
-    }
-    Box(
-        Modifier
-            .size(14.dp)
-            .background(ring, CircleShape)
-            .clearAndSetSemantics { if (unread) contentDescription = unreadLabel },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(8.dp).background(dot, CircleShape))
-    }
-}
-
-/** A shortcut to the bot's chat or to the routine that needs attention. */
-@Composable
-private fun NeedsYouCard(
-    item: NeedsYou,
-    picture: ByteArray?,
-    onClick: () -> Unit,
-    onDismiss: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .glass(shape)
-            .clip(shape)
-            .handCursor()
-            .clickable(
-                onClickLabel = stringResource(
-                    if (item is NeedsYou.Routine) Res.string.bots_open_routines_of else Res.string.bots_open_chat_of,
-                    item.bot.label,
-                ),
-                onClick = onClick,
-            )
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box {
-            BotAvatar(item.bot, picture, size = 40.dp)
-            Box(
-                Modifier.align(Alignment.BottomEnd).size(14.dp).background(Theme[colors][surface], CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                UnstyledIcon(Lucide.TriangleAlert, contentDescription = null, tint = Theme[colors][warning], modifier = Modifier.size(11.dp))
-            }
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(
-                stringResource(Res.string.bots_needs_you, item.bot.label),
-                style = Theme[typography][body].copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                color = Theme[colors][text],
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(item.reason.text(), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        UnstyledIcon(Lucide.ChevronRight, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(16.dp))
-        if (onDismiss != null) {
-            IconButton(Lucide.X, contentDescription = stringResource(Res.string.bots_dismiss_routine_failure), onClick = onDismiss)
-        }
-    }
 }
 
 /** Asks before starting [bot]'s chat over; shown while [bot] is set. */
@@ -709,133 +841,8 @@ internal fun StartOverDialog(bot: Bot?, onDismiss: () -> Unit, onConfirm: (Bot) 
     )
 }
 
-/**
- * One hosted room: its members' faces, its name, who's in it, and when it last moved. A long press
- * opens its actions, as a bot's card does.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun RoomRow(room: Room, faces: BotFaces, unread: Boolean, onClick: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    var menuOpen by remember { mutableStateOf(false) }
-    var contextMenuOpen by remember { mutableStateOf(false) }
-    DropdownMenu(
-        expanded = menuOpen,
-        onExpandedChange = { menuOpen = it },
-        items = {
-            RoomMenuActions(
-                onRename = { menuOpen = false; onRename() },
-                onDelete = { menuOpen = false; onDelete() },
-            )
-        },
-    ) {
-        RoomRowContent(
-            room,
-            faces,
-            unread,
-            Modifier.handCursor().combinedClickable(
-                onClick = onClick,
-                onClickLabel = stringResource(Res.string.rooms_open_named, room.name),
-                onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    menuOpen = true
-                },
-                onLongClickLabel = stringResource(Res.string.bots_actions_of, room.name),
-                interactionSource = null,
-                indication = rememberHoverIndication(Theme[colors][text]),
-            ).then(if (isDesktop) Modifier.onSecondaryPress { contextMenuOpen = true } else Modifier),
-        )
-        // A desktop's way to the same actions: a right-click, with the menu at the pointer.
-        val rename = stringResource(Res.string.rooms_rename)
-        val deleteRoom = stringResource(Res.string.rooms_delete_room)
-        RowContextMenu(contextMenuOpen, onDismiss = { contextMenuOpen = false }) {
-            listOf(
-                RowMenuItem(rename, Lucide.Pencil, run = onRename),
-                RowMenuItem(deleteRoom, Lucide.Trash2, destructive = true, run = onDelete),
-            )
-        }
-    }
-}
+/** How much wider than the rows the pane is, so that its side stands where every page's panes do. */
+private val PANE_REACH = 2.dp
 
-@Composable
-private fun RoomRowContent(room: Room, faces: BotFaces, unread: Boolean, clicks: Modifier) {
-    // New lines since the user last looked: bold and a dot, as a bot's card shows them.
-    val subtitle = if (room.members.isEmpty()) stringResource(Res.string.rooms_no_members) else roomSubtitle(room)
-    RoomRowLayout(room.members, room.name, subtitle, room.updatedAt, faces, marked = unread, clicks = clicks)
-}
-
-/** A room's ringed card, hosted or Desktop's: faces, the name (bold with a dot when [marked]), a subtitle and its time. */
-@Composable
-private fun RoomRowLayout(
-    members: List<RoomMember>,
-    name: String,
-    subtitle: String,
-    updatedAt: Double?,
-    faces: BotFaces,
-    marked: Boolean,
-    clicks: Modifier,
-) {
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .heightIn(min = 64.dp)
-            .glass(shape)
-            .clip(shape)
-            .then(clicks)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RoomFaces(members, faces, size = 28.dp, max = 3, ring = Theme[colors][surface])
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    name,
-                    style = Theme[typography][body].copy(fontWeight = if (marked) FontWeight.SemiBold else FontWeight.Medium),
-                    color = Theme[colors][text],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (marked) Box(Modifier.size(7.dp).background(Theme[colors][accent], CircleShape))
-            }
-            Text(
-                subtitle,
-                style = Theme[typography][bodySmall],
-                color = Theme[colors][textTertiary],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        val last = relativeTime(updatedAt)
-        if (last.isNotBlank()) {
-            Text(last, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
-        }
-    }
-}
-
-/** "Ops, Scribe, Cadence": the faces show how many, the names say who. */
-private fun roomSubtitle(room: Room): String = room.members.joinToString(", ") { it.label }
-
-/**
- * One Desktop room: the mirror's copy, read-only — no room menu, since the room belongs to Desktop and
- * continuing happens there. Its newest line is the second line, and a dot marks one whose newest member
- * line asks for the user (`@user`), Desktop's own needs-you rule.
- */
-@Composable
-private fun DesktopRoomRow(room: DesktopRoom, faces: BotFaces, onClick: () -> Unit) {
-    val members = remember(room.members) { room.roomMembers() }
-    val subtitle = remember(room, faces) { room.rowSubtitle(faces) }
-    RoomRowLayout(
-        members,
-        room.name,
-        subtitle.text(),
-        // The mirror's times are epoch millis; rows read seconds like every other row.
-        room.updatedAt?.div(1000.0),
-        faces,
-        marked = room.needsYou,
-        clicks = Modifier.handCursor().clickable(onClickLabel = stringResource(Res.string.rooms_open_named, room.name)) { onClick() },
-    )
-}
+/** Where the words of the pane's rows start: after its side and a face. */
+private val NEEDS_WORDS = LunaGutter + PANE_REACH + PeopleFace + 14.dp

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync86_title">Geräteübertragung</string>
+    <string name="sync86_intro">Aktualisieren prüft den Datenschutz und zeigt Übertragungen für diesen Chat. Beim Wiederherstellen bleibt dein Entwurf unverändert. Nichts wird automatisch gesendet.</string>
+    <string name="sync86_new">Neue Chats im selben Profil teilen diesen Eingang. Senden startet auf diesem Gerät einen neuen Chat.</string>
+    <string name="sync86_refresh">Übertragungen aktualisieren</string>
+    <string name="sync86_offline">Verbinde dich zum Aktualisieren erneut. Pausiere wartende Nachrichten vorher hier, damit sie nicht automatisch gesendet werden.</string>
+    <string name="sync86_move">Aktuellen Entwurf verschieben…</string>
+    <string name="sync86_move_detail">Text und Dateien auf dein Gateway hochladen (insgesamt 4 MB). Sie werden aus dem Eingabefeld oder Postausgang entfernt. Sie bleiben 24 Stunden verfügbar, auch nach dem Senden, falls du sie nicht vorher löschst.</string>
+    <string name="sync86_publish">Hochladen und verschieben</string>
+    <string name="sync86_published">Übertragen. Aktualisiere diesen Chat auf deinem anderen Gerät.</string>
+    <string name="sync86_finish">Übertragung abschließen</string>
+    <string name="sync86_pending">Ausstehende Nachricht</string>
+    <string name="sync86_pause">Für Übertragung pausieren</string>
+    <string name="sync86_paused">Pausiert. Mit Bearbeiten im Chat holst du sie zurück.</string>
+    <string name="sync86_move_pending">Nachricht verschieben…</string>
+    <string name="sync86_empty">Keine Übertragungen für diesen Chat.</string>
+    <string name="sync86_files">Dateien: %1$d · %2$s</string>
+    <string name="sync86_restore">Zur Prüfung wiederherstellen</string>
+    <string name="sync86_review">Prüfe Text und Dateien. Sie werden als normale Anfrage gesendet, nicht als Befehl. Nur ein Gerät kann sie senden.</string>
+    <string name="sync86_send">Einmal senden</string>
+    <string name="sync86_claimed">Bereits übernommen. Prüfe den Chatverlauf, bevor du die Nachricht erneut schreibst. Diese Kopie ist schreibgeschützt.</string>
+    <string name="sync86_busy">Warte mit dem Senden, bis dieser Chat frei ist.</string>
+    <string name="sync86_delete_detail">Diese Übertragung für alle Geräte löschen? Gesendete Nachrichten werden nicht zurückgerufen.</string>
+    <string name="sync86_delete">Vom Gateway löschen</string>
+    <string name="sync86_private">Keine Übertragung für private Profile, temporäre oder Inkognito-Chats und neue Projektchats.</string>
+    <string name="sync86_plain">Nur einfache Entwürfe mit Text oder Dateien sind übertragbar. Beende die Bearbeitung und deaktiviere die automatische Entwurfsfreigabe.</string>
+    <string name="sync86_changed">Entwurf, Chat oder Übertragung hat sich geändert. Aktualisiere vor dem nächsten Versuch.</string>
+    <string name="sync86_invalid">Ungültige oder zu große Übertragung. Prüfe Dateien und Namen (insgesamt 4 MB) oder aktualisiere.</string>
+    <string name="sync86_unsupported">Dieser Chat benötigt ein unterstütztes, sicheres Gateway mit Geräteübertragung.</string>
+    <string name="sync86_unavailable">Übertragung nicht bestätigt. Prüfe Verbindung und Anmeldung und aktualisiere zum Fortsetzen.</string>
+    <string name="sync86_uncertain">Senden nicht bestätigt. Prüfe den Chatverlauf und aktualisiere. Luna versucht es nicht automatisch erneut.</string>
+</resources>

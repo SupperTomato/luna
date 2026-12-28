@@ -1,118 +1,104 @@
 package dev.hermeskotlin.ui.sessions
 
-import dev.hermeskotlin.ui.PageFoot
-import dev.hermeskotlin.ui.PageRowHeight
-
-import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.ui.CopyableOnDesktop
-
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import dev.hermeskotlin.designsystem.components.ScrollbarBox
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalUriHandler
-import dev.hermeskotlin.core.auth.BrowserSignIn
-import dev.hermeskotlin.core.connection.GatewayConnection
-import org.koin.mp.KoinPlatform
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.code
-import dev.hermeskotlin.designsystem.eyebrow
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface3
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.Ellipsis
-import dev.hermeskotlin.designsystem.components.BottomSheet
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.components.SheetHeader
-import dev.hermeskotlin.ui.PlatformBackHandler
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Store
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.auth.BrowserSignIn
 import dev.hermeskotlin.core.capabilities.McpServer
-import dev.hermeskotlin.core.capabilities.McpTestResult
 import dev.hermeskotlin.core.capabilities.Skill
 import dev.hermeskotlin.core.capabilities.Toolset
+import dev.hermeskotlin.core.connection.GatewayConnection
 import dev.hermeskotlin.core.gateway.SavedGateway
-import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.core.network.ApiResult
+import dev.hermeskotlin.core.skilltools.SkillContent
+import dev.hermeskotlin.core.skilltools.SkillsExtrasApi
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.ScrollbarBox
 import dev.hermeskotlin.designsystem.components.SegmentedControl
-import dev.hermeskotlin.designsystem.components.Switch
 import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.components.color
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.success
-import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.GraduationCap
+import dev.hermeskotlin.designsystem.icons.Plug
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.Store
+import dev.hermeskotlin.designsystem.icons.Wrench
 import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.PageFoot
+import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.admin.AdminAsk
+import dev.hermeskotlin.ui.admin.AdminAskSheet
+import dev.hermeskotlin.ui.admin.AdminEntryOver
+import dev.hermeskotlin.ui.admin.LunaHermesBar
+import dev.hermeskotlin.ui.admin.LunaHermesLabel
+import dev.hermeskotlin.ui.admin.LunaHermesLook
 import dev.hermeskotlin.ui.components.EmptyState
 import dev.hermeskotlin.ui.components.ListSkeleton
-import kotlinx.coroutines.delay
-import org.koin.compose.viewmodel.koinViewModel
+import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaLinkRow
+import dev.hermeskotlin.ui.settings.SwitchRow
+import dev.hermeskotlin.ui.skilltools.McpReloadBanner
+import dev.hermeskotlin.ui.skilltools.OpenSwitchRow
+import dev.hermeskotlin.ui.skilltools.PageSentence
+import dev.hermeskotlin.ui.skilltools.ServerPage
+import dev.hermeskotlin.ui.skilltools.ServerSign
+import dev.hermeskotlin.ui.skilltools.SkillPage
+import dev.hermeskotlin.ui.skilltools.SkillToolsOverlays
+import dev.hermeskotlin.ui.skilltools.SkillUpkeepStrip
+import dev.hermeskotlin.ui.skilltools.mark
+import dev.hermeskotlin.ui.skilltools.partName
+import dev.hermeskotlin.ui.skilltools.rememberSkillToolsPages
+import dev.hermeskotlin.ui.skilltools.serverLine
+import dev.hermeskotlin.ui.skilltools.serverNews
+import dev.hermeskotlin.ui.skilltools.serverSign
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.mp.KoinPlatform
 
 /**
- * The sidebar's Capabilities page, after Desktop's: the profile's skills, toolsets and MCP servers,
- * each with a switch. Changes are saved to the profile's config and apply from the next chat.
+ * Skills and tools: what the agent can use in new chats, which is the profile's skills, its toolsets and its MCP servers,
+ * each with a switch and a page of its own. Changes are saved to the profile's config as they are made and apply from the
+ * next chat.
  */
 @Composable
 internal fun CapabilitiesPage(
@@ -122,8 +108,8 @@ internal fun CapabilitiesPage(
     onSessionExpired: () -> Unit,
     /** The profile's display name, e.g. a bot's label; the hub and the uninstall sheet name it instead of [profile]. */
     profileLabel: String? = null,
-    title: String = stringResource(Res.string.sessions_nav_capabilities),
-    /** A line above the tabs, e.g. on when changes take effect. */
+    title: String = stringResource(Res.string.luna_shell_dest_skills_tools),
+    /** The line under the title, e.g. on when changes take effect. */
     note: String? = null,
     viewModel: CapabilitiesViewModel = koinViewModel(),
     hubViewModel: SkillsHubViewModel = koinViewModel(key = "skills-hub-${profile ?: "default"}"),
@@ -134,7 +120,7 @@ internal fun CapabilitiesPage(
     val hub = hubViewModel.state.collectAsStateWithLifecycle().value
     var hubOpen by remember { mutableStateOf(false) }
     var uninstalling by remember { mutableStateOf<Skill?>(null) }
-    val extras = dev.hermeskotlin.ui.skilltools.rememberSkillToolsPages()
+    val pages = rememberSkillToolsPages()
     LaunchedEffect(gateway, profile) { viewModel.bind(gateway, profile) }
     // Consume before the callback: the route changes on it, and the view model outlives the screen,
     // so a stale flag must not bounce the next mount after a fresh sign-in.
@@ -150,7 +136,7 @@ internal fun CapabilitiesPage(
             viewModel.dismissMessage()
         }
     }
-    // The hub's own state is watched here too: an uninstall runs from this page's list, with the hub page closed.
+    // The hub's own state is watched here too: an uninstall runs from this page, with the hub page closed.
     LaunchedEffect(hubViewModel, profile, gateway) {
         hubViewModel.onSkillsChanged = viewModel::refresh
         hubViewModel.bind(gateway, profile)
@@ -167,9 +153,10 @@ internal fun CapabilitiesPage(
             hubViewModel.dismissMessage()
         }
     }
-    // Previews and Koin-less tests draw this page too: sign-in just does nothing there.
+    // Previews and Koin-less tests draw this page too: signing in does nothing there, and a skill's page ends before its text.
     val browser = remember { runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<BrowserSignIn>() }.getOrNull() }
     val connection = remember { runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<GatewayConnection>() }.getOrNull() }
+    val texts = remember { runCatching { KoinPlatform.getKoinOrNull()?.getOrNull<SkillsExtrasApi>() }.getOrNull() }
     val handler = LocalUriHandler.current
     val browseHub by rememberUpdatedState(onBrowseHub)
     val actions = remember(viewModel, gateway, profile, handler, connection, browser) {
@@ -198,14 +185,18 @@ internal fun CapabilitiesPage(
         hubMessage = hub.message.takeIf { !hubOpen },
         removing = hub.running,
         onDismissHubMessage = hubViewModel::dismissMessage,
-        skillsTop = { dev.hermeskotlin.ui.skilltools.SkillUpkeepStrip(gateway, profile, extras, onSkillsChanged = viewModel::refresh) },
-        mcpTop = { dev.hermeskotlin.ui.skilltools.McpReloadBanner(gateway, profile, refreshKey = state.servers) },
-        onToolsetSetup = { extras.toolset = it },
+        skillsTop = { SkillUpkeepStrip(gateway, profile, pages, onSkillsChanged = viewModel::refresh) },
+        mcpTop = { McpReloadBanner(gateway, profile, refreshKey = state.servers) },
+        onToolsetSetup = { pages.toolset = it },
+        onMoreSkills = { pages.more = true },
+        readSkill = if (texts == null) null else ({ name ->
+            texts.content(gateway.gatewayUrl, profile, name).also { if (it == ApiResult.SessionExpired) onSessionExpired() }
+        }),
     )
-    dev.hermeskotlin.ui.skilltools.SkillToolsOverlays(extras, gateway, profile, onSkillsChanged = viewModel::refresh, onToolsetsChanged = viewModel::refresh)
-    UninstallSheet(uninstalling, profileLabel ?: profile) { confirmed ->
-        uninstalling?.let { if (confirmed) hubViewModel.uninstall(it.name) }
+    SkillToolsOverlays(pages, gateway, profile, state.toolsets.items, actions, onSkillsChanged = viewModel::refresh, onToolsetsChanged = viewModel::refresh)
+    AdminAskSheet(uninstallAsk(uninstalling, profileLabel ?: profile) { hubViewModel.uninstall(it.name) }, onDismiss = { uninstalling = null }) { asked ->
         uninstalling = null
+        asked.run()
     }
     // The skills search stays composed under the hub; it must not keep the keyboard and the typing.
     val focus = LocalFocusManager.current
@@ -220,26 +211,16 @@ internal fun CapabilitiesPage(
     }
 }
 
-/** Asks before a hub skill is removed from the profile. [onResult] gets true to remove it. */
+/** What is asked before a skill the hub installed is removed from the profile it is in. */
 @Composable
-private fun UninstallSheet(skill: Skill?, profile: String?, onResult: (Boolean) -> Unit) {
-    var kept by remember { mutableStateOf(skill) }
-    if (skill != null) kept = skill
-    BottomSheet(visible = skill != null, onDismiss = { onResult(false) }) {
-        val s = kept ?: return@BottomSheet
-        SheetHeader(
-            s.name,
-            if (profile != null) {
-                stringResource(Res.string.sessions_uninstall_skill_detail, s.name, profile)
-            } else {
-                stringResource(Res.string.sessions_uninstall_skill_main_detail, s.name)
-            },
-        )
-        Row(Modifier.padding(horizontal = 18.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(stringResource(Res.string.sessions_uninstall), onClick = { onResult(true) }, variant = ButtonVariant.Danger)
-            Button(stringResource(Res.string.common_cancel), onClick = { onResult(false) }, variant = ButtonVariant.Secondary)
-        }
-    }
+private fun uninstallAsk(skill: Skill?, profile: String?, uninstall: (Skill) -> Unit): AdminAsk? {
+    if (skill == null) return null
+    return AdminAsk(
+        skill.name,
+        if (profile != null) stringResource(Res.string.sessions_uninstall_skill_detail, skill.name, profile) else stringResource(Res.string.sessions_uninstall_skill_main_detail, skill.name),
+        stringResource(Res.string.sessions_uninstall),
+        destructive = true,
+    ) { uninstall(skill) }
 }
 
 /** What the Capabilities page can ask for; [CapabilitiesViewModel] does it all, previews nothing. */
@@ -263,135 +244,200 @@ interface CapabilitiesActions {
     fun uninstallSkill(skill: Skill) {}
 }
 
-/** The Capabilities page's layout, apart from its view model, so previews can draw it from sample data. */
+/** The page's layout, apart from its view model, so previews can draw it from sample data. A skill's and a server's own pages open in the list's place. */
 @Composable
 internal fun CapabilitiesView(
     state: CapabilitiesUiState,
     skillQuery: TextFieldState,
     actions: CapabilitiesActions,
     onBack: () -> Unit,
-    title: String = stringResource(Res.string.sessions_nav_capabilities),
+    title: String = stringResource(Res.string.luna_shell_dest_skills_tools),
     note: String? = null,
     /** A message from the hub, e.g. after an uninstall, shown with the page's own. */
     hubMessage: Said? = null,
     onDismissHubMessage: () -> Unit = {},
-    /** Names of hub skills being removed; their "⋯" shows progress and can't be pressed. */
+    /** Names of hub skills being removed; their pages show progress and can't be asked again. */
     removing: Set<String> = emptySet(),
     /** The hub page is drawn over this one: hide the list (kept, so it keeps its scroll) and keep screen readers off it. */
     hubOpen: Boolean = false,
-    /** Drawn above the skills list (the curator, Teach a skill, Bundles). */
+    /** Drawn over the skills while none is searched for (the curator). */
     skillsTop: (@Composable () -> Unit)? = null,
-    /** Drawn above the MCP servers (the reload banner). */
+    /** Drawn over the MCP servers (the reload banner). */
     mcpTop: (@Composable () -> Unit)? = null,
-    /** Opens a toolset's setup; null leaves the toolsets without a Set up button. */
+    /** Opens a toolset's page; null leaves the toolsets with their switches alone. */
     onToolsetSetup: ((Toolset) -> Unit)? = null,
+    /** Opens the ways to more skills; null goes to the hub, the first of them. */
+    onMoreSkills: (() -> Unit)? = null,
+    /** Reads a skill's own text for its page; null leaves it out. */
+    readSkill: (suspend (String) -> ApiResult<SkillContent>)? = null,
 ) {
-    // The shared rows (the curator, the reload banner) take their Luna look here.
-    dev.hermeskotlin.ui.admin.LunaHermesLook {
-    Column(Modifier.fillMaxSize().then(if (hubOpen) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)) {
-        dev.hermeskotlin.ui.admin.LunaHermesBar(title, onBack = onBack, subtitle = note ?: stringResource(Res.string.sessions_capabilities_detail))
-        val tabNames = CapabilityTab.entries.associateWith { stringResource(it.label) }
-        SegmentedControl(
-            options = CapabilityTab.entries,
-            selected = state.tab,
-            onSelect = actions::selectTab,
-            optionLabel = { tabNames.getValue(it) },
-            // How many each tab holds, once loaded.
-            optionBadge = { tab ->
-                when (tab) {
-                    CapabilityTab.Skills -> state.skills.items?.size
-                    CapabilityTab.Tools -> state.toolsets.items?.size
-                    CapabilityTab.Mcp -> state.servers.items?.size
-                }?.toString()
-            },
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-        )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (state.tab) {
-                CapabilityTab.Skills -> SkillsTab(state, skillQuery, actions, removing, skillsTop)
-                CapabilityTab.Tools -> TabList(state.toolsets, empty = stringResource(Res.string.sessions_no_toolsets), onRetry = actions::refresh) { toolsets ->
-                    item(key = "note") { Hint(stringResource(Res.string.sessions_toolsets_hint)) }
-                    item(key = "toolsets") {
-                        RowCard(toolsets, key = { it.name }) { ToolsetRow(it, onToggle = { on -> actions.setToolsetEnabled(it, on) }, onSetup = onToolsetSetup?.let { open -> { open(it) } }) }
-                    }
-                }
-                CapabilityTab.Mcp -> TabList(
-                    state.servers,
-                    empty = stringResource(Res.string.sessions_no_mcp_servers),
-                    onRetry = actions::refresh,
-                ) { servers ->
-                    item(key = "note") { Hint(stringResource(Res.string.sessions_changes_next_chat)) }
-                    mcpTop?.let { top -> item(key = "mcp-top") { top() } }
-                    item(key = "servers") {
-                        RowCard(servers, key = { it.name }) { server ->
-                            ServerRow(
-                                server,
-                                test = state.tests[server.name],
-                                testing = server.name in state.tests && state.tests[server.name] == null,
-                                onToggle = { on -> actions.setServerEnabled(server, on) },
-                                onTest = { actions.testServer(server) },
-                                signingIn = state.signingIn,
-                                onSignIn = { actions.signIn(server) },
+    // Whose page is open, by its name: how the thing stands is the list's to say, also after a switch is turned on its page.
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val skill = if (state.tab == CapabilityTab.Skills) state.skills.items?.firstOrNull { it.name == open } else null
+    val server = if (state.tab == CapabilityTab.Mcp) state.servers.items?.firstOrNull { it.name == open } else null
+    // It was uninstalled, or the list is another profile's.
+    val gone = open != null && skill == null && server == null
+    LaunchedEffect(gone) { if (gone) open = null }
+    val close = { open = null }
+    // The shared rows (a switch, the reload banner) take their Luna look here.
+    LunaHermesLook {
+        Column(Modifier.fillMaxSize().then(if (hubOpen) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AdminEntryOver(skill, close, entry = { SkillPage(it, actions, close, removing = it.name in removing, read = readSkill) }) {
+                    AdminEntryOver(server, close, entry = { ServerPage(it, state.tests, state.signingIn, actions, close) }) {
+                        Column(Modifier.fillMaxSize()) {
+                            LunaHermesBar(title, onBack = onBack, subtitle = headLine(state, note)) {
+                                if (state.tab == CapabilityTab.Skills) {
+                                    IconButton(Glyphs.Plus, contentDescription = stringResource(Res.string.moon_skills_add), onClick = onMoreSkills ?: actions::openHub)
+                                }
+                            }
+                            val tabNames = CapabilityTab.entries.associateWith { stringResource(it.label) }
+                            SegmentedControl(
+                                options = CapabilityTab.entries,
+                                selected = state.tab,
+                                onSelect = actions::selectTab,
+                                optionLabel = { tabNames.getValue(it) },
+                                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                             )
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                // A list for each tab, so that each keeps its own place.
+                                key(state.tab) {
+                                    when (state.tab) {
+                                        CapabilityTab.Skills -> SkillsTab(state, skillQuery, actions, skillsTop, onOpen = { open = it.name })
+                                        CapabilityTab.Tools -> ToolsTab(state, actions, onToolsetSetup)
+                                        CapabilityTab.Mcp -> ServersTab(state, actions, mcpTop, onOpen = { open = it.name })
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
+            state.message?.let { MessageBanner(it.text(), onDismiss = actions::dismissMessage, modifier = Modifier.padding(bottom = PageFoot)) }
+            hubMessage?.let { MessageBanner(it.text(), onDismiss = onDismissHubMessage, modifier = Modifier.padding(bottom = PageFoot)) }
         }
-        state.message?.let { MessageBanner(it.text(), onDismiss = actions::dismissMessage, modifier = Modifier.padding(bottom = PageFoot)) }
-        hubMessage?.let { MessageBanner(it.text(), onDismiss = onDismissHubMessage, modifier = Modifier.padding(bottom = PageFoot)) }
-    }
     }
 }
 
+/** How many of the open tab's are on, once they're loaded, then what the page is about or when a change takes hold. */
 @Composable
-private fun SkillsTab(state: CapabilitiesUiState, skillQuery: TextFieldState, actions: CapabilitiesActions, removing: Set<String>, top: (@Composable () -> Unit)? = null) {
+private fun headLine(state: CapabilitiesUiState, note: String?): String {
+    val count = when (state.tab) {
+        CapabilityTab.Skills -> state.skills.items?.takeIf { it.isNotEmpty() }?.let { all -> pluralStringResource(Res.plurals.moon_skills_on_of, all.size, all.count { it.enabled }, all.size) }
+        CapabilityTab.Tools -> state.toolsets.items?.takeIf { it.isNotEmpty() }?.let { all -> pluralStringResource(Res.plurals.moon_skills_toolsets_on_of, all.size, all.count { it.enabled }, all.size) }
+        CapabilityTab.Mcp -> state.servers.items?.takeIf { it.isNotEmpty() }?.let { all -> pluralStringResource(Res.plurals.moon_skills_servers_on_of, all.size, all.count { it.enabled }, all.size) }
+    }
+    val about = note ?: stringResource(if (count == null) Res.string.sessions_capabilities_detail else Res.string.sessions_changes_next_chat)
+    return listOfNotNull(count, about).joinToString("\n")
+}
+
+/** The skills in their named parts, with a field that narrows them, and last the way to the hub. */
+@Composable
+private fun SkillsTab(state: CapabilitiesUiState, skillQuery: TextFieldState, actions: CapabilitiesActions, top: (@Composable () -> Unit)?, onOpen: (Skill) -> Unit) {
     val query = skillQuery.text.toString().trim()
     val all = state.skills.items
     val groups = remember(all, query) { skillGroups(all.orEmpty(), query) }
-    TabList(state.skills, empty = stringResource(Res.string.sessions_no_skills), onRetry = actions::refresh) { skills ->
+    TabList(
+        state.skills,
+        empty = {
+            EmptyState(Glyphs.GraduationCap, stringResource(Res.string.moon_skills_none), stringResource(Res.string.moon_skills_none_line)) {
+                Button(stringResource(Res.string.sessions_hub_title), onClick = actions::openHub, leadingIcon = Glyphs.Store)
+            }
+        },
+        onRetry = actions::refresh,
+    ) { skills ->
         item(key = "search") {
             TextField(
                 state = skillQuery,
                 placeholder = pluralStringResource(Res.plurals.sessions_search_skills, skills.size, skills.size),
-                leadingIcon = Lucide.Search,
+                leadingIcon = Glyphs.Search,
                 clearable = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(bottom = 10.dp),
             )
         }
-        top?.let { content -> item(key = "skills-top") { content() } }
-        item(key = "hub") {
-            // The hub as a link card: where new skills come from.
-            dev.hermeskotlin.designsystem.components.Surface(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                dev.hermeskotlin.ui.admin.LunaHermesLinkRow(
-                    stringResource(Res.string.sessions_browse_hub),
-                    null,
-                    Lucide.Store,
-                    dev.hermeskotlin.ui.settings.LunaTone.Lilac,
-                    onClick = actions::openHub,
-                )
-            }
-        }
-        if (groups.isEmpty()) item(key = "none") { Hint(stringResource(Res.string.sessions_no_skills_match, query)) }
+        if (query.isEmpty() && top != null) item(key = "top") { top() }
+        if (groups.isEmpty()) item(key = "none") { PageSentence(stringResource(Res.string.sessions_no_skills_match, query), Modifier.padding(top = 26.dp)) }
         groups.forEach { (key, inGroup) ->
             item(key = "c-$key") {
                 // Uncategorised skills group under "other", which is said in the user's language; a category is the skill's own.
-                val category = if (key == OTHER_CATEGORY) stringResource(Res.string.sessions_skills_other) else key
-                // Sentence case, as every section label is, with how many it holds.
-                dev.hermeskotlin.ui.admin.LunaHermesLabel(category.replaceFirstChar { it.uppercase() }, Modifier.padding(top = 22.dp), count = inGroup.size)
+                val name = partName(if (key == OTHER_CATEGORY) stringResource(Res.string.sessions_skills_other) else key)
+                LunaHermesLabel(name, Modifier.padding(top = 26.dp), count = inGroup.size)
             }
-            item(key = "g-$key") {
-                RowCard(inGroup, key = { "s-${it.name}" }) { skill -> SkillRow(skill, removing = skill.name in removing, onToggle = { on -> actions.setSkillEnabled(skill, on) }, onMore = { actions.uninstallSkill(skill) }, onLock = { actions.setSkillLocked(skill, !skill.locked) }) }
+            itemsIndexed(inGroup, key = { i, skill -> "s-$key-$i-${skill.name}" }) { _, skill ->
+                OpenSwitchRow(
+                    skill.name, skill.description.trim(), skill.enabled, onCheckedChange = { actions.setSkillEnabled(skill, it) }, onOpen = { onOpen(skill) },
+                    // What was searched for may be in the words that one line would cut.
+                    lines = if (query.isNotEmpty()) 3 else if (isDesktop) 1 else 2, found = query,
+                )
             }
+        }
+        item(key = "hub") {
+            LunaLinkRow(stringResource(Res.string.sessions_hub_title), stringResource(Res.string.moon_skills_hub_line), Glyphs.Store, onClick = actions::openHub, modifier = Modifier.padding(top = 26.dp))
+        }
+    }
+}
+
+/** The toolsets, those that wait for their setup before those that are ready. */
+@Composable
+private fun ToolsTab(state: CapabilitiesUiState, actions: CapabilitiesActions, onOpen: ((Toolset) -> Unit)?) {
+    TabList(
+        state.toolsets,
+        empty = { EmptyState(Glyphs.Wrench, stringResource(Res.string.sessions_no_toolsets), "") },
+        onRetry = actions::refresh,
+    ) { toolsets ->
+        val (ready, waiting) = toolsets.partition { it.configured }
+        for (part in listOf(waiting, ready)) {
+            if (part.isEmpty()) continue
+            val waits = part === waiting
+            val id = if (waits) "waiting" else "ready"
+            // With nothing to set up the list is one, and needs no name.
+            if (waiting.isNotEmpty()) item(key = id) {
+                LunaHermesLabel(stringResource(if (waits) Res.string.moon_skills_waiting else Res.string.moon_skills_ready), Modifier.padding(top = if (waits) 14.dp else 26.dp), count = part.size)
+            }
+            itemsIndexed(part, key = { i, toolset -> "$id-$i-${toolset.name}" }) { _, toolset ->
+                val line = toolset.description.trim()
+                if (onOpen != null) {
+                    OpenSwitchRow(toolset.label, line, toolset.enabled, onCheckedChange = { actions.setToolsetEnabled(toolset, it) }, onOpen = { onOpen(toolset) })
+                } else {
+                    SwitchRow(toolset.label, line.ifEmpty { null }, toolset.enabled, { actions.setToolsetEnabled(toolset, it) })
+                }
+            }
+        }
+    }
+}
+
+/** The MCP servers, each with its world and how it stands in words. */
+@Composable
+private fun ServersTab(state: CapabilitiesUiState, actions: CapabilitiesActions, top: (@Composable () -> Unit)?, onOpen: (McpServer) -> Unit) {
+    TabList(
+        state.servers,
+        empty = { EmptyState(Glyphs.Plug, stringResource(Res.string.moon_skills_no_servers), stringResource(Res.string.moon_skills_no_servers_line)) },
+        onRetry = actions::refresh,
+    ) { servers ->
+        if (top != null) item(key = "top") { top() }
+        itemsIndexed(servers, key = { i, server -> "m-$i-${server.name}" }) { _, server ->
+            val sign = serverSign(server, state.tests, state.signingIn)
+            OpenSwitchRow(
+                server.name, serverLine(server, serverNews(sign, state.tests[server.name])), server.enabled,
+                // A plugin's server is the plugin's to switch.
+                onCheckedChange = { on: Boolean -> actions.setServerEnabled(server, on) }.takeIf { server.plugin == null },
+                onOpen = { onOpen(server) }, seed = server.name, state = sign.mark(), lines = 2,
+                lineInk = when (sign) {
+                    ServerSign.Failed -> Theme[colors][danger]
+                    ServerSign.SigningIn -> PhaseTone.NeedsYou.color()
+                    ServerSign.Connecting, ServerSign.On, ServerSign.Off -> Theme[colors][textTertiary]
+                },
+                lockedNote = server.plugin?.let { stringResource(Res.string.sessions_mcp_set_by_plugin, it) }.orEmpty(),
+            )
         }
     }
 }
 
 /**
  * Skills matching [query] (over name, description and category), grouped by category with
- * uncategorised ones last as "other". Categories are compared ignoring case, as their headers are
- * shown in capitals anyway, so "Research" and "research" are one group.
+ * uncategorised ones last as "other". Categories are compared ignoring case, so "Research" and
+ * "research" are one group.
  */
 internal fun skillGroups(skills: List<Skill>, query: String): Map<String, List<Skill>> =
     skills
@@ -402,16 +448,16 @@ internal fun skillGroups(skills: List<Skill>, query: String): Map<String, List<S
 /** The group uncategorised skills go in, last. */
 internal const val OTHER_CATEGORY = "other"
 
-/** A tab's loading, error and empty states around its list. */
+/** A tab's loading, error and [empty] states around its list. */
 @Composable
-internal fun <T> TabList(loadable: Loadable<T>, empty: String, onRetry: () -> Unit, content: LazyListScope.(List<T>) -> Unit) {
+private fun <T> TabList(loadable: Loadable<T>, empty: @Composable () -> Unit, onRetry: () -> Unit, content: LazyListScope.(List<T>) -> Unit) {
     val items = loadable.items
     when {
-        items == null && loadable.error != null -> EmptyState(Lucide.CloudOff, stringResource(Res.string.sessions_couldnt_load), loadable.error, error = true) {
-            Button(stringResource(Res.string.sessions_try_again), onClick = onRetry, variant = ButtonVariant.Secondary, leadingIcon = Lucide.RefreshCw)
+        items == null && loadable.error != null -> EmptyState(Glyphs.CloudOff, stringResource(Res.string.sessions_couldnt_load), loadable.error, error = true) {
+            Button(stringResource(Res.string.sessions_try_again), onClick = onRetry, variant = ButtonVariant.Secondary, leadingIcon = Glyphs.RefreshCw)
         }
         items == null -> ListSkeleton()
-        items.isEmpty() -> Box(Modifier.fillMaxSize().padding(12.dp)) { ListNotice(empty) }
+        items.isEmpty() -> empty()
         // 4dp on top leaves room for a focused search field's ring, which the list would clip.
         else -> {
             val list = rememberLazyListState()
@@ -422,183 +468,4 @@ internal fun <T> TabList(loadable: Loadable<T>, empty: String, onRetry: () -> Un
             }
         }
     }
-}
-
-@Composable
-private fun SkillRow(skill: Skill, removing: Boolean, onToggle: (Boolean) -> Unit, onMore: () -> Unit, onLock: (() -> Unit)? = null) {
-    SwitchRow(
-        title = skill.name,
-        detail = skill.description.ifBlank { null },
-        tag = when (skill.provenance) {
-            "hub" -> stringResource(Res.string.sessions_skill_tag_hub)
-            "agent" -> stringResource(Res.string.sessions_skill_tag_learned)
-            "external" -> stringResource(Res.string.sessions_skill_tag_external)
-            else -> null
-        },
-        // A skill the agent wrote itself.
-        tagAccent = skill.provenance == "agent",
-        checked = skill.enabled,
-        onToggle = onToggle,
-        onMore = onMore.takeIf { skill.provenance == "hub" },
-        moreBusy = removing,
-        lock = onLock?.let { toggle -> { dev.hermeskotlin.ui.skilltools.SkillLockButton(skill.name, skill.locked, toggle) } },
-    )
-}
-
-@Composable
-private fun ToolsetRow(toolset: Toolset, onToggle: (Boolean) -> Unit, onSetup: (() -> Unit)? = null) {
-    SwitchRow(
-        title = toolset.label,
-        detail = toolset.description.ifBlank { null },
-        tag = when {
-            !toolset.configured -> stringResource(Res.string.sessions_toolset_needs_setup)
-            toolset.tools.isNotEmpty() -> pluralStringResource(Res.plurals.sessions_tools_count, toolset.tools.size, toolset.tools.size)
-            else -> null
-        },
-        checked = toolset.enabled,
-        onToggle = onToggle,
-        lock = onSetup?.let { open -> { dev.hermeskotlin.ui.skilltools.ToolsetSetupButton(toolset.label, needsSetup = !toolset.configured, onClick = open) } },
-    )
-}
-
-@Composable
-private fun ServerRow(
-    server: McpServer, test: McpTestResult?, testing: Boolean, onToggle: (Boolean) -> Unit,
-    onTest: () -> Unit, signingIn: String?, onSignIn: () -> Unit,
-) {
-    Column {
-        SwitchRow(
-            title = server.name,
-            detail = server.target.ifBlank { null },
-            tag = server.plugin?.let { stringResource(Res.string.sessions_mcp_from_plugin, it) } ?: server.transport,
-            checked = server.enabled,
-            // A plugin's server is the plugin's to switch.
-            onToggle = onToggle.takeIf { server.plugin == null },
-            lockedNote = server.plugin?.let { stringResource(Res.string.sessions_mcp_set_by_plugin, it) }
-                ?: stringResource(Res.string.sessions_locked_note),
-        )
-        Column(
-            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (server.auth == "oauth" && server.transport == "http") {
-                val active = signingIn == server.name
-                Button(
-                    stringResource(if (active) Res.string.common_cancel else Res.string.signin_title),
-                    onClick = onSignIn, enabled = active || signingIn == null,
-                    variant = ButtonVariant.Outline, size = ButtonSize.Small,
-                )
-            }
-            Button(stringResource(Res.string.sessions_mcp_test), onClick = onTest, variant = ButtonVariant.Outline, size = ButtonSize.Small, loading = testing)
-            when {
-                test == null -> Unit
-                test.ok -> Text(
-                    pluralStringResource(Res.plurals.sessions_mcp_connected_tools, test.tools.size, test.tools.size),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][success],
-                )
-                else -> {
-                    val reason = test.error ?: stringResource(Res.string.sessions_mcp_connect_failed)
-                    CopyableOnDesktop {
-                        Text(
-                            reason,
-                            style = Theme[typography][bodySmall],
-                            color = Theme[colors][danger],
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Rows on one glass card, a hairline inset to their words between each. */
-@Composable
-internal fun <T> RowCard(rows: List<T>, key: (T) -> Any, row: @Composable (T) -> Unit) {
-    dev.hermeskotlin.ui.admin.LunaHermesCard {
-        rows.forEachIndexed { i, item ->
-            key(key(item)) {
-                if (i > 0) dev.hermeskotlin.ui.admin.LunaHermesDivider()
-                row(item)
-            }
-        }
-    }
-}
-
-/**
- * The name with a small tag pill, the detail under it, a switch on the right; a row switched off
- * has its name in the secondary text. A null [onToggle] locks it, said as [lockedNote].
- * [tagAccent] (a skill the agent wrote itself, "learned") puts the tag in the accent.
- */
-@Composable
-private fun SwitchRow(
-    title: String,
-    detail: String?,
-    tag: String?,
-    checked: Boolean,
-    onToggle: ((Boolean) -> Unit)?,
-    tagAccent: Boolean = false,
-    lockedNote: String = stringResource(Res.string.sessions_locked_note),
-    /** A "⋯" button after the switch, for a row with more to do. */
-    onMore: (() -> Unit)? = null,
-    /** Swaps the "⋯" for a spinner of the same size while its action runs. */
-    moreBusy: Boolean = false,
-    /** A small button before the switch: a skill's lock, a toolset's Set up. */
-    lock: (@Composable () -> Unit)? = null,
-) {
-    val lockedState = stringResource(if (checked) Res.string.sessions_switch_on_locked else Res.string.sessions_switch_off_locked, lockedNote)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = PageRowHeight)
-            .then(
-                if (onToggle != null) {
-                    Modifier.handCursor().toggleable(value = checked, role = Role.Switch, onValueChange = onToggle)
-                } else {
-                    Modifier.semantics(mergeDescendants = true) { stateDescription = lockedState }
-                },
-            )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    title,
-                    style = Theme[typography][dev.hermeskotlin.designsystem.body],
-                    color = if (checked) Theme[colors][text] else Theme[colors][textSecondary],
-                )
-                tag?.let { Tag(it, accent = tagAccent) }
-            }
-            detail?.let {
-                Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-            }
-            if (onMore != null || lock != null) {
-                dev.hermeskotlin.ui.admin.LunaHermesActions {
-                    if (onMore != null) {
-                        if (moreBusy) Box(Modifier.size(MinTouchTarget), contentAlignment = Alignment.Center) { Spinner(Modifier.size(16.dp)) }
-                        else IconButton(Lucide.Ellipsis, contentDescription = stringResource(Res.string.sessions_more_for, title), onClick = onMore)
-                    }
-                    lock?.invoke()
-                }
-            }
-        }
-        Switch(checked)
-    }
-}
-
-/** The design system's tag: raised glass, or gold for [accent] (a skill the agent learned). */
-@Composable
-internal fun Tag(text: String, accent: Boolean) {
-    dev.hermeskotlin.designsystem.components.Tag(text, gold = accent)
-}
-
-@Composable
-internal fun Hint(text: String) {
-    Text(text, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary], modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 12.dp))
 }

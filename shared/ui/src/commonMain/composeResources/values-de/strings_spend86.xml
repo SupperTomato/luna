@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spend86_title">Festes Ausgabenlimit</string>
+    <string name="spend86_off">Aus. Warnungen allein stoppen den Versand nicht.</string>
+    <string name="spend86_active">Ein · %1$s pro UTC-Monat. Das Bearbeiten einer Warnung ändert das Limit nicht.</string>
+    <string name="spend86_scope">Gilt für Luna-Chats auf diesem Gerät, Konto, Gateway und Profil. Das Limit wird mit jeder Nachricht an das Gateway gesendet. Kein Limit beim Anbieter: Andere Clients und Aufträge können weiter Kosten verursachen.</string>
+    <string name="spend86_mode">Nur eine Textantwort mit bis zu 1.024 Ausgabetokens, ohne Tools. Erfordert GPT-4o oder GPT-4o mini direkt bei OpenAI und geprüfte Preise am Gateway. Es reserviert zuerst die Kosten des gesamten Kontextfensters. Andere Modi und nicht prüfbare Anfragen werden gesperrt.</string>
+    <string name="spend86_edit">Lege eine monatliche USD-Warnung über null mit höchstens zwei Nachkommastellen fest.</string>
+    <string name="spend86_set">Limit setzen: %1$s</string>
+    <string name="spend86_disable">Limit ausschalten</string>
+    <string name="spend86_confirm">Neue Nachrichten und erneute Sendeversuche im Postausgang können Kosten über dem Limit verursachen.</string>
+    <string name="spend86_unavailable">Verbinde dich mit einem kompatiblen Gateway, um das Limit zu verwalten. Bei aktivem Schutz bleiben ungeprüfte Nachrichten gesperrt.</string>
+    <string name="spend86_limit">Das Budget reicht für die maximalen Kosten nicht. Prüfe Statistik → Budgets oder warte bis zum nächsten UTC-Monat.</string>
+    <string name="spend86_pricing">Preise fehlen oder sind veraltet. Bitte vor dem nächsten Versuch die Gateway-Administration um Prüfung.</string>
+    <string name="spend86_usage">Ausgaben konnten nicht geprüft werden. Prüfe Nutzung und offene Anfragen vor dem nächsten Versuch unter Statistik → Budgets.</string>
+    <string name="spend86_update">Der Kostenschutz braucht ein kompatibles Gateway. Aktualisiere es und verbinde dich neu. Siehe Statistik → Budgets.</string>
+    <string name="spend86_unsupported">Dieses Limit erlaubt nur begrenzte Textantworten. Prüfe Modell und Modus unter Statistik → Budgets.</string>
+    <string name="spend86_changed">Chat oder Ausgabenlimit geändert. Prüfe Statistik → Budgets und versuche es erneut.</string>
+</resources>

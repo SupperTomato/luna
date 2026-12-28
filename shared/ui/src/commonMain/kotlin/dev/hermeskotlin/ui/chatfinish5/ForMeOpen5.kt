@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.BellDot
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.BellDot
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.ui.chatextras4.ChatExtras4Chat
 import dev.hermeskotlin.ui.resources.*
@@ -58,6 +58,6 @@ fun ChatFinish5ForMeRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppS
         detail = stringResource(Res.string.cf5_forme_badge_detail),
         checked = settings.forMeBadge,
         onCheckedChange = { on -> onUpdate { it.copy(forMeBadge = on) } },
-        icon = Lucide.BellDot,
+        icon = Glyphs.BellDot,
     )
 }

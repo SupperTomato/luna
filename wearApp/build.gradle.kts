@@ -8,7 +8,10 @@ plugins {
 // Luna's Wear OS companion: talk to Hermes from the wrist. It holds no gateway code; everything goes through
 // Luna on the phone over the Data Layer (shared:wearlink), which pairs the two only when they share the
 // application ID and signing key. So its IDs, versions and signing follow androidApp's exactly.
-val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "0.1.0"
+val defaultAppVersion = rootProject.file("version.properties").takeIf { it.exists() }?.let { file ->
+    Properties().apply { file.inputStream().use(::load) }.getProperty("versionName")?.trim()?.takeIf { it.isNotEmpty() }
+} ?: "0.1.0"
+val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: defaultAppVersion
 val releasesRepo = (findProperty("releasesRepo") as String?).orEmpty()
 
 android {

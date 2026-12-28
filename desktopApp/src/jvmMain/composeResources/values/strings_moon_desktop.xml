@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the desktop has round the app’s pages: the window’s buttons, the quick entry, About, the browser’s frame. -->
+<resources>
+    <!-- The tray icon’s menu: opens the quick entry. -->
+    <string name="moon_desktop_tray_ask">Ask a quick question</string>
+
+    <!-- The window’s own buttons, where the system draws none; read out by a screen reader. -->
+    <string name="moon_desktop_window_minimize">Minimize</string>
+    <string name="moon_desktop_window_maximize">Maximize</string>
+    <string name="moon_desktop_window_restore">Restore</string>
+    <string name="moon_desktop_window_close">Close the window</string>
+
+    <!-- The quick entry, after the Enter key, while a chat found by its name is picked: “Enter to open”. -->
+    <string name="moon_desktop_quick_open">to open</string>
+
+    <!-- The About window, under the credit for the work Luna contains, which shared/ui’s catalogue has. -->
+    <string name="moon_desktop_about_free">Free and open source. The Moon is drawn from NASA’s maps.</string>
+
+    <!-- A plugin’s page in the app’s own browser, on its way and when it doesn’t come. -->
+    <string name="moon_desktop_web_opening">Opening the page</string>
+    <string name="moon_desktop_web_failed_title">This page didn’t open</string>
+    <string name="moon_desktop_web_failed_body">The gateway may be out of reach, the plugin may be gone, or you may be signed out.</string>
+
+    <!-- What became of “Start at login”, under it in the tray’s menu. -->
+    <string name="moon_desktop_startup_not_allowed">Your desktop didn’t allow it.</string>
+    <string name="moon_desktop_startup_unchanged">Your desktop left it as it was.</string>
+    <string name="moon_desktop_startup_shows_window">Luna will open its window when you sign in.</string>
+    <string name="moon_desktop_startup_not_saved">It’s set, but Luna couldn’t save the choice.</string>
+    <string name="moon_desktop_startup_incomplete">That didn’t work. Try it again.</string>
+    <string name="moon_desktop_startup_no_answer">Your desktop didn’t answer. Try it again.</string>
+</resources>

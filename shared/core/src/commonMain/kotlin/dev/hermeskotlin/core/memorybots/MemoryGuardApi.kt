@@ -53,16 +53,16 @@ data class MemoryGuardStatus(
     @SerialName("mark_days") val markDays: Int = 30,
 ) {
     /** The pin covering [entry]: its text is the entry's, or part of it. */
-    fun pinFor(entry: String): MemoryPin? {
+    fun pinFor(entry: String, target: String? = null): MemoryPin? {
         val e = entry.normalized()
-        return pins.firstOrNull { pin -> pin.text.normalized().let { it.isNotEmpty() && (e == it || e.contains(it)) } }
+        return pins.firstOrNull { pin -> (target == null || pin.target == target) && pin.text.normalized().let { it.isNotEmpty() && (e == it || e.contains(it)) } }
     }
 
     /** The newest provenance row for [entry]: what was saved is the entry, or the entry grew out of it. */
-    fun provenanceFor(entry: String): MemoryProvenance? {
+    fun provenanceFor(entry: String, target: String? = null): MemoryProvenance? {
         val e = entry.normalized()
         if (e.isEmpty()) return null
-        return provenance.filter { row -> row.text.normalized().let { it.isNotEmpty() && (it == e || e.contains(it) || it.contains(e)) } }
+        return provenance.filter { row -> (target == null || row.target == target) && row.text.normalized().let { it.isNotEmpty() && (it == e || e.contains(it) || it.contains(e)) } }
             .maxByOrNull { it.at }
     }
 

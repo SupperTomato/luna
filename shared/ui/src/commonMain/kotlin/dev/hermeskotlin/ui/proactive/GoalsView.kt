@@ -1,19 +1,22 @@
 package dev.hermeskotlin.ui.proactive
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,14 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Circle
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ComposeDraft
@@ -43,23 +42,42 @@ import dev.hermeskotlin.core.proactive.ProactiveMilestone
 import dev.hermeskotlin.core.proactive.proactiveMeasure
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Pencil
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.Target
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.ui.bots.DialogBody
+import dev.hermeskotlin.ui.bots.FormHeading
+import dev.hermeskotlin.ui.inbox.LunaFeedEmpty
+import dev.hermeskotlin.ui.inbox.LunaFeedInset
+import dev.hermeskotlin.ui.inbox.LunaFeedLabel
+import dev.hermeskotlin.ui.inbox.LunaFeedSkeleton
+import dev.hermeskotlin.ui.inbox.lunaFeedKey
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaMarkColumn
+import dev.hermeskotlin.ui.settings.LunaMarkGap
+import dev.hermeskotlin.ui.settings.lunaRowWords
+import kotlin.math.PI
+import kotlin.math.acos
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Goals tracked across chats, from the kyllene-proactive gateway plugin: the user's own and the ones the agent set
- * itself, each with the agent's one-line status, a measure or milestones, and the bot that leads it. They can be
- * added, edited (milestones ticked) and deleted here; Discuss opens a chat about one. Without the plugin the page says
- * what's missing.
+ * itself, each a moon as full as the goal is far. One opens with its milestones to tick, a chat about it, and what can be
+ * done with it. Without the plugin the page says what's missing.
  */
 @Composable
-internal fun GoalsView(gateway: GatewayUrl, opener: ProactiveOpener) {
-    val api = remember { proactiveKoin<ProactiveGoalsApi>() } ?: return ProactiveNote(stringResource(Res.string.proactive_unavailable))
+internal fun GoalsView(gateway: GatewayUrl, opener: ProactiveOpener, onBack: () -> Unit) {
+    val api = remember { proactiveKoin<ProactiveGoalsApi>() } ?: return TodayUnavailable(TodayTab.Goals, onBack)
     val scope = rememberCoroutineScope()
     var result by remember(gateway) { mutableStateOf<ProactiveGoalsResult?>(null) }
     var loads by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<ProactiveGoal?>(null) }
+    var opened by remember(gateway) { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf<ProactiveGoal?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(gateway, loads) { result = api.list(gateway) }
 
@@ -68,40 +86,69 @@ internal fun GoalsView(gateway: GatewayUrl, opener: ProactiveOpener) {
         problem = if (done is ApiResult.Success) null else (done as? ApiResult.Failed)?.message ?: done.toString()
         loads++
     }
-    Column(Modifier.fillMaxSize().verticalScrollWithBar().then(TodayListPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        problem?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger]) }
+    val add = { editing = ProactiveGoal(title = "") }
+    val goals = (result as? ProactiveGoalsResult.Loaded)?.goals
+    TodaySubpage(
+        TodayTab.Goals,
+        onBack,
+        subtitle = stringResource(Res.string.luna_today_goals_detail),
+        scrolls = result == null || !goals.isNullOrEmpty(),
+        // A page without goals has the key in it.
+        actions = { if (!goals.isNullOrEmpty()) IconButton(Glyphs.Plus, contentDescription = stringResource(Res.string.proactive_goals_add), onClick = add) },
+    ) {
+        TodayProblem(problem)
         when (val r = result) {
-            null -> Spinner()
-            ProactiveGoalsResult.NoPlugin -> ProactiveNote(stringResource(Res.string.proactive_goals_no_plugin), stringResource(Res.string.proactive_goals_no_plugin_detail))
-            is ProactiveGoalsResult.Failed -> ProactiveNote(stringResource(Res.string.proactive_offline)) {
-                Button(stringResource(Res.string.proactive_retry), onClick = { loads++ }, size = ButtonSize.Small, variant = ButtonVariant.Secondary)
-            }
-            is ProactiveGoalsResult.Loaded -> {
-                Button(stringResource(Res.string.proactive_goals_add), onClick = { editing = ProactiveGoal(title = "") }, size = ButtonSize.Small, leadingIcon = Lucide.Plus)
-                val (agent, mine) = r.goals.filter { it.state == "active" }.partition { it.byAgent }
-                ProactiveCard(stringResource(Res.string.proactive_goals_mine)) {
-                    if (mine.isEmpty()) Text(stringResource(Res.string.proactive_goals_none), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-                    mine.forEach { GoalRow(it, onEdit = { editing = it }, onSave = { save(it) }, onDiscuss = { discuss(opener, it) }) }
+            null -> LunaFeedSkeleton(cards = 2, rows = 2, inset = false)
+            ProactiveGoalsResult.NoPlugin ->
+                LunaFeedEmpty(stringResource(Res.string.proactive_goals_no_plugin), stringResource(Res.string.proactive_goals_no_plugin_detail), icon = Glyphs.Target)
+            is ProactiveGoalsResult.Failed -> TodayOffline { loads++ }
+            is ProactiveGoalsResult.Loaded -> if (r.goals.isEmpty()) {
+                LunaFeedEmpty(stringResource(Res.string.proactive_goals_none), stringResource(Res.string.proactive_goals_none_agent), icon = Glyphs.Target) {
+                    Button(stringResource(Res.string.proactive_goals_add), onClick = add)
                 }
-                ProactiveCard(stringResource(Res.string.proactive_goals_tracking)) {
-                    if (agent.isEmpty()) Text(stringResource(Res.string.proactive_goals_none_agent), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
-                    agent.forEach { GoalRow(it, onEdit = { editing = it }, onSave = { save(it) }, onDiscuss = { discuss(opener, it) }) }
-                }
-                val closed = r.goals.filter { it.state != "active" }
-                if (closed.isNotEmpty()) ProactiveCard(stringResource(Res.string.proactive_goals_closed)) {
-                    closed.forEach { Text(it.title, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary]) }
-                }
+            } else {
+                GoalsList(r.goals, onOpen = { opened = it.id })
             }
         }
     }
+    GoalSheet(
+        goals?.firstOrNull { it.id == opened },
+        problem = problem,
+        onDismiss = { opened = null },
+        onSave = { save(it) },
+        onDiscuss = {
+            opened = null
+            discuss(opener, it)
+        },
+        onEdit = {
+            opened = null
+            editing = it
+        },
+        onDelete = {
+            opened = null
+            deleting = it
+        },
+    )
     editing?.let { goal ->
-        GoalEditor(goal, onDismiss = { editing = null }, onSave = { save(it); editing = null }, onDelete = {
-            editing = null
-            scope.launch {
-                api.delete(gateway, goal.id)
-                loads++
-            }
-        })
+        GoalEditor(goal, onDismiss = { editing = null }, onSave = { save(it); editing = null })
+    }
+    deleting?.let { goal ->
+        Dialog(
+            visible = true,
+            onDismissRequest = { deleting = null },
+            title = stringResource(Res.string.proactive_apps_delete_title, goal.title),
+            message = stringResource(Res.string.moon_feed_goal_delete_detail),
+            actions = {
+                Button(stringResource(Res.string.proactive_cancel), onClick = { deleting = null }, variant = ButtonVariant.Ghost)
+                Button(stringResource(Res.string.proactive_delete), variant = ButtonVariant.Danger, onClick = {
+                    deleting = null
+                    scope.launch {
+                        api.delete(gateway, goal.id)
+                        loads++
+                    }
+                })
+            },
+        )
     }
 }
 
@@ -114,39 +161,148 @@ private fun discuss(opener: ProactiveOpener, goal: ProactiveGoal) {
     opener.open(goal.lead, null, goal.title, ComposeDraft(text, start = DraftStart.Typing))
 }
 
+/** The goals under whose they are: the user's own, the agent's, and those that are done or dropped. */
 @Composable
-private fun GoalRow(goal: ProactiveGoal, onEdit: () -> Unit, onSave: (ProactiveGoal) -> Unit, onDiscuss: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(goal.title, style = Theme[typography][body], color = Theme[colors][text], modifier = Modifier.weight(1f))
-            IconButton(Lucide.MessageSquare, contentDescription = stringResource(Res.string.proactive_discuss), onClick = onDiscuss, iconSize = 16.dp)
-            IconButton(Lucide.Pencil, contentDescription = stringResource(Res.string.proactive_edit), onClick = onEdit, iconSize = 16.dp)
-        }
-        goal.status?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) }
-        goal.progress?.let { fraction ->
-            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Theme[colors][well])) {
-                Box(Modifier.fillMaxWidth(fraction.toFloat()).height(6.dp).background(Theme[colors][accent]))
+internal fun GoalsList(goals: List<ProactiveGoal>, onOpen: (ProactiveGoal) -> Unit) {
+    val (active, closed) = goals.partition { it.state == "active" }
+    val (agent, mine) = active.partition { it.byAgent }
+    LunaFeedLabel(stringResource(Res.string.proactive_goals_mine))
+    if (mine.isEmpty()) TodayNote(stringResource(Res.string.proactive_goals_none))
+    for (goal in mine) key(goal.id) { GoalLine(goal, onOpen) }
+    LunaFeedLabel(stringResource(Res.string.proactive_goals_tracking), Modifier.padding(top = 12.dp))
+    if (agent.isEmpty()) TodayNote(stringResource(Res.string.proactive_goals_none_agent))
+    for (goal in agent) key(goal.id) { GoalLine(goal, onOpen) }
+    if (closed.isEmpty()) return
+    LunaFeedLabel(stringResource(Res.string.proactive_goals_closed), Modifier.padding(top = 12.dp))
+    for (goal in closed) key(goal.id) { GoalLine(goal, onOpen) }
+}
+
+/** One goal: its moon, what it is and how far in figures, and in quiet lines where it stands. */
+@Composable
+private fun GoalLine(goal: ProactiveGoal, onOpen: (ProactiveGoal) -> Unit) {
+    val open = goal.state == "active"
+    Row(
+        Modifier.lunaFeedKey({ onOpen(goal) }, label = stringResource(Res.string.sessions_open)).heightIn(min = 56.dp).padding(horizontal = LunaFeedInset, vertical = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
+    ) {
+        PhaseMark(goal.lit(), size = LunaMarkColumn, tone = goal.tone())
+        Column(Modifier.weight(1f).padding(top = 3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(goal.title, style = lunaRowWords, color = Theme[colors][if (open) text else textSecondary], modifier = Modifier.weight(1f).alignByBaseline())
+                goal.progress?.takeIf { open }?.let {
+                    Text(percent(it), style = Theme[typography][caption], color = Theme[colors][textTertiary], singleLine = true, modifier = Modifier.alignByBaseline())
+                }
             }
-        }
-        val facts = listOfNotNull(proactiveMeasure(goal), goal.due, goal.lead?.let { stringResource(Res.string.proactive_goals_lead, it) })
-        if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        goal.milestones.forEachIndexed { i, milestone ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                IconButton(
-                    if (milestone.done) Lucide.Check else Lucide.Circle,
-                    contentDescription = milestone.title,
-                    onClick = { onSave(goal.copy(milestones = goal.milestones.mapIndexed { j, m -> if (j == i) m.copy(done = !m.done) else m })) },
-                    iconSize = 14.dp,
-                    tint = Theme[colors][if (milestone.done) success else textTertiary],
-                )
-                Text(milestone.title, style = Theme[typography][bodySmall], color = Theme[colors][if (milestone.done) textTertiary else text])
-            }
+            val quiet = Theme[typography][bodySmall]
+            if (open) goal.status?.let { Text(it, style = quiet, color = Theme[colors][textSecondary]) }
+            val facts = if (open) goalFacts(goal) else stringResource(if (goal.state == "done") Res.string.proactive_goals_state_done else Res.string.proactive_goals_state_dropped)
+            if (facts.isNotEmpty()) Text(facts, style = quiet, color = Theme[colors][textTertiary])
         }
     }
 }
 
+/** How much of a goal's moon is lit: as far as it is, whole once it is done, none of one that was dropped. */
+internal fun ProactiveGoal.lit(): Float = when (state) {
+    "done" -> 1f
+    "dropped" -> 0f
+    else -> (progress ?: 0.0).toFloat()
+}
+
+/** The agent's own goals are lit as what Hermes sees to by itself is everywhere. */
+private fun ProactiveGoal.tone(): PhaseTone = if (byAgent) PhaseTone.Working else PhaseTone.Lit
+
 @Composable
-private fun GoalEditor(goal: ProactiveGoal, onDismiss: () -> Unit, onSave: (ProactiveGoal) -> Unit, onDelete: () -> Unit) {
+private fun percent(far: Double): String = stringResource(Res.string.moon_feed_percent, (far * 100).roundToInt())
+
+/** What is known of a goal beside its status, in one line: how [far] it is where that isn't said beside it, its measure, when it is due and who leads it. */
+@Composable
+private fun goalFacts(goal: ProactiveGoal, far: Boolean = false): String = listOfNotNull(
+    goal.progress?.takeIf { far }?.let { percent(it) },
+    proactiveMeasure(goal),
+    goal.due?.let { stringResource(Res.string.moon_feed_goal_due, it) },
+    goal.lead?.let { stringResource(Res.string.moon_feed_goal_led_by, it) },
+).joinToString(", ").replaceFirstChar { it.uppercase() }
+
+/**
+ * A goal by itself, over the list: the Moon as full as it is far, what done looks like, its milestones to tick, and what
+ * can be done with it. The [goal] is null once it has been closed or is gone.
+ */
+@Composable
+private fun GoalSheet(
+    goal: ProactiveGoal?,
+    problem: String?,
+    onDismiss: () -> Unit,
+    onSave: (ProactiveGoal) -> Unit,
+    onDiscuss: (ProactiveGoal) -> Unit,
+    onEdit: (ProactiveGoal) -> Unit,
+    onDelete: (ProactiveGoal) -> Unit,
+) {
+    // Kept while the sheet slides away, so it doesn't empty as it goes.
+    var shown by remember { mutableStateOf(goal) }
+    if (goal != null) shown = goal
+    BottomSheet(visible = goal != null, onDismiss = onDismiss) {
+        val g = shown ?: return@BottomSheet
+        Column(Modifier.weight(1f, fill = false).verticalScrollWithBar()) {
+            Row(Modifier.fillMaxWidth().padding(start = SheetGutter, end = SheetGutter, top = 4.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(g.title, style = Theme[typography][dev.hermeskotlin.designsystem.heading], color = Theme[colors][text], modifier = Modifier.semantics { heading() })
+                    val facts = goalFacts(g, far = true)
+                    if (facts.isNotEmpty()) Text(facts, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+                    g.status?.let { Text(it, style = Theme[typography][body], color = Theme[colors][textSecondary]) }
+                }
+                RealMoon(72.dp, phase = remember(g) { goalMoon(g.lit().toDouble()) })
+            }
+            g.detail?.let {
+                FormHeadingLine(stringResource(Res.string.proactive_goals_detail_label))
+                Text(it, style = Theme[typography][body], color = Theme[colors][text], modifier = Modifier.padding(horizontal = SheetGutter))
+            }
+            if (g.milestones.isNotEmpty()) {
+                FormHeadingLine(stringResource(Res.string.moon_feed_goal_milestones))
+                g.milestones.forEachIndexed { i, milestone -> MilestoneLine(milestone, onTick = { onSave(g.ticked(i)) }) }
+            }
+            if (problem != null) Text(problem, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(horizontal = SheetGutter, vertical = 6.dp))
+            Spacer(Modifier.height(10.dp))
+            SheetAction(stringResource(Res.string.proactive_goals_edit), Glyphs.Pencil, onClick = { onEdit(g) })
+            SheetAction(stringResource(Res.string.proactive_delete), Glyphs.Trash2, onClick = { onDelete(g) }, destructive = true)
+        }
+        Button(stringResource(Res.string.proactive_discuss), onClick = { onDiscuss(g) }, modifier = Modifier.fillMaxWidth().padding(start = SheetGutter, end = SheetGutter, top = 12.dp, bottom = 16.dp))
+    }
+}
+
+/** What a part of a goal's sheet is about. */
+@Composable
+private fun FormHeadingLine(words: String) = Box(Modifier.padding(start = SheetGutter, end = SheetGutter, top = 10.dp, bottom = 4.dp)) { FormHeading(words) }
+
+/** A step on the way, which a tap ticks or takes back: a full moon once it is done. */
+@Composable
+private fun MilestoneLine(milestone: ProactiveMilestone, onTick: () -> Unit) {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SheetGutter - LunaFeedInset)
+            .clip(shape)
+            .handCursor()
+            .toggleable(milestone.done, interactionSource = null, indication = rememberHoverIndication(Theme[colors][text], shape), role = Role.Checkbox) { onTick() }
+            .heightIn(min = MinTouchTarget)
+            .padding(horizontal = LunaFeedInset, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(LunaMarkColumn), contentAlignment = Alignment.CenterStart) { PhaseMark(if (milestone.done) 1f else 0f, size = 18.dp) }
+        Text(milestone.title, style = Theme[typography][body], color = Theme[colors][if (milestone.done) textTertiary else text], modifier = Modifier.weight(1f))
+    }
+}
+
+/** This goal with its [index]th milestone ticked, or no longer. */
+internal fun ProactiveGoal.ticked(index: Int): ProactiveGoal =
+    copy(milestones = milestones.mapIndexed { i, m -> if (i == index) m.copy(done = !m.done) else m })
+
+/** The waxing Moon with [lit] of its face (0 to 1) in the light. */
+internal fun goalMoon(lit: Double): MoonPhase = MoonPhase.ofAge(acos(1 - 2 * lit.coerceIn(0.0, 1.0)) / (2 * PI) * MoonPhase.SYNODIC_DAYS)
+
+@Composable
+private fun GoalEditor(goal: ProactiveGoal, onDismiss: () -> Unit, onSave: (ProactiveGoal) -> Unit) {
     val title = remember(goal) { TextFieldState(goal.title) }
     val detail = remember(goal) { TextFieldState(goal.detail.orEmpty()) }
     val current = remember(goal) { TextFieldState(goal.current?.let(::number).orEmpty()) }
@@ -155,12 +311,17 @@ private fun GoalEditor(goal: ProactiveGoal, onDismiss: () -> Unit, onSave: (Proa
     val milestones = remember(goal) { TextFieldState(goal.milestones.joinToString("\n") { it.title }) }
     var owner by remember(goal) { mutableStateOf(goal.owner) }
     var state by remember(goal) { mutableStateOf(goal.state) }
+    val owners = mapOf("user" to stringResource(Res.string.proactive_goals_mine), "agent" to stringResource(Res.string.proactive_goals_tracking))
+    val states = mapOf(
+        "active" to stringResource(Res.string.proactive_goals_state_active),
+        "done" to stringResource(Res.string.proactive_goals_state_done),
+        "dropped" to stringResource(Res.string.proactive_goals_state_dropped),
+    )
     Dialog(
         visible = true,
         onDismissRequest = onDismiss,
         title = stringResource(if (goal.id.isBlank()) Res.string.proactive_goals_add else Res.string.proactive_goals_edit),
         actions = {
-            if (goal.id.isNotBlank()) IconButton(Lucide.Trash2, contentDescription = stringResource(Res.string.proactive_delete), onClick = onDelete, tint = Theme[colors][danger])
             Button(stringResource(Res.string.proactive_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
             Button(stringResource(Res.string.proactive_save), enabled = title.text.isNotBlank(), onClick = {
                 val done = goal.milestones.associate { it.title to it.done }
@@ -179,20 +340,19 @@ private fun GoalEditor(goal: ProactiveGoal, onDismiss: () -> Unit, onSave: (Proa
             })
         },
     ) {
-        TextField(title, label = stringResource(Res.string.proactive_goals_title_label), autofocus = true)
-        TextField(detail, label = stringResource(Res.string.proactive_goals_detail_label), singleLine = false, maxLines = 4)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextField(current, label = stringResource(Res.string.proactive_goals_current), modifier = Modifier.weight(1f))
-            TextField(target, label = stringResource(Res.string.proactive_goals_target), modifier = Modifier.weight(1f))
-            TextField(unit, label = stringResource(Res.string.proactive_goals_unit), modifier = Modifier.weight(1f))
-        }
-        TextField(milestones, label = stringResource(Res.string.proactive_goals_milestones), singleLine = false, maxLines = 6)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Chip(stringResource(Res.string.proactive_goals_mine), selected = owner == "user", onClick = { owner = "user" })
-            Chip(stringResource(Res.string.proactive_goals_tracking), selected = owner == "agent", onClick = { owner = "agent" })
-            Chip(stringResource(Res.string.proactive_goals_state_active), selected = state == "active", onClick = { state = "active" })
-            Chip(stringResource(Res.string.proactive_goals_state_done), selected = state == "done", onClick = { state = "done" })
-            Chip(stringResource(Res.string.proactive_goals_state_dropped), selected = state == "dropped", onClick = { state = "dropped" })
+        DialogBody {
+            TextField(title, label = stringResource(Res.string.proactive_goals_title_label), autofocus = true)
+            TextField(detail, label = stringResource(Res.string.proactive_goals_detail_label), singleLine = false, maxLines = 4)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextField(current, label = stringResource(Res.string.proactive_goals_current), modifier = Modifier.weight(1f))
+                TextField(target, label = stringResource(Res.string.proactive_goals_target), modifier = Modifier.weight(1f))
+                TextField(unit, label = stringResource(Res.string.proactive_goals_unit), modifier = Modifier.weight(1f))
+            }
+            TextField(milestones, label = stringResource(Res.string.proactive_goals_milestones), singleLine = false, maxLines = 6)
+            FormHeading(stringResource(Res.string.moon_feed_goal_whose))
+            SegmentedControl(owners.keys.toList(), owner, { owner = it }, optionLabel = { owners.getValue(it) })
+            FormHeading(stringResource(Res.string.moon_feed_goal_stands))
+            SegmentedControl(states.keys.toList(), state, { state = it }, optionLabel = { states.getValue(it) })
         }
     }
 }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route86_title">Automatische Modellwahl</string>
+    <string name="route86_setup">Konto prüfen und einrichten</string>
+    <string name="route86_intro">Luna prüft dein Konto beim Gateway und wählt lokal nach deinen Regeln. Kein zusätzlicher Modellaufruf. Ausgewählte Anbieter können diesen Chat und seine Dateien erhalten. Die Preise können variieren.</string>
+    <string name="route86_scope">Wähle mindestens ein Modell. Die Automatik gilt für Nachrichten aus dem Eingabefeld, während in diesem Chat keine Antwort läuft. Die erste passende Regel gilt. Ohne Zuweisung bleibt das aktuelle Modell. Ein Wechsel gilt nur für diesen Chat. Eine manuelle Modellwahl schaltet die Automatik aus.</string>
+    <string name="route86_on">Modell für diesen Chat automatisch wählen</string>
+    <string name="route86_current">Aktuelles Modell behalten</string>
+    <string name="route86_simple">Alltagsfragen</string>
+    <string name="route86_code">Programmierung und Fehlersuche</string>
+    <string name="route86_complex">Komplexe Anfragen</string>
+    <string name="route86_long">Lange Eingaben oder Chats</string>
+    <string name="route86_attachment">Anhänge</string>
+    <string name="route86_preview">Auto · %1$s → %2$s</string>
+    <string name="route86_unavailable">Nicht verfügbar: %1$s</string>
+    <string name="route86_failed">Nicht gesendet. Prüfe deine Regeln oder wähle ein Modell manuell. Dein Entwurf bleibt erhalten.</string>
+    <string name="route86_auth">Verbinde dich mit einem Gateway, das dein Konto bestätigen kann, um die automatische Modellwahl zu nutzen.</string>
+    <string name="route86_confirm">Nicht gesendet. Bestätige den Modellwechsel und sende deinen Entwurf erneut.</string>
+    <string name="route86_keep">Auto · aktuelles Modell</string>
+    <string name="route86_paused">Automatische Modellwahl pausiert</string>
+</resources>

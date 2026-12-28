@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The widget's card, rounded as Android 12's widgets are. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/widget_surface" />
-    <corners android:radius="24dp" />
-</shape>
+<!-- A widget's pane: black at night with a line of light along its top, brightest a quarter of the way in; plain paper by day. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/widget_surface" />
+            <corners android:radius="@dimen/widget_radius" />
+        </shape>
+    </item>
+    <item
+        android:end="@dimen/widget_radius"
+        android:gravity="top"
+        android:height="1dp"
+        android:start="@dimen/widget_radius">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:centerColor="@color/widget_highlight"
+                android:centerX="0.28"
+                android:endColor="@color/widget_highlight_end"
+                android:startColor="@color/widget_highlight_end" />
+        </shape>
+    </item>
+</layer-list>

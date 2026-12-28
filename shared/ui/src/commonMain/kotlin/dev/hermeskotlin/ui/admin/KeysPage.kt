@@ -5,33 +5,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Trash2
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.admin.EnvKey
 import dev.hermeskotlin.core.admin.ProvidersApi
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.TextField
-import dev.hermeskotlin.designsystem.success
+import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.ui.chat.LunaSheetCard
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.ActionRow
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
-import dev.hermeskotlin.ui.settings.SwitchRow
+import dev.hermeskotlin.ui.settings.LunaGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -64,6 +62,11 @@ class KeysViewModel(private val api: ProvidersApi, diagnostics: DiagnosticsLog?)
     }
 }
 
+/**
+ * The profile's keys: the ones it has, each under whose it is, then the long list of those it could have, folded until it
+ * is asked for or something in it is looked for. A key that is set opens a sheet with its masked preview; one that isn't
+ * goes straight to being typed.
+ */
 @Composable
 internal fun KeysPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit, onSessionExpired: () -> Unit, model: KeysViewModel = koinViewModel()) {
     LaunchedEffect(gateway, profile) { model.bind(gateway, profile) }
@@ -72,7 +75,6 @@ internal fun KeysPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit,
     val busy by model.busy.collectAsStateWithLifecycle()
     val notice by model.notice.collectAsStateWithLifecycle()
     val confirm = rememberAdminConfirm()
-    var showAll by rememberSaveable { mutableStateOf(false) }
     val forms = rememberAdminForm()
     val nameLabel = stringResource(Res.string.gwadmin_key_name)
     val valueLabel = stringResource(Res.string.gwadmin_key_value)
@@ -95,46 +97,68 @@ internal fun KeysPage(gateway: GatewayUrl, profile: String?, onBack: () -> Unit,
         },
     )
     val filter = rememberTextFieldState()
+    var picked by remember(gateway, profile) { mutableStateOf<String?>(null) }
     AdminScaffold(stringResource(Res.string.gwadmin_keys), onBack, subtitle = profile, loading = state.loading, onRefresh = model::refresh) {
         val keys = state.keys
         val error = state.loadError
         if (keys == null) {
-            if (error != null) AdminLoadError(error, model::refresh) else AdminLoading()
+            if (error != null) AdminLoadError(error, model::refresh) else AdminRowsLoading()
             return@AdminScaffold
         }
-        AdminHint(stringResource(Res.string.gwadmin_keys_intro))
-        AdminNoticeLine(notice)
-        TextField(state = filter, placeholder = stringResource(Res.string.gwadmin_keys_filter), leadingIcon = Lucide.Search, clearable = true)
-        Section(stringResource(Res.string.gwadmin_keys)) {
-            ActionRow(stringResource(Res.string.gwadmin_key_add), Lucide.Plus) { edit(null) }
-            Divider()
-            SwitchRow(stringResource(Res.string.gwadmin_keys_show_all), null, showAll, { showAll = it })
-            val query = filter.text.toString().trim()
-            val shown = keys.filter { !it.channelManaged && (showAll || it.isSet) }
-                .filter { query.isEmpty() || it.name.contains(query, ignoreCase = true) || it.providerLabel.contains(query, ignoreCase = true) || it.description.contains(query, ignoreCase = true) }
-            if (shown.isEmpty()) {
-                Divider()
-                AdminHint(stringResource(Res.string.gwadmin_keys_none))
-            }
-            for (key in shown) {
-                Divider()
-                AdminItemRow(
-                    title = key.name,
-                    detail = listOf(key.providerLabel, key.description).firstOrNull { it.isNotBlank() },
-                    icon = Lucide.KeyRound,
-                    extra = if (key.isSet) key.redactedValue?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.gwadmin_key_set) else stringResource(Res.string.gwadmin_key_unset),
-                    extraColor = if (key.isSet) Theme[colors][success] else null,
-                ) {
-                    IconButton(Lucide.Pencil, contentDescription = stringResource(Res.string.gwadmin_key_edit, key.name), onClick = { edit(key.name) }, enabled = busy == null)
-                    if (key.isSet) {
-                        val remove = stringResource(Res.string.gwadmin_key_remove)
-                        val ask = AdminAsk(remove, stringResource(Res.string.gwadmin_key_remove_detail, key.name), stringResource(Res.string.common_remove), destructive = true) { model.delete(key.name) }
-                        IconButton(Lucide.Trash2, contentDescription = stringResource(Res.string.gwadmin_key_remove_named, key.name), onClick = { confirm.ask(ask) }, enabled = busy == null)
-                    }
-                }
+        AdminNews(notice)
+        LunaHermesFind(filter, stringResource(Res.string.gwadmin_keys_filter))
+        val query = filter.text.toString()
+        val (set, unset) = keys.filter { !it.channelManaged && workspaceFinds(query, it.name, it.providerLabel, it.description) }.partition { it.isSet }
+        if (query.isNotBlank() && set.isEmpty() && unset.isEmpty()) WorkspaceNothingFound(query)
+        if (set.isNotEmpty() || query.isBlank()) {
+            LunaGroup(stringResource(Res.string.gwadmin_key_set), flat = true) {
+                if (set.isEmpty()) AdminHint(stringResource(Res.string.gwadmin_keys_none))
+                for (key in set) KeyRow(key, onClick = { picked = key.name })
+                if (query.isBlank()) AdminRow(addTitle, icon = Glyphs.Plus, wide = true, enabled = busy == null, onClick = { edit(null) })
             }
         }
+        if (unset.isNotEmpty()) {
+            if (query.isBlank()) {
+                AdminFold(pluralStringResource(Res.plurals.moon_admin_keys_unset, unset.size, unset.size)) { for (key in unset) KeyRow(key, onClick = { edit(key.name) }) }
+            } else {
+                LunaGroup(stringResource(Res.string.gwadmin_key_unset), flat = true) { for (key in unset) KeyRow(key, onClick = { edit(key.name) }) }
+            }
+        }
+        AdminHint(stringResource(Res.string.gwadmin_keys_intro))
+    }
+    AdminSheet(
+        state.keys?.firstOrNull { it.name == picked }, onDismiss = { picked = null },
+        keys = { key ->
+            AdminSheetKey(stringResource(Res.string.gwadmin_key_edit, key.name), enabled = busy == null, onClick = {
+                picked = null
+                edit(key.name)
+            })
+        },
+    ) { key ->
+        LunaSheetTitle(key.providerLabel.ifBlank { key.name }, key.description.takeIf { it.isNotBlank() }, leading = { World(key.world, size = 44.dp) })
+        LunaSheetCard { AdminValueRow(key.name, key.redactedValue ?: stringResource(Res.string.gwadmin_key_set), mono = key.redactedValue != null) }
+        val remove = stringResource(Res.string.gwadmin_key_remove)
+        val ask = AdminAsk(remove, stringResource(Res.string.gwadmin_key_remove_detail, key.name), stringResource(Res.string.common_remove), destructive = true) { model.delete(key.name) }
+        SheetAction(remove, Glyphs.Trash2, destructive = true, onClick = {
+            picked = null
+            confirm.ask(ask)
+        })
     }
     AdminFormDialog(forms.form, forms::dismiss)
-    AdminConfirmDialog(confirm)
+    AdminConfirmSheet(confirm)
+}
+
+/** One provider's keys share its world; a key that is nobody's has its own. */
+private val EnvKey.world: String get() = providerLabel.ifBlank { name }
+
+/** A key under whose it is, its name in code type; one nobody claims goes by its name, with what it is for. */
+@Composable
+private fun KeyRow(key: EnvKey, onClick: () -> Unit) {
+    val named = key.providerLabel.isNotBlank()
+    AdminRow(
+        if (named) key.providerLabel else key.name,
+        if (named) key.name else key.description,
+        seed = key.world, lineCode = named, lineInk = Theme[colors][textSecondary],
+        onClick = onClick,
+    )
 }

@@ -1,16 +1,11 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.chat.MESSAGE_AGENT_TOOL
 import dev.hermeskotlin.core.gateway.GatewayUrl
@@ -21,11 +16,6 @@ import dev.hermeskotlin.core.magpie.ServedBy5
 import dev.hermeskotlin.core.magpie.ServedTurn5
 import dev.hermeskotlin.core.magpie.decodeMagpie
 import dev.hermeskotlin.core.network.ApiResult
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.code
-import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.textMuted
-import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.components.localMoment
 import dev.hermeskotlin.ui.composer3.LocalComposer3Chat
@@ -39,34 +29,29 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 /**
- * Under a finished reply, beside its speed: "via <provider>", the provider Magpie's request log says served the turn
+ * Among a finished reply's facts ([ReplyFacts]): "via <provider>", the provider Magpie's request log says served the turn
  * (Settings › Chats & models › Show which provider served a reply; off by default). Only for a turn this device
- * watched (its model and times are known) within the last day; nothing when the match is unsure or the gateway has
+ * watched (its model and times are known) within the last day; null when the match is unsure or the gateway has
  * no Magpie page plugin.
  */
 @Composable
-internal fun MagpieServedBy5Label(message: ChatMessage.Assistant, modifier: Modifier = Modifier) {
-    if (message.streaming || !LocalAppSettings.current.chat5.magpieServedBy) return
-    val chat = LocalComposer3Chat.current ?: return
-    val turn = remember(message.key, message.timestamp, message.seconds, message.answeredBy) { servedTurn5(message) } ?: return
+internal fun magpieServedBy5Words(message: ChatMessage.Assistant): String? {
+    if (message.streaming || !LocalAppSettings.current.chat5.magpieServedBy) return null
+    val chat = LocalComposer3Chat.current ?: return null
+    val turn = remember(message.key, message.timestamp, message.seconds, message.answeredBy) { servedTurn5(message) } ?: return null
     var providers by remember(message.key, turn) { mutableStateOf<List<String>?>(null) }
     LaunchedEffect(message.key, turn, chat.gateway, chat.profile) {
         providers = MagpieServedBy5Reads.providers(chat.gateway, chat.profile, turn)
     }
-    val shown = providers?.takeIf { it.isNotEmpty() } ?: return
-    MagpieServedBy5Text(stringResource(Res.string.chat5_served_via, shown.joinToString(" → ")), modifier)
+    return providers?.takeIf { it.isNotEmpty() }?.let { servedWords(it) }
 }
 
+/** [providers] in the order the turn went through them: "via Alpha Cloud, then Beta Inference". */
 @Composable
-internal fun MagpieServedBy5Text(words: String, modifier: Modifier = Modifier) {
-    Text(
-        words,
-        style = Theme[typography][caption].let { it.copy(fontFamily = Theme[typography][code].fontFamily, fontSize = it.fontSize * 0.92f) },
-        color = Theme[colors][textMuted],
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.fillMaxWidth(),
-    )
+internal fun servedWords(providers: List<String>): String {
+    var said = providers.first()
+    for (next in providers.drop(1)) said = stringResource(Res.string.moon_chat_then, said, next)
+    return stringResource(Res.string.chat5_served_via, said)
 }
 
 /** A watched turn as the matcher takes it; null when it can't be matched (read back, no model, too old). */

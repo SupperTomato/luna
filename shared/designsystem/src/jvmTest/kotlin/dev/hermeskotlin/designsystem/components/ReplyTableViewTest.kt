@@ -88,14 +88,14 @@ class ReplyTableViewTest {
     fun aPinnedTableStillDrawsItsScrollbarInTheBottomBand() = runComposeUiTest {
         show(WIDE, on, width = 320.dp)
         val image = onNodeWithTag(REPLY).captureToImage().toPixelMap()
-        // The table's bottom edge and background fill the band; the thumb is darker than both.
+        // Under the last row there is only the table's ground and what is round it; the thumb is darker than both.
         val lumas = ArrayList<Float>()
-        for (y in image.height - 8 until image.height) for (x in 0 until image.width) {
+        for (y in image.height - 18 until image.height) for (x in 0 until image.width) {
             val p = image[x, y]
             lumas += 0.299f * p.red + 0.587f * p.green + 0.114f * p.blue
         }
         val median = lumas.sorted()[lumas.size / 2]
-        assertTrue(lumas.any { median - it > 0.01f }, "the scrollbar's thumb is still drawn along the table's bottom")
+        assertTrue(lumas.any { median - it > 0.05f }, "the scrollbar's thumb is still drawn along the table's bottom")
     }
 
     private companion object {

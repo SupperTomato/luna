@@ -1,16 +1,16 @@
 package dev.hermeskotlin.ui.chat
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -32,18 +33,23 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.ExternalLink
+import dev.hermeskotlin.designsystem.icons.Globe
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.TintedIconSize
 import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.ui.home.reach
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.sessions.RowContextMenu
 import dev.hermeskotlin.ui.sessions.RowMenuItem
 import dev.hermeskotlin.ui.sessions.onSecondaryPress
+import dev.hermeskotlin.ui.settings.LunaMarkGap
+import dev.hermeskotlin.ui.settings.lunaRowWords
+import dev.hermeskotlin.ui.settings.rememberLunaPress
 import kotlinx.coroutines.launch
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.media.LinkPreview
 import dev.hermeskotlin.core.media.replyWebLinks
@@ -53,10 +59,10 @@ import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.radiusSmall
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -134,10 +140,13 @@ private fun previewReveal(fromBottom: Boolean, onFrame: (Int) -> Unit): Modifier
     return reveal.onGloballyPositioned { height = it.size.height }
 }
 
+/**
+ * A page a reply links to, as a row of the chat: its title, what it says of itself and where it is, with its picture at the
+ * end. The picture's place is kept while there is none, so the words never break anew when it comes.
+ */
 @Composable
 private fun LinkPreviewCard(card: LinkPreview, modifier: Modifier) {
     val uris = LocalUriHandler.current
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
     val bitmap = card.image?.let { rememberDecodedImage(it, maxEdge = 320).bitmap }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -148,25 +157,32 @@ private fun LinkPreviewCard(card: LinkPreview, modifier: Modifier) {
     // A right-click offers the link itself, as a browser's does.
     RowContextMenu(menuOpen, onDismiss = { menuOpen = false }) {
         listOf(
-            RowMenuItem(openLabel, Lucide.ExternalLink, run = open),
-            RowMenuItem(copyLabel, Lucide.Link) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(card.url)) } },
+            RowMenuItem(openLabel, Glyphs.ExternalLink, run = open),
+            RowMenuItem(copyLabel, Glyphs.Link) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(card.url)) } },
         )
     }
     Row(
-        modifier.fillMaxWidth().clip(shape).border(1.dp, Theme[colors][stroke], shape)
-            .background(Theme[colors][surface])
+        modifier.widthIn(max = MediaRowWidth).fillMaxWidth().reach(MediaRowLight, MediaRowLight)
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
             .then(if (isDesktop) Modifier.onSecondaryPress { menuOpen = true } else Modifier)
-            .handCursor().clickable(onClick = open).padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .handCursor().clickable(interactionSource = null, indication = rememberLunaPress(), onClick = open)
+            .padding(horizontal = MediaRowLight, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
     ) {
-        Box(Modifier.size(80.dp).clip(shape)) {
-            if (bitmap != null) Image(bitmap, contentDescription = null, modifier = Modifier.size(80.dp), contentScale = ContentScale.Crop)
-            else UnstyledIcon(Lucide.Globe, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.padding(24.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(card.title, style = lunaRowWords, color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (card.description.isNotBlank()) Text(card.description, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(card.domain, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(card.domain, style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(card.title, style = Theme[typography][bodySmall], color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (card.description.isNotBlank()) Text(card.description, style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.size(72.dp), contentAlignment = Alignment.TopEnd) {
+            if (bitmap != null) {
+                Image(
+                    bitmap, contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(Theme[radii][radiusSmall])),
+                )
+            } else {
+                TintedIcon(Glyphs.Globe, Theme[colors][textTertiary], size = TintedIconSize.Small)
+            }
         }
     }
 }

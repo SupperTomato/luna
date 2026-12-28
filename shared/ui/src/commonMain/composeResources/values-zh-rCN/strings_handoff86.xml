@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="handoff86_title">转移实时通话</string>
+    <string name="handoff86_requirements">仅支持转移由网关管理且使用 Nous 点数的 GPT-Live 通话。请在两台设备的 Luna 应用中分别登录同一个 Webapp 账号，使用相同的网关和配置打开同一对话。</string>
+    <string name="handoff86_send">转移邀请两分钟内有效。确认前取消，可在本机继续通话。确认后再取消，通话不会自动恢复。</string>
+    <string name="handoff86_receive">请求接收此对话中的通话。请核对两台设备上的验证码。此操作不会开启麦克风。</string>
+    <string name="handoff86_wait">在另一台设备上选择“对话选项 → 转移实时通话 → 请求接收”，然后在此查看状态。</string>
+    <string name="handoff86_compare">仅在两台设备的验证码一致时确认。本机音频将停止。服务提供方确认通话已结束后，网关才会将最近的对话和通话文字分享给另一台设备和 GPT-Live。切换期间说的话会丢失。</string>
+    <string name="handoff86_match">在原设备上核对验证码并确认，然后在此查看状态。麦克风仍处于关闭状态。</string>
+    <string name="handoff86_ready">本机音频已停止。请在另一台设备上查看状态并接听。要在本机恢复通话，可使用麦克风和近期文字重新连接。新的 GPT-Live 会话可能产生额外费用。</string>
+    <string name="handoff86_consent">原设备已停止通话。是否使用此麦克风及最近的对话和通话文字，重新连接到新的 GPT-Live 会话？可能产生费用。</string>
+    <string name="handoff86_retry">音频已停止。重新发送近期文字前，请先查看状态。</string>
+    <string name="handoff86_connecting">正在重新连接。请查看状态，确认通话是否已开始。</string>
+    <string name="handoff86_done">通话已接通，转移已完成。</string>
+    <string name="handoff86_code">验证码：%1$s</string>
+    <string name="handoff86_working">正在与网关确认…</string>
+    <string name="handoff86_offer">发起转移</string>
+    <string name="handoff86_claim">请求接收</string>
+    <string name="handoff86_refresh">查看状态</string>
+    <string name="handoff86_confirm">验证码一致，结束本机通话</string>
+    <string name="handoff86_accept">使用麦克风接通</string>
+    <string name="handoff86_resend">重新发送近期文字</string>
+    <string name="handoff86_cancel">取消转移</string>
+    <string name="handoff86_reset">返回通话转移</string>
+    <string name="handoff86_unavailable">请解锁设备，并在支持转移的网关上使用已接通的 GPT-Live 通话。</string>
+    <string name="handoff86_missing">没有匹配的转移请求。它可能已过期、取消或被接收。请检查两台设备及网关是否支持此功能。</string>
+    <string name="handoff86_offline">无法验证转移。请重新连接网关并查看状态。</string>
+    <string name="handoff86_changed">通话或登录状态已变化。请重新打开此对话后重试。</string>
+    <string name="handoff86_not_released">本机通话已停止，但服务提供方未确认通话已结束。请查看状态。系统不会自动拨号。</string>
+    <string name="handoff86_failed">无法重新接通实时通话。重试前请查看状态。</string>
+</resources>

@@ -1,24 +1,25 @@
 package dev.hermeskotlin.designsystem
 
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 
 // The same .ttf files as the Android resources, on the desktop classpath (see the build file).
 
-internal actual val Geist = FontFamily(
-    Font("geist_regular.ttf", FontWeight.Normal),
-    Font("geist_medium.ttf", FontWeight.Medium),
-    Font("geist_semibold.ttf", FontWeight.SemiBold),
+internal actual val TextFace = FontFamily(
+    Font("hanken_regular.ttf", FontWeight.Normal),
+    Font("hanken_medium.ttf", FontWeight.Medium),
+    Font("hanken_semibold.ttf", FontWeight.SemiBold),
 )
 
-internal actual val GeistMono = FontFamily(
-    Font("geist_mono_regular.ttf", FontWeight.Normal),
-    Font("geist_mono_medium.ttf", FontWeight.Medium),
+internal actual val CodeFace = FontFamily(
+    Font("plex_mono_regular.ttf", FontWeight.Normal),
+    Font("plex_mono_medium.ttf", FontWeight.Medium),
 )
 
-internal actual val Sora = FontFamily(
-    Font("sora_regular.ttf", FontWeight.Normal),
-    Font("sora_semibold.ttf", FontWeight.SemiBold),
-    Font("sora_bold.ttf", FontWeight.Bold),
+internal actual val DisplayFace = FontFamily(
+    Font("newsreader_display.ttf", FontWeight.Normal),
+    Font("newsreader_display_strong.ttf", FontWeight.SemiBold),
+    Font("newsreader_italic.ttf", FontWeight.Normal, FontStyle.Italic),
 )

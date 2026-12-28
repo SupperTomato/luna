@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Inbox and Today: what waits for the user, what came earlier, and the day as the Moon's path. -->
+<resources>
+    <string-array name="moon_feed_things_need_you">
+        <item>Una cosa te necesita</item>
+        <item>Dos cosas te necesitan</item>
+        <item>Tres cosas te necesitan</item>
+        <item>Cuatro cosas te necesitan</item>
+        <item>Cinco cosas te necesitan</item>
+        <item>Seis cosas te necesitan</item>
+        <item>Siete cosas te necesitan</item>
+        <item>Ocho cosas te necesitan</item>
+        <item>Nueve cosas te necesitan</item>
+    </string-array>
+    <string name="moon_feed_many_need_you">%1$d cosas te necesitan</string>
+    <plurals name="moon_feed_new_reports">
+        <item quantity="one">%1$d informe nuevo</item>
+        <item quantity="other">%1$d informes nuevos</item>
+    </plurals>
+    <string name="moon_feed_nothing_new">Nada nuevo</string>
+    <string name="moon_feed_type_answer">Escribir una respuesta</string>
+    <string name="moon_feed_earlier">Antes</string>
+    <string name="moon_feed_failed_because">Falló: %1$s</string>
+    <string name="moon_feed_failed_when">Falló, %1$s</string>
+    <string name="moon_feed_select_several">Seleccionar varios</string>
+    <string name="moon_feed_filters_are">Los filtros son</string>
+    <string name="moon_feed_groups_hint">Reúne las tareas en grupos propios, como Trabajo o Personal. Mientras no haya ninguno, cada tarea va por su cuenta.</string>
+    <string name="moon_feed_follow_off_detail">Sus informes no llegan a la bandeja de entrada</string>
+    <string name="moon_feed_follow_inbox_detail">Sus informes esperan aquí en silencio</string>
+    <string name="moon_feed_follow_notify_detail">Sus informes llegan aquí y te avisan</string>
+    <string name="moon_feed_month_day">%2$d de %1$s</string>
+    <string name="moon_feed_date_and_moon">%1$s. %2$s</string>
+    <string name="moon_feed_day_from_to">El día de %1$s a %2$s, ahora %3$s</string>
+    <string-array name="moon_feed_things_left">
+        <item>Queda una cosa.</item>
+        <item>Quedan dos cosas.</item>
+        <item>Quedan tres cosas.</item>
+        <item>Quedan cuatro cosas.</item>
+        <item>Quedan cinco cosas.</item>
+        <item>Quedan seis cosas.</item>
+        <item>Quedan siete cosas.</item>
+        <item>Quedan ocho cosas.</item>
+        <item>Quedan nueve cosas.</item>
+    </string-array>
+    <string name="moon_feed_many_left">Quedan %1$d cosas.</string>
+    <string name="moon_feed_none_left">No queda nada para hoy.</string>
+    <string name="moon_feed_nothing_planned">No hay nada previsto para el resto del día.</string>
+    <string name="moon_feed_next_is">Lo siguiente, a las %2$s: %1$s.</string>
+    <string name="moon_feed_hermes_runs">Hermes ejecuta a las %2$s: %1$s.</string>
+    <string name="moon_feed_still_to_come">Aún por venir</string>
+    <string name="moon_feed_done_by_hermes">Hecho por Hermes</string>
+    <string name="moon_feed_runs_alone">Se ejecuta sola</string>
+    <string name="moon_feed_runs_alone_on">%1$s, se ejecuta sola</string>
+    <string name="moon_feed_brief_paused">Su tarea está en pausa, así que no llegará otro por sí solo.</string>
+    <string name="moon_feed_brief_waits">El primer resumen aparecerá aquí cuando su tarea se haya ejecutado. Su horario: %1$s. Ejecutarla ahora es un turno de modelo de pago.</string>
+    <string name="moon_feed_brief_next">El último trata de un día que ya pasó. Su horario: %1$s. Ejecutarlo ahora es un turno de modelo de pago.</string>
+    <string name="moon_feed_brief_setup">Hermes escribe tu día de un vistazo: lo que necesita una decisión, lo pendiente, sugerencias que puedes aceptar y lo que viene. También alimenta el widget de tu pantalla de inicio.</string>
+    <string name="moon_feed_also_today">También hoy</string>
+    <string name="moon_feed_yes">Sí, hazlo</string>
+    <string name="moon_feed_percent">%1$d %</string>
+    <string name="moon_feed_goal_due">vence %1$s</string>
+    <string name="moon_feed_goal_led_by">a cargo de %1$s</string>
+    <string name="moon_feed_goal_milestones">Hitos</string>
+    <string name="moon_feed_goal_delete_detail">Desaparece del gateway, junto con sus hitos.</string>
+    <string name="moon_feed_goal_whose">De quién es el objetivo</string>
+    <string name="moon_feed_goal_stands">En qué punto está</string>
+    <string name="moon_feed_recap_away">%1$s fuera</string>
+</resources>

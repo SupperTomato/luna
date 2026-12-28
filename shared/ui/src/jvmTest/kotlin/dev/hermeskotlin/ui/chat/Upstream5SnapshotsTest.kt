@@ -35,9 +35,9 @@ class Upstream5SnapshotsTest {
         val errors = mutableListOf<Throwable>()
         val handler = CoroutineExceptionHandler { _, e -> errors += e }
         ImageComposeScene((width * scale).toInt(), (height * scale).toInt(), Density(scale), coroutineContext = Dispatchers.Unconfined + handler) {
-            hermesTheme(AccentPalette.Gold, HermesLook.Default)(scheme) {
+            hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(scheme) {
                 CompositionLocalProvider(
-                    LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold, LocalLunaSheetInline provides true,
+                    LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Moonlight, LocalLunaSheetInline provides true,
                 ) {
                     SkyBackground(Modifier.fillMaxSize()) { content() }
                 }

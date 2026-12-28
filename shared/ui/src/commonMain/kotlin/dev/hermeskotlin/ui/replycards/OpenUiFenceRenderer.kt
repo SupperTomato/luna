@@ -2,10 +2,12 @@ package dev.hermeskotlin.ui.replycards
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SquareStack
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.SquareStack
 import dev.hermeskotlin.core.uicards4.OpenUiApi
 import dev.hermeskotlin.core.uicards4.OpenUiLang
 import dev.hermeskotlin.core.uicards4.OpenUiLoad
@@ -96,12 +98,13 @@ internal fun rememberOpenUiChat(gateway: GatewayUrl, profile: String?, session: 
     }
 }
 
+/** A card kept on the gateway under its name: words and one key until it is asked for, then the card itself. */
 @Composable
 private fun OpenUiReference(id: String, fence: ReplyFence) {
     val chat = LocalOpenUiChat.current
     val directive = "::openui{id=\"$id\"}"
     if (chat == null) {
-        OpenUiText(directive)
+        CardQuiet(directive)
         return
     }
     val loading = chat.loading(id)
@@ -109,17 +112,16 @@ private fun OpenUiReference(id: String, fence: ReplyFence) {
         is OpenUiLoad.Ready -> key(id, loaded.source) {
             val actions = OpenUiActions(openUiSender(), loaded.state) { key, value -> chat.save(id, key, value) }
             OpenUiFrame(loaded.card, loaded.source, fence, actions)
-            if (chat.saveFailed(id)) OpenUiCaption(stringResource(Res.string.uicards4_openui_state_failed))
+            if (chat.saveFailed(id)) CardQuiet(stringResource(Res.string.uicards4_openui_state_failed), Modifier.padding(top = 6.dp))
         }
         is OpenUiLoad.Invalid -> ReplyCardsCodeBlock(loaded.source, "openui", fence.style)
-        OpenUiLoad.Missing -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            OpenUiText(directive)
-            OpenUiCaption(stringResource(Res.string.uicards4_openui_missing))
+        OpenUiLoad.Missing -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            CardWords(id)
+            CardQuiet(stringResource(Res.string.uicards4_openui_missing))
         }
-        else -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(stringResource(Res.string.uicards4_openui_load), { chat.load(id) },
-                variant = ButtonVariant.Secondary, size = ButtonSize.Small, enabled = !loading, loading = loading)
-            if (loaded == OpenUiLoad.Failed) OpenUiCaption(stringResource(Res.string.uicards4_openui_failed))
+        else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(stringResource(Res.string.uicards4_openui_load), { chat.load(id) }, variant = ButtonVariant.Secondary, enabled = !loading, loading = loading)
+            if (loaded == OpenUiLoad.Failed) CardQuiet(stringResource(Res.string.uicards4_openui_failed))
         }
     }
 }
@@ -129,7 +131,7 @@ private fun openUiSender(): ((String) -> Unit)? = LocalReplyCardsHost.current?.t
 
 @Composable
 private fun OpenUiFrame(block: OpenUiLang.Value.Block, source: String, fence: ReplyFence, actions: OpenUiActions) {
-    FenceCardFrame(stringResource(Res.string.uicards4_openui_title), Lucide.SquareStack, source, "openui", fence.style) {
-        OpenUiView(block, actions)
+    FenceCardFrame(stringResource(Res.string.uicards4_openui_title), Glyphs.SquareStack, source, "openui", fence.style) {
+        OpenUiCard(block, actions)
     }
 }

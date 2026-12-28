@@ -13,9 +13,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.compose.koinInject
 
 /**
- * The bot answering in a chat, as drawn above each reply: its name and its face. Equal when what's drawn is (the name,
- * the face's look, the picture), so a roster refresh that changes something else (a bot's latest chat) doesn't redraw
- * the chat. Not a data class: its generated copy and components would treat all of [face] as part of the value.
+ * The bot answering in a chat: its name and its face, for the pages that say who speaks (a voice chat, the head of a
+ * reply where one may ask). Equal when what's drawn is (the name, the face's look, the picture), so a roster refresh that
+ * changes something else (a bot's latest chat) doesn't redraw the chat. Not a data class: its generated copy and
+ * components would treat all of [face] as part of the value.
  */
 internal class ReplySpeaker(val name: String, val face: Bot, val picture: ByteArray?) {
     // The face by what [dev.hermeskotlin.ui.bots.DecodedBotAvatar] draws it from (name and uiMeta), the picture by
@@ -27,7 +28,7 @@ internal class ReplySpeaker(val name: String, val face: Bot, val picture: ByteAr
     override fun hashCode(): Int = name.hashCode() * 31 + face.name.hashCode()
 }
 
-/** The chat's bot, provided by the chat screen; null (no roster, or it couldn't be read) shows the app's mark and "Hermes". */
+/** The chat's bot, provided by the chat screen; null (no roster, or it couldn't be read) shows Hermes's own world and "Hermes". */
 internal val LocalReplySpeaker = staticCompositionLocalOf<ReplySpeaker?> { null }
 
 /** The speaker's picture, decoded once for every reply that shows it; null draws its shape. */
@@ -61,7 +62,7 @@ fun ProvideReplySpeakerFor(target: ChatTarget, content: @Composable () -> Unit) 
 /**
  * The bot of a chat: the open bot's own, else the bot of the chat's [profile], or of [launchProfile] when the chat
  * names none (the gateway answers those as the profile it was launched as, which needn't be `default`). Null when
- * that isn't known yet or the roster has no such bot, which keeps the app's mark and "Hermes".
+ * that isn't known yet or the roster has no such bot, which keeps Hermes's own world and "Hermes".
  */
 internal fun replySpeaker(faces: BotFaces, botName: String?, profile: String?, launchProfile: String?): ReplySpeaker? {
     val name = profile ?: launchProfile

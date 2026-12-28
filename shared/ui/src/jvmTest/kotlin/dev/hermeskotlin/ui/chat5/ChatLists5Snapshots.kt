@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
@@ -31,7 +33,7 @@ class ChatLists5Snapshots {
     }
 
     @Composable
-    private fun Themed(content: @Composable () -> Unit) = hermesTheme(AccentPalette.Gold)(MoonlightNight) { content() }
+    private fun Themed(content: @Composable () -> Unit) = hermesTheme(AccentPalette.Moonlight)(MoonlightNight) { content() }
 
     private val links = listOf(
         "https://docs.fixture.example/getting-started",
@@ -43,20 +45,41 @@ class ChatLists5Snapshots {
     )
 
     @Test
-    fun eachRowIsReadAsOneItemWithItsButtons() = runDesktopComposeUiTest(width = 360, height = 640) {
-        setContent { Themed { Column { Chat5ListContent(Chat5ListKind.Links, links, blocks) } } }
-        onNodeWithText("Links (2)").assertExists()
-        onNodeWithContentDescription(links[0]).assertExists()
-        onAllNodesWithText("Open").assertCountEquals(2)
-        onAllNodesWithText("Copy").assertCountEquals(2)
+    fun eachRowIsReadAsOneItemWithItsKey() {
+        val opened = mutableListOf<String>()
+        val browser = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        runDesktopComposeUiTest(width = 360, height = 640) {
+            setContent {
+                CompositionLocalProvider(LocalUriHandler provides browser) {
+                    Themed { Column { Chat5ListContent(Chat5ListKind.Links, links, blocks) } }
+                }
+            }
+            onNodeWithText("Links (2)").assertExists()
+            onAllNodesWithContentDescription("Copy").assertCountEquals(2)
+            onNodeWithContentDescription(links[0]).assertHasClickAction().performClick()
+            runOnIdle { assertEquals(listOf(links[0]), opened) }
+        }
     }
 
     @Test
     fun codeRowsNameTheirLanguage() = runDesktopComposeUiTest(width = 360, height = 640) {
         setContent { Themed { Column { Chat5ListContent(Chat5ListKind.Code, links, blocks) } } }
         onNodeWithText("Code blocks (2)").assertExists()
-        onNodeWithContentDescription("1 · kotlin", substring = true).assertExists()
-        onNodeWithContentDescription("2 · text", substring = true).assertExists()
+        onNodeWithContentDescription("1, kotlin", substring = true).assertExists()
+        onNodeWithContentDescription("2, text", substring = true).assertExists()
+        onAllNodesWithContentDescription("Copy").assertCountEquals(2)
+    }
+
+    @Test
+    fun aLinkIsItsSiteAndTheRestOfItsAddress() {
+        assertEquals("docs.fixture.example" to "getting-started", linkParts(links[0]))
+        assertEquals("fixture.example" to null, linkParts("https://www.fixture.example/"))
+        assertEquals("fixture.example" to "?page=2", linkParts("https://fixture.example?page=2"))
+        assertEquals("someone@fixture.example:8080" to "a/b", linkParts("http://someone@fixture.example:8080/a/b/"))
     }
 
     @Test

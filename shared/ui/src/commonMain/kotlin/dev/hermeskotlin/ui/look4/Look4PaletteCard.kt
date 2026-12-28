@@ -1,37 +1,49 @@
 package dev.hermeskotlin.ui.look4
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Paintbrush
-import com.composables.icons.lucide.Palette
-import com.composables.icons.lucide.Undo2
-import com.composeunstyled.UnstyledIcon
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.core.appearance3.Appearance3Tokens
-import dev.hermeskotlin.core.look4.*
-import dev.hermeskotlin.core.settings.*
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.core.appearance3.appearance3ParsePalette
+import dev.hermeskotlin.core.look4.Look4ThemeSpec
+import dev.hermeskotlin.core.look4.look4ParseThemeFence
+import dev.hermeskotlin.core.look4.look4StoredPalette
+import dev.hermeskotlin.core.look4.showsLook4Theme
+import dev.hermeskotlin.core.look4.undoLook4Theme
+import dev.hermeskotlin.core.look4.withLook4Theme
+import dev.hermeskotlin.core.settings.SettingsStore
+import dev.hermeskotlin.designsystem.background
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.ReplyFenceRenderer
+import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.components.plainTextClipEntry
+import dev.hermeskotlin.designsystem.heading
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusLarge
+import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.text
+import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.appearance3.InPalette
+import dev.hermeskotlin.ui.appearance3.PaletteWords
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Field
 import kotlinx.coroutines.launch
@@ -69,9 +81,9 @@ private fun Look4ReplyPalette(spec: Look4ThemeSpec) {
 }
 
 /**
- * A theme Hermes sent, as a card: its name over "Theme from Hermes" and whether it's the one showing, then the palette in
- * use on its own background (a reply, your bubble, a button and a link) with its roles named under big swatches, and
- * Apply or Undo with a 48 dp touch target.
+ * A theme Hermes sent, as a small page set in that theme's own colours: its name, who it is from and whether it is the one
+ * in use, a piece of a chat, and the key that puts it on or takes it off again. The page shows what the colours do, so none
+ * is named by itself. On an E Ink screen there are no colours to show: it says so, on a pane like any other.
  */
 @Composable
 internal fun Look4PaletteCard(
@@ -82,131 +94,69 @@ internal fun Look4PaletteCard(
     onApply: (() -> Unit)?,
     onUndo: (() -> Unit)?,
 ) {
-    val preview = remember(spec, dark) { look4PreviewColors(spec, dark) }
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
     DisableSelection {
-        Column(
-            Modifier.fillMaxWidth().padding(vertical = 4.dp).glass(shape).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(36.dp).background(Theme[colors][accentSoft], CircleShape), contentAlignment = Alignment.Center) {
-                    UnstyledIcon(Lucide.Palette, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(18.dp))
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(spec.name, style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold, fontSize = 16.sp), color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        stringResource(if (eInk) Res.string.look4_schedule_eink else Res.string.look4_palette_label),
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][textSecondary],
-                    )
-                }
-                if (applied) Look4AppliedChip()
-            }
-            if (!eInk) Look4PaletteInUse(preview)
-            if (onUndo != null || onApply != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                    if (onUndo != null) {
-                        Button(stringResource(Res.string.look4_undo), onClick = onUndo, variant = ButtonVariant.Outline,
-                            leadingIcon = Lucide.Undo2, modifier = Modifier.heightIn(min = Look4ButtonHeight))
-                    }
-                    if (onApply != null) {
-                        Button(stringResource(Res.string.common_apply), onClick = onApply, variant = ButtonVariant.Primary,
-                            leadingIcon = Lucide.Paintbrush, modifier = Modifier.heightIn(min = Look4ButtonHeight))
-                    }
-                }
+        if (eInk) {
+            ThemePage(spec.name, stringResource(Res.string.look4_schedule_eink), Theme[colors][surface], onApply, onUndo)
+        } else {
+            val palette = remember(spec, dark) { appearance3ParsePalette(look4StoredPalette(spec, dark)) }
+            val from = stringResource(if (applied) Res.string.moon_settings_theme_in_use else Res.string.look4_palette_label)
+            InPalette(palette, dark, LocalAppSettings.current) {
+                ThemePage(spec.name, from, Theme[colors][background], onApply, onUndo) { PaletteWords() }
             }
         }
     }
 }
 
-/** A thumb's height for the card's buttons. */
-private val Look4ButtonHeight = 48.dp
-
-/** "Applied": a tick on the success tint, readable on any card. */
+/** The card's page on [ground]: the theme's [name], a quiet line, what there is to [see] of it, and the one key it has. */
 @Composable
-private fun Look4AppliedChip() {
-    Row(
-        // A filled badge, no outline: a state, not a button.
-        Modifier.background(Theme[colors][successSoft], CircleShape)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun ThemePage(
+    name: String,
+    detail: String,
+    ground: Color,
+    onApply: (() -> Unit)?,
+    onUndo: (() -> Unit)?,
+    see: (@Composable () -> Unit)? = null,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .glass(RoundedCornerShape(Theme[radii][radiusLarge]), ground)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][success], modifier = Modifier.size(14.dp))
-        Text(stringResource(Res.string.look4_applied), style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][success])
-    }
-}
-
-/** The palette drawn in its own colours, as a chat would look, and its roles named under swatches. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Look4PaletteInUse(preview: Map<String, Int>) {
-    fun swatch(token: String) = Color(preview.getValue(token))
-    val t = Appearance3Tokens
-    val inner = RoundedCornerShape(Theme[radii][radiusMedium])
-    val bubble = RoundedCornerShape(14.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(
-            Modifier.fillMaxWidth().clip(inner).background(swatch(t.BACKGROUND))
-                .border(1.dp, Theme[colors][strokeStrong], inner).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(
-                Modifier.fillMaxWidth(0.82f).background(swatch(t.SURFACE_2), bubble).padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(stringResource(Res.string.p6_look_reply), style = Theme[typography][bodySmall], color = swatch(t.TEXT))
-                Text(stringResource(Res.string.p6_look_muted), style = Theme[typography][caption], color = swatch(t.TEXT_TERTIARY))
-            }
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                Text(
-                    stringResource(Res.string.p6_look_mine),
-                    style = Theme[typography][bodySmall],
-                    color = swatch(t.ON_USER_BUBBLE),
-                    modifier = Modifier.background(swatch(t.USER_BUBBLE), bubble).padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(Res.string.p6_look_button),
-                    style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold),
-                    color = swatch(t.ON_ACCENT),
-                    modifier = Modifier.background(swatch(t.ACCENT), CircleShape).padding(horizontal = 14.dp, vertical = 7.dp),
-                )
-                Text(stringResource(Res.string.p6_look_link), style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold), color = swatch(t.ACCENT_TEXT))
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = Theme[typography][heading], color = Theme[colors][text], maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
         }
-        val roles = listOf(
-            t.BACKGROUND to Res.string.p6_look_role_background,
-            t.SURFACE_2 to Res.string.p6_look_role_surface,
-            t.TEXT to Res.string.p6_look_role_text,
-            t.ACCENT to Res.string.p6_look_role_accent,
-            t.USER_BUBBLE to Res.string.p6_look_role_bubble,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            maxItemsInEachRow = 3,
-        ) {
-            for ((role, words) in roles) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(24.dp).background(swatch(role), CircleShape).border(1.5.dp, Theme[colors][textSecondary].fade(0.8f), CircleShape))
-                    Text(stringResource(words), style = Theme[typography][caption], color = Theme[colors][text], maxLines = 2)
-                }
-            }
+        see?.invoke()
+        when {
+            onApply != null -> Button(stringResource(Res.string.common_apply), onClick = onApply, modifier = Modifier.heightIn(min = KEY_HEIGHT))
+            onUndo != null -> Button(
+                stringResource(Res.string.look4_undo),
+                onClick = onUndo,
+                variant = ButtonVariant.Secondary,
+                modifier = Modifier.heightIn(min = KEY_HEIGHT),
+            )
         }
     }
 }
 
+/** A thumb's height for the keys here, on a phone and beside a mouse alike. */
+private val KEY_HEIGHT = 48.dp
+
+/** Asking Hermes for a theme: the words to paste into a chat, one tap from the clipboard. */
 @Composable
 internal fun Look4ThemeRequestRow() {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val prompt = stringResource(Res.string.look4_request)
     Field(stringResource(Res.string.look4_request_title), detail = stringResource(Res.string.look4_request_detail)) {
-        Button(stringResource(Res.string.app_copy), onClick = {
-            scope.launch { clipboard.setClipEntry(plainTextClipEntry(prompt)) }
-        }, variant = ButtonVariant.Outline, leadingIcon = Lucide.Copy, modifier = Modifier.heightIn(min = Look4ButtonHeight))
+        Button(
+            stringResource(Res.string.app_copy),
+            onClick = { scope.launch { clipboard.setClipEntry(plainTextClipEntry(prompt)) } },
+            variant = ButtonVariant.Secondary,
+            modifier = Modifier.heightIn(min = KEY_HEIGHT),
+        )
     }
 }

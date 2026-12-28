@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Las páginas de Magpie sobre modelos, catálogo, proveedores, enrutamiento, agentes, biblioteca, pruebas, pasarela, voz y herramientas: lo que cada una dice en frases. -->
+<resources>
+    <string name="moon_magpieb_worth_knowing">Conviene saber</string>
+    <string name="moon_magpieb_none">Ninguno</string>
+    <string name="moon_magpieb_order">Ordenado por %1$s</string>
+    <string name="moon_magpieb_show_all">Mostrar todo (%1$d)</string>
+    <string name="moon_magpieb_shown_of">Se muestran %1$s de %2$s</string>
+    <plurals name="moon_magpieb_and_more">
+        <item quantity="one">%1$s y %2$d más</item>
+        <item quantity="other">%1$s y %2$d más</item>
+    </plurals>
+    <plurals name="moon_magpieb_last_days">
+        <item quantity="one">Desde hace %1$d día.</item>
+        <item quantity="other">Los últimos %1$d días.</item>
+    </plurals>
+    <plurals name="moon_magpieb_times">
+        <item quantity="one">%1$d vez</item>
+        <item quantity="other">%1$d veces</item>
+    </plurals>
+    <plurals name="moon_magpieb_moons_requests">
+        <item quantity="one">Las lunas más llenas fueron días con más solicitudes. El de más actividad fue el %1$s, con %2$s solicitud.</item>
+        <item quantity="other">Las lunas más llenas fueron días con más solicitudes. El de más actividad fue el %1$s, con %2$s solicitudes.</item>
+    </plurals>
+    <plurals name="moon_magpieb_models_lead">
+        <item quantity="one">%1$s respondió al %2$s de %3$s solicitud</item>
+        <item quantity="other">%1$s respondió al %2$s de %3$s solicitudes</item>
+    </plurals>
+    <plurals name="moon_magpieb_models_used">
+        <item quantity="one">Se usó %1$d modelo en los últimos %2$d días.</item>
+        <item quantity="other">Se usaron %1$d modelos en los últimos %2$d días.</item>
+    </plurals>
+    <string name="moon_magpieb_models_failed">Falló el %1$s de las solicitudes.</string>
+    <string name="moon_magpieb_models_none_failed">No falló ninguna solicitud.</string>
+    <string name="moon_magpieb_models_sample">Los tiempos son medianas de las %1$s solicitudes más recientes de %2$s.</string>
+    <string name="moon_magpieb_models_cheapest">El más barato</string>
+    <string name="moon_magpieb_per_thousand">por 1.000 solicitudes</string>
+    <string name="moon_magpieb_models_failed_most">El que más falló</string>
+    <string name="moon_magpieb_first_after">primer token tras %1$s</string>
+    <string name="moon_magpieb_to_first">hasta el primer token</string>
+    <plurals name="moon_magpieb_models_timed">
+        <item quantity="one">solo %1$d cronometrada</item>
+        <item quantity="other">solo %1$d cronometradas</item>
+    </plurals>
+    <string name="moon_magpieb_ninety">90 % en menos de %1$s</string>
+    <string name="moon_magpieb_tenth_over">una de cada diez supera %1$s</string>
+    <string name="moon_magpieb_models_share">solicitudes, %1$s del total</string>
+    <string name="moon_magpieb_models_no_failure">Ninguno en las %1$s solicitudes más recientes.</string>
+    <string name="moon_magpieb_catalogue_lead">Hermes responde con %1$s</string>
+    <plurals name="moon_magpieb_catalogue_compared">
+        <item quantity="one">%1$d modelo para comparar</item>
+        <item quantity="other">%1$d modelos para comparar</item>
+    </plurals>
+    <string name="moon_magpieb_catalogue_columns">Dólares por un millón de tokens de entrada y de salida; debajo, el contexto en tokens.</string>
+    <string name="moon_magpieb_catalogue_prices">Los precios son los de lista de Magpie. «gratis» significa que Magpie no cobra nada; «—», que no publica precio.</string>
+    <string name="moon_magpieb_catalogue_use">Las solicitudes y la velocidad son las de Magpie, en 30 días. Si varios proveedores sirven un modelo, sus solicitudes se cuentan juntas.</string>
+    <plurals name="moon_magpieb_catalogue_show">
+        <item quantity="one">Mostrar %1$s modelo</item>
+        <item quantity="other">Mostrar %1$s modelos</item>
+    </plurals>
+    <string name="moon_magpieb_compare_pick">Comparar %1$s</string>
+    <string name="moon_magpieb_can_images">ve imágenes</string>
+    <string name="moon_magpieb_can_tools">usa herramientas</string>
+    <string name="moon_magpieb_can_reason">razona</string>
+    <string name="moon_magpieb_can_pdf">lee PDF</string>
+    <string name="moon_magpieb_can_audio">escucha audio</string>
+    <string name="moon_magpieb_can_video">ve vídeo</string>
+    <plurals name="moon_magpieb_can_levels">
+        <item quantity="one">razona en %1$d nivel</item>
+        <item quantity="other">razona en %1$d niveles</item>
+    </plurals>
+    <string name="moon_magpieb_catalogue_priced">tiene precio</string>
+    <string name="moon_magpieb_hermes_own">el modelo de Hermes</string>
+    <string name="moon_magpieb_catalogue_can">Qué sabe hacer</string>
+    <string name="moon_magpieb_catalogue_look">Cuánto dice cada línea</string>
+    <string name="moon_magpieb_catalogue_full">Todo</string>
+    <string name="moon_magpieb_catalogue_short">Nombre y precio</string>
+    <string name="moon_magpieb_compare_how">Toca la luna junto a un modelo para compararlo con otros, tres como máximo.</string>
+    <string name="moon_magpieb_compare_hint">En cada línea destaca la mejor cifra. Los precios son dólares por un millón de tokens.</string>
+    <string name="moon_magpieb_longest_answer">Respuesta más larga</string>
+    <string name="moon_magpieb_price_in">Precio de entrada</string>
+    <string name="moon_magpieb_price_out">Precio de salida</string>
+    <string name="moon_magpieb_price_cache_read">Precio de lectura de caché</string>
+    <string name="moon_magpieb_price_cache_write">Precio de escritura de caché</string>
+    <string name="moon_magpieb_requests_30">Solicitudes en 30 días</string>
+    <string name="moon_magpieb_from_hermes">De Hermes</string>
+    <string name="moon_magpieb_million_in">por un millón de tokens de entrada</string>
+    <string name="moon_magpieb_million_out">por un millón de tokens de salida</string>
+    <string name="moon_magpieb_context">tokens de contexto</string>
+    <string name="moon_magpieb_at_magpie">En Magpie, en 30 días</string>
+    <string name="moon_magpieb_catalogue_across">Las solicitudes se cuentan en todos los proveedores que sirven este modelo.</string>
+    <string name="moon_magpieb_catalogue_beyond">Magpie también enruta estos. La clave de Hermes solo lista modelos de chat, así que no están en la lista de arriba.</string>
+    <string name="moon_magpieb_switched_off">desactivado</string>
+    <plurals name="moon_magpieb_providers_look">
+        <item quantity="one">%1$d proveedor requiere atención</item>
+        <item quantity="other">%1$d proveedores requieren atención</item>
+    </plurals>
+    <plurals name="moon_magpieb_providers_well">
+        <item quantity="one">%1$d proveedor, y sin problemas</item>
+        <item quantity="other">%1$d proveedores, y ninguno con problemas</item>
+    </plurals>
+    <string name="moon_magpieb_providers_all_off">Ningún proveedor está activado</string>
+    <plurals name="moon_magpieb_providers_accounts">
+        <item quantity="one">Activada: %1$d de %2$d cuenta (sesiones: %3$d, claves: %4$d).</item>
+        <item quantity="other">Activadas: %1$d de %2$d cuentas (sesiones: %3$d, claves: %4$d).</item>
+    </plurals>
+    <string name="moon_magpieb_the_others">Los demás</string>
+    <string name="moon_magpieb_providers_plugins">Instalados, sin configurar</string>
+    <plurals name="moon_magpieb_answering">
+        <item quantity="one">atiende %1$d solicitud</item>
+        <item quantity="other">atiende %1$d solicitudes</item>
+    </plurals>
+    <string name="moon_magpieb_answering_now">atendiendo ahora</string>
+    <string name="moon_magpieb_unused">sin uso en 30 días</string>
+    <string name="moon_magpieb_account_on">activada</string>
+    <string name="moon_magpieb_account_off">desactivada</string>
+    <string name="moon_magpieb_balance">saldo %1$s</string>
+    <string name="moon_magpieb_failed_share">falló el %1$s</string>
+    <plurals name="moon_magpieb_providers_used">
+        <item quantity="one">%1$d de %2$d proveedor usado</item>
+        <item quantity="other">%1$d de %2$d proveedores usados</item>
+    </plurals>
+    <string name="moon_magpieb_of_all">%1$s del total</string>
+    <string name="moon_magpieb_of_the_cost">%1$s del coste</string>
+    <string name="moon_magpieb_providers_models">Modelos de chat de proveedores activados: %1$s. De otros tipos: %2$s.</string>
+    <string name="moon_magpieb_sticky">un chat se queda en una cuenta</string>
+    <string name="moon_magpieb_magpie_id">Id de Magpie</string>
+    <plurals name="moon_magpieb_accounts_on">
+        <item quantity="one">Activada: %1$d de %2$d cuenta.</item>
+        <item quantity="other">Activadas: %1$d de %2$d cuentas.</item>
+    </plurals>
+    <string name="moon_magpieb_busy_of">%1$d de %2$d ocupadas</string>
+    <string name="moon_magpieb_providers_no_chat">Sin modelos de chat; sirve otros tipos.</string>
+    <string name="moon_magpieb_providers_other_kinds">Y de otros tipos, en la pestaña Catálogo: %1$s.</string>
+    <string name="moon_magpieb_latest_failures">Últimas solicitudes fallidas</string>
+    <string name="moon_magpieb_from_every_app">De todas las apps, no solo de Hermes.</string>
+    <string name="moon_magpieb_saved_nothing">Nada ahorrado %1$s</string>
+    <string name="moon_magpieb_saved_nothing_why">Los grupos más usados respondieron igualmente con su miembro más caro.</string>
+    <string name="moon_magpieb_saved_pct">ahorrados %1$s. Es un %2$s menos que si cada grupo hubiera preguntado siempre a su miembro más caro: %3$s en lugar de %4$s.</string>
+    <string name="moon_magpieb_saved_cost">ahorrados %1$s frente al miembro más caro de cada grupo: %2$s en lugar de %3$s.</string>
+    <string name="moon_magpieb_saved_against">Precios de lista frente a usar solo el miembro más caro de cada grupo, en todas las apps.</string>
+    <string name="moon_magpieb_saved_per_day">Ahorro por día</string>
+    <string name="moon_magpieb_saved_that_day">%1$s: %2$s ahorrados, %3$s en lugar de %4$s.</string>
+    <string name="moon_magpieb_moons_saved">Las lunas más llenas fueron días de más ahorro. El que más ahorró fue el %1$s: %2$s.</string>
+    <string name="moon_magpieb_saved_best_day">El día que más ahorró fue el %1$s: %2$s.</string>
+    <string name="moon_magpieb_how_they_pick">Cómo elige un grupo</string>
+    <plurals name="moon_magpieb_groups">
+        <item quantity="one">%1$d grupo</item>
+        <item quantity="other">%1$d grupos</item>
+    </plurals>
+    <string name="moon_magpieb_aliases_line">Nombres cortos en la clave de Hermes que llevan directo a un modelo.</string>
+    <string name="moon_magpieb_speeds_line">El tiempo mediano hasta el primer token, de los miembros de los grupos de Hermes y de los demás más usados.</string>
+    <string name="moon_magpieb_typical">normalmente %1$s en todas las apps</string>
+    <plurals name="moon_magpieb_measured_here">
+        <item quantity="one">de %1$s solicitud aquí</item>
+        <item quantity="other">de %1$s solicitudes aquí</item>
+    </plurals>
+    <plurals name="moon_magpieb_measured_all">
+        <item quantity="one">de %1$s solicitud de todas las apps</item>
+        <item quantity="other">de %1$s solicitudes de todas las apps</item>
+    </plurals>
+    <string name="moon_magpieb_in_groups">en %1$s</string>
+    <string name="moon_magpieb_used_by_hermes">usado por Hermes</string>
+    <string name="moon_magpieb_other_groups">Otros grupos</string>
+    <plurals name="moon_magpieb_groups_ready">
+        <item quantity="one">Listo: %1$d de %2$d grupo.</item>
+        <item quantity="other">Listos: %1$d de %2$d grupos.</item>
+    </plurals>
+    <plurals name="moon_magpieb_groups_found">
+        <item quantity="one">Magpie encontró %1$d de ellos por su cuenta.</item>
+        <item quantity="other">Magpie encontró %1$d de ellos por su cuenta.</item>
+    </plurals>
+    <string name="moon_magpieb_scope_capped">%1$s: las últimas %2$s de %3$s solicitudes.</string>
+    <plurals name="moon_magpieb_scope_rows">
+        <item quantity="one">%1$s: %2$s solicitud.</item>
+        <item quantity="other">%1$s: %2$s solicitudes.</item>
+    </plurals>
+    <string name="moon_magpieb_goes_to">Va a %1$s.</string>
+    <string name="moon_magpieb_goes_nowhere">Aún no tiene miembros.</string>
+    <string name="moon_magpieb_then">%1$s, luego %2$s</string>
+    <string name="moon_magpieb_or">%1$s o %2$s</string>
+    <string name="moon_magpieb_not_in_settings">no está en los ajustes de Hermes, usado hace poco</string>
+    <plurals name="moon_magpieb_members">
+        <item quantity="one">%1$d miembro</item>
+        <item quantity="other">%1$d miembros</item>
+    </plurals>
+    <string name="moon_magpieb_hermes_uses_as">Hermes lo usa como: %1$s.</string>
+    <string name="moon_magpieb_order_in_magpie">Los miembros y su orden se cambian en Magpie.</string>
+    <string name="moon_magpieb_use_head">Uso</string>
+    <string name="moon_magpieb_former_share">El %1$s lo respondieron modelos que ya no están en el grupo.</string>
+    <plurals name="moon_magpieb_moons_lately">
+        <item quantity="one">Las lunas más llenas fueron días con más actividad. %1$s tokens en %2$d día.</item>
+        <item quantity="other">Las lunas más llenas fueron días con más actividad. %1$s tokens en los últimos %2$d días.</item>
+    </plurals>
+    <string name="moon_magpieb_model_id">Id del modelo</string>
+    <string name="moon_magpieb_detail_stays">Un chat se queda en una cuenta</string>
+    <string name="moon_magpieb_detail_next">Sin primer token, pasa al siguiente tras</string>
+    <string name="moon_magpieb_detail_rules">Reglas propias</string>
+    <string name="moon_magpieb_why_own">Hoy, con la clave propia de Hermes, en palabras de Magpie.</string>
+    <string name="moon_magpieb_why_shared">Hoy, sacado de una clave compartida, en palabras de Magpie.</string>
+    <plurals name="moon_magpieb_why_counts">
+        <item quantity="one">%1$s solicitud hoy, %2$s con varias cuentas para elegir.</item>
+        <item quantity="other">%1$s solicitudes hoy, %2$s de ellas con varias cuentas para elegir.</item>
+    </plurals>
+    <string name="moon_magpieb_why_rough">Redirigidas: %1$s. Reintentadas: %2$s. Fallidas: %3$s. Canceladas: %4$s.</string>
+    <string name="moon_magpieb_asked_for">Se pidió %1$s</string>
+    <string name="moon_magpieb_answered">respondió %1$s</string>
+    <string name="moon_magpieb_was_answered">respondida</string>
+    <string name="moon_magpieb_failed_with">falló con el estado %1$d</string>
+    <string name="moon_magpieb_went_to">fue a %1$s</string>
+    <string name="moon_magpieb_nobody_answered">nadie respondió</string>
+    <string name="moon_magpieb_picked_first">Elegidas primero hoy</string>
+    <string name="moon_magpieb_recent">Solicitudes recientes</string>
+    <plurals name="moon_magpieb_agents_cost">
+        <item quantity="one">por %1$s solicitud y %2$s tokens %3$s.</item>
+        <item quantity="other">por %1$s solicitudes y %2$s tokens %3$s.</item>
+    </plurals>
+    <plurals name="moon_magpieb_agents_sent">
+        <item quantity="one">Las envió %1$d app.</item>
+        <item quantity="other">Las enviaron %1$d apps.</item>
+    </plurals>
+    <plurals name="moon_magpieb_agents_hermes">
+        <item quantity="one">El %1$s vino de Hermes: %2$s solicitud por %3$s.</item>
+        <item quantity="other">El %1$s vino de Hermes: %2$s solicitudes por %3$s.</item>
+    </plurals>
+    <plurals name="moon_magpieb_agents_hermes_shared">
+        <item quantity="one">El %1$s vino de Hermes o de apps que se cuentan con él: %2$s solicitud por %3$s.</item>
+        <item quantity="other">El %1$s vino de Hermes o de apps que se cuentan con él: %2$s solicitudes por %3$s.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_hermes_none">Ninguna vino de Hermes.</string>
+    <string name="moon_magpieb_agents_shared">Hermes y otras apps</string>
+    <string name="moon_magpieb_last_request">última solicitud %1$s</string>
+    <plurals name="moon_magpieb_agents_failed">
+        <item quantity="one">%1$s solicitud falló, el %2$s del total.</item>
+        <item quantity="other">%1$s solicitudes fallaron, el %2$s del total.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_failed_on">Días con solicitudes fallidas: %1$s.</string>
+    <plurals name="moon_magpieb_agents_costliest">
+        <item quantity="one">De %1$s sesión en este periodo.</item>
+        <item quantity="other">De %1$s sesiones en este periodo.</item>
+    </plurals>
+    <plurals name="moon_magpieb_moons_sessions">
+        <item quantity="one">Las lunas más llenas fueron días con más sesiones. El de más actividad: %1$s, con %2$d sesión.</item>
+        <item quantity="other">Las lunas más llenas fueron días con más sesiones. El de más actividad: %1$s, con %2$d sesiones.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_median">La mitad usó más de %1$s tokens.</string>
+    <string name="moon_magpieb_agents_tenth">Una de cada diez usó más de %1$s.</string>
+    <plurals name="moon_magpieb_agents_heaviest">
+        <item quantity="one">Solo se lista la %1$d más pesada.</item>
+        <item quantity="other">Solo se listan las %1$d más pesadas.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_idle">También encontrados, sin solicitudes %1$s: %2$s.</string>
+    <string name="moon_magpieb_agents_coding_out">Cambiar sus modelos en Magpie</string>
+    <string name="moon_magpieb_uses">usa %1$s</string>
+    <string name="moon_magpieb_version">versión %1$s</string>
+    <string name="moon_magpieb_update_out">Hay una actualización.</string>
+    <string name="moon_magpieb_update_version">La versión %1$s está disponible.</string>
+    <plurals name="moon_magpieb_agents_keys_used">
+        <item quantity="one">%1$d de %2$d clave usada %3$s.</item>
+        <item quantity="other">%1$d de %2$d claves usadas %3$s.</item>
+    </plurals>
+    <string name="moon_magpieb_agents_keys_masked">Magpie muestra aquí sus nombres y formas enmascaradas, nunca las claves.</string>
+    <string name="moon_magpieb_agents_keys_out">Cambiar claves en Magpie</string>
+    <string name="moon_magpieb_agents_spend">%1$s hoy, %2$s este mes, %3$s en total</string>
+    <plurals name="moon_magpieb_library_lead">
+        <item quantity="one">%1$d elemento en la biblioteca</item>
+        <item quantity="other">%1$d elementos en la biblioteca</item>
+    </plurals>
+    <string name="moon_magpieb_library_empty">La biblioteca está vacía</string>
+    <plurals name="moon_magpieb_library_connected">
+        <item quantity="one">%1$d agente está conectado a ella.</item>
+        <item quantity="other">%1$d agentes están conectados a ella.</item>
+    </plurals>
+    <string name="moon_magpieb_library_given">Dado a agentes: %1$s.</string>
+    <string name="moon_magpieb_library_none_given">Aún no se han dado skills, reglas ni comandos a los agentes.</string>
+    <plurals name="moon_magpieb_library_memory">
+        <item quantity="one">%1$d memoria está en uso.</item>
+        <item quantity="other">%1$d memorias están en uso.</item>
+    </plurals>
+    <string name="moon_magpieb_library_indexed">%1$d de %2$d indexadas por ahora</string>
+    <string name="moon_magpieb_library_origins">%1$d dentro de las apps, %2$d de la biblioteca</string>
+    <string name="moon_magpieb_library_for">para %1$s</string>
+    <string name="moon_magpieb_library_from">de la biblioteca</string>
+    <string name="moon_magpieb_library_event">se ejecuta en %1$s</string>
+    <plurals name="moon_magpieb_characters">
+        <item quantity="one">%1$s carácter</item>
+        <item quantity="other">%1$s caracteres</item>
+    </plurals>
+    <plurals name="moon_magpieb_play_ask">
+        <item quantity="one">Preguntar a %1$d modelo</item>
+        <item quantity="other">Preguntar a %1$d modelos</item>
+    </plurals>
+    <plurals name="moon_magpieb_play_run">
+        <item quantity="one">Preguntar a %1$d modelo, hasta %2$s</item>
+        <item quantity="other">Preguntar a %1$d modelos, hasta %2$s</item>
+    </plurals>
+    <string name="moon_magpieb_play_how">Cómo responden</string>
+    <string name="moon_magpieb_play_length">Respuesta más larga, en tokens</string>
+    <string name="moon_magpieb_play_earlier">Ejecuciones anteriores</string>
+    <string name="moon_magpieb_play_tokens">%1$s tokens de entrada, %2$s de salida</string>
+    <string name="moon_magpieb_play_speak_free">Leer, gratis</string>
+    <string name="moon_magpieb_gateway_down">Magpie no responde</string>
+    <plurals name="moon_magpieb_gateway_look">
+        <item quantity="one">Magpie responde, pero %1$d cosa requiere atención</item>
+        <item quantity="other">Magpie responde, pero %1$d cosas requieren atención</item>
+    </plurals>
+    <string name="moon_magpieb_gateway_well">Magpie responde, y nada requiere atención</string>
+    <string name="moon_magpieb_gateway_in">respondió en %1$s ms</string>
+    <string name="moon_magpieb_gateway_fine">Bien: %1$s.</string>
+    <string name="moon_magpieb_gateway_today">Hoy, todas las apps</string>
+    <string name="moon_magpieb_gateway_hermes">Hermes hizo el %1$s de las solicitudes, con el %2$s del coste.</string>
+    <string name="moon_magpieb_gateway_in_use">Apps: %1$s. Claves: %2$s. Proveedores: %3$s. Modelos: %4$s.</string>
+    <string name="moon_magpieb_gateway_tokens">Los tokens son entrada, caché y salida.</string>
+    <string name="moon_magpieb_gateway_models_sub">%1$s grupos de enrutamiento, %2$s proveedores</string>
+    <string name="moon_magpieb_gateway_top">Modelos más usados en 30 días</string>
+    <plurals name="moon_magpieb_voice_look">
+        <item quantity="one">%1$d proveedor de voz requiere atención</item>
+        <item quantity="other">%1$d proveedores de voz requieren atención</item>
+    </plurals>
+    <string name="moon_magpieb_voice_well">Ningún proveedor de voz requiere atención</string>
+    <plurals name="moon_magpieb_voice_meters">
+        <item quantity="one">%1$d de %2$d proveedor muestra cuánto crédito queda.</item>
+        <item quantity="other">%1$d de %2$d proveedores muestran cuánto crédito queda.</item>
+    </plurals>
+    <string name="moon_magpieb_voice_next">El próximo reinicio es el de %1$s, %2$s (%3$s).</string>
+    <string name="moon_magpieb_voice_speech">texto a voz</string>
+    <string name="moon_magpieb_voice_transcription">voz a texto</string>
+    <string name="moon_magpieb_voice_realtime">voz en vivo</string>
+    <string name="moon_magpieb_voice_agent">agente de voz</string>
+    <plurals name="moon_magpieb_voice_silent">
+        <item quantity="one">%1$d de ellos no publica saldo: suele ser gratis o de pago por uso, así que no hay crédito que vigilar.</item>
+        <item quantity="other">%1$d de ellos no publican saldo: suelen ser gratis o de pago por uso, así que no hay crédito que vigilar.</item>
+    </plurals>
+    <string name="moon_magpieb_voice_to_reset">hasta el reinicio, %1$s</string>
+    <string name="moon_magpieb_voice_credit">Crédito usado</string>
+    <string name="moon_magpieb_voice_month">Mes transcurrido</string>
+    <string name="moon_magpieb_voice_usage">Solicitudes de voz por Magpie</string>
+    <plurals name="moon_magpieb_voice_hermes">
+        <item quantity="one">%1$s solicitud en 30 días. Fallidas: %2$s.</item>
+        <item quantity="other">%1$s solicitudes en 30 días. Fallidas: %2$s.</item>
+    </plurals>
+    <string name="moon_magpieb_in_24h">en las últimas 24 horas</string>
+    <plurals name="moon_magpieb_tools_calls">
+        <item quantity="one">llamada a herramientas %1$s.</item>
+        <item quantity="other">llamadas a herramientas %1$s.</item>
+    </plurals>
+    <string name="moon_magpieb_tools_more">Un %1$s más que en el periodo anterior.</string>
+    <string name="moon_magpieb_tools_less">Un %1$s menos que en el periodo anterior.</string>
+    <string name="moon_magpieb_tools_failed">Fallidas: %1$s, el %2$s del total.</string>
+    <string name="moon_magpieb_tools_none_failed">Ninguna falló.</string>
+    <string name="moon_magpieb_tools_times">La mitad se respondió en %1$s o menos, 95 de cada 100 en %2$s.</string>
+    <string name="moon_magpieb_moons_calls">Las lunas más llenas tuvieron más llamadas; la que más, %1$s: %2$s.</string>
+    <string name="moon_magpieb_tools_failed_when">Con fallos: %1$s.</string>
+    <string name="moon_magpieb_tools_out">Cambiar servidores en Magpie</string>
+    <string name="moon_magpieb_tools_open_hermes">abierto a Hermes</string>
+    <string name="moon_magpieb_tools_share">llamadas, %1$s del total</string>
+    <string name="moon_magpieb_tools_median">mediana, 95 % en menos de %1$s</string>
+    <string name="moon_magpieb_tools_sign_in">No tiene la sesión iniciada, así que no se puede llamar a sus herramientas. Iníciala en Magpie.</string>
+    <string name="moon_magpieb_tools_failing">Falló el %1$s de sus llamadas.</string>
+    <string name="moon_magpieb_tools_direct">Dado a %1$s directamente, no a través del hub.</string>
+    <string name="moon_magpieb_tools_likely">muy probablemente Hermes</string>
+    <string name="moon_magpieb_tools_copy_error">Copiar el error</string>
+    <string name="moon_magpieb_search_hint">Cómo se responde una búsqueda web de Hermes o de cualquier app. Se cambia en Magpie, en Ajustes, Modelos, Búsqueda web.</string>
+    <string name="moon_magpieb_search_off">Apagadas: %1$s.</string>
+    <string name="moon_magpieb_search_out">Cambiar la búsqueda web en Magpie</string>
+    <string name="moon_magpieb_hub_hermes">Hermes llama a sus herramientas a través de él.</string>
+    <string name="moon_magpieb_added">Añadido</string>
+    <string name="moon_magpieb_catalog_line">Servidores destacados de Magpie, los más usados primero; %1$d de %2$d añadidos.</string>
+    <string name="moon_magpieb_catalog_market">En su mercado hay %1$s.</string>
+</resources>

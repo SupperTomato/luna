@@ -16,11 +16,11 @@ import dev.hermeskotlin.ui.update.SupportOffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Settings › Support Luna: giving from Settings stops the sidebar card asking too. */
+/** Settings › Support Luna: a star given from Settings stops the sidebar card asking too. */
 @OptIn(ExperimentalTestApi::class)
 class SupportSectionTest {
     @Test
-    fun aStarOrTipFromSettingsEndsTheCardButOpeningCreditsDoesNot() = runComposeUiTest {
+    fun aStarFromSettingsEndsTheCardButOpeningCreditsDoesNot() = runComposeUiTest {
         val opened = mutableListOf<String>()
         var dismissed = 0
         var credits = 0
@@ -42,13 +42,12 @@ class SupportSectionTest {
         }
         waitUntil { onAllNodes(hasText("Star on GitHub")).fetchSemanticsNodes().isNotEmpty() }
 
-        onNodeWithText("Contributors and supporters").performClick()
+        onNodeWithText("Contributors").performClick()
         assertEquals(1, credits)
         assertEquals(0, dismissed)
 
         onNodeWithText("Star on GitHub").performClick()
-        onNodeWithText("Sponsor on GitHub").performClick()
-        assertEquals(listOf(REPO_URL, SPONSORS_URL), opened)
-        assertEquals(2, dismissed)
+        assertEquals(listOf(REPO_URL), opened)
+        assertEquals(1, dismissed)
     }
 }

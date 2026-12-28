@@ -10,7 +10,7 @@ topic (`hp-` and 32 random hex digits, made by the app); the phone reads the res
 Nothing the agent said, no command and no question crosses ntfy.
 
 1. Turn the switch on in the app. It shows the `hooks:` block with this phone's topic URL; copy it.
-2. On the gateway's computer save the script below as `~/.hermes/hooks/kyllene-hook-push.py` (the file name is shared with the original Kyllene app's setup, so one hook serves both).
+2. On the gateway's computer save the script below as `~/.hermes/hooks/luna-hook-push.py`.
 3. Add the copied block to `~/.hermes/config.yaml` (merge with any `hooks:` you already have) and restart the gateway.
    A gateway skips shell hooks it hasn't been allowed to run: approve them once at a CLI prompt, or start it with
    `--accept-hooks` / `HERMES_ACCEPT_HOOKS=1` (or `hooks_auto_accept: true` in the config).
@@ -18,16 +18,16 @@ Nothing the agent said, no command and no question crosses ntfy.
 ```yaml
 hooks:
   on_session_end:
-    - command: "python3 ~/.hermes/hooks/kyllene-hook-push.py https://ntfy.sh/hp-<32 hex digits>"
+    - command: "python3 ~/.hermes/hooks/luna-hook-push.py https://ntfy.sh/hp-<32 hex digits>"
       timeout: 10
   on_human_input_request:
-    - command: "python3 ~/.hermes/hooks/kyllene-hook-push.py https://ntfy.sh/hp-<32 hex digits>"
+    - command: "python3 ~/.hermes/hooks/luna-hook-push.py https://ntfy.sh/hp-<32 hex digits>"
       timeout: 10
   kanban_task_completed:
-    - command: "python3 ~/.hermes/hooks/kyllene-hook-push.py https://ntfy.sh/hp-<32 hex digits>"
+    - command: "python3 ~/.hermes/hooks/luna-hook-push.py https://ntfy.sh/hp-<32 hex digits>"
       timeout: 10
   kanban_task_blocked:
-    - command: "python3 ~/.hermes/hooks/kyllene-hook-push.py https://ntfy.sh/hp-<32 hex digits>"
+    - command: "python3 ~/.hermes/hooks/luna-hook-push.py https://ntfy.sh/hp-<32 hex digits>"
       timeout: 10
 ```
 
@@ -52,7 +52,7 @@ the profile, the session or Kanban card, and a few flags. Never the reply, the c
 reads those itself over its own signed-in connection.
 
 Usage (in config.yaml, as Settings > Notifications > More notification settings shows it):
-    python3 ~/.hermes/hooks/kyllene-hook-push.py https://ntfy.sh/hp-<32 hex digits>
+    python3 ~/.hermes/hooks/luna-hook-push.py https://ntfy.sh/hp-<32 hex digits>
 
 Standard library only. Always exits 0 and prints nothing, so it never blocks or changes a turn.
 """

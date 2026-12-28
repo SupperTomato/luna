@@ -1,8 +1,8 @@
 package dev.hermeskotlin.ui.settings
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.composables.icons.lucide.Car
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.Car
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.phone.PhoneTool
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -17,7 +17,7 @@ internal fun vehicle5TitleRes(tool: PhoneTool): StringResource? = if (tool == Ph
 
 internal fun vehicle5DetailRes(tool: PhoneTool): StringResource? = if (tool == PhoneTool.Vehicle) Res.string.hf5_vehicle_detail else null
 
-internal fun vehicle5Icon(tool: PhoneTool): ImageVector? = if (tool == PhoneTool.Vehicle) Lucide.Car else null
+internal fun vehicle5Icon(tool: PhoneTool): ImageVector? = if (tool == PhoneTool.Vehicle) Glyphs.Car else null
 
 /** What the page says while the tool lacks Android Auto's car data permissions. */
 internal fun vehicle5NeedText(tool: PhoneTool): StringResource? = if (tool == PhoneTool.Vehicle) Res.string.hf5_vehicle_need else null

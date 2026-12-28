@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round the list of chats: a chat's menu, projects, catching up, the gateways and the ways to them, the scratchpad. -->
+<resources>
+    <string name="moon_lists_menu_tools">In this chat</string>
+    <string name="moon_lists_menu_work">What it did</string>
+    <string name="moon_lists_menu_place">Where it’s kept</string>
+    <string name="moon_lists_menu_copies">Take a copy</string>
+    <string name="moon_lists_project_hint">Name it</string>
+    <string name="moon_lists_here_now">Here now</string>
+    <string name="moon_lists_side_chats">Side chats with %1$s</string>
+    <plurals name="moon_lists_catchup_intro">
+        <item quantity="one">%1$d chat has something for you.</item>
+        <item quantity="other">%1$d chats have something for you.</item>
+    </plurals>
+    <string name="moon_lists_catchup_all_read">All read</string>
+    <string name="moon_lists_catchup_was_read">Read</string>
+    <string name="moon_lists_catchup_was_kept">Kept unread</string>
+    <string name="moon_lists_saving">Saving</string>
+    <string name="moon_lists_recents_setting_detail">Swipe sideways with two fingers over a chat to open the next or previous recent chat; pinch with two fingers to see them all. One finger, and a wide table or code block slid sideways, are left alone. Off: a chat’s gestures stay as they are.</string>
+    <string name="moon_lists_emoji_setting_detail">Once a chat has its first real exchange, your gateway’s model is asked for one emoji that fits it, in a single short call. The list shows it after the title. Greetings and slash commands don’t count, and no chat is asked about twice. Off: no call is made.</string>
+    <string name="moon_lists_gw_in_use_primary">In use, primary</string>
+    <string name="moon_lists_gw_primary_signed_out">Primary, signed out</string>
+    <string name="moon_lists_gw_connected_home">Connected on its own network</string>
+    <string name="moon_lists_gw_connected_public">Connected at its public address</string>
+    <string name="moon_lists_gw_primary_detail">Listed first, and takes over when the one in use is removed.</string>
+    <string name="moon_lists_gw_switch">Switch to it</string>
+    <string name="moon_lists_way_tailnet">Over your tailnet</string>
+    <string name="moon_lists_way_tailnet_name">Tailnet</string>
+    <string name="moon_lists_terminal_none">No SSH host yet</string>
+    <plurals name="moon_lists_relay_running">
+        <item quantity="one">Relaying. %1$d message passed on so far.</item>
+        <item quantity="other">Relaying. %1$d messages passed on so far.</item>
+    </plurals>
+    <plurals name="moon_lists_shell_processes">
+        <item quantity="one">%1$d shell process</item>
+        <item quantity="other">%1$d shell processes</item>
+    </plurals>
+    <string name="moon_lists_note_hint">Write it down</string>
+</resources>

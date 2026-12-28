@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="handoff86_title">Live-Anruf übertragen</string>
+    <string name="handoff86_requirements">Nur vom Gateway verwaltete GPT-Live-Anrufe mit Nous-Guthaben lassen sich übertragen. Melde dich auf jedem Gerät separat in der Luna-App mit demselben Webapp-Konto an. Öffne denselben Chat im selben Profil auf demselben Gateway.</string>
+    <string name="handoff86_send">Biete diesen Anruf zwei Minuten lang an. Brich vor der Bestätigung ab, um hier weiterzusprechen. Ein späterer Abbruch startet den Anruf nicht neu.</string>
+    <string name="handoff86_receive">Fordere den in diesem Chat angebotenen Anruf an. Vergleiche den Code auf beiden Geräten. Das Mikrofon bleibt aus.</string>
+    <string name="handoff86_wait">Wähle auf dem anderen Gerät Chat-Optionen → Live-Anruf übertragen → Anruf anfordern. Prüfe dann hier den Status.</string>
+    <string name="handoff86_compare">Bestätige nur bei gleichem Code. Der Ton endet hier. Erst wenn der Anbieter das Anrufende bestätigt, teilt das Gateway die letzten Chat- und Gesprächsausschnitte als Text mit dem anderen Gerät und GPT-Live. In der Pause Gesagtes geht verloren.</string>
+    <string name="handoff86_match">Vergleiche den Code auf dem ersten Gerät. Bestätige dort und prüfe hier den Status. Dein Mikrofon ist noch aus.</string>
+    <string name="handoff86_ready">Hier ist der Ton aus. Prüfe den Status und nimm den Anruf auf dem anderen Gerät an. Zum Zurückholen hier mit Mikrofon und aktuellem Text neu verbinden. Eine neue GPT-Live-Sitzung kann extra kosten.</string>
+    <string name="handoff86_consent">Das erste Gerät ist jetzt getrennt. Mit diesem Mikrofon und dem letzten Chat- und Gesprächstext eine neue GPT-Live-Sitzung starten? Es können Kosten anfallen.</string>
+    <string name="handoff86_retry">Der Ton ist aus. Prüfe den Status, bevor du den letzten Text erneut sendest.</string>
+    <string name="handoff86_connecting">Verbindung wird hergestellt. Prüfe den Status des Anrufs.</string>
+    <string name="handoff86_done">Anruf verbunden. Die Übertragung ist abgeschlossen.</string>
+    <string name="handoff86_code">Code: %1$s</string>
+    <string name="handoff86_working">Gateway wird abgefragt…</string>
+    <string name="handoff86_offer">Anruf anbieten</string>
+    <string name="handoff86_claim">Anruf anfordern</string>
+    <string name="handoff86_refresh">Status prüfen</string>
+    <string name="handoff86_confirm">Code stimmt · hier beenden</string>
+    <string name="handoff86_accept">Mit Mikrofon verbinden</string>
+    <string name="handoff86_resend">Letzten Text erneut senden</string>
+    <string name="handoff86_cancel">Übertragung abbrechen</string>
+    <string name="handoff86_reset">Zurück zur Übertragung</string>
+    <string name="handoff86_unavailable">Das Gerät muss entsperrt sein. Du brauchst einen aktiven GPT-Live-Anruf und ein Gateway mit Anrufübertragung.</string>
+    <string name="handoff86_missing">Keine passende Übertragung. Sie ist eventuell abgelaufen, abgebrochen oder bereits angenommen. Prüfe beide Geräte und das Gateway.</string>
+    <string name="handoff86_offline">Übertragung nicht bestätigt. Verbinde dich erneut mit dem Gateway und prüfe den Status.</string>
+    <string name="handoff86_changed">Anruf oder Anmeldung geändert. Öffne diesen Chat vor dem nächsten Versuch erneut.</string>
+    <string name="handoff86_not_released">Der Anruf ist hier beendet, der Anbieter hat das Ende aber nicht bestätigt. Prüfe den Status. Kein Anruf startet automatisch.</string>
+    <string name="handoff86_failed">Der Live-Anruf konnte nicht neu verbunden werden. Prüfe vorher den Status.</string>
+</resources>

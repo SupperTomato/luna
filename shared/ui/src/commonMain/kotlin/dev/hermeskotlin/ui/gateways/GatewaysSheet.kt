@@ -1,113 +1,108 @@
 package dev.hermeskotlin.ui.gateways
 
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.designsystem.text as textColor
-
-import dev.hermeskotlin.designsystem.components.handCursor
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.sp
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.code
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.warning
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.ui.platform.LocalInputModeManager
-import dev.hermeskotlin.ui.sessions.resetTo
-import dev.hermeskotlin.ui.sessions.RowContextMenu
-import dev.hermeskotlin.ui.sessions.RowMenuItem
-import dev.hermeskotlin.ui.sessions.onSecondaryPress
-import dev.hermeskotlin.ui.isDesktop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.EllipsisVertical
-import com.composables.icons.lucide.House
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Network
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Server
-import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Star
-import com.composables.icons.lucide.Trash2
+import dev.hermeskotlin.designsystem.icons.Ellipsis
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Plus
+import dev.hermeskotlin.designsystem.icons.Route
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.gateway.GatewayUrl
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.core.gateway.SavedGateway
+import dev.hermeskotlin.core.transport.TransportChoice
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.BottomSheet
 import dev.hermeskotlin.designsystem.components.Button
 import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
-import dev.hermeskotlin.designsystem.components.DropdownMenu
 import dev.hermeskotlin.designsystem.components.IconButton
-import dev.hermeskotlin.designsystem.components.MenuAction
-import dev.hermeskotlin.designsystem.components.SheetAction
+import dev.hermeskotlin.designsystem.components.MinTouchTarget
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.SheetGutter
 import dev.hermeskotlin.designsystem.components.SheetHeader
 import dev.hermeskotlin.designsystem.components.TextField
-import dev.hermeskotlin.designsystem.onAccent
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.components.TintedIcon
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.components.pressFill
+import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import dev.hermeskotlin.designsystem.heading
+import dev.hermeskotlin.designsystem.radii
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.rememberHoverIndication
 import dev.hermeskotlin.designsystem.text
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.CopyableOnDesktop
 import dev.hermeskotlin.ui.GatewayChoices
-import dev.hermeskotlin.ui.components.rememberClientCertPicker
+import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.chat.LunaSheetCardEdge
+import dev.hermeskotlin.ui.chat.LunaSheetRow
 import dev.hermeskotlin.ui.components.clientCertificatesAvailable
+import dev.hermeskotlin.ui.components.rememberClientCertPicker
+import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.sessions.NameField
+import dev.hermeskotlin.ui.sessions.NameWorld
+import dev.hermeskotlin.ui.sessions.RowContextMenu
+import dev.hermeskotlin.ui.sessions.RowMenuItem
+import dev.hermeskotlin.ui.sessions.SheetHairline
+import dev.hermeskotlin.ui.sessions.SheetKeys
+import dev.hermeskotlin.ui.sessions.onSecondaryPress
+import dev.hermeskotlin.ui.sessions.resetTo
+import dev.hermeskotlin.ui.settings.lunaRowWords
+import dev.hermeskotlin.ui.transport.TransportPage
+import dev.hermeskotlin.ui.transport.TransportPages
+import dev.hermeskotlin.ui.transport.WayLine
+import dev.hermeskotlin.ui.transport.savedTransport
+import dev.hermeskotlin.ui.transport.wayWords
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The saved gateways, primary first, the one in use checked. Tapping one switches to it (its sign-in when it
- * holds no session); each row's menu makes it primary, renames it, saves it as the same machine as another (the app
- * moves between those when one stops answering) or removes it.
+ * The saved gateways, each with the world its name has: the one in use first and larger, then the primary and the others.
+ * Tapping one switches to it (its sign-in when it holds no session); the key at a row's end turns to that gateway's own page
+ * in the same sheet, with its address, the way to it and what can be done with it.
  */
 @Composable
 fun GatewaysSheet(
@@ -134,10 +129,18 @@ fun GatewaysSheet(
     var removeTarget by remember { mutableStateOf<SavedGateway?>(null) }
     var certTarget by remember { mutableStateOf<SavedGateway?>(null) }
     var homeTarget by remember { mutableStateOf<SavedGateway?>(null) }
+    // The gateway whose own page shows in place of the list; the sheet always opens on the list.
+    var openUrl by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(visible) { if (visible) openUrl = null }
     val list = choices.list
+    val open = list.find(openUrl)
 
-    BottomSheet(visible = visible, onDismiss = onDismiss) {
-        SheetHeader(stringResource(Res.string.gateways_title), stringResource(Res.string.gateways_detail))
+    BottomSheet(visible = visible, onDismiss = onDismiss, onEscape = if (open != null) ({ openUrl = null }) else null) {
+        if (open != null) {
+            if (!isDesktop) PlatformBackHandler(enabled = visible) { openUrl = null }
+        } else {
+            SheetHeader(stringResource(Res.string.gateways_title), stringResource(Res.string.gateways_detail))
+        }
         GatewaysSheetList(
             choices = choices,
             activeUrl = activeUrl,
@@ -149,9 +152,27 @@ fun GatewaysSheet(
             onClientCert = { certTarget = it },
             onSameMachine = { machineTarget = it },
             onLocalUrl = { homeTarget = it },
+            // The list gives way in a short window, never what stands under it.
+            modifier = Modifier.weight(1f, fill = false),
+            open = open,
+            onMore = { openUrl = it.url },
+            onWays = { onDismiss(); TransportPages.show(TransportPage.Gateway(it.url)) },
         )
-        Spacer(Modifier.height(6.dp))
-        SheetAction(stringResource(Res.string.connect_add_gateway), Lucide.Plus, onClick = { onDismiss(); onAdd() })
+        if (open == null) {
+            GatewayLine(onClick = { onDismiss(); onAdd() }, mark = { TintedIcon(Glyphs.Plus, Theme[colors][textSecondary]) }) {
+                Text(stringResource(Res.string.connect_add_gateway), style = lunaRowWords, color = Theme[colors][text])
+            }
+        } else if (open.url == activeUrl) {
+            SheetKeys { Button(stringResource(Res.string.common_back), onClick = { openUrl = null }, variant = ButtonVariant.Secondary, size = ButtonSize.Large) }
+        } else {
+            SheetKeys(quiet = { Button(stringResource(Res.string.common_back), onClick = { openUrl = null }, variant = ButtonVariant.Ghost, size = ButtonSize.Large) }) {
+                Button(
+                    stringResource(if (open.url in choices.signedIn) Res.string.moon_lists_gw_switch else Res.string.signin_title),
+                    onClick = { onDismiss(); onSwitch(open) },
+                    size = ButtonSize.Large,
+                )
+            }
+        }
     }
 
     RenameGatewayDialog(renameTarget, onDismiss = { renameTarget = null }, onRename = onRename)
@@ -167,10 +188,7 @@ fun GatewaysSheet(
     HomeAddressDialog(homeTarget, onDismiss = { homeTarget = null }, onSet = { gateway, url -> homeTarget = null; onSetLocalUrl(gateway, url) })
 }
 
-/**
- * The saved gateways on one glass card, primary first, dividers inset to the names; the sheet scrolls only when
- * there are more than fit.
- */
+/** The saved gateways straight on the sheet, the one in use first; it scrolls only when there are more than fit. */
 @Composable
 internal fun GatewaysSheetList(
     choices: GatewayChoices,
@@ -183,191 +201,230 @@ internal fun GatewaysSheetList(
     onClientCert: (SavedGateway) -> Unit,
     onSameMachine: (SavedGateway) -> Unit,
     onLocalUrl: (SavedGateway) -> Unit,
+    modifier: Modifier = Modifier,
+    /** The one whose own page shows instead of the list. */
+    open: SavedGateway? = null,
+    /** Turns to a gateway's own page. */
+    onMore: (SavedGateway) -> Unit = {},
+    /** Goes to the ways in to a gateway, where they are set up. */
+    onWays: (SavedGateway) -> Unit = {},
 ) {
     val list = choices.list
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(max = 480.dp)
-            .verticalScrollWithBar()
-            .padding(horizontal = 12.dp, vertical = 2.dp),
-    ) {
-        Surface(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth()) {
-                list.ordered.forEachIndexed { i, gateway ->
-                    if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 62.dp).height(1.dp).background(Theme[colors][stroke]))
-                    GatewayRow(
-                        gateway = gateway,
-                        primary = gateway.url == list.primary?.url,
-                        // With one gateway saved, "Primary" says nothing.
-                        showPrimary = list.gateways.size > 1,
-                        active = gateway.url == activeUrl,
-                        connectedAt = connectedAt.takeIf { gateway.url == activeUrl },
-                        signedIn = gateway.url in choices.signedIn,
-                        sameMachine = list.sameMachine(gateway.url).map { it.label },
-                        onClick = { onSwitch(gateway) },
-                        onSetPrimary = { onSetPrimary(gateway) },
-                        onRename = { onRename(gateway) },
-                        onRemove = { onRemove(gateway) },
-                        onClientCert = { onClientCert(gateway) },
-                        // With nothing else saved, there's no other address to pick.
-                        onSameMachine = { onSameMachine(gateway) }.takeIf { list.gateways.size > 1 },
-                        onLocalUrl = { onLocalUrl(gateway) },
-                    )
-                }
-            }
+    fun act(gateway: SavedGateway, action: GatewayAction) = when (action) {
+        GatewayAction.MakePrimary -> onSetPrimary(gateway)
+        GatewayAction.Rename -> onRename(gateway)
+        GatewayAction.SameMachine -> onSameMachine(gateway)
+        GatewayAction.HomeAddress -> onLocalUrl(gateway)
+        GatewayAction.ClientCertificate -> onClientCert(gateway)
+        GatewayAction.Remove -> onRemove(gateway)
+    }
+    val certificates = clientCertificatesAvailable()
+    @Composable
+    fun look(gateway: SavedGateway): GatewayLook {
+        val primary = gateway.url == list.primary?.url
+        // With one gateway saved, "primary" says nothing, and there's no other address to pick.
+        val others = list.gateways.size > 1
+        val active = gateway.url == activeUrl
+        val signedIn = gateway.url in choices.signedIn
+        return GatewayLook(
+            facts = gatewayFacts(gateway, active, primary && others, signedIn, connectedAt),
+            active = active,
+            signedIn = signedIn,
+            // The words say it; the moon beside the world repeats it. One that needs nothing said has none.
+            mark = when {
+                active && signedIn && connectedAt != null -> WorldMark(1f, PhaseTone.Lit)
+                active || !signedIn -> WorldMark(0f, PhaseTone.Quiet)
+                else -> null
+            },
+            actions = gatewayActions(gateway, primary, others, certificates, desktop = isDesktop),
+        )
+    }
+    if (open != null) {
+        GatewayPage(
+            open, look(open), modifier,
+            connectedAt = connectedAt.takeIf { open.url == activeUrl },
+            sameMachine = list.sameMachine(open.url).map { it.label },
+            onWays = { onWays(open) },
+            onAction = { act(open, it) },
+        )
+        return
+    }
+    Column(modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScrollWithBar()) {
+        for (gateway in list.ordered.sortedBy { it.url != activeUrl }) key(gateway.url) {
+            GatewayRow(gateway, look(gateway), onClick = { onSwitch(gateway) }, onMore = { onMore(gateway) }, onAction = { act(gateway, it) })
         }
     }
 }
 
+/** What the list and a gateway's own page both show of it: the [facts] in words, a line each, and what can be done with it. */
+private class GatewayLook(val facts: List<String>, val active: Boolean, val signedIn: Boolean, val mark: WorldMark?, val actions: List<GatewayAction>)
+
+/**
+ * What sets a gateway apart, in words. For the one in use two facts, that it is and how it is connected; for another at most
+ * one, that it is the primary or has to be signed in to.
+ */
 @Composable
-private fun GatewayRow(
-    gateway: SavedGateway,
-    primary: Boolean,
-    showPrimary: Boolean,
-    active: Boolean,
-    /** The address the live socket is on, when this is the gateway in use and one is connected. */
-    connectedAt: String?,
-    signedIn: Boolean,
-    /** What the other addresses for the same machine are called; empty when it's in no group. */
-    sameMachine: List<String>,
-    onClick: () -> Unit,
-    onSetPrimary: () -> Unit,
-    onRename: () -> Unit,
-    onRemove: () -> Unit,
-    onClientCert: () -> Unit,
-    onSameMachine: (() -> Unit)?,
-    onLocalUrl: () -> Unit,
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-    // The same choices as the ⋮ menu, at the pointer from a right-click on the desktop.
+private fun gatewayFacts(gateway: SavedGateway, active: Boolean, primary: Boolean, signedIn: Boolean, connectedAt: String?): List<String> {
+    val home = gateway.localGatewayUrl?.value
+    return listOfNotNull(
+        when {
+            active -> if (primary) Res.string.moon_lists_gw_in_use_primary else Res.string.luna_onb_gw_in_use
+            primary -> if (signedIn) Res.string.gateways_primary else Res.string.moon_lists_gw_primary_signed_out
+            else -> Res.string.gateways_signed_out.takeIf { !signedIn }
+        },
+        when {
+            !active -> null
+            !signedIn -> Res.string.gateways_signed_out
+            connectedAt == null -> Res.string.app_not_connected
+            home == null -> Res.string.app_connected
+            // Through the parsed address: the socket's is normalised, the setting is as typed.
+            connectedAt == home -> Res.string.moon_lists_gw_connected_home
+            else -> Res.string.moon_lists_gw_connected_public
+        },
+    ).map { stringResource(it) }
+}
+
+/** A gateway to switch to; the one in use is larger, its name in the serif under the word that it is. */
+@Composable
+private fun GatewayRow(gateway: SavedGateway, look: GatewayLook, onClick: () -> Unit, onMore: () -> Unit, onAction: (GatewayAction) -> Unit) {
+    // The page's choices at the pointer too, from a right-click on the desktop.
     var contextOpen by remember { mutableStateOf(false) }
-    val makePrimary = stringResource(Res.string.gateways_make_primary)
-    val rename = stringResource(Res.string.gateways_rename)
-    val remove = stringResource(Res.string.common_remove)
-    val sameMachineAs = stringResource(Res.string.gateways_same_machine)
-    val homeAddress = stringResource(Res.string.gateways_home_address)
-    RowContextMenu(contextOpen, onDismiss = { contextOpen = false }) {
-        listOfNotNull(
-            RowMenuItem(makePrimary, Lucide.Star, run = onSetPrimary).takeIf { !primary },
-            RowMenuItem(rename, Lucide.Pencil, run = onRename),
-            onSameMachine?.let { RowMenuItem(sameMachineAs, Lucide.Network, run = it) },
-            RowMenuItem(homeAddress, Lucide.House, run = onLocalUrl),
-            RowMenuItem(remove, Lucide.Trash2, destructive = true, run = onRemove),
-        )
+    if (isDesktop) {
+        val names = GatewayAction.entries.associateWith { gatewayActionText(it) }
+        RowContextMenu(contextOpen, onDismiss = { contextOpen = false }) {
+            look.actions.map { action ->
+                RowMenuItem(names.getValue(action), action.icon, destructive = action == GatewayAction.Remove) { onAction(action) }
+            }
+        }
     }
+    GatewayLine(
+        onClick = onClick,
+        modifier = Modifier
+            .then(if (isDesktop) Modifier.onSecondaryPress { contextOpen = true } else Modifier)
+            .semantics { selected = look.active },
+        mark = { World(gateway.label, size = if (look.active) MARK_WIDTH else 36.dp, mark = look.mark) },
+        end = {
+            IconButton(
+                Glyphs.Ellipsis, contentDescription = stringResource(Res.string.gateways_more_for, gateway.label), onClick = onMore,
+                tint = Theme[colors][textTertiary],
+            )
+        },
+    ) {
+        if (look.active) Text(look.facts.first(), style = Theme[typography][caption], color = Theme[colors][textTertiary])
+        Text(
+            gateway.label,
+            style = if (look.active) Theme[typography][heading] else lunaRowWords,
+            color = Theme[colors][text],
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        // One with a name says where it is; one without is called by its address already.
+        val address = gateway.url.substringAfter("://").takeIf { !look.active && look.signedIn && it != gateway.label }
+        val quiet = (if (look.active) look.facts.drop(1) else look.facts) + listOfNotNull(address)
+        if (quiet.isNotEmpty()) {
+            Text(quiet.joinToString(", "), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A row of the sheet: the [mark] in the column of the worlds, the [words] beside it, and the key its [end] holds. */
+@Composable
+private fun GatewayLine(
+    onClick: () -> Unit,
+    mark: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    end: (@Composable () -> Unit)? = null,
+    words: @Composable ColumnScope.() -> Unit,
+) {
+    val press = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .padding(horizontal = ROW_SIDE)
+            .clip(shape)
+            .background(pressFill(press))
             .handCursor()
-            .clickable(onClick = onClick)
-            .then(if (isDesktop) Modifier.onSecondaryPress { contextOpen = true } else Modifier)
-            .semantics { selected = active }
-            .padding(start = 12.dp, end = 0.dp, top = 10.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .clickable(press, rememberHoverIndication(Theme[colors][text], shape), role = Role.Button, onClick = onClick)
+            .then(modifier)
+            .heightIn(min = 60.dp)
+            // An icon key's glyph ends on the sheet's margin; its target reaches on to the row's own edge.
+            .padding(start = SheetGutter - ROW_SIDE, end = if (end == null) SheetGutter - ROW_SIDE else 1.dp, top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val initial = gateway.label.firstOrNull()?.takeIf { it.isLetter() }
-        // A gateway known only by its address gets a server, not the first digit of its IP. The one in use is gold.
-        TintedIcon(
-            Lucide.Server.takeIf { initial == null },
-            Theme[colors][if (active) accent else tintPeriwinkle],
-            letter = initial?.uppercase(),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    gateway.label,
-                    style = Theme[typography][body].copy(fontWeight = FontWeight.Medium),
-                    color = Theme[colors][textColor],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (primary && showPrimary) Tag(stringResource(Res.string.gateways_primary))
-            }
-            val address = gateway.url.substringAfter("://").takeIf { gateway.name != null && it != gateway.label }
-            if (address != null || !signedIn) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (address != null) {
-                        Text(
-                            address,
-                            style = Theme[typography][code].copy(fontSize = 12.sp),
-                            color = Theme[colors][textTertiary],
-                            // Two lines: a LAN name beside the buttons does not fit on one, and one line cuts the
-                            // host mid-name rather than ending it.
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
-                    if (!signedIn) {
-                        Text(
-                            stringResource(if (address != null) Res.string.gateways_signed_out_after else Res.string.gateways_signed_out),
-                            style = Theme[typography][bodySmall].copy(fontSize = 12.sp),
-                            color = Theme[colors][warning],
-                            maxLines = 1,
-                        )
-                    }
+        Box(Modifier.width(MARK_WIDTH), contentAlignment = Alignment.Center) { mark() }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp), content = words)
+        end?.invoke()
+    }
+}
+
+/** How far a row's light stops short of the sheet's sides, as the kit's own rows do. */
+private val ROW_SIDE = 10.dp
+
+/** The column of the worlds, as wide as the one in use: every row's words start on the line its name does. */
+private val MARK_WIDTH = 52.dp
+
+/**
+ * A gateway's own page: its name, how it stands and its address, the way to it as a line of moons, then what can be done with
+ * it, each with what is set, and last taking it off the list.
+ */
+@Composable
+private fun GatewayPage(
+    gateway: SavedGateway,
+    look: GatewayLook,
+    modifier: Modifier,
+    /** The address the live socket is on, when this is the gateway in use and one is connected. */
+    connectedAt: String?,
+    /** What the other addresses for the same machine are called; empty when it's in no group. */
+    sameMachine: List<String>,
+    onWays: () -> Unit,
+    onAction: (GatewayAction) -> Unit,
+) {
+    val choice = savedTransport(gateway.url)
+    val unset = stringResource(Res.string.config_not_set)
+    Column(modifier.fillMaxWidth().verticalScrollWithBar()) {
+        SheetHeader(gateway.label, look.facts.joinToString("\n").ifEmpty { null })
+        CopyableOnDesktop {
+            Column(Modifier.fillMaxWidth().padding(horizontal = SheetGutter), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(gateway.url, style = Theme[typography][code], color = Theme[colors][textSecondary])
+                // Which of its two addresses the socket is on, where that isn't the one above.
+                if (connectedAt != null && connectedAt == gateway.localGatewayUrl?.value) {
+                    Text(stringResource(Res.string.gateways_connected_at, connectedAt), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
                 }
             }
-            if (sameMachine.isNotEmpty()) {
-                Text(
-                    stringResource(Res.string.gateways_same_machine_as, sameMachine.joinToString(", ")),
-                    style = Theme[typography][bodySmall].copy(fontSize = 12.sp),
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        }
+        WayLine(gateway.url, gateway.label, choice ?: TransportChoice(), Modifier.padding(horizontal = SheetGutter, vertical = 20.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal = LunaSheetCardEdge)) {
+            if (choice != null) {
+                LunaSheetRow(stringResource(Res.string.t4_section), subtitle = wayWords(gateway.url, choice), icon = Glyphs.Route, onClick = onWays, subtitleMaxLines = 2)
             }
-            // Which of its two addresses the socket is on right now, and which kind that is.
-            if (connectedAt != null) {
-                Text(
-                    stringResource(Res.string.gateways_connected_at, connectedAt),
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textSecondary],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                // Through the parsed address: the socket's is normalised, the setting is as typed.
-                val atHome = connectedAt == gateway.localGatewayUrl?.value
-                Text(
-                    stringResource(if (atHome) Res.string.gateways_via_home else Res.string.gateways_via_public),
-                    style = Theme[typography][caption],
-                    color = Theme[colors][if (atHome) accentText else textTertiary],
-                    maxLines = 1,
+            for (action in look.actions) {
+                if (action == GatewayAction.Remove) continue
+                LunaSheetRow(
+                    gatewayActionText(action),
+                    subtitle = when (action) {
+                        GatewayAction.MakePrimary -> stringResource(Res.string.moon_lists_gw_primary_detail)
+                        GatewayAction.SameMachine -> sameMachine.joinToString(", ").ifEmpty { unset }
+                        GatewayAction.HomeAddress -> gateway.localUrl?.ifBlank { null } ?: unset
+                        GatewayAction.ClientCertificate -> gateway.clientCertAlias ?: unset
+                        GatewayAction.Rename, GatewayAction.Remove -> null
+                    },
+                    icon = action.icon,
+                    onClick = { onAction(action) },
+                    titleMaxLines = 2,
+                    subtitleMaxLines = 2,
                 )
             }
         }
-        // The row says it's the one in use as selected; the check stays silent.
-        if (active) UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(20.dp))
-        DropdownMenu(
-            expanded = menuOpen,
-            onExpandedChange = { menuOpen = it },
-            // A phone's sheet sits at the bottom of the screen, with no room below the row; a desktop's is centred.
-            above = !isDesktop,
-            items = {
-                if (!primary) MenuAction(makePrimary, Lucide.Star, onClick = { menuOpen = false; onSetPrimary() })
-                MenuAction(rename, Lucide.Pencil, onClick = { menuOpen = false; onRename() })
-                onSameMachine?.let { MenuAction(sameMachineAs, Lucide.Network, onClick = { menuOpen = false; it() }) }
-                if (clientCertificatesAvailable() && (!isDesktop || gateway.url.startsWith("https://"))) MenuAction(stringResource(Res.string.gateways_client_cert), Lucide.ShieldCheck, onClick = { menuOpen = false; onClientCert() })
-                MenuAction(remove, Lucide.Trash2, onClick = { menuOpen = false; onRemove() })
-            },
-        ) {
-            val moreFor = stringResource(Res.string.gateways_more_for, gateway.label)
-            // A 48dp target with the glyph at the row's end, so the gap beside it stays the row's own.
-            Box(
-                Modifier.size(MinTouchTarget).clip(CircleShape).handCursor().clickable { menuOpen = true }
-                    .semantics { contentDescription = moreFor },
-                contentAlignment = Alignment.Center,
-            ) {
-                UnstyledIcon(Lucide.EllipsisVertical, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(18.dp))
-            }
+        SheetHairline()
+        Column(Modifier.fillMaxWidth().padding(horizontal = LunaSheetCardEdge)) {
+            LunaSheetRow(gatewayActionText(GatewayAction.Remove), icon = GatewayAction.Remove.icon, danger = true, onClick = { onAction(GatewayAction.Remove) })
         }
     }
 }
 
+/** Gives [gateway] a name, typed beside the world it will have by it; without one it goes by its address. */
 @Composable
 internal fun RenameGatewayDialog(gateway: SavedGateway?, onDismiss: () -> Unit, onRename: (SavedGateway, String) -> Unit) {
     var shown by remember { mutableStateOf(gateway) }
@@ -387,17 +444,18 @@ internal fun RenameGatewayDialog(gateway: SavedGateway?, onDismiss: () -> Unit, 
         title = stringResource(Res.string.gateways_rename_title),
         message = stringResource(Res.string.gateways_rename_detail),
         actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.app_save), onClick = submit, size = ButtonSize.Small)
+            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
+            Button(stringResource(Res.string.app_save), onClick = submit)
         },
     ) {
-        TextField(
-            state = name,
-            placeholder = g.url.substringAfter("://"),
-            autofocus = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            onKeyboardAction = { submit() },
-        )
+        val address = g.url.substringAfter("://")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            NameWorld(name.text.toString().trim().ifEmpty { address }, size = 44.dp)
+            NameField(
+                name, label = stringResource(Res.string.gateways_rename_title), hint = address,
+                modifier = Modifier.weight(1f), autofocus = true, onDone = submit,
+            )
+        }
     }
 }
 
@@ -423,8 +481,8 @@ private fun HomeAddressDialog(gateway: SavedGateway?, onDismiss: () -> Unit, onS
         title = stringResource(Res.string.gateways_home_address_title),
         message = stringResource(Res.string.gateways_home_address_detail, g.url.substringAfter("://")),
         actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.app_save), onClick = submit, size = ButtonSize.Small)
+            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
+            Button(stringResource(Res.string.app_save), onClick = submit)
         },
     ) {
         TextField(
@@ -448,15 +506,15 @@ internal fun RemoveGatewayDialog(gateway: SavedGateway?, onDismiss: () -> Unit, 
         title = stringResource(Res.string.gateways_remove_title),
         message = stringResource(Res.string.gateways_remove_detail, g.label),
         actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(Res.string.common_remove), onClick = { onDismiss(); onRemove(g) }, variant = ButtonVariant.Danger, size = ButtonSize.Small)
+            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
+            Button(stringResource(Res.string.common_remove), onClick = { onDismiss(); onRemove(g) }, variant = ButtonVariant.Danger)
         },
     )
 }
 
 /**
  * Which saved gateway [gateway] is the same machine as, from the [others] saved, or none; [partners] are the ones it
- * is already grouped with, ticked. The app moves between them when the one in use stops answering.
+ * is already grouped with, their moons lit. The app moves between them when the one in use stops answering.
  */
 @Composable
 internal fun SameMachineDialog(
@@ -482,41 +540,44 @@ internal fun SameMachineDialog(
         title = stringResource(Res.string.gateways_same_machine),
         message = stringResource(Res.string.gateways_same_machine_detail, g.label),
         actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
         },
     ) {
         // Scrolls in a short landscape window without pushing the Cancel button out of sight.
-        Column(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 240.dp).verticalScrollWithBar()) {
-            MachineOption(stringResource(Res.string.gateways_same_machine_none), selected = shownPartners.isEmpty()) { onPick(g, null) }
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 280.dp).verticalScrollWithBar().selectableGroup()) {
             shownOthers.forEach { other ->
-                MachineOption(other.label, selected = other.url in shownPartners) { onPick(g, other) }
+                MachineOption(other.label, selected = other.url in shownPartners, world = true) { onPick(g, other) }
             }
+            MachineOption(stringResource(Res.string.gateways_same_machine_none), selected = shownPartners.isEmpty(), world = false) { onPick(g, null) }
         }
     }
 }
 
+/** One of the machines to pick from, ending in its moon: lit for the picked one. [world]: it is a gateway, with a world of its own. */
 @Composable
-private fun MachineOption(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun MachineOption(label: String, selected: Boolean, world: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = if (isDesktop) 36.dp else 48.dp)
-            .clip(RoundedCornerShape(Theme[radii][radiusLarge]))
+            .heightIn(min = if (isDesktop) 40.dp else MinTouchTarget)
+            .clip(shape)
             .handCursor()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = if (isDesktop) 7.dp else 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .selectable(selected, null, rememberHoverIndication(Theme[colors][text], shape), role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (world) World(label, size = 28.dp)
         Text(
             label,
-            style = Theme[typography][body],
-            color = Theme[colors][if (selected) accentText else text],
-            maxLines = 1,
+            style = lunaRowWords,
+            color = Theme[colors][if (world || selected) text else textSecondary],
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (selected) UnstyledIcon(Lucide.Check, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(16.dp))
+        PhaseMark(if (selected) 1f else 0f, size = 14.dp, tone = if (selected) PhaseTone.Lit else PhaseTone.Quiet)
     }
 }
 
@@ -546,8 +607,8 @@ internal fun ClientCertDialog(gateway: SavedGateway?, onDismiss: () -> Unit, onS
         title = stringResource(Res.string.gateways_client_cert),
         message = stringResource(if (isDesktop) Res.string.gateways_client_cert_detail_desktop else Res.string.gateways_client_cert_detail, g.label),
         actions = {
-            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
-            Button(stringResource(if (g.clientCertAlias == null) Res.string.gateways_pick else Res.string.gateways_change), onClick = picker::pick, size = ButtonSize.Small)
+            Button(stringResource(Res.string.common_cancel), onClick = onDismiss, variant = ButtonVariant.Ghost)
+            Button(stringResource(if (g.clientCertAlias == null) Res.string.gateways_pick else Res.string.gateways_change), onClick = picker::pick)
         },
     ) {
         val alias = g.clientCertAlias
@@ -555,13 +616,13 @@ internal fun ClientCertDialog(gateway: SavedGateway?, onDismiss: () -> Unit, onS
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     alias,
-                    style = Theme[typography][code].copy(fontSize = 11.5.sp),
+                    style = Theme[typography][code],
                     color = Theme[colors][textSecondary],
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Button(stringResource(if (isDesktop) Res.string.client_cert_clear_selection else Res.string.gateways_clear), onClick = { onDismiss(); onSet(g, null) }, variant = ButtonVariant.Ghost, size = ButtonSize.Small)
+                Button(stringResource(if (isDesktop) Res.string.client_cert_clear_selection else Res.string.gateways_clear), onClick = { onDismiss(); onSet(g, null) }, variant = ButtonVariant.Ghost)
             }
         }
     }

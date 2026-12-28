@@ -29,7 +29,7 @@
     <string name="approvals3_rules_none">Nenhuma regra de sempre permitir.</string>
     <string name="approvals3_rules_failed">Não foi possível ler as regras do gateway.</string>
     <string name="approvals3_rules_unavailable">Entre num gateway para ver as regras.</string>
-    <string name="approvals3_rules_no_plugin">Notas e datas de validade precisam do plugin kyllene-approval-rules no gateway.</string>
+    <string name="approvals3_rules_no_plugin">Notas e datas de validade precisam do plugin approval-rules no gateway.</string>
     <string name="approvals3_rules_add">Adicionar regra</string>
     <string name="approvals3_rules_add_message">O Hermes vai rodar sem perguntar o que combinar: um comando exato, um padrão como “git status *” ou o nome de um padrão.</string>
     <string name="approvals3_rules_add_hint">Comando, padrão ou nome</string>
@@ -45,8 +45,8 @@
     <string name="approvals3_confirm">Confirmar Permitir</string>
     <string name="approvals3_confirm_setting_detail">Digital, rosto ou bloqueio de tela antes de Permitir, no app e pela notificação. Negar nunca pede. Também vale para desligar as aprovações.</string>
     <string name="approvals3_confirm_off">Não</string>
-    <string name="approvals3_confirm_first">Primeiro de cada chat</string>
-    <string name="approvals3_confirm_every">Todo Permitir</string>
+    <string name="approvals3_confirm_first">Uma vez por chat</string>
+    <string name="approvals3_confirm_every">Toda vez</string>
     <string name="approvals3_confirm_title">Confirme que é você</string>
     <string name="approvals3_confirm_detail">O Hermes vai rodar este comando no seu computador</string>
     <string name="approvals3_confirm_off_title">Desligar as aprovações?</string>

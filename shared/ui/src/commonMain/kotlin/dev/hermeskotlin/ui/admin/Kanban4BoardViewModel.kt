@@ -3,10 +3,15 @@ package dev.hermeskotlin.ui.admin
 import androidx.lifecycle.viewModelScope
 import dev.hermeskotlin.core.admin.KanbanBoards
 import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
+import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.kanban4.Kanban4Api
 import dev.hermeskotlin.core.kanban4.Kanban4BoardView
 import dev.hermeskotlin.core.kanban4.Kanban4Events
 import dev.hermeskotlin.core.kanban4.Kanban4TaskDetail
+import dev.hermeskotlin.core.kanban4.KanbanRecovery
+import dev.hermeskotlin.core.kanban4.RecoveryResult
+import dev.hermeskotlin.core.kanban4.recover
+import dev.hermeskotlin.core.kanban4.recovery
 import dev.hermeskotlin.core.kanban4.kanban4Changed
 import dev.hermeskotlin.core.kanban4.kanban4Moved
 import dev.hermeskotlin.core.kanban4.kanban4Slug
@@ -34,6 +39,7 @@ data class Kanban4UiState(
     /** The task whose sheet is open, and what was read of it. */
     val open: String? = null,
     val detail: Kanban4TaskDetail? = null,
+    val detailError: AdminNotice? = null,
     /** The board's event socket is open: changes show as they happen. */
     val live: Boolean = false,
 ) {
@@ -56,11 +62,16 @@ class Kanban4BoardViewModel(
     val state: StateFlow<Kanban4UiState> = _state.asStateFlow()
 
     private var quietRead: Job? = null
+    private var taskRead: Job? = null
+
+    internal fun boundTo(url: GatewayUrl, p: String?) = gateway == url && profile == p
 
     /** A task to show once the board is read (a receipt card's tap, chatfinish5): the board it's on and its id. */
     private var focus: Pair<String?, String>? = null
 
     override fun reset() {
+        quietRead?.cancel()
+        taskRead?.cancel()
         focus = null
         _state.value = Kanban4UiState()
     }
@@ -70,39 +81,54 @@ class Kanban4BoardViewModel(
      * the board no longer holds, or a board that's gone, is said in words ([chatFinish5TaskGone]).
      */
     fun focusTask(board: String?, id: String) {
+        closeTask()
+        dismissNotice()
         focus = board to id
         val s = _state.value
         when {
             board != null && s.boards == null -> _state.update { it.copy(board = board) }
-            board != null && board != s.shownBoard -> pickBoard(board)
+            board != null && board != s.shownBoard -> selectBoard(board)
             // Read again: the task was made since the board was last read.
             s.view != null -> readBoard(showLoading = false)
         }
     }
 
     private fun applyFocus(view: Kanban4BoardView) {
-        val (_, id) = focus ?: return
+        val (board, id) = focus ?: return
         focus = null
         val task = view.task(id)
-        if (task == null) {
+        if (task == null || id.isBlank() || id == "." || id == ".." || '/' in id || (board != null && board != _state.value.shownBoard)) {
             notify(chatFinish5TaskGone(id))
             return
         }
-        _state.update { it.copy(lane = task.status, open = id, detail = null) }
+        _state.update { it.copy(lane = task.status, open = id, detail = null, detailError = null) }
         readTask(id)
     }
 
     override fun refresh() {
         _state.update { it.copy(loading = true, loadError = null) }
         load({ url, p -> api.boards(url, p) }, onError = { e -> _state.update { it.copy(loading = false, loadError = e) } }) { boards ->
-            _state.update { s -> s.copy(boards = boards, board = s.board?.takeIf { b -> boards.boards.any { it.slug == b && !it.archived } }) }
+            val previous = _state.value.shownBoard
+            val picked = _state.value.board?.takeIf { slug -> boards.boards.any { it.slug == slug && !it.archived } }
+            if ((picked ?: boards.current) != previous) {
+                closeTask()
+                _state.update { it.copy(view = null, live = false) }
+            }
+            _state.update { it.copy(boards = boards, board = picked) }
             readBoard(showLoading = true)
         }
     }
 
     fun pickBoard(slug: String) {
-        _state.update { it.copy(board = slug, view = null, open = null, detail = null) }
-        readBoard(showLoading = true)
+        focus = null
+        selectBoard(slug)
+    }
+
+    private fun selectBoard(slug: String) {
+        closeTask()
+        dismissNotice()
+        _state.update { it.copy(board = slug, view = null, loadError = null, live = false) }
+        if (_state.value.boards != null) readBoard(showLoading = true)
     }
 
     fun pickLane(lane: String) = _state.update { it.copy(lane = lane) }
@@ -119,8 +145,8 @@ class Kanban4BoardViewModel(
             if (gateway != url || profile != p || _state.value.shownBoard != board) return@launch
             when (result) {
                 is ApiResult.Success -> {
-                    _state.update { it.copy(view = result.value, loading = false, loadError = null) }
                     applyFocus(result.value)
+                    _state.update { it.copy(view = result.value, loading = false, loadError = null) }
                 }
                 else -> {
                     val notice = failure(result)
@@ -131,24 +157,73 @@ class Kanban4BoardViewModel(
         }
     }
 
+    private var recoveryNumber = 0L
+
+    /** Only called by the confirmation on the task sheet. A stale dialog cannot target a new card. */
+    internal fun recover(expected: Kanban4TaskDetail) {
+        val snapshot = _state.value
+        val board = snapshot.shownBoard ?: return
+        val id = expected.task.id
+        if (busy.value != null || snapshot.open != id) return
+        if (snapshot.detail !== expected) {
+            notify(AdminNotice(res = Res.string.tasks85_changed, error = true))
+            return
+        }
+        val action = expected.recovery() ?: return
+        act("recover:${++recoveryNumber}", { url, p ->
+            api.recover(url, p, board, expected) {
+                val current = _state.value
+                boundTo(url, p) && current.shownBoard == board && current.open == id && current.detail === expected
+            }
+        }) { result ->
+            if (_state.value.shownBoard != board || _state.value.open != id) return@act
+            val message = when (result) {
+                RecoveryResult.Changed -> Res.string.tasks85_changed
+                RecoveryResult.Unconfirmed -> Res.string.tasks85_invalid
+                RecoveryResult.Accepted -> if (action == KanbanRecovery.Unblock) Res.string.tasks85_unblocked else Res.string.tasks85_reclaimed
+            }
+            notify(AdminNotice(res = message, error = result != RecoveryResult.Accepted))
+            if (result == RecoveryResult.Accepted) {
+                _state.update { it.copy(detail = null) }
+                readBoard(showLoading = false)
+                readTask(id)
+            } else {
+                _state.update { it.copy(detail = null, detailError = AdminNotice(res = message, error = true)) }
+            }
+        }
+    }
+
     fun openTask(id: String) {
-        _state.update { it.copy(open = id, detail = null) }
+        val task = _state.value.view?.task(id)
+        if (task == null || id.isBlank() || id == "." || id == ".." || '/' in id) {
+            notify(chatFinish5TaskGone(id))
+            return
+        }
+        dismissNotice()
+        _state.update { it.copy(lane = task.status, open = id, detail = null, detailError = null) }
         readTask(id)
     }
 
-    fun closeTask() = _state.update { it.copy(open = null, detail = null) }
+    fun closeTask() {
+        taskRead?.cancel()
+        _state.update { it.copy(open = null, detail = null, detailError = null) }
+    }
 
     private fun readTask(id: String) {
         val url = gateway ?: return
         val p = profile
         val board = _state.value.shownBoard
-        viewModelScope.launch {
+        taskRead?.cancel()
+        taskRead = viewModelScope.launch {
             val result = api.task(url, p, board, id)
-            if (gateway != url || profile != p || _state.value.open != id) return@launch
-            when (result) {
-                is ApiResult.Success -> _state.update { it.copy(detail = result.value) }
-                else -> failure(result)?.let(::notify)
+            if (!boundTo(url, p) || _state.value.shownBoard != board || _state.value.open != id) return@launch
+            val detail = (result as? ApiResult.Success)?.value?.takeIf { it.task.id == id }
+            val error = when {
+                detail != null -> null
+                result is ApiResult.Success -> AdminNotice(res = Res.string.tasks85_invalid, error = true)
+                else -> failure(result)
             }
+            _state.update { it.copy(detail = detail, detailError = error) }
         }
     }
 
@@ -156,6 +231,12 @@ class Kanban4BoardViewModel(
     fun move(id: String, lane: String) {
         val before = _state.value.view?.task(id) ?: return
         if (before.status == lane) return
+        // A Move form may already have been open when the task became blocked.
+        val shown = _state.value.detail?.task?.takeIf { it.id == id }
+        if (lane == "ready" && (before.status == "blocked" || shown?.status == "blocked")) {
+            notify(AdminNotice(res = Res.string.tasks85_changed, error = true))
+            return
+        }
         optimistic(
             id,
             show = { view -> kanban4Moved(view, id, lane) },
@@ -180,21 +261,30 @@ class Kanban4BoardViewModel(
         id: String,
         show: (Kanban4BoardView) -> Kanban4BoardView,
         undo: (Kanban4BoardView) -> Kanban4BoardView,
-        call: suspend (url: dev.hermeskotlin.core.gateway.GatewayUrl, profile: String?, board: String?) -> ApiResult<Unit>,
+        call: suspend (url: GatewayUrl, profile: String?, board: String?) -> ApiResult<Unit>,
     ) {
-        val url = gateway ?: return
-        val p = profile
+        if (busy.value != null || gateway == null) return
         val board = _state.value.shownBoard
-        _state.update { s -> s.copy(view = s.view?.let(show), detail = s.detail?.let { d -> s.view?.let(show)?.task(id)?.let { d.copy(task = it) } ?: d }) }
-        viewModelScope.launch {
+        fun change(transform: (Kanban4BoardView) -> Kanban4BoardView) {
+            _state.update { state ->
+                val updated = state.view?.let(transform)
+                val task = updated?.task(id)
+                // A late refusal must not replace the sheet of another task, or its full summary with a preview.
+                val detail = state.detail
+                state.copy(view = updated, detail = if (task != null && detail?.task?.id == id) {
+                    detail.copy(task = detail.task.copy(assignee = task.assignee, status = task.status))
+                } else detail)
+            }
+        }
+        change(show)
+        act("edit", { url, p ->
             val result = call(url, p, board)
-            if (gateway != url || profile != p || _state.value.shownBoard != board) return@launch
-            if (result is ApiResult.Success) {
+            if (result !is ApiResult.Success && boundTo(url, p) && _state.value.shownBoard == board) change(undo)
+            result
+        }) {
+            if (_state.value.shownBoard == board) {
                 readBoard(showLoading = false)
                 if (_state.value.open == id) readTask(id)
-            } else {
-                _state.update { s -> s.copy(view = s.view?.let(undo), detail = s.detail?.let { d -> s.view?.let(undo)?.task(id)?.let { d.copy(task = it) } ?: d }) }
-                failure(result)?.let(::notify)
             }
         }
     }
@@ -202,7 +292,9 @@ class Kanban4BoardViewModel(
     fun comment(id: String, body: String) {
         if (body.isBlank()) return
         val board = _state.value.shownBoard
-        act("comment", { url, p -> api.comment(url, p, board, id, body) }) { readTask(id) }
+        act("comment", { url, p -> api.comment(url, p, board, id, body) }) {
+            if (_state.value.shownBoard == board && _state.value.open == id) readTask(id)
+        }
     }
 
     fun create(title: String, body: String, assignee: String) {
@@ -219,7 +311,8 @@ class Kanban4BoardViewModel(
         if (name.isBlank()) return
         val slug = kanban4Slug(name)
         act("board", { url, p -> api.createBoard(url, p, slug, name) }) {
-            _state.update { it.copy(board = slug) }
+            closeTask()
+            _state.update { it.copy(board = slug, view = null, live = false) }
             refresh()
         }
     }

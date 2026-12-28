@@ -32,6 +32,16 @@ class DraftStore(private val store: KeyValueStore) {
     suspend fun set(gateway: GatewayUrl, chat: String?, text: String, profile: String? = null) =
         update(gateway, chat, profile) { text }
 
+    /** Never tombstone different text saved by another window during an explicit transfer. */
+    suspend fun retireTransfer86(gateway: GatewayUrl, chat: String?, profile: String?, expected: String): Boolean {
+        var matched = false
+        update(gateway, chat, profile) { saved ->
+            matched = saved == null || saved == expected
+            if (matched) "" else saved.orEmpty()
+        }
+        return matched
+    }
+
     /** Recover a refused send ahead of any draft still being saved as the user switched chats. */
     suspend fun prepend(gateway: GatewayUrl, chat: String?, text: String, profile: String?) =
         update(gateway, chat, profile) { later -> listOfNotNull(text, later).joinToString("\n\n") }

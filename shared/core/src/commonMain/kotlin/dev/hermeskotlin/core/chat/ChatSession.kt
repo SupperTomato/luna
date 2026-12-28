@@ -83,7 +83,7 @@ import kotlinx.serialization.json.put
  * The transcript loads a page at a time: the newest on opening, older ones through [loadOlder].
  *
  * [profile] names the Hermes profile the chat belongs to (null: the gateway's launch profile). Only
- * create, resume and REST calls carry it; the gateway scopes the rest by the runtime session.
+ * create, resume, approval.save_rule and REST calls carry it; the gateway scopes the rest by the runtime session.
  */
 class ChatSession(
     val gateway: GatewayUrl,
@@ -314,7 +314,7 @@ class ChatSession(
                 _state.update {
                     val completion = end ?: GatewayEvent("message.complete", null, runtime, null)
                     it.withLiveReplyThread(null).reduce(completion, nowSeconds())
-                        .copy(inputRequests = emptyList())
+                        .finishInputs()
                 }
                 if (row != null && !linked) showStandaloneThreadInline(standaloneReplyThreadKey(row), row)
                 // An anonymous error or interruption may have no saved row to reload.
@@ -412,7 +412,12 @@ class ChatSession(
      * The stored row exists only after the first accepted prompt, or once a chat seeded with a starting instruction is
      * created; until then a reconnect re-creates.
      */
-    private var rowExists = initialStoredId != null
+    @kotlin.concurrent.Volatile private var rowExists = initialStoredId != null
+
+    // Legacy create can return a different id on each socket until a row actually exists.
+    val durableStoredId: String? get() = if (rowExists) state.value.storedSessionId else null
+    internal val outboxKey by lazy { newRequestId() }
+
     private val attachMutex = Mutex()
 
     /** Held by a [submit] from its uploads until its prompt is settled; see there. */
@@ -494,7 +499,7 @@ class ChatSession(
      * read under way for another reason shows it.
      */
     private val heldReactions = MutableStateFlow<List<GatewayEvent>>(emptyList())
-    private var jobs: List<Job> = emptyList()
+    @kotlin.concurrent.Volatile private var jobs: List<Job> = emptyList()
 
     /** What went out for each bubble marked by a [SendCheck], by key: a skill's bubble shows less than was sent. */
     private val unsettled = mutableMapOf<String, UnsettledPrompt>()
@@ -518,11 +523,15 @@ class ChatSession(
     private var rows: List<SessionMessage> = emptyList()
 
     /** The session the newest page was read from; prompts stored under an older one can't be cut at. */
-    private var rowsSessionId: String? = null
+    @kotlin.concurrent.Volatile private var rowsSource: TranscriptSource? = null
+    private val rowsSessionId: String? get() = rowsSource?.transcript
 
     /** Rows an older page found already loaded, as the transcript grew since: the next one reads past them. */
     private var olderSkew = 0
     private val historyMutex = Mutex()
+
+    /** A separate, read-only window. Never part of the contiguous rows, cache or rewind counts. */
+    val timeline = ConversationTimeline(this, sessions.timeline, scope)
 
     /**
      * Where the event stream stands, to pick it up after a drop: the seq of the last event applied, the runtime
@@ -538,6 +547,11 @@ class ChatSession(
 
     /** Live events held back while the gap before them is filled; null when nothing is being caught up. */
     private var held: MutableList<ReceivedEvent>? = null
+        set(value) {
+            field = value
+            approvalReplayPending.value = value != null
+        }
+    private val approvalReplayPending = MutableStateFlow(false)
 
     private class PendingResume(val client: JsonRpcClient, val boundary: ResumeBoundary = ResumeBoundary())
 
@@ -580,9 +594,46 @@ class ChatSession(
     /** The [turnStart] the loaded rows were last laid out with, so they're laid out again once it's known. */
     @kotlin.concurrent.Volatile private var rowsLaidOutFor: Double? = null
 
+    /** An explicit tap in tool details. A new chat may have identical row and call ids. */
+    suspend fun fullToolOutput(tool: ToolActivity): FullToolOutput {
+        val saved = tool.savedOutput ?: return FullToolOutput.Unavailable
+        val source = rowsSource ?: return FullToolOutput.Unavailable
+        val owner = jobs
+        fun current(): Boolean {
+            val chat = state.value
+            return owner.isNotEmpty() && jobs === owner && chat.storedSessionId == source.storedId &&
+                rowsSource === source && saved.transcript == source.transcript && (!saved.needsGateway || chat.savedCopyAt == null) &&
+                chat.messages.any { reply -> reply is ChatMessage.Assistant && reply.tools.any {
+                    it.savedOutput === saved && it.id == tool.id && it.name == tool.name && !it.running
+                } }
+        }
+        if (!saved.available || !current()) return FullToolOutput.Unavailable
+        // Even two steps with the same call id must have distinct durable result rows.
+        if (saved.needsGateway && rows.singleOrNull { it.resultRowId == saved.row.resultRowId } !== saved.row) {
+            return FullToolOutput.Unavailable
+        }
+        val output = sessions.toolOutputs.read(gateway, profile, source, tool, saved)
+        return if (current()) output else FullToolOutput.Unavailable
+    }
+
     /** Collected while the owning tool result is on screen. */
     fun pluginResults(tool: ToolActivity, parsing: CoroutineDispatcher = Dispatchers.Default) =
         followPluginResult(tool, connection.state, parsing)
+
+    /** Captures this exact attachment; the caller also checks account and screen ownership at dispatch. */
+    fun pluginForms(current: () -> Boolean): PluginForms? {
+        val lifetime = jobs
+        val chat = state.value
+        val target = resultTarget(chat, connection.state.value) ?: return null
+        if (lifetime.isEmpty() || !chat.historyRead) return null
+        val attachment = chat.attachment
+        val stored = chat.storedSessionId
+        return PluginForms(this, target.first, target.second) {
+            val now = state.value
+            jobs === lifetime && now.attachment === attachment && now.historyRead &&
+                now.storedSessionId == stored && resultTarget(now, connection.state.value) == target && current()
+        }
+    }
 
     /** Reads the turn-stats plugin's numbers for this chat once, and gives the stored replies shown so far theirs. */
     private suspend fun followTurnStats(lookup: suspend (GatewayUrl, String, String?) -> List<TurnStat>) {
@@ -610,8 +661,10 @@ class ChatSession(
     }
 
     fun stop() {
+        timeline.close()
         jobs.forEach { it.cancel() }
         jobs = emptyList()
+        _state.update { it.copy(approvalWithdrawals = emptyList()) }
     }
 
     /**
@@ -649,10 +702,27 @@ class ChatSession(
         voiceTurn: Boolean = false,
         replyThreadRoot: Long? = null,
         replyTo: ReplyQuote5? = null,
+        route86: RouteTurn86? = null,
     ): SendOutcome = submitPrompt(
         text, attachments, display, queue, voiceLive, resent = emptyList(), voiceTurn = voiceTurn, replyThreadRoot = replyThreadRoot,
-        replyTo = replyTo?.normalized(),
+        replyTo = replyTo?.normalized(), route86 = route86,
     )
+
+    /** A known refusal must leave a reviewed transfer claimable. submitPrompt still checks again at dispatch. */
+    internal suspend fun preflightTransfer86(hasFiles: Boolean, current: () -> Boolean): Boolean {
+        val client = connectedClient() ?: return false
+        return try {
+            client.spend?.preflight(profile, hasFiles)
+            true
+        } catch (e: RpcException) {
+            if (current()) _state.update { it.copy(error = e.message, refused = null) }
+            false
+        }
+    }
+
+    /** One already claimed transfer. Recheck its original socket and owner across attachment suspensions. */
+    internal suspend fun submitTransfer86(text: String, files: List<OutgoingAttachment>, current: () -> Boolean): SendOutcome =
+        submitPrompt(text, files, null, false, null, resent = emptyList(), transferCurrent = current)
 
     /** The socket that refused `reply_to` (Hermes before 1.0.8): its quotes go pasted into the text, as before. */
     @kotlin.concurrent.Volatile private var replyToRefusedBy: JsonRpcClient? = null
@@ -834,6 +904,10 @@ class ChatSession(
         }
     }
 
+    /** An outbox entry already checked against this sign-in cannot move sockets while it waits to upload. */
+    internal suspend fun submitOutbox(text: String, client: JsonRpcClient): SendOutcome =
+        submitPrompt(text, emptyList(), null, state.value.running, null, emptyList(), outboxClient = client)
+
     /** [submit], with [resent]: the `@file:` references, and their cards, of a prompt sent again ([resend]). */
     private suspend fun submitPrompt(
         text: String,
@@ -851,6 +925,9 @@ class ChatSession(
         voiceTurn: Boolean = false,
         talkReceipt: TalkReceipt? = null,
         replyTo: ReplyQuote5? = null,
+        outboxClient: JsonRpcClient? = null,
+        transferCurrent: (() -> Boolean)? = null,
+        route86: RouteTurn86? = null,
     ): SendOutcome {
         val trimmed = text.trim()
         if (trimmed.isEmpty() && attachments.isEmpty() && resent.isEmpty() && resentImages.isEmpty()) return SendOutcome.NotSent
@@ -932,12 +1009,20 @@ class ChatSession(
                 throw RpcException(JsonRpcClient.MESSAGE_TOO_LARGE, "${it.name} is larger than ${OutgoingAttachment.MAX_SIZE}, too large to send.")
             }
             val client = connectedClient() ?: throw RpcException(0, "Not connected to the gateway. Your message will need resending.")
+            if (outboxClient != null && client !== outboxClient) throw dev.hermeskotlin.core.rpc.spendRefusal("SPEND_CHANGED")
+            client.spend?.preflight(profile, attachments.isNotEmpty() || files.isNotEmpty() || stagedImages.isNotEmpty())
+            if (transferCurrent != null && (waited || !startsTurn || !transferCurrent())) throw StaleResume()
             standaloneThread = replyThreadRoot != null && !client.sessionAuthority
             if (standaloneThread) standaloneEarlyReceipts.value = emptyList()
+            route86?.checkCurrent(this, client)
             val runtimeId = ensureAttached(client)
+            route86?.apply(this, client)
             uploadClient = client
             uploadRuntimeId = runtimeId
-            attachments.forEach { a -> upload(client, runtimeId, a, queuedImages, stagedImages, key)?.let { files += it to a.toShown() } }
+            attachments.forEach { a ->
+                if (transferCurrent?.invoke() == false) throw StaleResume()
+                upload(client, runtimeId, a, queuedImages, stagedImages, key)?.let { files += it to a.toShown() }
+            }
             val refs = files.map { (ref, _) -> ref }
             // The session authority answers before the prompt's row is written; its turn's end names the row by this id.
             // On the bubble before it goes: a short turn can end before this reads the reply.
@@ -958,6 +1043,8 @@ class ChatSession(
                 talkReceipts.arm(talkReceipt, client, runtimeId, client.sessionAuthority, attached && (client.sessionAuthority || legacyIdle))
             }
             val standaloneStartsBeforeSubmit = if (standaloneThread) streamMutex.withLock { standaloneTurnStarts } else null
+            if (transferCurrent != null && (_state.value.running || !transferCurrent())) throw StaleResume()
+            route86?.checkCurrent(this, client, switched = true)
             submitted = true
             // Taken once, though the params may be built twice.
             val turnNote = if (voiceTurn) voiceTurnNote.also { voiceTurnNote = null } else null
@@ -1006,6 +1093,7 @@ class ChatSession(
                 // Refused before anything was admitted: once more without it, the quote pasted in, as before.
                 if (!quoted || !refusedUnknownParam5(e, "reply_to")) throw e
                 replyToRefusedBy = client
+                route86?.checkCurrent(this, client, switched = true)
                 client.request("prompt.submit", promptParams(false))
             } as? JsonObject
             result.long("execution_generation")?.let { executionGeneration = it }
@@ -2781,6 +2869,7 @@ class ChatSession(
         operation: String,
         changed: String,
         timeoutMs: Long = 30_000,
+        retryConflict: Boolean = true,
         payload: JsonObjectBuilder.() -> Unit,
     ): JsonObject? {
         suspend fun send(expectedRevision: Long, expectedGeneration: Long) = client.request(
@@ -2807,6 +2896,7 @@ class ChatSession(
             if (fresh == null || generation == null) throw RpcException(e.code, changed, e.reason, e.data)
             revision = fresh
             executionGeneration = generation
+            if (!retryConflict) throw RpcException(e.code, changed, e.reason, e.data)
             try {
                 send(fresh, generation)
             } catch (again: RpcException) {
@@ -3654,42 +3744,56 @@ class ChatSession(
      * Switches this chat's model. A new chat only remembers the pick for `session.create`; a live one
      * switches at once, or at the next turn when one is running. Pricey models ask to [confirm] first.
      */
-    suspend fun setModel(model: String, provider: String, confirm: Boolean = false): ModelSwitch {
+    suspend fun setModel(model: String, provider: String, confirm: Boolean = false): ModelSwitch =
+        switchModel86(model, provider, confirm, automatic = null)
+
+    private val modelMutex = Mutex()
+    val hasProjectModel86: Boolean
+        get() = projectBrief(_state.value.workingFolder ?: cwd)?.let { it.model != null && it.provider != null } == true
+
+    internal suspend fun switchModel86(model: String, provider: String, confirm: Boolean, automatic: RouteTurn86?): ModelSwitch = modelMutex.withLock {
         val previous = _state.value
         if (!rowExists && previous.runtimeSessionId == null) {
+            if (automatic != null) return@withLock ModelSwitch.Failed
             _state.update { it.copy(model = model, provider = provider) }
-            return ModelSwitch.Done
+            return@withLock ModelSwitch.Done
         }
         // A pick is the session's own model from now on, so a fallback mark ends with it.
-        _state.update { it.copy(model = model, provider = provider, modelFallback = null) }
-        return try {
+        if (automatic == null) _state.update { it.copy(model = model, provider = provider, modelFallback = null) }
+        try {
             val client = connectedClient() ?: throw RpcException(0, "Not connected to the gateway.")
+            automatic?.checkCurrent(this, client)
             // --session: a pick on the phone must not quietly rewrite the profile default (config.yaml).
             suspend fun overConfigSet() = configSet("model", JsonPrimitive("$model --provider $provider --session")) {
                 if (confirm) put("confirm_expensive_model", true)
             }
             val result = if (client.sessionAuthority) {
                 try {
-                    mutateModel(client, model, provider, confirm)
+                    mutateModel(client, model, provider, confirm, automatic != null)
                 } catch (e: RpcException) {
                     // Every session authority so far (hermes-agent v0.22.1 on) has it; one that doesn't gets the old call.
-                    if (e.code != METHOD_NOT_FOUND) throw e
+                    if (automatic != null || e.code != METHOD_NOT_FOUND) throw e
                     overConfigSet()
                 }
             } else {
                 overConfigSet()
             }
+            automatic?.checkCurrent(this, client)
             // The session authority marks a guarded pick with both; key on either.
             if (result.boolean("confirm_required") == true || result.string("status") == "confirmation_required") {
-                _state.update { it.copy(model = previous.model, provider = previous.provider) }
+                if (automatic == null) _state.update { it.copy(model = previous.model, provider = previous.provider) }
                 modelConfirm = result.string("confirm")?.let { Triple(model, provider, it) }
                 ModelSwitch.NeedsConfirmation(result.string("confirm_message") ?: "This model costs more than usual. Switch anyway?")
+            } else if (automatic != null && !automatic.accepted(result)) {
+                ModelSwitch.Failed
             } else {
+                if (automatic != null) _state.update { it.copy(model = model, provider = provider) }
                 ModelSwitch.Done
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (automatic != null) return@withLock ModelSwitch.Failed
             _state.update { it.copy(model = previous.model, provider = previous.provider, error = e.message ?: "Couldn't switch the model.") }
             ModelSwitch.Failed
         }
@@ -3740,12 +3844,12 @@ class ChatSession(
      * `confirmation_required` with a `confirm` token, and only that token applies it; [confirm] sends the one the
      * gateway gave for this pick. A pick during a turn is deferred to the next one, which is still a switch.
      */
-    private suspend fun mutateModel(client: JsonRpcClient, model: String, provider: String, confirm: Boolean): JsonObject? {
+    private suspend fun mutateModel(client: JsonRpcClient, model: String, provider: String, confirm: Boolean, automatic: Boolean): JsonObject? {
         val runtimeId = ensureAttached(client)
         val token = modelConfirm?.takeIf { confirm && it.first == model && it.second == provider }?.third
         modelConfirm = null
         return try {
-            mutateFenced(client, runtimeId, "model", CHANGED_WHILE_SWITCHING) {
+            mutateFenced(client, runtimeId, "model", CHANGED_WHILE_SWITCHING, retryConflict = !automatic) {
                 put("model", model)
                 put("provider", provider)
                 token?.let { put("confirm", it) }
@@ -3984,22 +4088,57 @@ class ChatSession(
     fun showModel(model: String?, provider: String?, error: String? = null) =
         _state.update { if (error != null) it.copy(error = error) else it.copy(model = model, provider = provider) }
 
+    suspend fun saveApprovalRule(card: ExpiredApproval, confirmed: Boolean) = _state.saveApprovalRule(this, card, confirmed)
+
+    fun dismissExpiredApproval(card: ExpiredApproval) = _state.update { it.replaceExpired(card, null) }
+
+    /** One explicit tap, not an outbox. Wait for this socket's snapshot and any buffered
+     * withdrawals, then consume the exact, continuously pending instance before sending. */
+    private suspend fun claimApproval(request: InputRequest.Approval, result: JsonObject): JsonRpcClient? {
+        val choice = result.string("choice")?.let(ApprovalChoice::fromWire) ?: return null
+        if (choice !in request.choices || jobs.isEmpty() || _state.value.inputRequests.none { it === request }) return null
+        return withTimeoutOrNull(5_000L) {
+            val link = connection.state.first { it !is ConnectionState.Connecting && it !is ConnectionState.Reconnecting }
+            val client = (link as? ConnectionState.Connected)?.takeIf { it.gateway == gateway }?.client
+                ?: return@withTimeoutOrNull null
+            // followConnection owns the resume. Never create a runtime or retry a failed resume for an answer.
+            if (!isAttachedTo(client)) {
+                _state.first { isAttachedTo(client) || it.attachment is Attachment.Failed || it.inputRequests.none { r -> r === request } }
+            }
+            attachMutex.withLock {
+                approvalReplayPending.first { !it }
+                streamMutex.withLock {
+                    if (jobs.isEmpty() || connectedClient() !== client || !isAttachedTo(client) || request.timedOut ||
+                        held != null || gapHeld != null || pendingGapClient === client
+                    ) return@withTimeoutOrNull null
+                    val before = _state.getAndUpdate { state ->
+                        if (state.inputRequests.any { it === request }) state.retireApproval(request) else state
+                    }
+                    client.takeIf { before.inputRequests.any { it === request } }
+                }
+            }
+        }
+    }
+
     /**
-     * Sends [result] as the answer to [request] (see [InputAnswers]). The request leaves the state
-     * once the answer is out; another client may have answered first, which the gateway ignores.
+     * Sends [result] as the answer to [request] (see [InputAnswers]). Approvals are consumed
+     * before the send: losing the receipt is not permission to answer a second time.
      */
     suspend fun answer(request: InputRequest, result: JsonObject): Boolean {
-        val client = connectedClient() ?: run {
+        val client = if (request is InputRequest.Approval) {
+            claimApproval(request, result) ?: return false
+        } else connectedClient() ?: run {
             _state.update { it.copy(error = "Not connected to the gateway. Answer again once it reconnects.") }
             return false
         }
+        if (request is InputRequest.Approval && (connectedClient() !== client || !isAttachedTo(client))) return false
         return try {
             val delivery = request.delivery
             val method = InputRequest.respondMethod(request)
             if (delivery is InputRequestDelivery.PendingControl && method != null) {
                 // Refused before attaching, so nothing at all goes out.
                 InputRequest.pendingControlRefusal(request, result)?.let { throw IllegalArgumentException(it) }
-                val runtimeId = liveRuntimeId(client) ?: ensureAttached(client)
+                val runtimeId = liveRuntimeId(client) ?: if (request is InputRequest.Approval) return false else ensureAttached(client)
                 client.request(method, InputRequest.pendingControlParams(request, runtimeId, result))
             } else if (locksClarify(request, result) && request.id !in receivedRequests) {
                 // Asked while another client held the chat: locked a question at a time, as Desktop answers a batch.
@@ -4015,7 +4154,9 @@ class ChatSession(
             } else {
                 client.respond(request.id, result)
             }
-            _state.update { state -> state.copy(inputRequests = state.inputRequests.filterNot { it.id == request.id }) }
+            if (request !is InputRequest.Approval) {
+                _state.update { state -> state.copy(inputRequests = state.inputRequests.filterNot { it.id == request.id }) }
+            }
             if (request is InputRequest.Approval) approvalLog?.let { log ->
                 (result["choice"] as? JsonPrimitive)?.contentOrNull?.let(ApprovalChoice::fromWire)?.let { choice ->
                     val shown = _state.value
@@ -4132,7 +4273,7 @@ class ChatSession(
                 abandoned.keys.forEach { showStandaloneThreadInline(standaloneReplyThreadKey(it), it) }
                 connectionAttach.value = null
                 _state.update {
-                    val state = if (abandoned.isEmpty()) it else it.withLiveReplyThread(null)
+                    val state = (if (abandoned.isEmpty()) it else it.withLiveReplyThread(null)).copy(approvalWithdrawals = it.detachedApprovals())
                     val unidentified = state.messages.filterIsInstance<ChatMessage.User>().lastOrNull { it.isQueuedThreadWithoutIdentity }
                     if (unidentified == null) {
                         state.copy(attachment = Attachment.Detached)
@@ -4671,7 +4812,7 @@ class ChatSession(
                 }
                 // Nothing can still wait on a person once the turn is over; this also clears a
                 // clarify answered on another client, which gets no request.cancel.
-                _state.update { it.copy(inputRequests = emptyList(), connectionRequest = null) }
+                _state.update { it.finishInputs().copy(connectionRequest = null) }
                 if (_state.value.subagents.isNotEmpty()) scope.launch { saveSpawnTree() }
                 if (stoppedSteers) saveSteers()
                 // A steer already consumed before Stop can have a stored row even without a receipt.
@@ -4705,17 +4846,25 @@ class ChatSession(
             }
             "clarify.request", "approval.request" -> {
                 val parsed = InputRequest.parseEvent(event.type, event.payload as? JsonObject) ?: return
-                _state.update { it.copy(inputRequests = it.inputRequests.plusNew(listOf(parsed))) }
+                _state.update { it.receiveInput(this, parsed) }
             }
             "request.cancel", "approval.cancelled", "clarify.settled", "approval.settled", "approval.responded" -> {
                 val id = InputRequest.settledId(event.type, event.payload as? JsonObject) ?: return
-                _state.update { state -> state.copy(inputRequests = state.inputRequests.filterNot { it.id == id }) }
+                _state.update { it.withdrawInput(this, event, id) }
             }
         }
     }
 
     private suspend fun followServerRequests() {
-        connection.serverRequests.collect { request ->
+        connection.state.collectLatest { link ->
+            unclaimed.clear()
+            if (link is ConnectionState.Connected && link.gateway == gateway) followServerRequests(link.client)
+        }
+    }
+
+    private suspend fun followServerRequests(client: JsonRpcClient) {
+        client.serverRequests.collect { request ->
+            if (connectedClient() !== client) return@collect
             val sessionId = request.sessionId ?: return@collect
             // The agent asks for the in-app terminal's text: a card shows it, nothing goes without a tap (GatewayEvents3.kt).
             // Another chat's is left alone, not declined: a decline from this socket could settle it before the chat
@@ -4739,7 +4888,7 @@ class ChatSession(
             receivedRequests.addLast(request.id)
             if (receivedRequests.size > MAX_RECEIVED_REQUESTS) receivedRequests.removeFirst()
             if (sessionId == _state.value.runtimeSessionId) {
-                _state.update { it.copy(inputRequests = it.inputRequests.plusNew(listOf(parsed))) }
+                _state.update { it.receiveInput(this, parsed) }
             } else {
                 unclaimed.addLast(sessionId to parsed)
                 if (unclaimed.size > MAX_UNCLAIMED) unclaimed.removeFirst()
@@ -4812,7 +4961,7 @@ class ChatSession(
                     state.copy(messages = restored + state.messages)
                 }
                 rows = saved.rows
-                rowsSessionId = saved.rowsSessionId
+                rowsSource = TranscriptSource(id, saved.rowsSessionId, profile)
                 olderSkew = 0
                 // Earlier pages can't be read until the gateway can, which brings this copy up to date first.
                 showRows(risks?.all().orEmpty(), older = false, savedCopyAt = saved.savedAt, cachedTimings = saved.toolTimings)
@@ -4828,10 +4977,12 @@ class ChatSession(
                 if (_state.value.savedCopyAt != null) rows = emptyList()
                 val page = result.value.messages
                 val full = page.size >= HISTORY_PAGE
-                val joined = if (full && rows.isNotEmpty()) rows.withNewestFull(page) else null
+                val source = result.value.sourceFor(id)
+                val joined = if (full && rows.isNotEmpty() && rowsSource == source) rows.withNewestFull(page) else null
                 val older = if (joined != null) _state.value.olderMessages else full
                 rows = joined ?: if (full) page.fromFirstTurn() else page
-                rowsSessionId = result.value.sessionId
+                rowsSource = source
+                timeline.historyOwner(result.value.sessionId, result.value.profile)
                 olderSkew = 0
                 showRows(flagged, older, freshRows = page.mapNotNullTo(HashSet()) { it.id }, shownBeforeRead = shownBeforeRead)
                 loadEarlierRowsIfNeeded()
@@ -4953,7 +5104,7 @@ class ChatSession(
                 if (!_state.value.historyRead || _state.value.storedSessionId != id || saveJob !== previousSave) return
                 val full = page.messages.size >= HISTORY_PAGE
                 val newest = if (full) page.messages.fromFirstTurn() else page.messages
-                val joined = (if (full) rows.withNewestFull(page.messages) else null) ?: newest
+                val joined = (if (full && page.sourceFor(id) == rowsSource) rows.withNewestFull(page.messages) else null) ?: newest
                 saveCopy(id, joined, page.sessionId)
             }
         }
@@ -5004,8 +5155,9 @@ class ChatSession(
         if (!_state.value.olderMessages) return true
         // Counted back from the newest row, so it reads from just before the oldest one loaded.
         val result = sessions.messages(gateway, id, limit = limit, profile = profile, offset = rows.size + olderSkew)
-        if (result !is ApiResult.Success) {
-            if (!quiet) _state.update { it.copy(error = "Couldn't load earlier messages. ${result.errorMessage}".trim()) }
+        // An offset page from a rotated transcript or changed launch profile cannot address these rows.
+        if (result !is ApiResult.Success || result.value.sourceFor(id) != rowsSource) {
+            if (!quiet) _state.update { it.copy(error = "Couldn't load earlier messages. ${result.errorMessage.orEmpty()}".trim()) }
             return false
         }
         val page = result.value.messages
@@ -5356,6 +5508,10 @@ class ChatSession(
         val pendingCard = openConnectionCard(result["pending_connection"] as? JsonObject)
         val streamed = inflight.string("assistant").orEmpty()
         val epoch = replayEpoch(client, result)
+        val sameApprovalTurn = running && seqRuntime == runtimeId && seqEpoch == epoch &&
+            attachedClient?.sessionAuthority == client.sessionAuthority &&
+            executionGeneration == result.long("execution_generation") &&
+            turnStartedAt == result.double("turn_started_at")
         val (resumable, waiting, rebuildTo) = streamMutex.withLock {
             if (connectedClient() !== client) throw StaleResume()
             if (!afterGap && (reconnected || attachedClient !== client)) resetReplayWork()
@@ -5435,6 +5591,7 @@ class ChatSession(
         // Named with the id it goes with, so no reader ever pairs this socket with the old id or the old socket with this one.
         attachedClient = client
         attachSuccessSeq++
+        val heard = claimUnclaimed(runtimeId)
         _state.update { state ->
             if (connectedClient() !== client) throw StaleResume()
             val nextMessages = when {
@@ -5446,7 +5603,7 @@ class ChatSession(
                 else -> state.messages
             }
             val (nextTurnStart, nextSource) = resolveResumedTurnStart(state, running, resumable, nextMessages)
-            state.copy(
+            state.resumeInputs(open, heard, sameApprovalTurn, runtimeId, profile, receipt?.approvalWithdrawals.orEmpty()).copy(
                 // Only the authority's reply to this exact row can establish a rotation mapping.
                 attachment = Attachment.Attached(runtimeId, stored.takeIf {
                     client.sessionAuthority && it != runtimeId && result.string("stored_session_id") == runtimeId
@@ -5459,7 +5616,6 @@ class ChatSession(
                 messages = nextMessages,
                 // Rebuilt from the gateway's copy, the reply's current response begins somewhere unknown.
                 responseStart = state.responseStart.takeIf { resumable || (!running && !reconnected) },
-                inputRequests = open.plusNew(claimUnclaimed(runtimeId)),
                 connectionRequest = connectionCard?.after(state.connectionRequest),
                 keySeq = state.keySeq + 1,
             ).withInfo(result["info"] as? JsonObject).withTodos(TodoList.parse(result["todo_state"] as? JsonObject))
@@ -6002,7 +6158,7 @@ internal fun List<ChatMessage>.withSavedStepsInLiveReply(
             when {
                 shown == null -> tool
                 // The saved call has its result row (empty ones included): its end, missed while the link was down.
-                !shown.completed && tool.completed -> tool.copy(startedAt = shown.startedAt)
+                !shown.completed && (tool.completed || tool.savedOutput?.needsGateway == true) -> tool.copy(startedAt = shown.startedAt)
                 // The live copy can look stopped if it was folded before the turn start was known.
                 tool.running && !shown.running && !shown.completed -> tool.copy(startedAt = shown.startedAt)
                 else -> shown

@@ -2,7 +2,7 @@
 
 The page Luna loads to show a bot's screen (the gateway's Bot Desktop): [noVNC](https://novnc.com/), the RFB
 client, plus the glue in `src/entry.js`, bundled into one file, `dist/bot-screen-viewer.html` (about 190 KB).
-Adapted from Giton22/kyllene PR #319 (MIT); not to be confused with the in-chat agent screens (A2UI).
+Adapted from Giton22 PR #319 (MIT); not to be confused with the in-chat agent screens (A2UI).
 
 ## Why it is built here and committed
 

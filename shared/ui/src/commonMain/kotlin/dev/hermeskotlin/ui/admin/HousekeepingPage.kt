@@ -1,6 +1,7 @@
 package dev.hermeskotlin.ui.admin
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.composables.icons.lucide.Eraser
-import com.composables.icons.lucide.History
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.Search
 import dev.hermeskotlin.core.admin.ForeignSessionsApi
 import dev.hermeskotlin.core.admin.HousekeepingApi
 import dev.hermeskotlin.core.admin.PruneResult
@@ -25,17 +21,18 @@ import dev.hermeskotlin.core.diagnostics.DiagnosticsLog
 import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Chip
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MessagesSquare
 import dev.hermeskotlin.ui.resources.*
-import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.Section
+import dev.hermeskotlin.ui.settings.LunaGroupLabel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -96,6 +93,7 @@ class HousekeepingViewModel(
 
 }
 
+/** The chats this gateway keeps: how many and where they came from, then letting the empty and the old ones go, counted before anything goes. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HousekeepingPage(
@@ -117,48 +115,64 @@ internal fun HousekeepingPage(
         val stats = state.stats
         val error = state.loadError
         if (stats == null) {
-            if (error != null) AdminLoadError(error, model::refresh) else AdminLoading()
+            if (error != null) {
+                AdminLoadError(error, model::refresh)
+            } else {
+                AdminStatementLoading()
+                AdminRowsLoading(rows = 3)
+            }
             return@AdminScaffold
         }
-        AdminNoticeLine(notice)
-        Section(stringResource(Res.string.gwadmin_sessions_stats)) {
-            AdminValueRow(stringResource(Res.string.gwadmin_sessions_total), stringResource(Res.string.gwadmin_sessions_total_value, stats.total, stats.archived, stats.messages.toString()))
-            if (stats.bySource.isNotEmpty()) {
-                Divider()
-                AdminValueRow(stringResource(Res.string.gwadmin_sessions_by_source), stats.bySource.entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ${it.value}" })
-            }
-        }
-        Section(stringResource(Res.string.gwadmin_sessions_tidy)) {
-            val empty = state.emptyCount ?: 0
-            AdminValueRow(stringResource(Res.string.gwadmin_sessions_empty), stringResource(Res.string.gwadmin_sessions_empty_value, empty))
-            if (empty > 0) {
-                AdminButtons {
-                    val delete = stringResource(Res.string.gwadmin_sessions_empty_delete)
-                    val ask = AdminAsk(delete, stringResource(Res.string.gwadmin_sessions_empty_delete_detail, empty), delete, destructive = true, run = model::deleteEmpty)
-                    Button(delete, onClick = { confirm.ask(ask) }, size = ButtonSize.Small, variant = ButtonVariant.Danger, leadingIcon = Lucide.Eraser, enabled = busy == null, loading = busy == "empty")
+        AdminNews(notice)
+        LunaHermesStat(
+            stats.total.toString(), pluralStringResource(Res.plurals.moon_admin_chats_kept, stats.total, stats.archived, stats.messages.toString()),
+            Modifier.padding(horizontal = LunaHermesTextInset), big = true,
+        )
+        if (stats.bySource.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                LunaGroupLabel(stringResource(Res.string.gwadmin_sessions_by_source))
+                Column(Modifier.padding(horizontal = LunaHermesTextInset), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    for ((source, count) in stats.bySource.entries.sortedByDescending { it.value }) AdminMeter(source, count.toString(), count / stats.total.coerceAtLeast(1).toFloat())
                 }
             }
-            Divider()
-            AdminValueRow(stringResource(Res.string.gwadmin_sessions_prune), stringResource(Res.string.gwadmin_sessions_prune_detail))
-            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        }
+        val empty = state.emptyCount ?: 0
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LunaGroupLabel(stringResource(Res.string.gwadmin_sessions_empty))
+            AdminHint(stringResource(Res.string.gwadmin_sessions_empty_value, empty))
+            if (empty > 0) {
+                val delete = stringResource(Res.string.gwadmin_sessions_empty_delete)
+                val ask = AdminAsk(delete, stringResource(Res.string.gwadmin_sessions_empty_delete_detail, empty), delete, destructive = true, run = model::deleteEmpty)
+                AdminDangerWords(delete, onClick = { confirm.ask(ask) }, enabled = busy == null)
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LunaGroupLabel(stringResource(Res.string.gwadmin_sessions_prune))
+            AdminHint(stringResource(Res.string.gwadmin_sessions_prune_detail))
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = LunaHermesInset, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (days in HousekeepingApi.PRUNE_DAYS) Chip(stringResource(Res.string.gwadmin_sessions_days, days), selected = state.pruneDays == days, onClick = { model.pickDays(days) })
             }
-            AdminButtons {
-                Button(stringResource(Res.string.gwadmin_sessions_preview), onClick = model::preview, size = ButtonSize.Small, variant = ButtonVariant.Secondary, leadingIcon = Lucide.Search, enabled = busy == null, loading = busy == "preview")
-                val preview = state.preview
-                if (preview != null && (preview.matched ?: 0) > 0) {
-                    val prune = stringResource(Res.string.gwadmin_sessions_prune_now, preview.matched ?: 0)
-                    val ask = AdminAsk(prune, stringResource(Res.string.gwadmin_sessions_prune_confirm, preview.matched ?: 0, state.pruneDays), prune, destructive = true, run = model::prune)
-                    Button(prune, onClick = { confirm.ask(ask) }, size = ButtonSize.Small, variant = ButtonVariant.Danger, leadingIcon = Lucide.History, enabled = busy == null, loading = busy == "prune")
+            // Counted first: letting go is only offered for a number that is known.
+            val preview = state.preview
+            if (preview == null) {
+                Button(
+                    stringResource(Res.string.gwadmin_sessions_preview), onClick = model::preview, modifier = Modifier.padding(horizontal = LunaHermesInset),
+                    variant = ButtonVariant.Secondary, enabled = busy == null, loading = busy == "preview",
+                )
+            } else {
+                val found = preview.matched ?: 0
+                AdminOutcome(
+                    stringResource(Res.string.gwadmin_sessions_preview_value, found, preview.skippedOpen), running = false, failed = false,
+                    modifier = Modifier.padding(horizontal = LunaHermesInset, vertical = 4.dp),
+                )
+                if (found > 0) {
+                    val prune = stringResource(Res.string.gwadmin_sessions_prune_now, found)
+                    val ask = AdminAsk(prune, stringResource(Res.string.gwadmin_sessions_prune_confirm, found, state.pruneDays), prune, destructive = true, run = model::prune)
+                    AdminDangerWords(prune, onClick = { confirm.ask(ask) }, enabled = busy == null)
                 }
             }
-            state.preview?.let { preview ->
-                AdminHint(stringResource(Res.string.gwadmin_sessions_preview_value, preview.matched ?: 0, preview.skippedOpen))
-            }
         }
-        Section(stringResource(Res.string.gwadmin_foreign)) {
-            dev.hermeskotlin.ui.settings.NavRow(stringResource(Res.string.gwa3_import), stringResource(Res.string.gwa3_import_detail), Lucide.MessagesSquare, onClick = onOpenImport)
-        }
+        AdminRow(stringResource(Res.string.gwa3_import), stringResource(Res.string.gwa3_import_detail), icon = Glyphs.MessagesSquare, onClick = onOpenImport)
     }
-    AdminConfirmDialog(confirm)
+    AdminConfirmSheet(confirm)
 }

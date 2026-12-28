@@ -14,13 +14,14 @@ import kotlinx.coroutines.withContext
 
 internal data class StartupGrant(val background: Boolean, val autostart: Boolean)
 internal enum class StartupChoice(val hidden: Boolean = false) { Off, Window, Background(true) }
+/** What became of the last ask, in the line under the menu's "Start at login". */
 internal enum class StartupMessage(val text: StringResource) {
-    NotApproved(Res.string.startup_not_approved),
-    NotApplied(Res.string.startup_not_applied),
-    ShowsWindow(Res.string.startup_shows_window),
-    NotSaved(Res.string.startup_not_saved),
-    Incomplete(Res.string.startup_incomplete),
-    NoAnswer(Res.string.startup_no_answer),
+    NotApproved(Res.string.moon_desktop_startup_not_allowed),
+    NotApplied(Res.string.moon_desktop_startup_unchanged),
+    ShowsWindow(Res.string.moon_desktop_startup_shows_window),
+    NotSaved(Res.string.moon_desktop_startup_not_saved),
+    Incomplete(Res.string.moon_desktop_startup_incomplete),
+    NoAnswer(Res.string.moon_desktop_startup_no_answer),
 }
 internal data class StartupState(val choice: StartupChoice, val busy: Boolean = false, val message: StartupMessage? = null)
 

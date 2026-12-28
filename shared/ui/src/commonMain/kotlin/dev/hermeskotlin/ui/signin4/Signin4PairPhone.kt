@@ -1,85 +1,61 @@
 package dev.hermeskotlin.ui.signin4
 
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.size
-import com.composeunstyled.UnstyledIcon
-import com.composables.icons.lucide.X
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.KeyRound
-import dev.hermeskotlin.designsystem.body
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.accentStroke
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.components.DecisionButtons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.QrCode
-import com.composeunstyled.Text
-import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.core.auth.AuthApi
-import dev.hermeskotlin.core.gateway.ConnectLink
-import dev.hermeskotlin.core.gateway.SavedGateway
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
-import dev.hermeskotlin.ui.connect.ConnectQrCode
-import dev.hermeskotlin.ui.resources.*
-import org.jetbrains.compose.resources.stringResource
-import org.koin.mp.KoinPlatform
-import dev.hermeskotlin.core.signin4.*
-import dev.hermeskotlin.ui.connect.ConnectQrScanners
-import dev.hermeskotlin.ui.isDesktop
-import dev.hermeskotlin.ui.settings.NavRow
-import dev.hermeskotlin.ui.settings.Divider
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.MonitorSmartphone
-import dev.hermeskotlin.designsystem.components.Spinner
-import dev.hermeskotlin.designsystem.components.Status
-import dev.hermeskotlin.designsystem.components.StatusDot
-import dev.hermeskotlin.designsystem.code
-import dev.hermeskotlin.designsystem.text
+import com.composeunstyled.Text
+import com.composeunstyled.theme.Theme
+import dev.hermeskotlin.core.gateway.SavedGateway
+import dev.hermeskotlin.core.signin4.Signin4PairCredentials
+import dev.hermeskotlin.core.signin4.Signin4PairOffer
+import dev.hermeskotlin.core.signin4.Signin4PairOutcome
+import dev.hermeskotlin.core.signin4.Signin4PairSender
+import dev.hermeskotlin.core.signin4.Signin4PairShare
+import dev.hermeskotlin.core.signin4.Signin4PairStarted
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.body
+import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.DecisionButtons
+import dev.hermeskotlin.designsystem.components.Dialog
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.fadeWhereMore
+import dev.hermeskotlin.designsystem.display
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.MonitorSmartphone
+import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
-import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.typography
+import dev.hermeskotlin.ui.connect.ConnectQrScanners
+import dev.hermeskotlin.ui.connect.EntryNews
+import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.Divider
+import dev.hermeskotlin.ui.settings.NavRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.well
-import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.radii
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
 
 /** Where the phone's part of pairing a computer stands. */
 internal sealed interface Signin4PhoneStep {
@@ -160,7 +136,7 @@ internal fun Signin4PairComputerRow(gateway: SavedGateway?) {
     NavRow(
         title = stringResource(Res.string.port4_signin4_pair_row),
         detail = stringResource(Res.string.port4_signin4_pair_row_detail),
-        icon = Lucide.MonitorSmartphone,
+        icon = Glyphs.MonitorSmartphone,
         onClick = { open = true },
     )
     if (!open) return
@@ -174,44 +150,54 @@ internal fun Signin4PairComputerRow(gateway: SavedGateway?) {
     Dialog(
         visible = true,
         onDismissRequest = close,
-        title = stringResource(Res.string.port4_signin4_pair_row),
-        actions = { Signin4PairPhoneActions(pairing.step, canScan = scanner != null, onScan = { scope.launch { pairing.scanned(scanner?.invoke()) } }, onSend = pairing::send, onRestart = pairing::restart, onClose = close) },
+        title = signin4PhoneTitle(pairing.step),
+        actions = {
+            Signin4PairPhoneActions(
+                pairing.step,
+                canScan = scanner != null,
+                onScan = { scope.launch { pairing.scanned(scanner?.invoke()) } },
+                onSend = pairing::send,
+                onRestart = pairing::restart,
+                onClose = close,
+            )
+        },
     ) {
         Signin4PairPhoneContent(pairing.step, gateway.label, canScan = scanner != null, Modifier.weight(1f, fill = false))
     }
 }
 
-/** The phone's pairing page for [step], pure for snapshots. */
+/** What the phone's window is headed: what it's for, and once there's a code, the question to answer about it. */
+@Composable
+internal fun signin4PhoneTitle(step: Signin4PhoneStep): String = when {
+    step !is Signin4PhoneStep.Compare -> stringResource(Res.string.port4_signin4_pair_row)
+    step.computer != null -> stringResource(Res.string.port4_signin4_pair_compare_named, step.computer)
+    else -> stringResource(Res.string.port4_signin4_pair_compare)
+}
+
+/** The phone's pairing window for [step], pure for snapshots. */
 @Composable
 internal fun Signin4PairPhoneContent(step: Signin4PhoneStep, gatewayLabel: String, canScan: Boolean, modifier: Modifier = Modifier) {
-    // Scrolls on a short screen (the cover), so the answers below always stay in view.
-    val scroll = rememberScrollState()
-    Column(modifier.fillMaxWidth().signin4ScrollFade(scroll).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Signin4Column(modifier) {
         when (step) {
             Signin4PhoneStep.Start -> {
                 Signin4Text(stringResource(Res.string.port4_signin4_pair_phone_start, gatewayLabel))
-                Signin4Text(stringResource(Res.string.port4_signin4_pair_phone_nothing_yet), tertiary = true)
-                if (!canScan) StatusDot(Status.Warning, stringResource(Res.string.port4_signin4_pair_no_scanner))
+                Signin4Text(stringResource(Res.string.port4_signin4_pair_phone_nothing_yet), quiet = true)
+                if (!canScan) EntryNews(stringResource(Res.string.port4_signin4_pair_no_scanner), modifier = Modifier, lit = 0f, tone = PhaseTone.Quiet)
             }
-            Signin4PhoneStep.Reaching -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spinner()
-                Signin4Text(stringResource(Res.string.port4_signin4_pair_reaching))
-            }
+            Signin4PhoneStep.Reaching -> Signin4Waiting(stringResource(Res.string.port4_signin4_pair_reaching))
             is Signin4PhoneStep.Compare -> {
-                Signin4Question(
-                    step.computer?.let { stringResource(Res.string.port4_signin4_pair_compare_named, it) }
-                        ?: stringResource(Res.string.port4_signin4_pair_compare),
-                )
                 Signin4Code(step.code)
-                Text(stringResource(Res.string.port4_polish5_si_phone_guard), style = Theme[typography][bodySmall], color = Theme[colors][text])
-                Signin4Shared(stringResource(signin4ShareText(step.share)))
+                // Whether to go on is decided by this sentence, so it's in full ink over what goes over.
+                Signin4Text(stringResource(Res.string.port4_polish5_si_phone_guard), strong = true)
+                Signin4Text(stringResource(signin4ShareText(step.share)))
             }
-            is Signin4PhoneStep.Sent -> {
-                StatusDot(Status.Ok, stringResource(Res.string.port4_signin4_pair_sent))
-                Signin4Text(stringResource(if (step.share == Signin4PairShare.AddressOnly) Res.string.port4_signin4_pair_sent_address else Res.string.port4_signin4_pair_sent_detail))
-            }
-            is Signin4PhoneStep.Failed -> StatusDot(
-                Status.Error,
+            is Signin4PhoneStep.Sent -> EntryNews(
+                stringResource(Res.string.port4_signin4_pair_sent),
+                stringResource(if (step.share == Signin4PairShare.AddressOnly) Res.string.port4_signin4_pair_sent_address else Res.string.port4_signin4_pair_sent_detail),
+                modifier = Modifier,
+                live = true,
+            )
+            is Signin4PhoneStep.Failed -> EntryNews(
                 stringResource(
                     when (step.problem) {
                         Signin4PhoneStep.Failed.Problem.NotAPairingCode -> Res.string.port4_signin4_pair_not_code
@@ -219,6 +205,9 @@ internal fun Signin4PairPhoneContent(step: Signin4PhoneStep, gatewayLabel: Strin
                         Signin4PhoneStep.Failed.Problem.Refused -> Res.string.port4_signin4_pair_refused
                     },
                 ),
+                modifier = Modifier,
+                tone = PhaseTone.NeedsYou,
+                live = true,
             )
         }
     }
@@ -243,18 +232,16 @@ internal fun RowScope.Signin4PairPhoneActions(
     when (step) {
         Signin4PhoneStep.Start -> {
             Button(text = stringResource(Res.string.common_cancel), onClick = onClose, variant = ButtonVariant.Ghost)
-            if (canScan) Button(text = stringResource(Res.string.port4_signin4_pair_scan), onClick = onScan, leadingIcon = Lucide.QrCode)
+            if (canScan) Button(text = stringResource(Res.string.port4_signin4_pair_scan), onClick = onScan)
         }
         Signin4PhoneStep.Reaching -> Button(text = stringResource(Res.string.common_cancel), onClick = onRestart, variant = ButtonVariant.Ghost)
-        // Both answers weigh the same, full width at the panel's foot where the thumb is: the code decides, not the button.
+        // Both answers weigh the same, full width at the window's foot where the thumb is: the code decides, not the key.
         is Signin4PhoneStep.Compare -> DecisionButtons(
             safe = stringResource(Res.string.port4_signin4_pair_mismatch),
             onSafe = onClose,
             confirm = stringResource(Res.string.port4_signin4_pair_send),
             onConfirm = onSend,
             modifier = Modifier.weight(1f),
-            safeIcon = Lucide.X,
-            confirmIcon = Lucide.Check,
             safeEnabled = !step.sending,
             confirming = step.sending,
         )
@@ -266,66 +253,48 @@ internal fun RowScope.Signin4PairPhoneActions(
     }
 }
 
-/** The six digits, large and spaced on a well, the same on both screens. */
+/** What a pairing window holds. It scrolls on a short screen (the cover), so the answers under it always stay in view. */
+@Composable
+internal fun Signin4Column(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    Column(
+        modifier.fillMaxWidth().fadeWhereMore(scroll).verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
+
+/**
+ * The six digits both screens show, as large as a page's one number and in figures of one width. Read left to right
+ * whichever way the page goes, so that they stand in the same order on both. A screen reader says them one by one.
+ */
 @Composable
 internal fun Signin4Code(digits: String) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .background(Theme[colors][well], shape)
-            .border(1.dp, Theme[colors][stroke], shape)
-            .padding(vertical = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            digits,
-            style = Theme[typography][code].copy(fontSize = 34.sp, lineHeight = 42.sp, letterSpacing = 6.sp, fontWeight = FontWeight.SemiBold),
-            color = Theme[colors][text],
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { contentDescription = digits.replace(" ", "").toList().joinToString(" ") },
-        )
-    }
+    Text(
+        digits,
+        style = Theme[typography][display].copy(
+            fontSize = 56.sp,
+            lineHeight = 58.sp,
+            fontFeatureSettings = "tnum, lnum",
+            textDirection = TextDirection.Ltr,
+        ),
+        color = Theme[colors][textColor],
+        modifier = Modifier.semantics { contentDescription = digits.replace(" ", "").toList().joinToString(" ") },
+    )
 }
 
-/** The question the code answers, a step above the notes around it. */
+/** Something the window waits for: a half moon and one sentence. */
 @Composable
-internal fun Signin4Question(message: String) {
-    Text(message, style = Theme[typography][body].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
+internal fun Signin4Waiting(message: String) {
+    EntryNews(message, modifier = Modifier, lit = 0.5f, tone = PhaseTone.Working, live = true)
 }
 
-/** What leaves the device on the confirm, in plain words on a tinted block so it isn't read past. */
+/** A sentence of a pairing window, as large as a dialog's own words; [strong] in full ink, [quiet] a step smaller and fainter. */
 @Composable
-internal fun Signin4Shared(message: String) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Theme[colors][accentSoft], shape)
-            .border(1.dp, Theme[colors][accentStroke], shape)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        UnstyledIcon(Lucide.KeyRound, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.padding(top = 1.dp).size(18.dp))
-        Text(message, style = Theme[typography][bodySmall], color = Theme[colors][text], modifier = Modifier.weight(1f))
-    }
-}
-
-/** A soft fade at the foot while more scrolls below, so a cut line reads as more to come, not a clash. */
-internal fun Modifier.signin4ScrollFade(scroll: ScrollState): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        if (scroll.canScrollForward) {
-            val fade = 28.dp.toPx().coerceAtMost(size.height / 3)
-            drawRect(
-                Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
-                topLeft = Offset(0f, size.height - fade),
-                blendMode = BlendMode.DstIn,
-            )
-        }
-    }
-
-@Composable
-internal fun Signin4Text(message: String, tertiary: Boolean = false) {
-    Text(message, style = Theme[typography][bodySmall], color = Theme[colors][if (tertiary) textTertiary else textSecondary])
+internal fun Signin4Text(message: String, strong: Boolean = false, quiet: Boolean = false) {
+    Text(
+        message,
+        style = Theme[typography][if (quiet || LocalDesktopLayout.current) bodySmall else body],
+        color = Theme[colors][if (strong) textColor else if (quiet) textTertiary else textSecondary],
+    )
 }

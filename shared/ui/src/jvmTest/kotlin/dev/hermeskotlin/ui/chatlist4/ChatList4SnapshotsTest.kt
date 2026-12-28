@@ -28,19 +28,20 @@ import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.SkyBackground
 import dev.hermeskotlin.ui.home.LunaChatRow
+import dev.hermeskotlin.ui.home.LunaListKey
+import dev.hermeskotlin.ui.home.LunaSectionLabel
 import dev.hermeskotlin.ui.sessions.AttentionFilter
 import dev.hermeskotlin.ui.sessions.ChatFiltersSheet
-import dev.hermeskotlin.ui.sessions.ChatListSortChip
 import dev.hermeskotlin.ui.sessions.ChatSort
 import dev.hermeskotlin.ui.sessions.RowStatus
 import dev.hermeskotlin.ui.sessions.chatOriginBadge
 import dev.hermeskotlin.ui.shell.LunaShellTestTheme
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.Dispatchers
-import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.skia.EncodedImageFormat
 
 /**
  * chatlist4's new views drawn to `shared/ui/build/magpie-snapshots/chatlist4-*.png` (2x) in Night and Dawn: the chat
@@ -99,10 +100,10 @@ class ChatList4SnapshotsTest {
         for ((mode, scheme) in modes) {
             snapshot("chatlist4-list-$mode", scheme, heightDp = 360) {
                 Column(Modifier.padding(top = 12.dp)) {
-                    ChatListSortChip(ChatSort.Title, changed = true, onClick = {})
+                    LunaSectionLabel("Today", tools = { LunaListKey(changed = true, onClick = {}) })
                     Column(Modifier.padding(horizontal = 12.dp)) {
-                        rows.forEachIndexed { i, (s, origin, status) ->
-                            LunaChatRow(s, status, draft = false, selected = false, first = i == 0, last = i == rows.lastIndex, onClick = {}, onActions = {}, origin = origin)
+                        rows.forEach { (s, origin, status) ->
+                            LunaChatRow(s, status, draft = false, selected = false, onClick = {}, onActions = {}, origin = origin)
                         }
                     }
                 }

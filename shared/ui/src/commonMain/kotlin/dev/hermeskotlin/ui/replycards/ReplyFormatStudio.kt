@@ -1,8 +1,6 @@
 package dev.hermeskotlin.ui.replycards
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -13,16 +11,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Send
-import com.composables.icons.lucide.WandSparkles
-import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ChatMessage
 import dev.hermeskotlin.core.replyformats.ReplyFormats
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.Button
+import dev.hermeskotlin.designsystem.components.ButtonVariant
+import dev.hermeskotlin.designsystem.components.TextField
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.WandSparkles
+import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.chat.LunaChatSheet
+import dev.hermeskotlin.ui.chat.LunaSheetEdge
+import dev.hermeskotlin.ui.chat.LunaSheetTitle
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.RowMenuItem
 import org.jetbrains.compose.resources.stringResource
@@ -39,16 +42,23 @@ internal fun replyFormatItems(message: ChatMessage.Assistant, text: String): Lis
     var open by remember { mutableStateOf(false) }
     // Composed only once opened: every reply's menu offers it.
     if (open) ReplyFormatStudioSheet(text, host, onClose = { open = false })
-    return listOf(RowMenuItem(stringResource(Res.string.replies4_format_design), Lucide.WandSparkles) { open = true })
+    return listOf(RowMenuItem(stringResource(Res.string.replies4_format_design), Glyphs.WandSparkles) { open = true })
 }
 
 @Composable
 internal fun ReplyFormatStudioSheet(reply: String, host: ReplyCardsHost?, onClose: () -> Unit) {
     var visible by remember { mutableStateOf(true) }
     val wish = rememberTextFieldState()
-    BottomSheet(visible = visible, onDismiss = { visible = false; onClose() }) {
-        SheetHeader(stringResource(Res.string.replies4_format_studio_title), stringResource(Res.string.replies4_format_studio_detail))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val desktop = LocalDesktopLayout.current
+
+    // Closed by one of its own keys, a phone's sheet slides out and then says so; a desktop's panel is simply gone.
+    fun close() {
+        visible = false
+        if (desktop) onClose()
+    }
+    LunaChatSheet(visible = visible, onDismiss = { visible = false; onClose() }) {
+        LunaSheetTitle(stringResource(Res.string.replies4_format_studio_title), stringResource(Res.string.replies4_format_studio_detail))
+        Column(Modifier.fillMaxWidth().padding(horizontal = LunaSheetEdge)) {
             TextField(
                 wish,
                 modifier = Modifier.fillMaxWidth(),
@@ -56,23 +66,26 @@ internal fun ReplyFormatStudioSheet(reply: String, host: ReplyCardsHost?, onClos
                 singleLine = false,
                 maxLines = 5,
             )
-            Text(stringResource(Res.string.replies4_format_send_note), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
-                if (host != null) {
-                    Button(stringResource(Res.string.replies4_format_compose), onClick = {
-                        host.compose(ReplyFormats.draftPrompt(reply, wish.text.toString()))
-                        visible = false
-                    }, variant = ButtonVariant.Ghost)
-                }
-                val send = host?.send
+            CardQuiet(stringResource(Res.string.replies4_format_send_note), Modifier.padding(top = 12.dp, bottom = 18.dp), color = Theme[colors][textTertiary])
+            val send = host?.send
+            Button(
+                stringResource(Res.string.replies4_format_send),
+                onClick = {
+                    send?.invoke(ReplyFormats.draftPrompt(reply, wish.text.toString()))
+                    close()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = send != null,
+            )
+            if (host != null) {
                 Button(
-                    stringResource(Res.string.replies4_format_send),
+                    stringResource(Res.string.replies4_format_compose),
                     onClick = {
-                        send?.invoke(ReplyFormats.draftPrompt(reply, wish.text.toString()))
-                        visible = false
+                        host.compose(ReplyFormats.draftPrompt(reply, wish.text.toString()))
+                        close()
                     },
-                    enabled = send != null,
-                    leadingIcon = Lucide.Send,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    variant = ButtonVariant.Ghost,
                 )
             }
         }

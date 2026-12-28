@@ -1,73 +1,30 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawBehind
-import dev.hermeskotlin.designsystem.components.TintedIcon
-import dev.hermeskotlin.designsystem.components.TintedIconSize
-import dev.hermeskotlin.designsystem.components.glass
-import dev.hermeskotlin.designsystem.accentStroke
-import dev.hermeskotlin.designsystem.onAccent
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.surfaceElevated
-import dev.hermeskotlin.designsystem.well
-import dev.hermeskotlin.ui.approvals3.Approvals3Countdown
-import dev.hermeskotlin.ui.approvals3.Approvals3EditButton
-import dev.hermeskotlin.ui.approvals3.Approvals3SlideToApprove
-import dev.hermeskotlin.ui.approvals3.approvals3Reason
-import dev.hermeskotlin.ui.approvals3.rememberApprovals3Allow
-import dev.hermeskotlin.ui.LocalAppSettings
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import com.composeunstyled.UnstyledButton
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import dev.hermeskotlin.designsystem.components.CopyButton
-import dev.hermeskotlin.designsystem.components.handCursor
-import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.inverse
-import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.onInverse
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.surface
-import dev.hermeskotlin.designsystem.surface3
-import dev.hermeskotlin.designsystem.textMuted
-import dev.hermeskotlin.designsystem.warningSoft
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import dev.hermeskotlin.designsystem.components.verticalScrollWithBar
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -76,18 +33,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.State
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import dev.hermeskotlin.ui.LocalFocusHeld
-import dev.hermeskotlin.ui.Shortcut
-import dev.hermeskotlin.ui.ShortcutHandler
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -98,66 +51,74 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import dev.hermeskotlin.ui.CopyableOnDesktop
-import dev.hermeskotlin.ui.isDesktop
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
-import com.composables.icons.lucide.Circle
-import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.CircleStop
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircleQuestion
-import com.composables.icons.lucide.RectangleEllipsis
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.SquareCheck
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ApprovalChoice
 import dev.hermeskotlin.core.chat.ClarifyQuestion
-import dev.hermeskotlin.core.chat.InputAnswers
 import dev.hermeskotlin.core.chat.ConnectionRequest
+import dev.hermeskotlin.core.chat.InputAnswers
+import dev.hermeskotlin.core.chat.InputRequest
+import dev.hermeskotlin.core.chat.InstallField
 import dev.hermeskotlin.core.chat.InstallState
 import dev.hermeskotlin.core.chat.McpInstall
-import dev.hermeskotlin.core.chat.InputRequest
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
-import dev.hermeskotlin.designsystem.background
-import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.designsystem.code
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.Button
-import dev.hermeskotlin.designsystem.components.ButtonSize
 import dev.hermeskotlin.designsystem.components.ButtonVariant
 import dev.hermeskotlin.designsystem.components.Dialog
-import dev.hermeskotlin.designsystem.components.IconButton
+import dev.hermeskotlin.designsystem.components.EclipsedMoon
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import dev.hermeskotlin.designsystem.components.TextField
-import dev.hermeskotlin.designsystem.heading
-import dev.hermeskotlin.designsystem.input
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.components.glass
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.danger
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.fade
+import dev.hermeskotlin.designsystem.icons.ChevronUp
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.designsystem.radii
 import dev.hermeskotlin.designsystem.radiusMedium
-import dev.hermeskotlin.designsystem.stroke
+import dev.hermeskotlin.designsystem.surfaceElevated
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
+import dev.hermeskotlin.ui.CopyableOnDesktop
+import dev.hermeskotlin.ui.LocalAppSettings
+import dev.hermeskotlin.ui.LocalFocusHeld
+import dev.hermeskotlin.ui.Shortcut
+import dev.hermeskotlin.ui.ShortcutHandler
+import dev.hermeskotlin.ui.approvals3.Approvals3Countdown
+import dev.hermeskotlin.ui.approvals3.Approvals3SlideToApprove
+import dev.hermeskotlin.ui.approvals3.AskAnswers
+import dev.hermeskotlin.ui.approvals3.AskCommand
+import dev.hermeskotlin.ui.approvals3.AskHead
+import dev.hermeskotlin.ui.approvals3.AskKey
+import dev.hermeskotlin.ui.approvals3.AskOption
+import dev.hermeskotlin.ui.approvals3.AskPane
+import dev.hermeskotlin.ui.approvals3.AskTitle
+import dev.hermeskotlin.ui.approvals3.AskTop
+import dev.hermeskotlin.ui.approvals3.AskWord
+import dev.hermeskotlin.ui.approvals3.approvals3Place
+import dev.hermeskotlin.ui.approvals3.approvals3Reason
+import dev.hermeskotlin.ui.approvals3.rememberApprovals3Allow
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.lunaRowWords
+import dev.hermeskotlin.ui.settings.rememberLunaPress
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
-import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -166,8 +127,8 @@ import org.jetbrains.compose.resources.stringResource
  * gateway withdraw the request, and the panel moves on. [onStop] keeps the task's Stop within reach
  * while the composer is hidden.
  *
- * An approval or a question can be minimized to a pill, to read the chat behind it; the pill brings the
- * card back with what was picked and typed. A request that wasn't open when it was minimized opens the card again.
+ * An approval or a question can be folded to one line, to read the chat behind it; a tap on that brings the
+ * pane back with what was picked and typed. A request that wasn't open when it was folded opens the pane again.
  */
 @Composable
 internal fun InputRequestPanel(
@@ -179,34 +140,34 @@ internal fun InputRequestPanel(
     onEdit: ((String) -> Unit)? = null,
 ) {
     val request = requests.firstOrNull() ?: return
-    // The requests open when the card was minimized; null while it shows. Saved, so a rotation keeps the pill.
+    // The requests open when the pane was minimized; null while it shows. Saved, so a rotation keeps it folded.
     var minimizedWith by rememberSaveable(stateSaver = MinimizedWithSaver) { mutableStateOf<Set<String>?>(null) }
-    // A card shown again, by a request that came since or by a password or login in front, is shown for good:
+    // A pane shown again, by a request that came since or by a password or login in front, is shown for good:
     // it doesn't fold back when that one goes.
     if (minimizedWith != null && !isMinimized(minimizedWith, requests)) SideEffect { minimizedWith = null }
-    // Out here, so what was started on a question outlives the card while it's a pill.
+    // Out here, so what was started on a question outlives the pane while it's folded.
     val draft = remember(request.id) { (request as? InputRequest.Clarify)?.let { ClarifyDraft(it.questions) } }
     val more = (requests.size - 1).takeIf { it > 0 }?.let { stringResource(Res.string.chat_requests_more, it) }
     if (isMinimized(minimizedWith, requests)) {
-        RequestPill(request, more, onRestore = { minimizedWith = null })
+        FoldedRequest(request, more, onRestore = { minimizedWith = null })
         return
     }
     val onMinimize = { minimizedWith = requests.mapTo(HashSet()) { it.id } }.takeIf { request.minimizable }
-    RequestCard(question = request is InputRequest.Clarify) {
-        // Keyed, so nothing carries over to the next request: a password shown with the eye stays hidden.
-        key(request.id) {
-            when (request) {
-                is InputRequest.Approval -> ApprovalContent(request, more, connected, onStop.takeIf { connected }, onMinimize, onEdit) { onAnswer(request, it) }
-                is InputRequest.Clarify -> if (draft != null) {
-                    ClarifyContent(request, draft, more, connected, onStop.takeIf { connected }, onMinimize) { onAnswer(request, it) }
-                }
-                is InputRequest.Secret -> SecretContent(request, more, connected, onStop.takeIf { connected }) { onAnswer(request, it) }
-                is InputRequest.VaultSaveLogin -> SaveLoginContent(request, more, connected, onStop.takeIf { connected }) { onAnswer(request, it) }
+    val stop = onStop.takeIf { connected }
+    // Keyed, so nothing carries over to the next request: a password shown with the eye stays hidden.
+    key(request.id) {
+        when (request) {
+            is InputRequest.Approval -> ApprovalContent(request, more, connected, stop, onMinimize, onEdit) { onAnswer(request, it) }
+            is InputRequest.Clarify -> if (draft != null) {
+                ClarifyContent(request, draft, more, connected, stop, onMinimize) { onAnswer(request, it) }
             }
+            is InputRequest.Secret -> SecretContent(request, more, connected, stop) { onAnswer(request, it) }
+            is InputRequest.VaultSaveLogin -> SaveLoginContent(request, more, connected, stop) { onAnswer(request, it) }
         }
     }
 }
 
+/** The MCP servers a chat wants installed on the gateway, each allowed or left out by itself. */
 @Composable
 internal fun ConnectionPanel(
     request: ConnectionRequest,
@@ -220,27 +181,85 @@ internal fun ConnectionPanel(
             armed = true
         }
         val ready = connected && armed && request.sending == null
-        RequestCard(question = false) {
-            Header(Lucide.ShieldAlert, Theme[colors][warning], Theme[colors][warningSoft], stringResource(Res.string.chat_mcp_install), null)
-            if (request.rejected) Text(stringResource(Res.string.chat_mcp_rejected))
-            else if (request.unconfirmed) Text(stringResource(Res.string.chat_mcp_unconfirmed))
-            else if (request.sending != null) Text(stringResource(Res.string.chat_mcp_waiting))
-            for (server in request.installs) {
-                key(server.name, server.launch, server.fields, server.directory, server.environment, server.remote) {
-                    InstallRow(server, ready) { allow, values -> answer(request, server.name, allow, values) }
+        // A lone server is answered at the pane's foot, always in view; of several, each has its answers under it.
+        val alone = request.installs.singleOrNull()
+        val aloneDraft = alone?.let { rememberInstallDraft(it) }
+        val first = request.installs.firstOrNull { it.answerable }
+        val foot: (@Composable ColumnScope.() -> Unit)? = if (alone?.answerable == true || request.canContinue) {
+            {
+                if (alone != null && aloneDraft != null && alone.answerable) {
+                    InstallAnswers(alone, aloneDraft, ready, lead = true) { allow, values -> answer(request, alone.name, allow, values) }
+                }
+                if (request.canContinue) {
+                    Text(
+                        stringResource(Res.string.chat_mcp_continue_hint),
+                        style = Theme[typography][bodySmall],
+                        color = Theme[colors][textTertiary],
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    AskWord(stringResource(Res.string.chat_mcp_continue), onClick = { answer(request, null, false, emptyMap()) }, modifier = Modifier.fillMaxWidth(), enabled = ready)
                 }
             }
-            if (request.canContinue) {
-                Text(stringResource(Res.string.chat_mcp_continue_hint))
-                AnswerPill(stringResource(Res.string.chat_mcp_continue), false, ready, { answer(request, null, false, emptyMap()) }, Modifier)
+        } else null
+        RequestPane(top = { AskTop() }, foot = foot) {
+            AskHead(
+                stringResource(Res.string.chat_mcp_install),
+                said = if (request.sending != null && !request.rejected && !request.unconfirmed) stringResource(Res.string.chat_mcp_waiting) else null,
+                risk = when {
+                    request.rejected -> stringResource(Res.string.chat_mcp_rejected)
+                    request.unconfirmed -> stringResource(Res.string.chat_mcp_unconfirmed)
+                    else -> null
+                },
+            )
+            for (server in request.installs) {
+                key(server.name, server.launch, server.fields, server.directory, server.environment, server.remote) {
+                    if (alone != null && aloneDraft != null) {
+                        InstallPart(server, aloneDraft, ready)
+                    } else {
+                        val draft = rememberInstallDraft(server)
+                        InstallPart(server, draft, ready)
+                        if (server.answerable) {
+                            InstallAnswers(server, draft, ready, lead = server === first) { allow, values -> answer(request, server.name, allow, values) }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
+/** Whether something can be done about this server here, rather than in Hermes Desktop or not any more. */
+private val McpInstall.answerable: Boolean get() = browser != null || actionable
+
+/**
+ * One server's setup under way: what is typed in its fields, or null while they aren't open. It outlives an attempt for the
+ * same setup, never the pane, and is never in saved UI or chat state.
+ */
+private class InstallDraft(private val fields: List<InstallField>) {
+    var typed by mutableStateOf<Map<String, TextFieldState>?>(null)
+        private set
+
+    fun open() {
+        typed = fields.associate { it.name to TextFieldState(it.initial) }
+    }
+
+    fun close() {
+        typed?.values?.forEach { it.clearText() }
+        typed = null
+    }
+}
+
 @Composable
-private fun InstallRow(server: McpInstall, ready: Boolean, answer: (Boolean, Map<String, String>) -> Unit) {
-    Text(server.name, style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold))
+private fun rememberInstallDraft(server: McpInstall): InstallDraft {
+    val draft = remember(server.name, server.launch, server.fields, server.directory, server.environment, server.remote) { InstallDraft(server.fields) }
+    DisposableEffect(draft) { onDispose { draft.close() } }
+    return draft
+}
+
+/** A server to install: who it is and how it stands, what installing does, exactly what runs or is contacted, and its fields. */
+@Composable
+private fun InstallPart(server: McpInstall, draft: InstallDraft, ready: Boolean) {
     val status = when (server.state) {
         InstallState.Installing -> Res.string.chat_mcp_installing
         InstallState.Connected -> Res.string.chat_mcp_connected
@@ -250,40 +269,48 @@ private fun InstallRow(server: McpInstall, ready: Boolean, answer: (Boolean, Map
         InstallState.Expired -> Res.string.chat_mcp_expired
         InstallState.Pending -> null
     }
-    status?.let { Text(stringResource(it)) }
-    var expanded by remember { mutableStateOf(false) }
-    // Keep edits across an attempt for the same setup, never in saved UI or chat state.
-    val drafts = remember(expanded) {
-        if (expanded) server.fields.associate { it.name to TextFieldState(it.initial) } else emptyMap()
-    }
-    DisposableEffect(drafts) { onDispose { drafts.values.forEach { it.clearText() } } }
-    val link = server.browser
-    if (link != null) {
-        val handler = LocalUriHandler.current
-        var failed by remember(link.url) { mutableStateOf(false) }
-        if (failed) Text(stringResource(Res.string.chat_mcp_desktop))
-        else AnswerPill(stringResource(Res.string.ops4_mcp_browser, link.host), true, ready, {
-            failed = runCatching { handler.openUri(link.url) }.isFailure
-        }, Modifier)
-        return
-    }
-    if (!server.actionable) {
-        if (server.state == InstallState.Pending || server.state == InstallState.Failed) Text(stringResource(Res.string.chat_mcp_desktop))
-        return
-    }
-    Text(stringResource(if (server.remote) Res.string.chat_mcp_contact else Res.string.chat_mcp_run))
-    SelectionContainer {
-        Column {
-            Text(requireNotNull(server.launch), style = Theme[typography][code])
-            server.directory?.let { Text(stringResource(Res.string.chat_mcp_directory, it)) }
-            if (server.environment.isNotEmpty()) Text(stringResource(Res.string.chat_mcp_env, server.environment.joinToString()))
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        World(
+            server.name,
+            size = 40.dp,
+            mark = when {
+                server.state == InstallState.Installing -> WorldMark(0.5f, PhaseTone.Working)
+                server.answerable -> WorldMark(1f, PhaseTone.NeedsYou)
+                else -> null
+            },
+        )
+        Column(Modifier.weight(1f)) {
+            Text(server.name, style = lunaRowWords, color = Theme[colors][textColor])
+            if (status != null) {
+                Text(
+                    stringResource(status),
+                    style = Theme[typography][bodySmall],
+                    color = Theme[colors][if (server.state == InstallState.Failed) danger else textSecondary],
+                )
+            }
         }
     }
-    if (expanded || server.fields.isEmpty()) server.instructions?.let { Text(it) }
-    if (expanded) {
+    if (server.browser != null) return
+    if (!server.actionable) {
+        if (server.state == InstallState.Pending || server.state == InstallState.Failed) QuietLine(stringResource(Res.string.chat_mcp_desktop))
+        return
+    }
+    QuietLine(stringResource(if (server.remote) Res.string.chat_mcp_contact else Res.string.chat_mcp_run))
+    AskCommand(requireNotNull(server.launch))
+    if (server.directory != null || server.environment.isNotEmpty()) {
+        SelectionContainer {
+            Column {
+                server.directory?.let { QuietLine(stringResource(Res.string.chat_mcp_directory, it)) }
+                if (server.environment.isNotEmpty()) QuietLine(stringResource(Res.string.chat_mcp_env, server.environment.joinToString()))
+            }
+        }
+    }
+    val typed = draft.typed
+    if (typed != null || server.fields.isEmpty()) server.instructions?.let { QuietLine(it) }
+    if (typed != null) {
         for (field in server.fields) {
             TextField(
-                state = drafts.getValue(field.name),
+                state = typed.getValue(field.name),
                 label = field.label,
                 enabled = ready,
                 password = field.secret,
@@ -292,45 +319,74 @@ private fun InstallRow(server: McpInstall, ready: Boolean, answer: (Boolean, Map
             )
         }
     }
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-        if (expanded) AnswerPill(stringResource(Res.string.common_back), false, ready, { expanded = false }, Modifier)
-        AnswerPill(stringResource(Res.string.chat_skip), false, ready, { answer(false, emptyMap()) }, Modifier)
-        if (!expanded && server.fields.isNotEmpty()) {
-            AnswerPill(stringResource(Res.string.chat_mcp_setup), true, ready, { expanded = true }, Modifier)
+}
+
+/** What can be answered about [server]; lit for the one the pane [lead]s with, as only one key on it is. */
+@Composable
+private fun InstallAnswers(server: McpInstall, draft: InstallDraft, ready: Boolean, lead: Boolean, answer: (Boolean, Map<String, String>) -> Unit) {
+    val variant = if (lead) ButtonVariant.Primary else ButtonVariant.Secondary
+    val link = server.browser
+    if (link != null) {
+        val handler = LocalUriHandler.current
+        var failed by remember(link.url) { mutableStateOf(false) }
+        if (failed) QuietLine(stringResource(Res.string.chat_mcp_desktop))
+        else AskAnswers {
+            AskKey(
+                stringResource(Res.string.ops4_mcp_browser, link.host),
+                onClick = { failed = runCatching { handler.openUri(link.url) }.isFailure },
+                variant = variant,
+                enabled = ready,
+            )
+        }
+        return
+    }
+    val typed = draft.typed
+    AskAnswers(
+        words = {
+            if (typed != null) AskWord(stringResource(Res.string.common_back), onClick = draft::close, enabled = ready)
+            AskWord(stringResource(Res.string.chat_skip), onClick = { answer(false, emptyMap()) }, enabled = ready)
+        },
+    ) {
+        if (typed == null && server.fields.isNotEmpty()) {
+            AskKey(stringResource(Res.string.chat_mcp_setup), onClick = draft::open, variant = variant, enabled = ready)
         } else {
-            val label = if (server.state == InstallState.Failed) Res.string.chat_retry else Res.string.chat_mcp_allow
-            val valid = server.fields.all { !it.required || drafts.getValue(it.name).text.isNotBlank() }
-            AnswerPill(stringResource(label), true, ready && valid, {
-                answer(true, drafts.mapValues { it.value.text.toString() })
-            }, Modifier)
+            val valid = server.fields.all { !it.required || typed?.get(it.name)?.text?.isNotBlank() == true }
+            AskKey(
+                stringResource(if (server.state == InstallState.Failed) Res.string.chat_retry else Res.string.chat_mcp_allow),
+                onClick = { answer(true, typed.orEmpty().mapValues { it.value.text.toString() }) },
+                variant = variant,
+                enabled = ready && valid,
+            )
         }
     }
 }
 
+/** A plain sentence on the pane, under the question. */
 @Composable
-private fun RequestCard(question: Boolean, content: @Composable () -> Unit) {
-    // Luna's "needs you" card: floating sheet glass with a gold edge, the accent's tint washing down from its top.
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
-    val wash = Theme[colors][accentSoft]
+private fun QuietLine(words: String) {
+    Text(words, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+}
+
+/** The pane at the foot of the chat, which knows whether the focus is in it ([LocalFocusInPanel]). */
+@Composable
+private fun RequestPane(
+    top: @Composable () -> Unit,
+    foot: (@Composable ColumnScope.() -> Unit)?,
+    scroll: ScrollState = rememberScrollState(),
+    body: @Composable ColumnScope.() -> Unit,
+) {
     val focusInside = remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalFocusInPanel provides focusInside) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .onFocusChanged { focusInside.value = it.hasFocus }
-            .navigationBarsPadding()
-            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
-            .glass(shape, Theme[colors][surfaceElevated], floating = true)
-            .drawBehind { drawRect(Brush.verticalGradient(0f to wash, 0.62f to Color.Transparent)) }
-            .border(1.dp, Theme[colors][accentStroke], shape),
-    ) {
-        Column(
-            Modifier.heightIn(max = 460.dp).verticalScrollWithBar().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            content()
-        }
-    }
+        AskPane(
+            Modifier
+                .onFocusChanged { focusInside.value = it.hasFocus }
+                .navigationBarsPadding()
+                .padding(start = PageCardSide, end = PageCardSide, top = 8.dp, bottom = 12.dp),
+            scroll = scroll,
+            top = top,
+            foot = foot,
+            body = body,
+        )
     }
 }
 
@@ -340,60 +396,55 @@ private val MinimizedWithSaver = Saver<Set<String>?, ArrayList<String>>(
     restore = { it.toSet() },
 )
 
-/** Whether this request's card can be minimized to a pill: an approval or a question, not a password or a login to save. */
+/** Whether this request can be folded away: an approval or a question, not a password or a login to save. */
 internal val InputRequest.minimizable: Boolean
     get() = this is InputRequest.Approval || this is InputRequest.Clarify
 
 /**
- * Whether the panel shows as a pill: it was minimized with [minimizedWith] open, no request has come since, and
- * the one in front can be minimized. One answered elsewhere meanwhile leaves it a pill.
+ * Whether the panel shows folded: it was minimized with [minimizedWith] open, no request has come since, and
+ * the one in front can be minimized. One answered elsewhere meanwhile leaves it folded.
  */
 internal fun isMinimized(minimizedWith: Set<String>?, requests: List<InputRequest>): Boolean =
     minimizedWith != null && requests.firstOrNull()?.minimizable == true && requests.all { it.id in minimizedWith }
 
 /**
- * The open request, minimized: what waits, how many more, and an up arrow. A tap anywhere on it brings the card
- * back, where it's answered.
+ * The open request, folded to one line where the pane stood: the Moon in its shadow, what waits, how many more. A tap
+ * anywhere on it brings the pane back, where it's answered.
  */
 @Composable
-private fun RequestPill(request: InputRequest, more: String?, onRestore: () -> Unit) {
+private fun FoldedRequest(request: InputRequest, more: String?, onRestore: () -> Unit) {
     val question = request is InputRequest.Clarify
-    val restore = stringResource(Res.string.chat_request_restore)
-    Box(
+    val wash = Theme[colors][eclipse].fade(0.09f)
+    Row(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
-        contentAlignment = Alignment.Center,
+            .padding(start = PageCardSide, end = PageCardSide, top = 8.dp, bottom = 12.dp)
+            .heightIn(min = 56.dp)
+            .glass(RoundedCornerShape(Theme[radii][radiusMedium]), Theme[colors][surfaceElevated])
+            .drawBehind { drawRect(wash) }
+            .handCursor()
+            .clickable(
+                interactionSource = null,
+                indication = rememberLunaPress(),
+                onClickLabel = stringResource(Res.string.chat_request_restore),
+                role = Role.Button,
+                onClick = onRestore,
+            )
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier
-                .heightIn(min = MinTouchTarget)
-                .glass(CircleShape, Theme[colors][surfaceElevated], floating = true)
-                .border(1.dp, Theme[colors][accentStroke], CircleShape)
-                .handCursor()
-                .clickable(role = Role.Button, onClickLabel = restore, onClick = onRestore)
-                .padding(start = 8.dp, end = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TintedIcon(
-                if (question) Lucide.MessageCircleQuestion else Lucide.ShieldAlert,
-                Theme[colors][if (question) accent else warning],
-                size = TintedIconSize.Small,
-            )
-            Text(
-                stringResource(if (question) Res.string.chat_request_pill_question else Res.string.chat_request_pill_approval),
-                style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold),
-                color = Theme[colors][textColor],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (more != null) Text(more, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1)
-            // The pill says what a tap does; the arrow only shows it.
-            UnstyledIcon(Lucide.ChevronUp, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(18.dp))
-        }
+        EclipsedMoon(26.dp)
+        Text(
+            stringResource(if (question) Res.string.chat_request_pill_question else Res.string.chat_request_pill_approval),
+            style = lunaRowWords,
+            color = Theme[colors][textColor],
+            modifier = Modifier.weight(1f),
+        )
+        if (more != null) Text(more, style = Theme[typography][caption], color = Theme[colors][textTertiary])
+        // The row says what a tap does; the arrow only shows it.
+        UnstyledIcon(Glyphs.ChevronUp, contentDescription = null, tint = Theme[colors][textSecondary], modifier = Modifier.size(18.dp))
     }
 }
 
@@ -423,53 +474,10 @@ private fun FocusWhenFree(requester: FocusRequester, key: Any? = Unit) {
     }
 }
 
-/** The request's icon in a tile of its soft tint, its title, and under it what it's about when there's a line to say. */
+/** The task's own Stop, while the composer that has it is hidden: on a line of its own, as it answers nothing. */
 @Composable
-private fun Header(
-    icon: ImageVector,
-    tint: Color,
-    soft: Color,
-    title: String,
-    trailing: String?,
-    onStop: (() -> Unit)? = null,
-    subtitle: String? = null,
-    onMinimize: (() -> Unit)? = null,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        // [soft] was the tile's fill; the tinted circle makes its own from [tint].
-        TintedIcon(icon, tint, size = TintedIconSize.Medium)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Theme[typography][heading], color = Theme[colors][textColor])
-            subtitle?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary]) }
-        }
-        if (trailing != null) Text(trailing, style = Theme[typography][caption], color = Theme[colors][textTertiary])
-        // In the top corner: folds the card to a pill, so the chat behind it can be read.
-        if (onMinimize != null) {
-            IconButton(Lucide.ChevronDown, contentDescription = stringResource(Res.string.chat_request_minimize), onClick = onMinimize)
-        }
-    }
-    // On a line of its own, so the title and what it's about keep the width.
-    if (onStop != null) {
-        Button(stringResource(Res.string.chat_stop_task_button), onClick = onStop, variant = ButtonVariant.Ghost, size = ButtonSize.Small, leadingIcon = Lucide.CircleStop)
-    }
-}
-
-/** A broader permission as a quiet text link, with the full touch height; [description] says what it allows. */
-@Composable
-private fun WiderChoice(title: String, description: String, enabled: Boolean, onClick: () -> Unit) {
-    val said = stringResource(Res.string.chat_approval_choice_spoken, title, description)
-    Box(
-        Modifier
-            .heightIn(min = MinTouchTarget)
-            .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
-            .handCursor(enabled)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = said }
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(title, style = Theme[typography][bodySmall], color = Theme[colors][if (enabled) textTertiary else textMuted])
-    }
+private fun StopTask(onStop: (() -> Unit)?) {
+    if (onStop != null) AskWord(stringResource(Res.string.chat_stop_task_button), onClick = onStop, modifier = Modifier.fillMaxWidth())
 }
 
 /** A plain Enter (or the keypad's), with no modifier held: Shift+Enter is left to the field for a new line. */
@@ -495,112 +503,8 @@ private fun AnswerKeys(ready: Boolean, onEnter: () -> Unit, onEscape: () -> Unit
     }
 }
 
-/**
- * One of the two answers, a full-height pill: the plain one glass with a hairline, the strong one the card's one gold
- * action. Disabled (while the card arms, or offline), both are the neutral raised surface with tertiary text.
- */
-@Composable
-private fun AnswerPill(text: String, strong: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier, keyHint: String? = null) {
-    val fill = Theme[colors][
-        when {
-            !enabled -> surface3
-            strong -> accent
-            else -> surface2
-        },
-    ]
-    val on = Theme[colors][
-        when {
-            !enabled -> textTertiary
-            strong -> onAccent
-            else -> textColor
-        },
-    ]
-    UnstyledButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .handCursor(enabled)
-            .defaultMinSize(minHeight = MinTouchTarget)
-            .background(fill, CircleShape)
-            .then(if (enabled && !strong) Modifier.border(1.dp, Theme[colors][stroke], CircleShape) else Modifier),
-        indication = rememberHoverIndication(on),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text,
-                style = Theme[typography][label].copy(fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium),
-                color = on,
-            )
-            // The key that answers the same, quieter than the answer; a screen reader is told by the button.
-            if (keyHint != null) {
-                Text(keyHint, style = Theme[typography][caption], color = if (strong && enabled) on else Theme[colors][textTertiary], modifier = Modifier.clearAndSetSemantics {})
-            }
-        }
-    }
-}
-
-/** A command that wraps past this many lines shows its start until "Show full command". */
-private const val COMMAND_PREVIEW_LINES = 4
-
-/** How long a new approval or question ignores taps, so one aimed at the composer or pill it replaced doesn't answer it. */
+/** How long a new approval or question ignores taps, so one aimed at the composer or line it replaced doesn't answer it. */
 private const val APPROVAL_ARM_DELAY_MS = 700L
-
-/**
- * The exact command, wrapped so nothing hides off to the side. A long one shows its first lines until
- * "Show full command"; Copy takes all of it either way.
- */
-@Composable
-private fun CommandBlock(command: String) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    // Long means it wraps past the preview, measured as laid out, so a wider screen can take it back;
-    // once open it stays offered to close.
-    var long by remember(command) { mutableStateOf(false) }
-    var full by remember(command) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        // A prompt sign, the command, and Copy at its side, on the page's own ground.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Theme[colors][well], shape)
-                .border(1.dp, Theme[colors][stroke], shape)
-                .padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            // Opened to many lines, the sign and Copy stay by the first one.
-            verticalAlignment = if (full) Alignment.Top else Alignment.CenterVertically,
-        ) {
-            val mono = Theme[typography][code]
-            BasicText(
-                "$",
-                style = mono.copy(color = Theme[colors][textMuted]),
-                modifier = Modifier.padding(vertical = if (full) 8.dp else 0.dp).clearAndSetSemantics {},
-            )
-            // Part of it can be selected to copy on the desktop; Copy takes all of it.
-            Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                CopyableOnDesktop {
-                    BasicText(
-                        command,
-                        style = mono.copy(color = Theme[colors][textColor]),
-                        maxLines = if (full) Int.MAX_VALUE else COMMAND_PREVIEW_LINES,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = { if (!full) long = it.hasVisualOverflow },
-                    )
-                }
-            }
-            CopyButton(command, Modifier.size(MinTouchTarget))
-        }
-        if (long) {
-            Button(
-                stringResource(if (full) Res.string.chat_show_less else Res.string.chat_approval_full_command),
-                onClick = { full = !full },
-                variant = ButtonVariant.Ghost,
-                size = ButtonSize.Small,
-                leadingIcon = if (full) Lucide.ChevronUp else Lucide.ChevronDown,
-            )
-        }
-    }
-}
 
 /** The tool and purpose ahead of the command, each only when the gateway named it. */
 internal data class ApprovalIntro(val tool: String?, val purpose: String?)
@@ -612,10 +516,17 @@ internal fun approvalIntro(request: InputRequest.Approval): ApprovalIntro? {
     return if (tool == null && purpose == null) null else ApprovalIntro(tool, purpose)
 }
 
-/** The intro as one line: what the tool is, then the purpose in the gateway's words. */
+/** Who wants to run the command, on which machine and with what, as far as each is known. */
 @Composable
-private fun approvalIntroText(intro: ApprovalIntro): String =
-    listOfNotNull(intro.tool?.let { stringResource(Res.string.chat_approval_tool, it) }, intro.purpose?.let { approvals3Reason(it) }).joinToString(" ")
+private fun approvalSaid(tool: String?): String {
+    val place = approvals3Place()
+    return when {
+        place != null && tool != null -> stringResource(Res.string.moon_asks_run_with_on, place, tool)
+        place != null -> stringResource(Res.string.moon_asks_run_on, place)
+        tool != null -> stringResource(Res.string.chat_approval_tool, tool)
+        else -> stringResource(Res.string.moon_asks_run)
+    }
+}
 
 @Composable
 private fun ApprovalContent(
@@ -632,71 +543,76 @@ private fun ApprovalContent(
     val allow = rememberApprovals3Allow()
     val choose = { choice: ApprovalChoice -> allow(choice) { answer(InputAnswers.approval(choice)) } }
     val slide = LocalAppSettings.current.approvals3.slideToApprove
-    // The panel lands where the composer or the pill was; a tap meant for either mustn't answer it.
+    // The panel lands where the composer or the folded line was; a tap meant for either mustn't answer it.
     var armed by remember(request.id) { mutableStateOf(false) }
     LaunchedEffect(request.id) {
         delay(APPROVAL_ARM_DELAY_MS)
         armed = true
     }
     val ready = connected && armed
+    val wider = request.choices.filter { it == ApprovalChoice.Session || it == ApprovalChoice.Always }.distinct()
+    val intro = approvalIntro(request)
 
-    Header(
-        Lucide.ShieldAlert,
-        Theme[colors][warning],
-        Theme[colors][warningSoft],
-        stringResource(Res.string.chat_approval_title),
-        more,
-        onStop,
-        subtitle = approvalIntro(request)?.let { approvalIntroText(it) },
-        onMinimize = onMinimize,
-    )
-    if (request.command.isNotBlank()) CommandBlock(request.command)
-    Approvals3Countdown(request)
-    // Allow once is the stronger of the two, so a little wider. With slide to approve, Enter doesn't allow.
-    AnswerKeys(ready && !confirmAlways, onEnter = { if (!slide) choose(ApprovalChoice.Once) }, onEscape = { choose(ApprovalChoice.Deny) })
-    if (slide) Approvals3SlideToApprove(enabled = ready, onApprove = { choose(ApprovalChoice.Once) })
-    // A desktop's buttons sit at the end at their own width, as a dialog's do, rather than stretched across the window.
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, if (isDesktop) Alignment.End else Alignment.Start)) {
-        val deny = if (isDesktop) Modifier.widthIn(min = 120.dp) else Modifier.weight(1f)
-        val once = if (isDesktop) Modifier.widthIn(min = 150.dp) else Modifier.weight(1.3f)
-        AnswerPill(stringResource(Res.string.common_deny), strong = false, enabled = ready, onClick = { choose(ApprovalChoice.Deny) }, modifier = deny, keyHint = "Esc".takeIf { isDesktop })
-        if (!slide) {
-            AnswerPill(stringResource(Res.string.chat_approval_once), strong = true, enabled = ready, onClick = { choose(ApprovalChoice.Once) }, modifier = once, keyHint = "Enter".takeIf { isDesktop })
-        }
-    }
-    if (onEdit != null && request.command.isNotBlank()) {
-        Approvals3EditButton(enabled = ready) {
-            choose(ApprovalChoice.Deny)
-            onEdit(request.command)
-        }
-    }
-    val wider = request.choices.filter { it == ApprovalChoice.Session || it == ApprovalChoice.Always }
-    if (wider.isNotEmpty()) {
-        // Wraps rather than squeezes a link when the screen is narrow or the text large.
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            wider.forEachIndexed { i, choice ->
-                if (i > 0) Box(Modifier.padding(horizontal = 4.dp).size(3.dp).background(Theme[colors][textMuted], CircleShape))
-                val session = choice == ApprovalChoice.Session
-                WiderChoice(
-                    title = stringResource(if (session) Res.string.chat_approval_session else Res.string.chat_approval_always),
-                    description = stringResource(if (session) Res.string.chat_approval_session_detail else Res.string.chat_approval_always_detail),
-                    enabled = ready,
-                    onClick = { if (session) choose(choice) else confirmAlways = true },
-                )
+    RequestPane(
+        top = { AskTop(more, onMinimize) },
+        foot = {
+            AskAnswers(
+                words = {
+                    for (choice in wider) {
+                        val session = choice == ApprovalChoice.Session
+                        AskWord(
+                            widerWords(choice),
+                            onClick = { if (session) choose(choice) else confirmAlways = true },
+                            enabled = ready,
+                            // The two words under the key say how far; a screen reader hears the whole of what they allow.
+                            spoken = stringResource(
+                                Res.string.chat_approval_choice_spoken,
+                                stringResource(if (session) Res.string.chat_approval_session else Res.string.chat_approval_always),
+                                stringResource(if (session) Res.string.chat_approval_session_detail else Res.string.chat_approval_always_detail),
+                            ),
+                        )
+                    }
+                    AskWord(
+                        stringResource(Res.string.common_deny),
+                        onClick = { choose(ApprovalChoice.Deny) },
+                        enabled = ready,
+                        color = Theme[colors][danger],
+                        hint = "Esc".takeIf { isDesktop },
+                    )
+                },
+            ) {
+                if (slide) Approvals3SlideToApprove(enabled = ready, onApprove = { choose(ApprovalChoice.Once) })
+                else AskKey(stringResource(Res.string.chat_approval_once), onClick = { choose(ApprovalChoice.Once) }, enabled = ready, hint = "Enter".takeIf { isDesktop })
             }
+            StopTask(onStop)
+        },
+    ) {
+        // With slide to approve, Enter doesn't allow.
+        AnswerKeys(ready && !confirmAlways, onEnter = { if (!slide) choose(ApprovalChoice.Once) }, onEscape = { choose(ApprovalChoice.Deny) })
+        AskHead(stringResource(Res.string.chat_approval_title), approvalSaid(intro?.tool), risk = intro?.purpose?.let { approvals3Reason(it) }) {
+            Approvals3Countdown(request)
+        }
+        if (request.command.isNotBlank()) {
+            AskCommand(
+                request.command,
+                onEdit = onEdit?.let { edit ->
+                    {
+                        choose(ApprovalChoice.Deny)
+                        edit(request.command)
+                    }
+                },
+                editEnabled = ready,
+            )
         }
         // Said where it shows: the broader choices cover a kind of command, not just this one.
-        Text(
-            stringResource(Res.string.chat_approval_choices_note),
-            style = Theme[typography][caption],
-            color = Theme[colors][textTertiary],
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (wider.isNotEmpty()) {
+            val named = wider.map { widerWords(it) }
+            Text(
+                if (named.size > 1) stringResource(Res.string.moon_asks_wider_two, named[0], named[1]) else stringResource(Res.string.moon_asks_wider_one, named[0]),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textTertiary],
+            )
+        }
     }
 
     Dialog(
@@ -710,6 +626,11 @@ private fun ApprovalContent(
         },
     )
 }
+
+/** A wider permission as the row under the lit key names it: how far it goes, and nothing else. */
+@Composable
+private fun widerWords(choice: ApprovalChoice): String =
+    stringResource(if (choice == ApprovalChoice.Session) Res.string.moon_asks_this_chat else Res.string.moon_asks_always)
 
 /** What the user has started on a question: the one in view, the choices picked and the text typed. */
 internal class ClarifyDraft(questions: List<ClarifyQuestion>) {
@@ -729,7 +650,7 @@ private fun ClarifyContent(
     answer: (JsonObject) -> Unit,
 ) {
     val questions = request.questions
-    // The card lands where the composer or the pill was; a tap meant for either mustn't skip or send it.
+    // The pane lands where the composer or the folded line was; a tap meant for either mustn't skip or send it.
     var armed by remember(request.id) { mutableStateOf(false) }
     LaunchedEffect(request.id) {
         delay(APPROVAL_ARM_DELAY_MS)
@@ -740,6 +661,8 @@ private fun ClarifyContent(
     val drafts = draft.typed
     val question = questions[index]
     val last = index == questions.lastIndex
+    // A lone question with one answer to give: an option is that answer, so a tap on it sends it.
+    val direct = questions.size == 1 && question.choices.isNotEmpty() && !question.multiSelect
 
     fun answerOf(i: Int): List<String> {
         val typed = drafts[i].text.toString().trim()
@@ -748,90 +671,102 @@ private fun ClarifyContent(
         }
     }
 
+    val canGoOn = (connected || !last) && answerOf(index).isNotEmpty()
+    val goOn: () -> Unit = { if (last) answer(InputAnswers.clarify(request, questions.indices.map(::answerOf))) else index++ }
     val counter = if (questions.size > 1) stringResource(Res.string.chat_find_position, index + 1, questions.size) else more
-    Header(Lucide.MessageCircleQuestion, Theme[colors][accentText], Theme[colors][accentSoft], stringResource(Res.string.chat_clarify_title), counter, onStop, onMinimize = onMinimize)
-    Approvals3Countdown(request)
-    CopyableOnDesktop { Text(question.question, style = Theme[typography][body], color = Theme[colors][textColor]) }
-    if (question.choices.isNotEmpty()) {
+    // Each question is read from its top.
+    val scroll = remember(index) { ScrollState(0) }
+
+    RequestPane(
+        top = { AskTop(counter, onMinimize) },
+        foot = {
+            val leave: @Composable (Modifier) -> Unit = { modifier ->
+                AskWord(
+                    stringResource(if (index > 0) Res.string.common_back else Res.string.chat_skip),
+                    onClick = { if (index > 0) index-- else answer(InputAnswers.clarifyCancel.takeIf { request.batch } ?: InputAnswers.clarify(request, listOf(emptyList()))) },
+                    modifier = modifier,
+                    enabled = armed && (connected || index > 0),
+                )
+            }
+            // With the options sending themselves, the lit key is only for an answer of one's own.
+            if (direct && answerOf(index).isEmpty()) {
+                leave(Modifier.fillMaxWidth())
+            } else {
+                AskAnswers(words = { leave(Modifier) }) {
+                    AskKey(stringResource(if (last) Res.string.chat_send else Res.string.chat_next), onClick = goOn, enabled = armed && canGoOn)
+                }
+            }
+            StopTask(onStop)
+        },
+        scroll = scroll,
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            question.choices.forEach { choice ->
-                ChoiceRow(choice, question, selected = choice in picked[index]) {
-                    val selection = picked[index]
-                    when {
-                        question.multiSelect && choice in selection -> selection.remove(choice)
-                        question.multiSelect -> selection.add(choice)
-                        else -> {
-                            selection.clear()
-                            selection.add(choice)
-                            drafts[index].clearText()
+            CopyableOnDesktop { AskTitle(question.question) }
+            if (question.choices.isNotEmpty()) {
+                QuietLine(
+                    stringResource(
+                        when {
+                            question.multiSelect -> Res.string.moon_asks_pick_some
+                            direct -> Res.string.moon_asks_pick_sends
+                            else -> Res.string.moon_asks_pick_one
+                        },
+                    ),
+                )
+            }
+            Approvals3Countdown(request)
+        }
+        if (question.choices.isNotEmpty()) {
+            // "Option 2" is how an answer by voice names one of them.
+            val numbered = LocalAppSettings.current.approvals3.voiceTriage && questions.size == 1 && !question.multiSelect
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                question.choices.forEachIndexed { i, choice ->
+                    val number = if (numbered) i + 1 else null
+                    if (direct) {
+                        AskOption(
+                            choice,
+                            act = Modifier.clickable(enabled = armed && connected, role = Role.Button) { answer(InputAnswers.clarify(request, listOf(listOf(choice)))) },
+                            number = number,
+                            enabled = connected,
+                        )
+                    } else {
+                        val selection = picked[index]
+                        val selected = choice in selection
+                        val pick = {
+                            when {
+                                question.multiSelect && choice in selection -> selection.remove(choice)
+                                question.multiSelect -> selection.add(choice)
+                                else -> {
+                                    selection.clear()
+                                    selection.add(choice)
+                                    drafts[index].clearText()
+                                }
+                            }
+                            Unit
                         }
+                        AskOption(
+                            choice,
+                            act = if (question.multiSelect) Modifier.toggleable(selected, role = Role.Checkbox) { pick() }
+                            else Modifier.selectable(selected, role = Role.RadioButton, onClick = pick),
+                            picked = selected,
+                            number = number,
+                        )
                     }
                 }
             }
         }
-    }
-    val canGoOn = (connected || !last) && answerOf(index).isNotEmpty()
-    val goOn: () -> Unit = { if (last) answer(InputAnswers.clarify(request, questions.indices.map(::answerOf))) else index++ }
-    // On the desktop the answer is typed straight away, each question in turn; Enter goes on as Send or
-    // Next does, Shift+Enter starts a new line.
-    val field = remember(request.id) { FocusRequester() }
-    FocusWhenFree(field, index)
-    TextField(
-        state = drafts[index],
-        modifier = if (isDesktop) Modifier.onPreviewKeyEvent { it.isPlainEnter().also { enter -> if (enter && canGoOn) goOn() } } else Modifier,
-        placeholder = stringResource(if (question.choices.isEmpty()) Res.string.chat_clarify_answer else Res.string.chat_clarify_other),
-        singleLine = false,
-        maxLines = 4,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-        focusRequester = field,
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            stringResource(if (index > 0) Res.string.common_back else Res.string.chat_skip),
-            onClick = { if (index > 0) index-- else answer(InputAnswers.clarifyCancel.takeIf { request.batch } ?: InputAnswers.clarify(request, listOf(emptyList()))) },
-            variant = ButtonVariant.Outline,
-            enabled = armed && (connected || index > 0),
-            modifier = Modifier.weight(1f),
+        // On the desktop the answer is typed straight away, each question in turn; Enter goes on as Send or
+        // Next does, Shift+Enter starts a new line.
+        val field = remember(request.id) { FocusRequester() }
+        FocusWhenFree(field, index)
+        TextField(
+            state = drafts[index],
+            modifier = if (isDesktop) Modifier.onPreviewKeyEvent { it.isPlainEnter().also { enter -> if (enter && canGoOn) goOn() } } else Modifier,
+            placeholder = stringResource(if (question.choices.isEmpty()) Res.string.chat_clarify_answer else Res.string.chat_clarify_other),
+            singleLine = false,
+            maxLines = 4,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+            focusRequester = field,
         )
-        Button(
-            stringResource(if (last) Res.string.chat_send else Res.string.chat_next),
-            onClick = goOn,
-            enabled = armed && canGoOn,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun ChoiceRow(choice: String, question: ClarifyQuestion, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    val icon = when {
-        question.multiSelect -> if (selected) Lucide.SquareCheck else Lucide.Square
-        else -> if (selected) Lucide.CircleCheck else Lucide.Circle
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (selected) Theme[colors][accentSoft] else Theme[colors][surface2], shape)
-            .border(1.dp, if (selected) Theme[colors][accentStroke] else Theme[colors][stroke], shape)
-            .heightIn(min = MinTouchTarget)
-            .handCursor()
-            .then(
-                if (question.multiSelect) Modifier.toggleable(selected, role = Role.Checkbox) { onClick() }
-                else Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick),
-            )
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UnstyledIcon(
-            icon,
-            contentDescription = null,
-            tint = if (selected) Theme[colors][accentText] else Theme[colors][textTertiary],
-            modifier = Modifier.size(18.dp),
-        )
-        Text(choice, style = Theme[typography][bodySmall], color = Theme[colors][if (selected) accentText else textColor])
     }
 }
 
@@ -853,57 +788,59 @@ private fun SecretContent(request: InputRequest.Secret, more: String?, connected
             InputRequest.Secret.Kind.VaultCode -> Res.string.chat_secret_code_title
         },
     )
-
-    Header(if (kind == InputRequest.Secret.Kind.VaultCode) Lucide.RectangleEllipsis else Lucide.KeyRound, Theme[colors][warning], Theme[colors][warningSoft], title, more, onStop)
-    if (kind == InputRequest.Secret.Kind.Sudo) {
-        Text(stringResource(Res.string.chat_secret_sudo_detail), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-        request.command?.takeIf { it.isNotBlank() }?.let { CommandBlock(it) }
-    } else {
-        Text(request.prompt, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-    }
-    // Typed straight away on the desktop, and sent with Enter.
-    val field = remember(request.id) { FocusRequester() }
-    FocusWhenFree(field)
-    TextField(
-        state = value,
-        focusRequester = field,
-        label = when (kind) {
-            InputRequest.Secret.Kind.Sudo -> stringResource(Res.string.chat_secret_password)
-            InputRequest.Secret.Kind.Secret -> request.envVar
-            InputRequest.Secret.Kind.VaultUnlock -> stringResource(Res.string.chat_secret_master_password)
-            InputRequest.Secret.Kind.VaultCode -> stringResource(Res.string.chat_secret_code)
-        },
-        // A one-time code is read off another screen, so it shows as typed.
-        password = kind != InputRequest.Secret.Kind.VaultCode,
-        keyboardOptions = if (kind == InputRequest.Secret.Kind.VaultCode) {
-            KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done)
-        } else {
-            KeyboardOptions(imeAction = ImeAction.Done)
-        },
-        onKeyboardAction = { submit() },
-        supportingText = stringResource(Res.string.chat_secret_gateway_only),
-        contentType = ContentType.SmsOtpCode.takeIf { kind == InputRequest.Secret.Kind.VaultCode },
-    )
     val vault = kind == InputRequest.Secret.Kind.VaultUnlock || kind == InputRequest.Secret.Kind.VaultCode
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            stringResource(if (vault) Res.string.chat_skip else Res.string.chat_decline),
-            onClick = { answer(InputAnswers.value("")) },
-            variant = ButtonVariant.Outline,
-            enabled = connected,
-            modifier = Modifier.weight(1f),
-        )
-        Button(
-            stringResource(
-                when (kind) {
-                    InputRequest.Secret.Kind.VaultUnlock -> Res.string.common_unlock
-                    InputRequest.Secret.Kind.VaultCode -> Res.string.chat_send
-                    else -> Res.string.chat_submit
+
+    RequestPane(
+        top = { AskTop(more) },
+        foot = {
+            AskAnswers(
+                words = {
+                    AskWord(stringResource(if (vault) Res.string.chat_skip else Res.string.chat_decline), onClick = { answer(InputAnswers.value("")) }, enabled = connected)
                 },
-            ),
-            onClick = submit,
-            enabled = connected && typed.isNotEmpty(),
-            modifier = Modifier.weight(1f),
+            ) {
+                AskKey(
+                    stringResource(
+                        when (kind) {
+                            InputRequest.Secret.Kind.VaultUnlock -> Res.string.common_unlock
+                            InputRequest.Secret.Kind.VaultCode -> Res.string.chat_send
+                            else -> Res.string.chat_submit
+                        },
+                    ),
+                    onClick = submit,
+                    enabled = connected && typed.isNotEmpty(),
+                )
+            }
+            StopTask(onStop)
+        },
+    ) {
+        if (kind == InputRequest.Secret.Kind.Sudo) {
+            AskHead(title, stringResource(Res.string.chat_secret_sudo_detail))
+            request.command?.takeIf { it.isNotBlank() }?.let { AskCommand(it) }
+        } else {
+            AskHead(title, request.prompt)
+        }
+        // Typed straight away on the desktop, and sent with Enter.
+        val field = remember(request.id) { FocusRequester() }
+        FocusWhenFree(field)
+        TextField(
+            state = value,
+            focusRequester = field,
+            label = when (kind) {
+                InputRequest.Secret.Kind.Sudo -> stringResource(Res.string.chat_secret_password)
+                InputRequest.Secret.Kind.Secret -> request.envVar
+                InputRequest.Secret.Kind.VaultUnlock -> stringResource(Res.string.chat_secret_master_password)
+                InputRequest.Secret.Kind.VaultCode -> stringResource(Res.string.chat_secret_code)
+            },
+            // A one-time code is read off another screen, so it shows as typed.
+            password = kind != InputRequest.Secret.Kind.VaultCode,
+            keyboardOptions = if (kind == InputRequest.Secret.Kind.VaultCode) {
+                KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done)
+            } else {
+                KeyboardOptions(imeAction = ImeAction.Done)
+            },
+            onKeyboardAction = { submit() },
+            supportingText = stringResource(Res.string.chat_secret_gateway_only),
+            contentType = ContentType.SmsOtpCode.takeIf { kind == InputRequest.Secret.Kind.VaultCode },
         )
     }
 }
@@ -927,38 +864,35 @@ private fun SaveLoginContent(request: InputRequest.VaultSaveLogin, more: String?
     }
     val page = request.origin.ifBlank { request.site }
 
-    Header(Lucide.KeyRound, Theme[colors][warning], Theme[colors][warningSoft], request.title, more, onStop)
-    Text(
-        if (page.isBlank()) stringResource(Res.string.chat_login_detail) else stringResource(Res.string.chat_login_detail_page, page),
-        style = Theme[typography][bodySmall],
-        color = Theme[colors][textSecondary],
-    )
-    val first = remember(request.id) { FocusRequester() }
-    FocusWhenFree(first)
-    TextField(
-        state = identifier,
-        focusRequester = first,
-        label = stringResource(Res.string.chat_login_identifier),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false, imeAction = ImeAction.Next),
-        contentType = ContentType.Username,
-    )
-    TextField(
-        state = password,
-        label = stringResource(Res.string.chat_secret_password),
-        password = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        onKeyboardAction = { save() },
-        supportingText = stringResource(Res.string.chat_secret_gateway_only),
-        contentType = ContentType.Password,
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            stringResource(Res.string.chat_login_dont_save),
-            onClick = { answer(InputAnswers.value("")) },
-            variant = ButtonVariant.Outline,
-            enabled = connected,
-            modifier = Modifier.weight(1f),
+    RequestPane(
+        top = { AskTop(more) },
+        foot = {
+            AskAnswers(
+                words = { AskWord(stringResource(Res.string.chat_login_dont_save), onClick = { answer(InputAnswers.value("")) }, enabled = connected) },
+            ) {
+                AskKey(stringResource(Res.string.chat_save), onClick = save, enabled = connected && password.text.isNotEmpty())
+            }
+            StopTask(onStop)
+        },
+    ) {
+        AskHead(request.title, if (page.isBlank()) stringResource(Res.string.chat_login_detail) else stringResource(Res.string.chat_login_detail_page, page))
+        val first = remember(request.id) { FocusRequester() }
+        FocusWhenFree(first)
+        TextField(
+            state = identifier,
+            focusRequester = first,
+            label = stringResource(Res.string.chat_login_identifier),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false, imeAction = ImeAction.Next),
+            contentType = ContentType.Username,
         )
-        Button(stringResource(Res.string.chat_save), onClick = save, enabled = connected && password.text.isNotEmpty(), modifier = Modifier.weight(1f))
+        TextField(
+            state = password,
+            label = stringResource(Res.string.chat_secret_password),
+            password = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            onKeyboardAction = { save() },
+            supportingText = stringResource(Res.string.chat_secret_gateway_only),
+            contentType = ContentType.Password,
+        )
     }
 }

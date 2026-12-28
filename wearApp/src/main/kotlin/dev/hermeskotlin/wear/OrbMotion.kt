@@ -6,13 +6,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 
-// Ported from Junsung-Lee-coder/kyllene kyllene/v0.18.0-voice-default-and-cache (8b043b0ba), MIT.
+// Ported from Junsung-Lee-coder v0.18.0-voice-default-and-cache (8b043b0ba), MIT.
 
 /*
- * The orb moves only while the watch's microphone or speaker is really in use, and only on screen: it's still (the
- * frame it stopped on, drawn once, asking for no frames) at rest, while Hermes works or the phone is waited on, while
- * a call connects, and in a call where neither side makes a sound. This only decides what's drawn: nothing here
- * starts, stops or holds a recording, a reply's voice or a call.
+ * The light on the Moon's edge moves only while the watch's microphone or speaker is really in use, and only on screen:
+ * it's still (the frame it stopped on, drawn once, asking for no frames) at rest, while Hermes works or the phone is
+ * waited on, while a call connects, and in a call where neither side makes a sound. This only decides what's drawn:
+ * nothing here starts, stops or holds a recording, a reply's voice or a call.
  */
 
 /** The watch's own audio as its sources tell it: sound being taken from the microphone, or played out. */
@@ -36,21 +36,21 @@ internal fun callMedia(call: WatchCallState?): WatchMedia {
     return WatchMedia(capturing = !call.muted && call.level >= CALL_VOICE_LEVEL, playing = call.speaking)
 }
 
-/** Both: a call's media and Talk's, as the talk screen shows either. */
+/** Both: a call's media and Talk's, as the talk page shows either. */
 internal operator fun WatchMedia.plus(other: WatchMedia) = WatchMedia(capturing || other.capturing, playing || other.playing)
 
 /**
  * On screen and awake: resumed. An app without ambient support is paused when the watch goes ambient, and stopped
- * when it's covered, closed or the screen goes off; any of those stops the orb, and resuming starts it again.
+ * when it's covered, closed or the screen goes off; any of those stops the light, and resuming starts it again.
  */
 internal fun shownIn(state: Lifecycle.State): Boolean = state.isAtLeast(Lifecycle.State.RESUMED)
 
-/** Whether the orb (and its size change) moves now. */
-internal fun orbMoves(media: WatchMedia, shown: Boolean): Boolean = shown && media.active
+/** Whether the light on the Moon's edge moves now. */
+internal fun lightMoves(media: WatchMedia, shown: Boolean): Boolean = shown && media.active
 
-/** Whether the screen holding the orb is in sight now ([shownIn]). */
+/** Whether the page that holds the light is in sight now ([shownIn]). */
 @Composable
-internal fun orbShown(): Boolean {
+internal fun pageShown(): Boolean {
     val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     return shownIn(state)
 }

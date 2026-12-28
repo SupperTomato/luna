@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice: the voice screen's ground and hints, calls and what is left of them, a voice message in parts. -->
+<resources>
+    <!-- Two facts in one quiet line. -->
+    <string name="moon_voice_pair">%1$s, %2$s</string>
+    <string name="moon_voice_tap_to_send">Tap to send</string>
+    <string name="moon_voice_tap_to_cut_in">Tap to cut in</string>
+    <string name="moon_voice_ready_hint">Your earphones’ button works too.</string>
+    <string name="moon_voice_send_hint">Take your time. Nothing is sent until you tap.</string>
+    <string name="moon_voice_just_talk">Just talk. Say “stop” to end.</string>
+    <string name="moon_voice_how_it_listens">How it listens</string>
+    <string name="moon_voice_volume_low">The volume is nearly off.</string>
+    <string name="moon_voice_kokoro_short">Kokoro voice, %1$s</string>
+    <string name="moon_voice_handoff_confirm">Codes match, end here</string>
+    <!-- The call Hermes made: what it wanted to ask was never asked. -->
+    <string name="moon_voice_call_still_open">What it called about is still open. It waits for you in the notifications.</string>
+    <!-- After a live call: how long it was, followed by why it ended. -->
+    <string name="moon_voice_summary_moment">You talked for less than a minute.</string>
+    <plurals name="moon_voice_summary_minutes">
+        <item quantity="one">You talked for a minute.</item>
+        <item quantity="other">You talked for %1$d minutes.</item>
+    </plurals>
+    <!-- Its exact length, whose voice it was, what it cost. -->
+    <string name="moon_voice_summary_figures">%1$s, %2$s, about %3$s</string>
+    <string name="moon_voice_record">Voice call</string>
+    <string name="moon_voice_marker_start">Voice call, %1$s</string>
+    <string name="moon_voice_marker_end">Call ended after %1$s</string>
+    <string name="moon_voice_task_working">Working on it</string>
+    <string name="moon_voice_task_done">Done</string>
+    <string name="moon_voice_task_stopped">Stopped</string>
+    <string name="moon_voice_draft_recording">Recording</string>
+    <plurals name="moon_voice_draft_parts">
+        <item quantity="one">One part recorded</item>
+        <item quantity="other">%1$d parts recorded</item>
+    </plurals>
+    <string name="moon_voice_draft_playing">Playing it back</string>
+</resources>

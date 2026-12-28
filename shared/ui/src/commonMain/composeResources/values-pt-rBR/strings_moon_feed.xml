@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Inbox and Today: what waits for the user, what came earlier, and the day as the Moon's path. -->
+<resources>
+    <string-array name="moon_feed_things_need_you">
+        <item>Uma coisa precisa de você</item>
+        <item>Duas coisas precisam de você</item>
+        <item>Três coisas precisam de você</item>
+        <item>Quatro coisas precisam de você</item>
+        <item>Cinco coisas precisam de você</item>
+        <item>Seis coisas precisam de você</item>
+        <item>Sete coisas precisam de você</item>
+        <item>Oito coisas precisam de você</item>
+        <item>Nove coisas precisam de você</item>
+    </string-array>
+    <string name="moon_feed_many_need_you">%1$d coisas precisam de você</string>
+    <plurals name="moon_feed_new_reports">
+        <item quantity="one">%1$d novo relatório</item>
+        <item quantity="other">%1$d novos relatórios</item>
+    </plurals>
+    <string name="moon_feed_nothing_new">Nada de novo</string>
+    <string name="moon_feed_type_answer">Digitar uma resposta</string>
+    <string name="moon_feed_earlier">Antes</string>
+    <string name="moon_feed_failed_because">Falhou: %1$s</string>
+    <string name="moon_feed_failed_when">Falhou, %1$s</string>
+    <string name="moon_feed_select_several">Selecionar vários</string>
+    <string name="moon_feed_filters_are">Os filtros são</string>
+    <string name="moon_feed_groups_hint">Junte as tarefas em grupos seus, como Trabalho ou Pessoal. Enquanto não houver nenhum, cada tarefa fica por conta própria.</string>
+    <string name="moon_feed_follow_off_detail">Os relatórios dela ficam fora da caixa de entrada</string>
+    <string name="moon_feed_follow_inbox_detail">Os relatórios dela esperam aqui em silêncio</string>
+    <string name="moon_feed_follow_notify_detail">Os relatórios dela chegam aqui e avisam você</string>
+    <string name="moon_feed_month_day">%2$d de %1$s</string>
+    <string name="moon_feed_date_and_moon">%1$s. %2$s</string>
+    <string name="moon_feed_day_from_to">O dia das %1$s às %2$s, agora %3$s</string>
+    <string-array name="moon_feed_things_left">
+        <item>Falta uma coisa.</item>
+        <item>Faltam duas coisas.</item>
+        <item>Faltam três coisas.</item>
+        <item>Faltam quatro coisas.</item>
+        <item>Faltam cinco coisas.</item>
+        <item>Faltam seis coisas.</item>
+        <item>Faltam sete coisas.</item>
+        <item>Faltam oito coisas.</item>
+        <item>Faltam nove coisas.</item>
+    </string-array>
+    <string name="moon_feed_many_left">Faltam %1$d coisas.</string>
+    <string name="moon_feed_none_left">Nada mais para hoje.</string>
+    <string name="moon_feed_nothing_planned">Nada planejado para o resto do dia.</string>
+    <string name="moon_feed_next_is">A seguir, às %2$s: %1$s.</string>
+    <string name="moon_feed_hermes_runs">O Hermes roda às %2$s: %1$s.</string>
+    <string name="moon_feed_still_to_come">Ainda por vir</string>
+    <string name="moon_feed_done_by_hermes">Feito pelo Hermes</string>
+    <string name="moon_feed_runs_alone">Roda sozinha</string>
+    <string name="moon_feed_runs_alone_on">%1$s, roda sozinha</string>
+    <string name="moon_feed_brief_paused">A tarefa dele está pausada, então nenhum novo vem sozinho.</string>
+    <string name="moon_feed_brief_waits">O primeiro resumo aparece aqui assim que a tarefa dele rodar. Horário: %1$s. Rodar agora é um turno de modelo pago.</string>
+    <string name="moon_feed_brief_next">O último é sobre um dia que já passou. Horário: %1$s. Rodar agora é um turno de modelo pago.</string>
+    <string name="moon_feed_brief_setup">O Hermes escreve seu dia em um relance: o que precisa de decisão, o que vence, sugestões para aceitar e o que vem por aí. Ele também alimenta o widget da sua tela inicial.</string>
+    <string name="moon_feed_also_today">Também hoje</string>
+    <string name="moon_feed_yes">Sim, faça isso</string>
+    <string name="moon_feed_percent">%1$d%</string>
+    <string name="moon_feed_goal_due">vence %1$s</string>
+    <string name="moon_feed_goal_led_by">a cargo de %1$s</string>
+    <string name="moon_feed_goal_milestones">Marcos</string>
+    <string name="moon_feed_goal_delete_detail">Ela some do gateway, junto com os marcos.</string>
+    <string name="moon_feed_goal_whose">De quem é a meta</string>
+    <string name="moon_feed_goal_stands">Em que pé está</string>
+    <string name="moon_feed_recap_away">%1$s fora</string>
+</resources>

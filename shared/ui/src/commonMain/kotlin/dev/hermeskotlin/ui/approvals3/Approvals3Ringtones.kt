@@ -6,16 +6,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.composables.icons.lucide.Bell
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Music
+import androidx.compose.ui.Modifier
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.bots.BotsApi
 import dev.hermeskotlin.core.settings.AppSettings
 import dev.hermeskotlin.core.settings.Approvals3PhoneSettings
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
-import dev.hermeskotlin.ui.settings.NavRow
+import dev.hermeskotlin.ui.settings.LunaValueRow
+import dev.hermeskotlin.ui.settings.lunaSettingTarget
+import dev.hermeskotlin.ui.settings.settingRowShown
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
@@ -60,26 +60,22 @@ internal fun Approvals3RingtoneRows(phone: Approvals3PhoneSettings, onUpdate: ((
     }
     val phoneTone = stringResource(Res.string.approvals3_ringtone_phone)
     val sameAsAll = stringResource(Res.string.approvals3_ringtone_same)
-    Divider()
-    NavRow(
-        title = stringResource(Res.string.approvals3_ringtone),
-        detail = approvals3RingtoneName(phone.callRingtone, phoneTone),
-        icon = Lucide.Bell,
-        onClick = {
-            pickingFor = null
-            picker(phone.callRingtone)
-        },
-    )
-    for (bot in bots) {
-        Divider()
-        NavRow(
-            title = stringResource(Res.string.approvals3_ringtone_bot, bot.label),
-            detail = approvals3RingtoneName(phone.botRingtones[bot.name], sameAsAll),
-            icon = Lucide.Music,
-            onClick = {
-                pickingFor = bot.name
-                picker(phone.botRingtones[bot.name] ?: phone.callRingtone)
-            },
-        )
+    RingtoneRow(stringResource(Res.string.approvals3_ringtone), approvals3RingtoneName(phone.callRingtone, phoneTone)) {
+        pickingFor = null
+        picker(phone.callRingtone)
     }
+    for (bot in bots) {
+        RingtoneRow(stringResource(Res.string.approvals3_ringtone_bot, bot.label), approvals3RingtoneName(phone.botRingtones[bot.name], sameAsAll)) {
+            pickingFor = bot.name
+            picker(phone.botRingtones[bot.name] ?: phone.callRingtone)
+        }
+    }
+}
+
+/** Which [tone] rings, picked with the phone's own picker; the settings search finds it as it does the rows round it. */
+@Composable
+private fun RingtoneRow(title: String, tone: String, onClick: () -> Unit) {
+    if (!settingRowShown(title, tone)) return
+    Divider()
+    LunaValueRow(title, detail = null, value = tone, onClick = onClick, modifier = Modifier.lunaSettingTarget(title))
 }

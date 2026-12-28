@@ -1,11 +1,11 @@
 package dev.hermeskotlin.ui.chat
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.composables.icons.lucide.CircleStop
-import com.composables.icons.lucide.CornerDownRight
-import com.composables.icons.lucide.ListEnd
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Redo2
+import dev.hermeskotlin.designsystem.icons.CircleStop
+import dev.hermeskotlin.designsystem.icons.CornerDownRight
+import dev.hermeskotlin.designsystem.icons.ListEnd
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Redo2
 import dev.hermeskotlin.core.settings.RunningSend
 import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -40,8 +40,8 @@ internal val RunningSend.summary: StringResource
 
 internal val RunningSend.icon: ImageVector
     get() = when (this) {
-        RunningSend.Steer -> Lucide.CornerDownRight
-        RunningSend.Queue -> Lucide.ListEnd
-        RunningSend.StopAndSend -> Lucide.CircleStop
-        RunningSend.Redirect -> Lucide.Redo2
+        RunningSend.Steer -> Glyphs.CornerDownRight
+        RunningSend.Queue -> Glyphs.ListEnd
+        RunningSend.StopAndSend -> Glyphs.CircleStop
+        RunningSend.Redirect -> Glyphs.Redo2
     }

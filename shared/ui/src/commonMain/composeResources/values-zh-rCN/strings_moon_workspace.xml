@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tools one works in: the task board, a repository's changes, the bot's screen, the terminal, notes and the clipboard. -->
+<resources>
+    <string name="moon_workspace_board_live">%1$s，实时</string>
+    <string name="moon_workspace_board_not_live">%1$s，未实时连接</string>
+    <plurals name="moon_workspace_tasks">
+        <item quantity="other">%1$d 个任务</item>
+    </plurals>
+    <plurals name="moon_workspace_warnings">
+        <item quantity="other">%1$d 条警告</item>
+    </plurals>
+    <plurals name="moon_workspace_comments">
+        <item quantity="other">%1$d 条评论</item>
+    </plurals>
+    <string name="moon_workspace_priority">优先级 %1$d</string>
+    <string name="moon_workspace_move_to">移到“%1$s”</string>
+    <string name="moon_workspace_nobody_yet">还没有人接手</string>
+    <string name="moon_workspace_so_far">目前进展</string>
+    <string name="moon_workspace_nothing_yet">还没有内容</string>
+    <plurals name="moon_workspace_tasks_on">
+        <item quantity="other">“%1$s”上的任务</item>
+    </plurals>
+    <string name="moon_workspace_oldest_ready">等待最久的就绪任务已等了 %1$s</string>
+    <string name="moon_workspace_at_work">正在工作</string>
+    <string name="moon_workspace_in_trouble">遇到问题</string>
+    <plurals name="moon_workspace_git_changed">
+        <item quantity="other">%1$d 个文件有更改</item>
+    </plurals>
+    <string name="moon_workspace_git_unchanged">没有更改</string>
+    <string name="moon_workspace_git_ahead">领先 %1$d</string>
+    <string name="moon_workspace_git_behind">落后 %1$d</string>
+    <string name="moon_workspace_git_pushes_to">推送到 %1$s，%2$s</string>
+    <string name="moon_workspace_git_staged_of">已暂存 %1$d / %2$d</string>
+    <string name="moon_workspace_git_stage_file">暂存 %1$s</string>
+    <string name="moon_workspace_git_partly">部分暂存</string>
+    <plurals name="moon_workspace_git_lines_added">
+        <item quantity="other">新增 %1$d 行</item>
+    </plurals>
+    <plurals name="moon_workspace_git_lines_removed">
+        <item quantity="other">删除 %1$d 行</item>
+    </plurals>
+    <string name="moon_workspace_git_what_changed">更改了什么？</string>
+    <string name="moon_workspace_git_conflicts">请先解决这些文件中的冲突，再提交。</string>
+    <string name="moon_workspace_screen_on_gateway">网关上它自己的桌面，%1$s</string>
+    <string name="moon_workspace_screen_in_sandbox">终端沙盒中的桌面，%1$s</string>
+    <string name="moon_workspace_open_terminals">已打开的终端</string>
+    <string name="moon_workspace_terminal_chat">聊天 %1$s</string>
+    <string name="moon_workspace_terminal_open">已打开</string>
+    <string name="moon_workspace_close_terminal">关闭 %1$s</string>
+    <plurals name="moon_workspace_tmux_windows">
+        <item quantity="other">%1$d 个窗口</item>
+    </plurals>
+    <string name="moon_workspace_tmux_attached">%1$d 个已连接</string>
+    <plurals name="moon_workspace_notes">
+        <item quantity="other">%1$d 篇笔记</item>
+    </plurals>
+    <plurals name="moon_workspace_links">
+        <item quantity="other">%1$d 个链接</item>
+    </plurals>
+    <string name="moon_workspace_vault_in">%2$s 中有 %1$s</string>
+    <plurals name="moon_workspace_link_here">
+        <item quantity="other">%1$d 篇笔记链接到这里</item>
+    </plurals>
+    <string name="moon_workspace_clip_way">%1$s：%2$s</string>
+    <string name="moon_workspace_clip_nothing">还没有传输任何内容</string>
+    <string name="moon_workspace_clip_no_way">还没有通往网关电脑剪贴板的通道。所需条件见下方。</string>
+</resources>

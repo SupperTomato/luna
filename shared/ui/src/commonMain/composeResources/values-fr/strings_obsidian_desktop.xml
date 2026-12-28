@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Obsidian / Dawn, desktop: the notes vault while its folder holds no notes. -->
+<resources>
+    <string name="obsidian_desktop_vault_empty">Aucune note pour l’instant</string>
+    <string name="obsidian_desktop_vault_empty_detail">Ce dossier ne contient aucune note Markdown. Créez la première ou choisissez un autre dossier.</string>
+</resources>

@@ -57,7 +57,7 @@
     <string name="notify3_section_hooks">Push through shell hooks</string>
     <string name="notify3_hooks">Push through the gateway’s shell hooks</string>
     <string name="notify3_hooks_detail">Finished replies, approvals and Kanban cards reach this phone through ntfy with no plugin on the gateway: its hooks send only ids, and the phone reads the rest itself</string>
-    <string name="notify3_hooks_setup">Save the hook script from docs/notifications3-gateway.md as ~/.hermes/hooks/kyllene-hook-push.py on the gateway’s computer, add this to its config.yaml and accept the hooks once</string>
+    <string name="notify3_hooks_setup">Save the hook script from docs/notifications3-gateway.md as ~/.hermes/hooks/luna-hook-push.py on the gateway’s computer, add this to its config.yaml and accept the hooks once</string>
     <string name="notify3_hooks_copy">Copy</string>
     <string name="notify3_hooks_copied">Copied</string>
     <string name="notify3_cron_match">Only when the report matches</string>

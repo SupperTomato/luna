@@ -12,10 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -27,26 +24,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
-import com.composables.icons.lucide.Bell
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Ellipsis
-import com.composables.icons.lucide.Inbox
-import com.composables.icons.lucide.LayoutGrid
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Zap
-import com.composables.icons.lucide.Smartphone
-import com.composables.icons.lucide.Palette
-import com.composables.icons.lucide.CloudOff
-import com.composables.icons.lucide.AudioLines
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Server
-import com.composables.icons.lucide.Shield
-import com.composables.icons.lucide.Sun
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.Wrench
 import com.composeunstyled.Text
 import com.composeunstyled.theme.ColorScheme
 import com.composeunstyled.theme.Theme
@@ -57,24 +34,44 @@ import dev.hermeskotlin.core.chat.ToolActivity
 import dev.hermeskotlin.core.settings.*
 import dev.hermeskotlin.designsystem.*
 import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.components.BarPlace
+import dev.hermeskotlin.designsystem.components.HorizonBar
+import dev.hermeskotlin.designsystem.icons.AudioLines
+import dev.hermeskotlin.designsystem.icons.Bell
+import dev.hermeskotlin.designsystem.icons.Check
+import dev.hermeskotlin.designsystem.icons.Clock
+import dev.hermeskotlin.designsystem.icons.CloudOff
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Ellipsis
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Inbox
+import dev.hermeskotlin.designsystem.icons.MessageCircle
+import dev.hermeskotlin.designsystem.icons.Palette
+import dev.hermeskotlin.designsystem.icons.Search
+import dev.hermeskotlin.designsystem.icons.Server
+import dev.hermeskotlin.designsystem.icons.Shield
+import dev.hermeskotlin.designsystem.icons.Smartphone
+import dev.hermeskotlin.designsystem.icons.Trash2
+import dev.hermeskotlin.designsystem.icons.Wrench
+import dev.hermeskotlin.designsystem.icons.Zap
 import dev.hermeskotlin.ui.chat.ChatView
+import dev.hermeskotlin.ui.chat.ModelPickerState
 import dev.hermeskotlin.ui.components.EmptyState
 import dev.hermeskotlin.ui.components.ListSkeleton
 import dev.hermeskotlin.ui.components.ReportSkeleton
 import dev.hermeskotlin.ui.components.ScreenScaffold
-import dev.hermeskotlin.ui.chat.ModelPickerState
 import dev.hermeskotlin.ui.preview.PreviewChatActions
 import dev.hermeskotlin.ui.settings.GatewayInfo
 import dev.hermeskotlin.ui.settings.LunaSettingsPage
 import dev.hermeskotlin.ui.settings.SettingsView
 import dev.hermeskotlin.ui.voice.DictationState
 import dev.hermeskotlin.ui.voice.VoiceChatState
-import org.jetbrains.skia.EncodedImageFormat
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.Dispatchers
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Dispatchers
+import org.jetbrains.skia.EncodedImageFormat
 
 /**
  * Luna's Moonlight drawn to `shared/ui/build/magpie-snapshots/luna-*.png` at 360×880 (2x) in Night and Dawn, to compare
@@ -88,7 +85,7 @@ class LunaDesignSnapshotsTest {
         scheme: ColorScheme,
         widthDp: Int = 360,
         heightDp: Int = 880,
-        palette: AccentPalette = AccentPalette.Gold,
+        palette: AccentPalette = AccentPalette.Moonlight,
         look: HermesLook = HermesLook.Default,
         stars: Boolean = false,
         content: @Composable () -> Unit,
@@ -142,7 +139,7 @@ class LunaDesignSnapshotsTest {
             snapshot("luna-scaffold-$mode", scheme) { ScaffoldPage() }
             snapshot("luna-empty-$mode", scheme) {
                 ScreenScaffold(title = "Inbox", onBack = {}, scrollable = false) {
-                    EmptyState(Lucide.Inbox, "All clear", "Nothing needs you right now. Hermes will put approvals and replies here.", moon = true)
+                    EmptyState(Glyphs.Inbox, "All clear", "Nothing needs you right now. Hermes will put approvals and replies here.", moon = true)
                 }
             }
             snapshot("luna-loading-$mode", scheme) {
@@ -153,7 +150,7 @@ class LunaDesignSnapshotsTest {
             }
             snapshot("luna-error-$mode", scheme) {
                 ScreenScaffold(title = "Plugins", onBack = {}, scrollable = false) {
-                    EmptyState(Lucide.CloudOff, "Couldn’t reach the gateway", "Check that it’s running, then try again.", error = true, action = {
+                    EmptyState(Glyphs.CloudOff, "Couldn’t reach the gateway", "Check that it’s running, then try again.", error = true, action = {
                         Button("Try again", onClick = {})
                     })
                 }
@@ -246,7 +243,7 @@ class LunaDesignSnapshotsTest {
             SheetTitle("Controls")
             Section("Buttons") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button("Allow once", onClick = {}, leadingIcon = Lucide.Check)
+                    Button("Allow once", onClick = {}, leadingIcon = Glyphs.Check)
                     Button("Deny", onClick = {}, variant = ButtonVariant.Secondary)
                     Button("Sign out", onClick = {}, variant = ButtonVariant.Danger)
                     Button("Learn more", onClick = {}, variant = ButtonVariant.Ghost)
@@ -263,7 +260,7 @@ class LunaDesignSnapshotsTest {
                     SuggestionChip("Add to calendar", onClick = {})
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Tag("Needs you", gold = true, icon = Lucide.Shield)
+                    Tag("Needs you", gold = true, icon = Glyphs.Shield)
                     Tag("Gateway")
                     Tag("Android")
                     Badge(2)
@@ -277,11 +274,11 @@ class LunaDesignSnapshotsTest {
                     Box(Modifier.weight(1f))
                     StatusDot(Status.Ok, "Connected")
                     Spinner()
-                    IconButton(Lucide.Ellipsis, contentDescription = "More", onClick = {})
+                    IconButton(Glyphs.Ellipsis, contentDescription = "More", onClick = {})
                 }
             }
             Section("Text field") {
-                TextField(rememberTextFieldState("Plan a quiet Sunday"), leadingIcon = Lucide.Search)
+                TextField(rememberTextFieldState("Plan a quiet Sunday"), leadingIcon = Glyphs.Search)
                 TextField(rememberTextFieldState(""), placeholder = "Message Hermes", error = "Something went wrong")
             }
         }
@@ -308,15 +305,15 @@ class LunaDesignSnapshotsTest {
             Label("A glass list")
             Surface(Modifier.fillMaxWidth()) {
                 Column {
-                    ListRow(Lucide.Server, Theme[colors][tintAmber], "Account & gateways", "Home gateway · connected", divider = false)
-                    ListRow(Lucide.MessageCircle, Theme[colors][tintPeriwinkle], "Chats & replies", "Reading, reply cards, composer")
-                    ListRow(Lucide.Bell, Theme[colors][tintRose], "Notifications & inbox", "Alerts, quiet hours, approvals")
+                    ListRow(Glyphs.Server, Theme[colors][tintAmber], "Account & gateways", "Home gateway · connected", divider = false)
+                    ListRow(Glyphs.MessageCircle, Theme[colors][tintPeriwinkle], "Chats & replies", "Reading, reply cards, composer")
+                    ListRow(Glyphs.Bell, Theme[colors][tintRose], "Notifications & inbox", "Alerts, quiet hours, approvals")
                 }
             }
             Label("Toast")
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Toast("Copied to the clipboard", icon = Lucide.Check)
-                Toast("Chat archived", icon = Lucide.Inbox, actionLabel = "Undo")
+                Toast("Copied to the clipboard", icon = Glyphs.Check)
+                Toast("Chat archived", icon = Glyphs.Inbox, actionLabel = "Undo")
             }
             Label("Dialog")
             DialogCard("Sign out of Home?", "Your chats stay on the gateway. You can sign in again any time.", actions = {
@@ -327,8 +324,8 @@ class LunaDesignSnapshotsTest {
             Box(Modifier.fillMaxWidth().glass(androidx.compose.foundation.shape.RoundedCornerShape(36.dp), Theme[colors][surfaceElevated], floating = true).padding(vertical = 10.dp)) {
                 Column {
                     Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).size(40.dp, 4.dp).background(Theme[colors][strokeStrong], androidx.compose.foundation.shape.CircleShape))
-                    SheetAction("Copy the chat", Lucide.Copy, onClick = {})
-                    SheetAction("Delete the chat", Lucide.Trash2, onClick = {}, destructive = true)
+                    SheetAction("Copy the chat", Glyphs.Copy, onClick = {})
+                    SheetAction("Delete the chat", Glyphs.Trash2, onClick = {}, destructive = true)
                 }
             }
         }
@@ -351,7 +348,7 @@ class LunaDesignSnapshotsTest {
             Label("The seven tints")
             Surface(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    val icons = listOf(Lucide.MessageCircle, Lucide.Palette, Lucide.AudioLines, Lucide.Bell, Lucide.Zap, Lucide.Smartphone, Lucide.Shield)
+                    val icons = listOf(Glyphs.MessageCircle, Glyphs.Palette, Glyphs.AudioLines, Glyphs.Bell, Glyphs.Zap, Glyphs.Smartphone, Glyphs.Shield)
                     val tints = listOf(tintPeriwinkle, tintLilac, tintMint, tintRose, tintAmber, tintSky, tintSilver)
                     tints.zip(icons).forEach { (tint, icon) -> TintedIcon(icon, Theme[colors][tint], size = TintedIconSize.Row) }
                 }
@@ -388,19 +385,22 @@ class LunaDesignSnapshotsTest {
             }
             Label("Marks")
             Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                TintedIcon(Lucide.Clock, Theme[colors][tintRose], size = TintedIconSize.Tile, glow = true)
-                TintedIcon(null, Theme[colors][tintPeriwinkle], size = TintedIconSize.Large, letter = "C")
+                TintedIcon(Glyphs.Clock, Theme[colors][tintRose], size = TintedIconSize.Tile)
+                TintedIcon(null, Theme[colors][tintPeriwinkle], size = TintedIconSize.Large, seed = "Crescent")
                 androidx.compose.foundation.Image(LunaMark, contentDescription = null, modifier = Modifier.size(48.dp))
                 androidx.compose.foundation.Image(lunaCrescent(Theme[colors][background].luminanceBelowHalfForTest()), contentDescription = null, modifier = Modifier.size(40.dp))
             }
             Box(Modifier.fillMaxWidth().weight(1f).padding(bottom = 22.dp), contentAlignment = Alignment.BottomCenter) {
-                FloatingDock(
-                    items = listOf(
-                        DockItem(Lucide.MessageCircle, "Chats", selected = true, onClick = {}),
-                        DockItem(Lucide.Inbox, "Inbox", selected = false, onClick = {}, unread = true),
-                        DockItem(Lucide.Sun, "Today", selected = false, onClick = {}),
-                        DockItem(Lucide.LayoutGrid, "Menu", selected = false, onClick = {}),
+                HorizonBar(
+                    places = listOf(
+                        BarPlace("Chats", selected = true, onClick = {}),
+                        BarPlace("Inbox", selected = false, onClick = {}, count = 3),
+                        BarPlace("Today", selected = false, onClick = {}),
+                        BarPlace("Bots", selected = false, onClick = {}),
+                        BarPlace("Menu", selected = false, onClick = {}),
                     ),
+                    askLabel = "Ask or find anything",
+                    onAsk = {},
                     onTalk = {},
                     talkLabel = "Talk",
                 )
@@ -414,23 +414,23 @@ class LunaDesignSnapshotsTest {
         ScreenScaffold(
             title = "Skills & tools",
             onBack = {},
-            actions = { IconButton(Lucide.Ellipsis, contentDescription = "More", onClick = {}) },
+            actions = { IconButton(Glyphs.Ellipsis, contentDescription = "More", onClick = {}) },
             search = rememberTextFieldState(""),
             searchPlaceholder = "Search skills",
         ) {
             SectionLabel("Installed", Modifier.padding(start = 12.dp, bottom = 8.dp))
             Surface(Modifier.fillMaxWidth()) {
                 Column {
-                    ListRow(Lucide.Wrench, Theme[colors][tintMint], "Web search", "Finds and reads pages", divider = false)
-                    ListRow(Lucide.Clock, Theme[colors][tintAmber], "Reminders", "Schedules a nudge")
-                    ListRow(Lucide.Smartphone, Theme[colors][tintSky], "Phone tools", "Calls, texts, the camera")
+                    ListRow(Glyphs.Wrench, Theme[colors][tintMint], "Web search", "Finds and reads pages", divider = false)
+                    ListRow(Glyphs.Clock, Theme[colors][tintAmber], "Reminders", "Schedules a nudge")
+                    ListRow(Glyphs.Smartphone, Theme[colors][tintSky], "Phone tools", "Calls, texts, the camera")
                 }
             }
             SectionLabel("Tools", Modifier.padding(start = 12.dp, top = 18.dp, bottom = 8.dp))
             Surface(Modifier.fillMaxWidth()) {
                 Column {
-                    ListRow(Lucide.Palette, Theme[colors][tintLilac], "Image maker", "Draws from a prompt", divider = false)
-                    ListRow(Lucide.Bell, Theme[colors][tintRose], "Notify", "Sends to your phone")
+                    ListRow(Glyphs.Palette, Theme[colors][tintLilac], "Image maker", "Draws from a prompt", divider = false)
+                    ListRow(Glyphs.Bell, Theme[colors][tintRose], "Notify", "Sends to your phone")
                 }
             }
         }

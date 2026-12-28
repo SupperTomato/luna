@@ -9,7 +9,7 @@ import dev.hermeskotlin.wearlink.liveSilenceSeconds
  * back to zero with the voice playing, the person at the microphone or words either side said, held while Hermes works
  * or the link is down. Muted, or waiting for an answer, it runs. Off (an older phone, or the setting off): never.
  *
- * Ported from the kyllene fork's WatchSilence (kyllene/v0.18.0-voice-default-and-cache, b02b7883e, MIT).
+ * Ported from Junsung-Lee-coder's WatchSilence (v0.18.0-voice-default-and-cache, b02b7883e, MIT).
  */
 internal class WatchSilence(private val now: () -> Long) {
     private var ready = false

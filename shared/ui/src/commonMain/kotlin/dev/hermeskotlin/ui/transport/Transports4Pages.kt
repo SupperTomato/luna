@@ -4,9 +4,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -19,27 +23,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Activity
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ClipboardPaste
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Fingerprint
-import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.LogIn
-import com.composables.icons.lucide.LogOut
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Network
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Route
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.SquareTerminal
-import com.composables.icons.lucide.Trash2
+import dev.hermeskotlin.designsystem.icons.Activity
+import dev.hermeskotlin.designsystem.icons.ClipboardPaste
+import dev.hermeskotlin.designsystem.icons.Copy
+import dev.hermeskotlin.designsystem.icons.Fingerprint
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.KeyRound
+import dev.hermeskotlin.designsystem.icons.Link
+import dev.hermeskotlin.designsystem.icons.LogOut
+import dev.hermeskotlin.designsystem.icons.Network
+import dev.hermeskotlin.designsystem.icons.RefreshCw
+import dev.hermeskotlin.designsystem.icons.Route
+import dev.hermeskotlin.designsystem.icons.SquareTerminal
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.gateway.GatewayRepository
@@ -51,6 +52,7 @@ import dev.hermeskotlin.core.settings.SettingsStore
 import dev.hermeskotlin.core.transport.RelayRefusal
 import dev.hermeskotlin.core.transport.SshKeyException
 import dev.hermeskotlin.core.transport.SshKeyProblem
+import dev.hermeskotlin.core.transport.TailnetPeer
 import dev.hermeskotlin.core.transport.TailnetPhase
 import dev.hermeskotlin.core.transport.TailnetPing
 import dev.hermeskotlin.core.transport.TransportCheck
@@ -68,13 +70,15 @@ import dev.hermeskotlin.ui.LocalAppSettings
 import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.bedside.bedsideTime
-import dev.hermeskotlin.ui.reach.ReachGroup
-import dev.hermeskotlin.ui.reach.ReachPageScaffold
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.settings.Divider
+import dev.hermeskotlin.ui.settings.LunaMarkGap
 import dev.hermeskotlin.ui.settings.NavRow
 import dev.hermeskotlin.ui.settings.Section
 import dev.hermeskotlin.ui.settings.SwitchRow
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -141,6 +145,16 @@ fun Transports4Overlay() {
     }
 }
 
+/** How the gateway saved at [address] is set to be reached; null where this build knows no way but the straight one. */
+@Composable
+internal fun savedTransport(address: String): TransportChoice? {
+    val deps = rememberTransports4Deps()
+    if (deps.api == null) return null
+    val all by (deps.store?.all ?: remember { MutableStateFlow(emptyMap<String, ReachGatewaySettings>()) }).collectAsState()
+    LaunchedEffect(deps.store, address) { deps.store?.get(address) }
+    return all?.get(address)?.transport ?: TransportChoice()
+}
+
 /** Settings, under the gateway's connection: its ways in, its SSH terminal, and the phone's tailnet node. */
 @Composable
 fun Transports4SettingsSection(gateway: SavedGateway?) {
@@ -156,8 +170,8 @@ fun Transports4SettingsSection(gateway: SavedGateway?) {
         if (gateway != null) {
             NavRow(
                 stringResource(Res.string.t4_gateway_title),
-                stringResource(transportKindDetail(choice)),
-                Lucide.Route,
+                wayWords(gateway.url, choice),
+                Glyphs.Route,
                 onClick = { TransportPages.show(TransportPage.Gateway(gateway.url)) },
             )
             if (choice.ssh?.hostKey != null) {
@@ -165,7 +179,7 @@ fun Transports4SettingsSection(gateway: SavedGateway?) {
                 NavRow(
                     stringResource(Res.string.t4_terminal_title),
                     stringResource(Res.string.t4_terminal_row_detail, choice.ssh!!.host),
-                    Lucide.SquareTerminal,
+                    Glyphs.SquareTerminal,
                     onClick = { TransportPages.show(TransportPage.Terminal(gateway.url)) },
                 )
             }
@@ -175,27 +189,17 @@ fun Transports4SettingsSection(gateway: SavedGateway?) {
             NavRow(
                 stringResource(Res.string.t4_tailnet_title),
                 stringResource(tailnetPhaseText(node.phase)),
-                Lucide.Network,
+                Glyphs.Network,
                 onClick = { TransportPages.show(TransportPage.Tailnet) },
             )
         }
     }
 }
 
-private fun transportKindDetail(choice: TransportChoice) = when {
-    choice.kind == TransportKind.Ssh && choice.routed -> Res.string.t4_kind_ssh_on
-    choice.kind == TransportKind.Relay && choice.routed -> Res.string.t4_kind_relay_on
-    choice.kind != TransportKind.Direct -> Res.string.t4_kind_unfinished
-    else -> Res.string.t4_kind_direct_on
-}
-
 /** How one gateway is reached. Direct until the user picks SSH or the relay and finishes setting it up. */
 @Composable
 internal fun TransportGatewayPage(address: String) {
     val deps = rememberTransports4Deps()
-    val all by (deps.store?.all ?: remember { MutableStateFlow(emptyMap<String, ReachGatewaySettings>()) }).collectAsState()
-    LaunchedEffect(deps.store) { deps.store?.get(address) }
-    val choice = all?.get(address)?.transport ?: TransportChoice()
     val saved = deps.gateways?.list?.collectAsState()?.value?.find(address)
     val scope = rememberCoroutineScope()
     fun update(transform: (TransportChoice) -> TransportChoice) {
@@ -204,13 +208,16 @@ internal fun TransportGatewayPage(address: String) {
     TransportGatewayView(
         label = saved?.label ?: address.substringAfter("://"),
         address = address,
-        choice = choice,
+        choice = savedTransport(address) ?: TransportChoice(),
         api = deps.api,
-        update = ::update,
+        update = { update(it) },
     )
 }
 
-/** The gateway page's content, from its data: drawn alone in snapshots. */
+/**
+ * The gateway page's content, from its data, so it can be drawn alone: the way in use as a line of moons and how the last
+ * connection went, the ways to pick from, then what the picked one needs.
+ */
 @Composable
 internal fun TransportGatewayView(
     label: String,
@@ -222,55 +229,46 @@ internal fun TransportGatewayView(
     lastCheck: T4HostCheck? = null,
 ) {
     val status = api?.status?.collectAsState()?.value?.get(address)
-    ReachPageScaffold(stringResource(Res.string.t4_gateway_title), label, edge = T4PageEdge) {
-        ReachGroup(stringResource(Res.string.t4_how_group)) {
-            val labels = mapOf(
-                TransportKind.Direct to stringResource(Res.string.t4_kind_direct),
-                TransportKind.Ssh to stringResource(Res.string.t4_kind_ssh),
-                TransportKind.Relay to stringResource(Res.string.t4_kind_relay),
-            )
-            SegmentedControl(
-                options = TransportKind.entries,
-                selected = choice.kind,
-                onSelect = { k -> update { it.copy(kind = k) } },
-                optionLabel = { labels.getValue(it) },
-            )
-            // What the chosen way does, right under the selector.
-            T4WayDetail(
-                stringResource(
-                    when (choice.kind) {
-                        TransportKind.Direct -> Res.string.t4_how_direct
-                        TransportKind.Ssh -> Res.string.t4_how_ssh
-                        TransportKind.Relay -> Res.string.t4_how_relay
-                    },
-                ),
-            )
-            T4Note(stringResource(Res.string.t4_how_note))
-            if (choice.kind != TransportKind.Direct) {
-                T4Switch(
-                    stringResource(Res.string.t4_use_fallback),
-                    stringResource(Res.string.t4_use_fallback_detail),
-                    checked = choice.use == TransportUse.WhenDirectFails,
-                    onCheckedChange = { on -> update { it.copy(use = if (on) TransportUse.WhenDirectFails else TransportUse.Always) } },
+    T4Page(stringResource(Res.string.t4_gateway_title), label) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            WayLine(address, label, choice, Modifier.padding(horizontal = PageGutter), failed = status?.ok == false)
+            if (status != null) {
+                T4Note(
+                    if (status.ok) stringResource(Res.string.t4_status_ok) else stringResource(Res.string.t4_status_failed, status.problem.orEmpty()),
+                    wrong = !status.ok,
                 )
-                if (!choice.routed) {
-                    Text(stringResource(Res.string.t4_not_ready), style = Theme[typography][bodySmall], color = Theme[colors][warning])
+            }
+        }
+        T4Part(stringResource(Res.string.t4_how_group)) {
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                TransportKind.entries.forEach { kind ->
+                    val (title, detail) = when (kind) {
+                        TransportKind.Direct -> Res.string.t4_kind_direct_on to Res.string.t4_how_direct
+                        TransportKind.Ssh -> Res.string.t4_kind_ssh_on to Res.string.t4_how_ssh
+                        TransportKind.Relay -> Res.string.t4_kind_relay_on to Res.string.t4_how_relay
+                    }
+                    T4Way(stringResource(title), stringResource(detail), picked = choice.kind == kind) { update { it.copy(kind = kind) } }
                 }
             }
-            if (status != null) {
-                T4Outcome(
-                    if (status.ok) stringResource(Res.string.t4_status_ok) else stringResource(Res.string.t4_status_failed, status.problem.orEmpty()),
-                    ok = status.ok,
-                    tone = if (status.ok) Theme[colors][success] else Theme[colors][danger],
-                )
+            if (choice.kind != TransportKind.Direct) {
+                if (!choice.routed) T4Note(stringResource(Res.string.t4_not_ready))
+                Box(Modifier.padding(horizontal = PageCardSide)) {
+                    SwitchRow(
+                        stringResource(Res.string.t4_use_fallback),
+                        stringResource(Res.string.t4_use_fallback_detail),
+                        checked = choice.use == TransportUse.WhenDirectFails,
+                        onCheckedChange = { on -> update { it.copy(use = if (on) TransportUse.WhenDirectFails else TransportUse.Always) } },
+                    )
+                }
             }
+            T4Note(stringResource(Res.string.t4_how_note))
         }
         if (choice.kind == TransportKind.Ssh || choice.ssh != null) {
-            SshHostGroup(address, choice, api, update, lastCheck)
-            SshKeyGroup(api)
+            SshHostPart(address, choice, api, update, lastCheck)
+            SshKeyPart(api)
         }
         if (choice.kind == TransportKind.Relay || choice.relay != null) {
-            RelayGroup(address, choice, api, update)
+            RelayPart(address, choice, api, update)
         }
     }
 }
@@ -290,9 +288,9 @@ internal fun t4HostOutcome(trusted: String?, seen: String?): T4HostOutcome = whe
 
 private fun t4Now(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The SSH host: where it is, the key it is known by, and what can be done with it, the outcome of each in its own row. */
 @Composable
-private fun SshHostGroup(
+private fun SshHostPart(
     address: String,
     choice: TransportChoice,
     api: Transports4Api?,
@@ -319,9 +317,16 @@ private fun SshHostGroup(
             target.setTextAndPlaceCursorAtEnd(ssh.target.orEmpty())
         }
     }
-    ReachGroup(stringResource(Res.string.t4_ssh_group), stringResource(Res.string.t4_ssh_detail)) {
-        T4Field(host, stringResource(Res.string.t4_ssh_host), placeholder = "ssh.example.net")
-        T4Field(port, stringResource(Res.string.t4_ssh_port), placeholder = "22", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+    val h = host.text.toString().trim()
+    val u = user.text.toString().trim()
+    val t = target.text.toString().trim()
+    val portText = port.text.toString().trim()
+    val edited = ssh == null || h != ssh.host || portText != ssh.port.toString() || u != ssh.user || t != ssh.target.orEmpty()
+    T4Part(stringResource(Res.string.t4_ssh_group), stringResource(Res.string.t4_ssh_detail)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = T4FieldSide), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            T4Field(host, stringResource(Res.string.t4_ssh_host), Modifier.weight(1f), placeholder = "ssh.example.net")
+            T4Field(port, stringResource(Res.string.t4_ssh_port), Modifier.width(96.dp), placeholder = "22", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
         T4Field(user, stringResource(Res.string.t4_ssh_user))
         T4Field(
             target,
@@ -333,10 +338,7 @@ private fun SshHostGroup(
         Button(
             stringResource(Res.string.t4_save),
             onClick = {
-                val h = host.text.toString().trim()
-                val p = port.text.toString().trim().toIntOrNull()
-                val u = user.text.toString().trim()
-                val t = target.text.toString().trim()
+                val p = portText.toIntOrNull()
                 invalid = h.isEmpty() || h.any { it.isWhitespace() || it == '/' } || p == null || p !in 1..65535 || u.isEmpty() ||
                     (t.isNotEmpty() && transportParseTarget(t) == null)
                 if (invalid) return@Button
@@ -347,91 +349,83 @@ private fun SshHostGroup(
                     it.copy(ssh = TransportSsh(h, p!!, u, t.ifEmpty { null }, keep))
                 }
             },
-            // The form's commit: filled in the text colour, apart from the outlined checks below it.
-            variant = ButtonVariant.Inverse,
-            size = ButtonSize.Medium,
-            leadingIcon = Lucide.Check,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = T4FieldSide),
+            // Lit while there is something to save: after that the page's one lit key is for the host's key.
+            variant = if (edited) ButtonVariant.Primary else ButtonVariant.Secondary,
         )
-        if (ssh != null && api != null) {
-            val trusted = ssh.hostKey
-            // The host's key is the check that matters: the trusted one, then looking at what the host shows now.
-            if (trusted != null) T4Fingerprint(stringResource(Res.string.t4_ssh_trusted_label), api.sshFingerprint(trusted))
+        if (ssh == null || api == null) return@T4Part
+        val trusted = ssh.hostKey
+        if (trusted != null) T4Fingerprint(stringResource(Res.string.t4_ssh_trusted_label), api.sshFingerprint(trusted))
+        // The host's key is the check that matters: the trusted one, then looking at what the host shows now.
+        val looked = check
+        val at = looked?.let { bedsideTime(it.atMillis).clock }.orEmpty()
+        T4Act(
+            stringResource(Res.string.t4_ssh_look),
+            Glyphs.Fingerprint,
+            line = when (looked?.outcome) {
+                null -> if (trusted == null) stringResource(Res.string.t4_check_key_unknown) else null
+                T4HostOutcome.Trusted -> stringResource(Res.string.t4_last_check_trusted, at)
+                T4HostOutcome.NotTrusted -> stringResource(Res.string.t4_last_check_unknown, at)
+                T4HostOutcome.Changed -> stringResource(Res.string.t4_last_check_changed, at)
+                T4HostOutcome.Unreachable -> stringResource(Res.string.t4_last_check_unreachable, at)
+            },
+            wrong = looked?.outcome == T4HostOutcome.Changed || looked?.outcome == T4HostOutcome.Unreachable,
+            busy = looking,
+        ) {
+            looking = true
+            scope.launch {
+                val seen = api.lookAtSshHostKey(ssh)
+                check = T4HostCheck(t4Now(), seen, t4HostOutcome(ssh.hostKey, seen))
+                looking = false
+            }
+        }
+        val seen = looked?.seen
+        if (looked != null && seen != null && looked.outcome != T4HostOutcome.Trusted) {
+            val changed = looked.outcome == T4HostOutcome.Changed
+            if (changed) T4Note(stringResource(Res.string.t4_ssh_changed_warning), wrong = true)
+            T4Fingerprint(stringResource(Res.string.t4_ssh_seen_label), api.sshFingerprint(seen))
+            T4Note(stringResource(Res.string.t4_ssh_seen_compare))
             Button(
-                stringResource(Res.string.t4_ssh_look),
+                stringResource(Res.string.t4_ssh_trust),
                 onClick = {
-                    looking = true
-                    scope.launch {
-                        val seen = api.lookAtSshHostKey(ssh)
-                        check = T4HostCheck(t4Now(), seen, t4HostOutcome(ssh.hostKey, seen))
-                        looking = false
-                    }
+                    update { it.copy(ssh = it.ssh?.copy(hostKey = seen)) }
+                    check = T4HostCheck(t4Now(), seen, T4HostOutcome.Trusted)
                 },
-                loading = looking,
-                variant = ButtonVariant.Outline,
-                leadingIcon = Lucide.Fingerprint,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = T4FieldSide),
+                // A changed key is trusted only deliberately: never the page's loudest button.
+                variant = if (changed || edited) ButtonVariant.Secondary else ButtonVariant.Primary,
             )
-            check?.let { c ->
-                val time = bedsideTime(c.atMillis).clock
-                val (words, tone) = when (c.outcome) {
-                    T4HostOutcome.Trusted -> stringResource(Res.string.t4_last_check_trusted, time) to Theme[colors][success]
-                    T4HostOutcome.NotTrusted -> stringResource(Res.string.t4_last_check_unknown, time) to Theme[colors][warning]
-                    T4HostOutcome.Changed -> stringResource(Res.string.t4_last_check_changed, time) to Theme[colors][danger]
-                    T4HostOutcome.Unreachable -> stringResource(Res.string.t4_last_check_unreachable, time) to Theme[colors][danger]
-                }
-                T4Outcome(words, ok = c.outcome == T4HostOutcome.Trusted, tone = tone)
-                if (c.outcome == T4HostOutcome.Changed) {
-                    Text(stringResource(Res.string.t4_ssh_changed_warning), style = Theme[typography][bodySmall], color = Theme[colors][danger])
-                }
-                val seen = c.seen
-                if (seen != null && c.outcome != T4HostOutcome.Trusted) {
-                    T4Fingerprint(stringResource(Res.string.t4_ssh_seen_label), api.sshFingerprint(seen))
-                    Text(stringResource(Res.string.t4_ssh_seen_compare), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-                    Button(
-                        stringResource(Res.string.t4_ssh_trust),
-                        onClick = {
-                            update { it.copy(ssh = it.ssh?.copy(hostKey = seen)) }
-                            check = T4HostCheck(t4Now(), seen, T4HostOutcome.Trusted)
-                        },
-                        // A changed key is trusted only deliberately: never the page's loudest button.
-                        variant = if (c.outcome == T4HostOutcome.Changed) ButtonVariant.Secondary else ButtonVariant.Primary,
-                        size = ButtonSize.Small,
-                        leadingIcon = Lucide.Fingerprint,
-                    )
-                }
-            }
+        }
+        Column(Modifier.fillMaxWidth()) {
             if (trusted != null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(
-                        stringResource(Res.string.t4_test),
-                        onClick = {
-                            testing = true
-                            scope.launch {
-                                val gatewayTarget = ssh.target?.let(::transportParseTarget) ?: gatewayHostPort(address)
-                                val r = if (gatewayTarget != null) api.checkSshTunnel(ssh, gatewayTarget) else api.checkSsh(ssh)
-                                result = r
-                                when (r) {
-                                    is TransportCheck.HostKeyChanged -> check = T4HostCheck(t4Now(), r.seen, T4HostOutcome.Changed)
-                                    is TransportCheck.HostKeyUnknown -> check = T4HostCheck(t4Now(), r.seen, T4HostOutcome.NotTrusted)
-                                    else -> Unit
-                                }
-                                testing = false
-                            }
-                        },
-                        variant = ButtonVariant.Secondary,
-                        size = ButtonSize.Small,
-                        loading = testing,
-                        leadingIcon = Lucide.Activity,
-                    )
-                    Button(
-                        stringResource(Res.string.t4_terminal_open),
-                        onClick = { TransportPages.show(TransportPage.Terminal(address)) },
-                        variant = ButtonVariant.Secondary,
-                        size = ButtonSize.Small,
-                        leadingIcon = Lucide.SquareTerminal,
-                    )
+                val found = result
+                T4Act(
+                    stringResource(Res.string.t4_test),
+                    Glyphs.Activity,
+                    // A changed key is told of over it already, with what to do.
+                    line = found?.takeUnless { it is TransportCheck.HostKeyChanged && looked?.outcome == T4HostOutcome.Changed }?.let { checkWords(it) },
+                    wrong = found != TransportCheck.Ok,
+                    busy = testing,
+                ) {
+                    testing = true
+                    scope.launch {
+                        val gatewayTarget = ssh.target?.let(::transportParseTarget) ?: gatewayHostPort(address)
+                        val r = if (gatewayTarget != null) api.checkSshTunnel(ssh, gatewayTarget) else api.checkSsh(ssh)
+                        result = r
+                        when (r) {
+                            is TransportCheck.HostKeyChanged -> check = T4HostCheck(t4Now(), r.seen, T4HostOutcome.Changed)
+                            is TransportCheck.HostKeyUnknown -> check = T4HostCheck(t4Now(), r.seen, T4HostOutcome.NotTrusted)
+                            else -> Unit
+                        }
+                        testing = false
+                    }
                 }
+                T4Act(
+                    stringResource(Res.string.t4_terminal_open),
+                    Glyphs.SquareTerminal,
+                    line = stringResource(Res.string.t4_terminal_row_detail, ssh.host),
+                ) { TransportPages.show(TransportPage.Terminal(address)) }
             }
-            result?.let { CheckResult(it) }
             T4Remove(
                 stringResource(Res.string.t4_ssh_remove),
                 stringResource(Res.string.t4_ssh_remove_title),
@@ -445,9 +439,8 @@ private fun SshHostGroup(
 }
 
 /** This device's SSH key: made here or pasted, its fingerprint shown and its public line copied to the host. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SshKeyGroup(api: Transports4Api?) {
+private fun SshKeyPart(api: Transports4Api?) {
     api ?: return
     val public by api.sshPublicKey.collectAsState()
     LaunchedEffect(api) { api.loadSshKey() }
@@ -459,44 +452,22 @@ private fun SshKeyGroup(api: Transports4Api?) {
     var askRemove by remember { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    ReachGroup(stringResource(Res.string.t4_key_group), stringResource(Res.string.t4_key_detail)) {
+    T4Part(stringResource(Res.string.t4_key_group), stringResource(Res.string.t4_key_detail)) {
         val key = public
-        if (key != null) {
-            T4Fingerprint(stringResource(Res.string.t4_key_fingerprint_label), api.sshFingerprint(key))
-        } else {
-            Text(stringResource(Res.string.t4_key_none), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (key != null) T4Fingerprint(stringResource(Res.string.t4_key_fingerprint_label), api.sshFingerprint(key))
+        Column(Modifier.fillMaxWidth()) {
             if (key != null) {
-                Button(
-                    stringResource(Res.string.t4_key_copy),
-                    onClick = { scope.launch { clipboard.setClipEntry(plainTextClipEntry(key)) } },
-                    variant = ButtonVariant.Secondary,
-                    size = ButtonSize.Small,
-                    leadingIcon = Lucide.Copy,
-                )
+                T4Act(stringResource(Res.string.t4_key_copy), Glyphs.Copy) { scope.launch { clipboard.setClipEntry(plainTextClipEntry(key)) } }
             } else {
-                Button(
-                    stringResource(Res.string.t4_key_make),
-                    onClick = {
-                        busy = true
-                        scope.launch {
-                            runCatching { api.generateSshKey() }
-                            busy = false
-                        }
-                    },
-                    size = ButtonSize.Small,
-                    loading = busy,
-                    leadingIcon = Lucide.KeyRound,
-                )
+                T4Act(stringResource(Res.string.t4_key_make), Glyphs.KeyRound, line = stringResource(Res.string.t4_key_none), busy = busy && !importing) {
+                    busy = true
+                    scope.launch {
+                        runCatching { api.generateSshKey() }
+                        busy = false
+                    }
+                }
             }
-            Button(
-                stringResource(Res.string.t4_key_import),
-                onClick = { importing = !importing },
-                variant = ButtonVariant.Secondary,
-                size = ButtonSize.Small,
-                leadingIcon = Lucide.ClipboardPaste,
-            )
+            T4Act(stringResource(Res.string.t4_key_import), Glyphs.ClipboardPaste) { importing = !importing }
         }
         if (importing) {
             T4Field(
@@ -524,7 +495,8 @@ private fun SshKeyGroup(api: Transports4Api?) {
                         busy = false
                     }
                 },
-                size = ButtonSize.Small,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = T4FieldSide),
+                variant = ButtonVariant.Secondary,
                 loading = busy,
             )
         }
@@ -548,9 +520,8 @@ private fun keyProblemText(problem: SshKeyProblem) = when (problem) {
 }
 
 /** Pairing with a gateway host through the relay: its link, both keys' fingerprints to compare, and the check. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RelayGroup(
+private fun RelayPart(
     address: String,
     choice: TransportChoice,
     api: Transports4Api?,
@@ -568,39 +539,36 @@ private fun RelayGroup(
     var pairing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(api) { mine = runCatching { api.relayDeviceFingerprint() }.getOrNull() }
-    ReachGroup(stringResource(Res.string.t4_relay_group), stringResource(Res.string.t4_relay_detail)) {
+    T4Part(stringResource(Res.string.t4_relay_group), stringResource(Res.string.t4_relay_detail)) {
         if (relay != null) {
-            Text(stringResource(Res.string.t4_relay_paired_with, relay.name ?: relay.room, relay.relay.substringAfter("://")), style = Theme[typography][body], color = Theme[colors][text])
+            Text(
+                stringResource(Res.string.t4_relay_paired_with, relay.name ?: relay.room, relay.relay.substringAfter("://")),
+                style = Theme[typography][body], color = Theme[colors][text], modifier = Modifier.padding(horizontal = PageGutter),
+            )
+            if (relay.token != null) T4Note(stringResource(Res.string.t4_relay_not_paired_yet))
             T4Fingerprint(stringResource(Res.string.t4_relay_host_key_label), api.relayFingerprint(relay.hostKey))
-            if (relay.token != null) {
-                Text(stringResource(Res.string.t4_relay_not_paired_yet), style = Theme[typography][bodySmall], color = Theme[colors][warning])
-            }
         }
         mine?.let { T4Fingerprint(stringResource(Res.string.t4_relay_device_key_label), it) }
-        // Once paired, the link field waits behind "Pair again" so the card doesn't ask for what's already done.
+        // Once paired, the link field waits behind "Pair again" so the page doesn't ask for what's already done.
         val paired = relay != null && relay.token == null
-        if (paired) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(
+        val read = pending
+        if (relay != null) {
+            Column(Modifier.fillMaxWidth()) {
+                T4Act(
                     stringResource(Res.string.t4_test),
-                    onClick = {
-                        busy = true
-                        scope.launch {
-                            result = api.checkRelay(address, relay!!)
-                            busy = false
-                        }
-                    },
-                    size = ButtonSize.Small,
-                    loading = busy,
-                    leadingIcon = Lucide.Activity,
-                )
-                Button(
-                    stringResource(Res.string.t4_relay_pair_again),
-                    onClick = { pairing = !pairing },
-                    variant = ButtonVariant.Secondary,
-                    size = ButtonSize.Small,
-                    leadingIcon = Lucide.Link,
-                )
+                    Glyphs.Activity,
+                    // While a link waits to be paired, what came of trying it stands under its own key.
+                    line = result?.takeIf { read == null }?.let { checkWords(it) },
+                    wrong = result != TransportCheck.Ok,
+                    busy = busy,
+                ) {
+                    busy = true
+                    scope.launch {
+                        result = api.checkRelay(address, relay)
+                        busy = false
+                    }
+                }
+                if (paired) T4Act(stringResource(Res.string.t4_relay_pair_again), Glyphs.Link) { pairing = !pairing }
             }
         }
         if (!paired || pairing) {
@@ -618,21 +586,20 @@ private fun RelayGroup(
                     pending = api.parseRelayLink(link.text.toString())
                     bad = pending == null
                 },
-                variant = ButtonVariant.Secondary,
-                size = ButtonSize.Small,
-                leadingIcon = Lucide.Link,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = T4FieldSide),
+                variant = if (read == null) ButtonVariant.Primary else ButtonVariant.Secondary,
             )
         }
-        pending?.let { p ->
-            T4Fingerprint(stringResource(Res.string.t4_relay_compare_label), api.relayFingerprint(p.hostKey))
+        if (read != null) {
+            T4Fingerprint(stringResource(Res.string.t4_relay_compare_label), api.relayFingerprint(read.hostKey))
             Button(
                 stringResource(Res.string.t4_relay_pair),
                 onClick = {
                     busy = true
                     scope.launch {
                         // Saved first (not routed while the code is unspent); the check spends the code.
-                        update { it.copy(relay = p) }
-                        result = api.checkRelay(address, p)
+                        update { it.copy(relay = read) }
+                        result = api.checkRelay(address, read)
                         if (result == TransportCheck.Ok) {
                             pending = null
                             pairing = false
@@ -641,28 +608,11 @@ private fun RelayGroup(
                         busy = false
                     }
                 },
-                size = ButtonSize.Small,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = T4FieldSide),
                 loading = busy,
-                leadingIcon = Lucide.Fingerprint,
             )
+            result?.let { T4Note(checkWords(it), wrong = it != TransportCheck.Ok) }
         }
-        if (relay != null && !paired) {
-            Button(
-                stringResource(Res.string.t4_test),
-                onClick = {
-                    busy = true
-                    scope.launch {
-                        result = api.checkRelay(address, relay)
-                        busy = false
-                    }
-                },
-                variant = ButtonVariant.Secondary,
-                size = ButtonSize.Small,
-                loading = busy,
-                leadingIcon = Lucide.Activity,
-            )
-        }
-        result?.let { CheckResult(it) }
         if (relay != null) {
             T4Remove(
                 stringResource(Res.string.t4_relay_remove),
@@ -678,24 +628,20 @@ private fun RelayGroup(
 
 /** What a check found, in plain words. */
 @Composable
-private fun CheckResult(check: TransportCheck) {
-    val (words, ok) = when (check) {
-        TransportCheck.Ok -> stringResource(Res.string.t4_check_ok) to true
-        is TransportCheck.HostKeyUnknown -> stringResource(Res.string.t4_check_key_unknown) to false
-        is TransportCheck.HostKeyChanged -> stringResource(Res.string.t4_ssh_changed_warning) to false
-        is TransportCheck.KeyRefused ->
-            stringResource(if (check.noKey) Res.string.t4_check_no_key else Res.string.t4_check_key_refused) to false
-        is TransportCheck.RelayRefused -> stringResource(
-            when (check.reason) {
-                RelayRefusal.HostOffline -> Res.string.t4_check_host_offline
-                RelayRefusal.NotPaired -> Res.string.t4_check_not_paired
-                RelayRefusal.WrongHost -> Res.string.t4_check_wrong_host
-                RelayRefusal.Unreachable -> Res.string.t4_check_relay_unreachable
-            },
-        ) to false
-        is TransportCheck.Failed -> stringResource(Res.string.t4_check_failed, check.message) to false
-    }
-    Text(words, style = Theme[typography][bodySmall], color = if (ok) Theme[colors][success] else Theme[colors][danger])
+private fun checkWords(check: TransportCheck): String = when (check) {
+    TransportCheck.Ok -> stringResource(Res.string.t4_check_ok)
+    is TransportCheck.HostKeyUnknown -> stringResource(Res.string.t4_check_key_unknown)
+    is TransportCheck.HostKeyChanged -> stringResource(Res.string.t4_ssh_changed_warning)
+    is TransportCheck.KeyRefused -> stringResource(if (check.noKey) Res.string.t4_check_no_key else Res.string.t4_check_key_refused)
+    is TransportCheck.RelayRefused -> stringResource(
+        when (check.reason) {
+            RelayRefusal.HostOffline -> Res.string.t4_check_host_offline
+            RelayRefusal.NotPaired -> Res.string.t4_check_not_paired
+            RelayRefusal.WrongHost -> Res.string.t4_check_wrong_host
+            RelayRefusal.Unreachable -> Res.string.t4_check_relay_unreachable
+        },
+    )
+    is TransportCheck.Failed -> stringResource(Res.string.t4_check_failed, check.message)
 }
 
 private fun sameKeyLine(a: String, b: String): Boolean =
@@ -708,10 +654,9 @@ private fun gatewayHostPort(address: String): Pair<String, Int>? {
 }
 
 /**
- * The built-in tailnet node: what it does and shares in plain words, its switch, its name, signing in and out, its
- * state and devices, a ping to the gateway, and removing it from the phone.
+ * The built-in tailnet node: its switch and what that does, how it stands and what can be done with it, its name, the other
+ * devices on the tailnet, and removing it from the phone.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TailnetNodePage(deps: Transports4Deps = rememberTransports4Deps()) {
     val api = deps.api
@@ -728,16 +673,71 @@ internal fun TailnetNodePage(deps: Transports4Deps = rememberTransports4Deps()) 
     val gatewayHost = deps.gateways?.list?.collectAsState()?.value?.primary?.url
         ?.let { GatewayUrl.parseOrNull(it)?.host }?.takeIf(::transportIsTailnetHost)
     LaunchedEffect(on) { if (on) node?.refresh() }
-    ReachPageScaffold(stringResource(Res.string.t4_tailnet_title), edge = T4PageEdge) {
+    T4Page(stringResource(Res.string.t4_tailnet_title)) {
         // The switch first, so a small screen (the cover) shows it without scrolling; what it does right under it.
-        ReachGroup(stringResource(Res.string.t4_tailnet_what)) {
-            T4Switch(
+        Column(Modifier.fillMaxWidth().padding(horizontal = PageCardSide)) {
+            SwitchRow(
                 stringResource(Res.string.t4_tailnet_switch),
                 stringResource(Res.string.t4_tailnet_switch_detail),
                 checked = on,
                 onCheckedChange = { v -> deps.settings?.update { it.copy(transports4 = it.transports4.copy(tailnetNode = v)) } },
             )
-            Text(stringResource(Res.string.t4_tailnet_what_detail), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+        }
+        if (on && status != null && node != null) {
+            T4Part(stringResource(Res.string.t4_tailnet_state)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = PageGutter), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StatusDot(
+                        when (status.phase) {
+                            TailnetPhase.Running -> Status.Ok
+                            TailnetPhase.Starting -> Status.Working
+                            TailnetPhase.NeedsLogin, TailnetPhase.NeedsApproval -> Status.Warning
+                            TailnetPhase.Error -> Status.Error
+                            TailnetPhase.Unavailable, TailnetPhase.Off, TailnetPhase.Stopped -> Status.Neutral
+                        },
+                        stringResource(tailnetPhaseText(status.phase)),
+                    )
+                    val facts = listOfNotNull(
+                        status.name?.let { stringResource(Res.string.t4_tailnet_as, it, status.ip.orEmpty()) },
+                        status.tailnet?.let { stringResource(Res.string.t4_tailnet_on, it) },
+                    ) + status.health.take(3)
+                    facts.forEach { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary], modifier = Modifier.padding(start = StatusWordsStart)) }
+                    status.error?.let { Text(it, style = Theme[typography][bodySmall], color = Theme[colors][danger], modifier = Modifier.padding(start = StatusWordsStart)) }
+                }
+                if (status.phase == TailnetPhase.NeedsLogin) {
+                    val signIn = status.authUrl
+                    Button(
+                        stringResource(if (signIn != null) Res.string.t4_tailnet_open_login else Res.string.t4_tailnet_sign_in),
+                        onClick = { if (signIn != null) runCatching { uri.openUri(signIn) } else scope.launch { node.signIn() } },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = T4FieldSide),
+                    )
+                }
+                Column(Modifier.fillMaxWidth()) {
+                    if (status.phase == TailnetPhase.Running) {
+                        if (gatewayHost != null) {
+                            T4Act(
+                                stringResource(Res.string.t4_tailnet_ping),
+                                Glyphs.Activity,
+                                line = ping?.let { p ->
+                                    if (p.ok) stringResource(Res.string.t4_tailnet_ping_ok, ((p.millis ?: 0.0) + 0.5).toInt(), p.path.orEmpty())
+                                    else stringResource(Res.string.t4_check_failed, p.error.orEmpty())
+                                },
+                                wrong = ping?.ok == false,
+                                busy = busy,
+                            ) {
+                                busy = true
+                                scope.launch {
+                                    ping = node.ping(gatewayHost)
+                                    busy = false
+                                }
+                            }
+                        }
+                        T4Act(stringResource(Res.string.t4_tailnet_sign_out), Glyphs.LogOut) { scope.launch { node.signOut() } }
+                    }
+                    T4Act(stringResource(Res.string.t4_tailnet_refresh), Glyphs.RefreshCw) { scope.launch { node.refresh() } }
+                }
+            }
+        }
+        T4Part(stringResource(Res.string.t4_tailnet_what), stringResource(Res.string.t4_tailnet_what_detail)) {
             T4Field(
                 name,
                 stringResource(Res.string.t4_tailnet_name),
@@ -747,82 +747,16 @@ internal fun TailnetNodePage(deps: Transports4Deps = rememberTransports4Deps()) 
             Button(
                 stringResource(Res.string.t4_save),
                 onClick = { deps.settings?.update { it.copy(transports4 = it.transports4.copy(tailnetName = name.text.toString().trim())) } },
-                variant = ButtonVariant.Inverse,
-                size = ButtonSize.Medium,
-                leadingIcon = Lucide.Check,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = T4FieldSide),
+                variant = ButtonVariant.Secondary,
             )
         }
-        if (on && status != null && node != null) {
-            ReachGroup(stringResource(Res.string.t4_tailnet_state)) {
-                Text(stringResource(tailnetPhaseText(status.phase)), style = Theme[typography][body], color = Theme[colors][text])
-                status.error?.let { Text(it, style = Theme[typography][caption], color = Theme[colors][danger]) }
-                if (status.name != null) {
-                    Text(stringResource(Res.string.t4_tailnet_as, status.name!!, status.ip.orEmpty()), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
-                }
-                status.tailnet?.let { Text(stringResource(Res.string.t4_tailnet_on, it), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary]) }
-                status.health.take(3).forEach { Text(it, style = Theme[typography][caption], color = Theme[colors][warning]) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    when (status.phase) {
-                        TailnetPhase.NeedsLogin -> {
-                            val link = status.authUrl
-                            if (link != null) {
-                                Button(stringResource(Res.string.t4_tailnet_open_login), onClick = { runCatching { uri.openUri(link) } }, size = ButtonSize.Small, leadingIcon = Lucide.Globe)
-                            } else {
-                                Button(stringResource(Res.string.t4_tailnet_sign_in), onClick = { scope.launch { node.signIn() } }, size = ButtonSize.Small, leadingIcon = Lucide.LogIn)
-                            }
-                        }
-                        TailnetPhase.Running -> {
-                            if (gatewayHost != null) {
-                                Button(
-                                    stringResource(Res.string.t4_tailnet_ping),
-                                    onClick = {
-                                        busy = true
-                                        scope.launch {
-                                            ping = node.ping(gatewayHost)
-                                            busy = false
-                                        }
-                                    },
-                                    variant = ButtonVariant.Secondary,
-                                    size = ButtonSize.Small,
-                                    loading = busy,
-                                    leadingIcon = Lucide.Activity,
-                                )
-                            }
-                            Button(stringResource(Res.string.t4_tailnet_sign_out), onClick = { scope.launch { node.signOut() } }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.LogOut)
-                        }
-                        else -> Unit
-                    }
-                    Button(stringResource(Res.string.t4_tailnet_refresh), onClick = { scope.launch { node.refresh() } }, variant = ButtonVariant.Secondary, size = ButtonSize.Small, leadingIcon = Lucide.RefreshCw)
-                }
-                ping?.let { p ->
-                    Text(
-                        if (p.ok) stringResource(Res.string.t4_tailnet_ping_ok, ((p.millis ?: 0.0) + 0.5).toInt(), p.path.orEmpty()) else stringResource(Res.string.t4_check_failed, p.error.orEmpty()),
-                        style = Theme[typography][bodySmall],
-                        color = if (p.ok) Theme[colors][success] else Theme[colors][danger],
-                    )
-                }
-            }
-            if (status.peers.isNotEmpty()) {
-                ReachGroup(stringResource(Res.string.t4_tailnet_devices)) {
-                    status.peers.take(12).forEach { peer ->
-                        Column {
-                            Text(peer.name.ifBlank { peer.dns }, style = Theme[typography][body], color = Theme[colors][text])
-                            Text(
-                                listOfNotNull(
-                                    peer.ip,
-                                    stringResource(if (peer.online) Res.string.t4_tailnet_online else Res.string.t4_tailnet_offline),
-                                    peer.direct?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.t4_tailnet_direct) }
-                                        ?: peer.relay?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.t4_tailnet_relayed, it) },
-                                ).joinToString(" · "),
-                                style = Theme[typography][caption],
-                                color = Theme[colors][textSecondary],
-                            )
-                        }
-                    }
-                }
+        if (on && status != null && status.peers.isNotEmpty()) {
+            T4Part(stringResource(Res.string.t4_tailnet_devices)) {
+                Column(Modifier.fillMaxWidth()) { status.peers.take(12).forEach { TailnetDevice(it) } }
             }
         }
-        ReachGroup(stringResource(Res.string.t4_tailnet_remove_group), stringResource(Res.string.t4_tailnet_remove_detail)) {
+        T4Part(stringResource(Res.string.t4_tailnet_remove_group), stringResource(Res.string.t4_tailnet_remove_detail)) {
             T4Remove(
                 stringResource(Res.string.t4_tailnet_remove),
                 stringResource(Res.string.t4_tailnet_remove_title),
@@ -836,6 +770,32 @@ internal fun TailnetNodePage(deps: Transports4Deps = rememberTransports4Deps()) 
                     node?.forget()
                 }
             }
+        }
+    }
+}
+
+/** Another device on the tailnet: its world, its name, and its address, whether it is there and how it is reached in words. */
+@Composable
+private fun TailnetDevice(peer: TailnetPeer) {
+    val name = peer.name.ifBlank { peer.dns }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(LunaMarkGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        World(name, size = 32.dp, mark = if (peer.online) null else WorldMark(0f, PhaseTone.Quiet))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = lunaRowWords, color = Theme[colors][text])
+            Text(
+                listOfNotNull(
+                    peer.ip,
+                    stringResource(if (peer.online) Res.string.t4_tailnet_online else Res.string.t4_tailnet_offline),
+                    peer.direct?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.t4_tailnet_direct) }
+                        ?: peer.relay?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.t4_tailnet_relayed, it) },
+                ).joinToString(", "),
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textTertiary],
+            )
         }
     }
 }
@@ -860,17 +820,13 @@ fun Transports4TailnetHint() {
     if (isDesktop) return
     val api = rememberTransports4Deps().api ?: return
     if (!api.tailnet.available || LocalAppSettings.current.transports4.tailnetNode) return
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(Res.string.t4_tailnet_hint), style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
         Button(
             stringResource(Res.string.t4_tailnet_hint_button),
             onClick = { TransportPages.show(TransportPage.Tailnet) },
             variant = ButtonVariant.Secondary,
             size = ButtonSize.Small,
-            leadingIcon = Lucide.Network,
         )
     }
 }
-
-/** The ways-in pages' cards sit on the title's edge, so the gateway's name under it lines up with them. */
-private val T4PageEdge = 16.dp

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="branch85_duplicate">Duplicar conversa</string>
+    <string name="branch85_copying">Duplicando conversa…</string>
+    <string name="branch85_copied">Conversa duplicada</string>
+    <string name="branch85_detail">As mensagens salvas foram copiadas. O turno em andamento pode ficar de fora. Nenhuma solicitação foi enviada.</string>
+    <string name="branch85_unsupported">Este gateway não permite duplicar conversas pelo histórico. Tente usar /branch na conversa original.</string>
+    <string name="branch85_uncertain">Não foi possível verificar a cópia. Confira sua lista de conversas antes de tentar de novo.</string>
+    <string name="branch85_failed">Não foi possível duplicar esta conversa</string>
+    <string name="branch85_busy">Aguarde o fim da resposta e tente de novo.</string>
+    <string name="branch85_changed">A conversa mudou. Confira antes de tentar de novo.</string>
+</resources>

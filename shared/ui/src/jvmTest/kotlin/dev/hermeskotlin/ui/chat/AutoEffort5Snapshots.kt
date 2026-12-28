@@ -37,7 +37,7 @@ class AutoEffort5Snapshots {
     }
 
     @Composable
-    private fun Themed(content: @Composable () -> Unit) = hermesTheme(AccentPalette.Gold)(MoonlightNight) { content() }
+    private fun Themed(content: @Composable () -> Unit) = hermesTheme(AccentPalette.Moonlight)(MoonlightNight) { content() }
 
     private val prompt = ChatMessage.User("fixture-p1", "Think hard about the cheapest way to move the test rack")
 
@@ -61,7 +61,7 @@ class AutoEffort5Snapshots {
         onNodeWithText("Thinking: Deep").assertExists().performClick()
         waitForIdle()
         assertEquals(Triple(prompt.key, prompt.text, AutoEffort5Level.Light), AutoEffort5Turns.next.value)
-        onNodeWithText("Thinking: Deep · next: Light").assertExists()
+        onNodeWithText("Thinking: Deep, next: Light").assertExists()
         AutoEffort5Turns.next.value = null
     }
 

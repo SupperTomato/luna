@@ -122,8 +122,8 @@ class Replies4Snapshots {
         runDesktopComposeUiTest(width = widthDp * 2, height = heightDp * 2) {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(2f)) {
-                    hermesTheme(AccentPalette.Gold)(if (dark) MoonlightNight else MoonlightDawn) {
-                        CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Gold) {
+                    hermesTheme(AccentPalette.Moonlight)(if (dark) MoonlightNight else MoonlightDawn) {
+                        CompositionLocalProvider(LocalLunaMotion provides false, LocalAccentPalette provides AccentPalette.Moonlight) {
                             SkyBackground(Modifier.size(widthDp.dp, heightDp.dp).testTag("reply")) { Reply(TABLE) }
                         }
                     }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Round 3 approvals and calls: countdown and reminder, slide to approve, fingerprint before Allow, answering by voice, Chinese reasons, the always-allow rules page, the emergency stop, calls from Hermes. -->
 <resources>
-    <string name="approvals3_settings_title">Approvals and calls</string>
+    <string name="approvals3_settings_title">Approvals &amp; calls</string>
     <string name="approvals3_settings_entry_detail">Countdown, reminder, fingerprint, always-allow rules, emergency stop, calls from Hermes</string>
     <string name="approvals3_section_approvals">Approvals</string>
     <string name="approvals3_section_confirm">Fingerprint and lock</string>
@@ -30,7 +30,7 @@
     <string name="approvals3_rules_none">No always-allow rules.</string>
     <string name="approvals3_rules_failed">The rules couldn’t be read from the gateway.</string>
     <string name="approvals3_rules_unavailable">Sign in to a gateway to see its rules.</string>
-    <string name="approvals3_rules_no_plugin">Notes and expiry dates need the kyllene-approval-rules plugin on the gateway.</string>
+    <string name="approvals3_rules_no_plugin">Notes and expiry dates need the approval-rules plugin on the gateway.</string>
     <string name="approvals3_rules_add">Add a rule</string>
     <string name="approvals3_rules_add_message">Hermes will run what this matches without asking: an exact command, a glob like “git status *”, or a pattern’s name.</string>
     <string name="approvals3_rules_add_hint">Command, glob or pattern</string>
@@ -44,10 +44,10 @@
     <string name="approvals3_rule_kind_command">This exact command</string>
     <string name="approvals3_rule_expires">Expires %1$s</string>
     <string name="approvals3_confirm">Confirm Allow</string>
-    <string name="approvals3_confirm_setting_detail">Fingerprint, face or screen lock before an Allow, in the app and from a notification. Deny never asks. Every Allow also covers turning approvals Off.</string>
+    <string name="approvals3_confirm_setting_detail">Fingerprint, face or screen lock before an Allow, in the app and from a notification. Deny never asks. Every time also covers turning approvals off.</string>
     <string name="approvals3_confirm_off">Off</string>
-    <string name="approvals3_confirm_first">First in each chat</string>
-    <string name="approvals3_confirm_every">Every Allow</string>
+    <string name="approvals3_confirm_first">Once in each chat</string>
+    <string name="approvals3_confirm_every">Every time</string>
     <string name="approvals3_confirm_title">Confirm it’s you</string>
     <string name="approvals3_confirm_detail">Hermes will run this command on your computer</string>
     <string name="approvals3_confirm_off_title">Turn approvals off?</string>

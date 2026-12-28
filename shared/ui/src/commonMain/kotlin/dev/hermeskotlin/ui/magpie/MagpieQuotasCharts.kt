@@ -2,102 +2,80 @@ package dev.hermeskotlin.ui.magpie
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.User
+import com.composeunstyled.AnchorAlignment
 import com.composeunstyled.Text
-import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
 import dev.hermeskotlin.core.magpie.QUOTAS_WARN
 import dev.hermeskotlin.core.magpie.QuotasAccount
 import dev.hermeskotlin.core.magpie.QuotasHistoryAccount
 import dev.hermeskotlin.core.magpie.QuotasHistoryCurrent
 import dev.hermeskotlin.core.magpie.QuotasHistoryReply
-import dev.hermeskotlin.core.magpie.QuotasUpcoming
+import dev.hermeskotlin.core.magpie.QuotasHistoryWindow
 import dev.hermeskotlin.core.magpie.quotasHistoryPick
+import dev.hermeskotlin.designsystem.accent
 import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.components.DropdownMenu
-import dev.hermeskotlin.designsystem.components.MenuChoice
 import dev.hermeskotlin.designsystem.components.Skeleton
-import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.eclipse
+import dev.hermeskotlin.designsystem.fade
+import dev.hermeskotlin.designsystem.icons.ChevronDown
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.User
 import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surface
 import dev.hermeskotlin.designsystem.text
-import dev.hermeskotlin.designsystem.textSecondary
+import dev.hermeskotlin.designsystem.textMuted
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.well
 import dev.hermeskotlin.ui.components.TimeWords
 import dev.hermeskotlin.ui.components.clockTime
 import dev.hermeskotlin.ui.components.fill
 import dev.hermeskotlin.ui.components.localMoment
 import dev.hermeskotlin.ui.components.uses24HourClock
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.settings.LunaRowInset
+import dev.hermeskotlin.ui.settings.lunaRowWords
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 // ── time ──
@@ -105,7 +83,6 @@ import kotlin.time.Instant
 /** A time the plugin wrote, as epoch ms. */
 internal fun quotasMs(text: String?): Long? = magpieInstant(text)?.toEpochMilliseconds()
 
-@OptIn(ExperimentalTime::class)
 internal fun quotasInstant(ms: Long): Instant = Instant.fromEpochMilliseconds(ms)
 
 /** A moment on the local calendar: its clock today, else "Dec 18, 14:05". */
@@ -118,150 +95,102 @@ internal fun quotasWhen(ms: Long, nowMs: Long): String {
     return fill(words.withClock, fill(words.monthDay, words.monthsShort[at.month - 1], at.day), clock)
 }
 
-/** A short moment for a timeline: "Today 14:05", "Fri 14:05". */
-@Composable
-private fun quotasShortWhen(ms: Long, nowMs: Long): String {
-    val words = TimeWords.current
-    val at = localMoment(ms)
-    val clock = clockTime(at, uses24HourClock(), words)
-    val day = if (at.epochDay == localMoment(nowMs).epochDay) words.today else words.weekdaysShort[at.dayOfWeek - 1]
-    return fill(words.weekdayAt, day, clock)
-}
+// ── what a history says ──
 
-// ── meters ──
-
-/** A window's meter, with a mark where an even pace would be ([elapsed] percent of its time gone by). */
-@Composable
-internal fun QuotasMeter(used: Double?, elapsed: Double?, height: Dp = 6.dp) {
-    val track = Theme[colors][well]
-    val fill = quotasTone(used ?: 0.0).color()
-    val mark = Theme[colors][text].copy(alpha = 0.6f)
-    val ring = Theme[colors][surface]
-    Canvas(Modifier.fillMaxWidth().height(height + 4.dp)) {
-        val h = height.toPx()
-        val top = (size.height - h) / 2
-        val r = CornerRadius(h / 2)
-        drawRoundRect(track, topLeft = Offset(0f, top), size = Size(size.width, h), cornerRadius = r)
-        val f = ((used ?: 0.0) / 100).coerceIn(0.0, 1.0).toFloat()
-        if (f > 0) drawRoundRect(fill, topLeft = Offset(0f, top), size = Size(max(h, size.width * f), h), cornerRadius = r)
-        if (elapsed != null) {
-            val x = (elapsed / 100).coerceIn(0.0, 1.0).toFloat() * size.width
-            drawLine(ring, Offset(x, 0f), Offset(x, size.height), strokeWidth = 4.dp.toPx())
-            drawLine(mark, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        }
+/** A window's [readings] in the stretches between its resets: a new one starts where the share used falls by more than a quarter. */
+internal fun quotasStretches(readings: List<Pair<Long, Double>>): List<List<Pair<Long, Double>>> {
+    val stretches = mutableListOf<MutableList<Pair<Long, Double>>>()
+    readings.forEachIndexed { i, reading ->
+        if (i == 0 || readings[i - 1].second - reading.second > 25) stretches.add(mutableListOf(reading)) else stretches.last().add(reading)
     }
+    return stretches
 }
 
-/** A window's use over the history range on a 0–100 scale, the warning level dashed. */
-@Composable
-internal fun QuotasSpark(values: List<Double>, modifier: Modifier = Modifier, color: Color = magpieSeriesColor(6), height: Dp = 22.dp) {
-    val warnColor = Theme[colors][warning].copy(alpha = 0.5f)
-    Canvas(modifier.fillMaxWidth().height(height)) {
-        if (values.size < 2) return@Canvas
-        val step = size.width / (values.size - 1)
-        fun y(v: Double) = size.height - (v.coerceIn(0.0, 100.0) / 100).toFloat() * (size.height - 2f) - 1f
-        val wy = y(QUOTAS_WARN)
-        drawLine(warnColor, Offset(0f, wy), Offset(size.width, wy), strokeWidth = 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 4f)))
-        val line = Path()
-        values.forEachIndexed { i, v -> if (i == 0) line.moveTo(0f, y(v)) else line.lineTo(i * step, y(v)) }
-        val area = Path().apply {
-            addPath(line)
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
-        drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.25f), Color.Transparent)))
-        drawPath(line, color, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+/** The share used by [ms] (epoch) if the pace so far goes on, in a straight line from the last reading; null when there's no pace yet. */
+internal fun QuotasHistoryCurrent.quotasPaceAt(ms: Long): Double? {
+    val end = projected ?: return null
+    val from = at * 1000
+    return used + (end - used) * (ms - from) / (reset * 1000 - from).coerceAtLeast(1)
+}
+
+/**
+ * What share of the window was used at [ms] (epoch): its last reading by then or, after [nowMs], what its pace leads to.
+ * Null before its first reading, past its reset, and ahead of time when it has no pace.
+ */
+internal fun QuotasHistoryWindow.quotasShareAt(ms: Long, nowMs: Long): Double? {
+    if (ms <= nowMs) return readings.lastOrNull { it.first <= ms }?.second
+    return current?.takeIf { ms <= it.reset * 1000 }?.quotasPaceAt(ms)
+}
+
+/** Where the chart ends: at the last reset to come ([resetMs]), but with no more than a third of its width still ahead of [nowMs]. */
+internal fun quotasChartEnd(startMs: Long, nowMs: Long, resetMs: Long): Long =
+    min(max(nowMs, resetMs), nowMs + ((nowMs - startMs) * 0.45).toLong()).coerceAtLeast(startMs + 1)
+
+/**
+ * The words under the chart and the moments they stand at, on the reader's own clock: each day by its name at its noon, or
+ * every sixth hour of a chart that covers two days or less, midnight as the day it starts.
+ */
+internal fun quotasAxis(startMs: Long, endMs: Long, use24Hour: Boolean, words: TimeWords): List<Pair<Long, String>> {
+    val from = startMs - startMs % 60_000
+    val today = localMoment(from).let { (it.hour * 60L + it.minute) * 60_000 }
+    fun day(ms: Long) = words.weekdaysShort[localMoment(ms).dayOfWeek - 1]
+    if (endMs - startMs > 2 * QUOTAS_DAY_MS) {
+        return generateSequence(from - today + QUOTAS_DAY_MS / 2) { it + QUOTAS_DAY_MS }
+            .dropWhile { it < startMs }
+            .takeWhile { it <= endMs }
+            .map { it to day(it) }
+            .toList()
     }
+    val step = QUOTAS_DAY_MS / 4
+    return generateSequence(from - today % step + step) { it + step }
+        .takeWhile { it <= endMs }
+        .map { ms -> ms to localMoment(ms).let { if (it.hour == 0) day(ms) else clockTime(it, use24Hour, words) } }
+        .toList()
 }
 
-// ── next resets ──
+private fun quotasWhole(used: Double): String = "${min(used, 999.0).roundToLong()}%"
 
-/** Windows in use by when they reset, on a line of [horizonDays] days: a dot per window, coloured by how full. */
+/** An account of the history by its name, its plan and the start of whose it is. */
+private fun quotasHistoryWords(a: QuotasHistoryAccount): String =
+    magpieAccountName(listOf(a.name, a.plan).filter { it.isNotBlank() }.joinToString(" "), a.user).ifBlank { a.id }
+
+/** Where a window's pace leads by its reset: that it runs out first, a warning, or the share used by then. */
 @Composable
-internal fun QuotasResetTimeline(rows: List<QuotasUpcoming>, horizonDays: Int, nowMs: Long) {
-    val measurer = rememberTextMeasurer()
-    val tickColor = Theme[colors][textTertiary]
-    val grid = Theme[colors][stroke]
-    val labelBg = Theme[colors][surface]
-    val labelColor = Theme[colors][textSecondary]
-    val step = if (horizonDays > 14) 7 else if (horizonDays > 7) 2 else 1
-    val ticks = (1 until ceil(horizonDays.toDouble() / step).toInt()).map { it * step }
-    val horizon = horizonDays * QUOTAS_DAY_MS
-    val tickStyle = TextStyle(fontSize = 12.sp, color = tickColor)
-    val whenStyle = TextStyle(fontSize = 12.sp, color = labelColor)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.weight(0.42f))
-            Canvas(Modifier.weight(0.58f).height(16.dp)) {
-                drawLine(grid, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), strokeWidth = 1f)
-                ticks.forEach { d ->
-                    val x = size.width * d / horizonDays
-                    val label = measurer.measure("${d}d", tickStyle)
-                    drawText(label, topLeft = Offset(x - label.size.width / 2f, 0f))
-                }
-            }
-        }
-        rows.forEach { r ->
-            val used = r.window.used ?: 0.0
-            val tone = quotasTone(used).color()
-            val label = quotasShortWhen(r.at, nowMs)
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(0.42f).padding(end = 8.dp)) {
-                    Text(
-                        listOfNotNull(r.account.name, r.account.plan.ifBlank { null }).joinToString(" ") +
-                            (r.account.userTag.takeIf { it.isNotBlank() }?.let { " · $it…" } ?: ""),
-                        style = Theme[typography][bodySmall],
-                        color = Theme[colors][text],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        "${r.window.name} · " + stringResource(Res.string.magpie_quotas_used, "${used.roundToLong()}%"),
-                        style = Theme[typography][caption],
-                        color = Theme[colors][textTertiary],
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Canvas(Modifier.weight(0.58f).height(22.dp).semantics { contentDescription = label }) {
-                    ticks.forEach { d ->
-                        val x = size.width * d / horizonDays
-                        drawLine(grid, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
-                    }
-                    val f = ((r.at - nowMs).toFloat() / horizon).coerceIn(0f, 1f)
-                    val inset = 7.dp.toPx()
-                    val x = (size.width * f).coerceIn(inset, size.width - inset)
-                    val cy = size.height / 2
-                    if (x > 1f) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, tone.copy(alpha = 0.6f)), 0f, x), Offset(0f, cy - 1f), Size(x, 2f))
-                    drawCircle(labelBg, 7.dp.toPx(), Offset(x, cy))
-                    drawCircle(tone, 5.dp.toPx(), Offset(x, cy))
-                    val text = measurer.measure(label, whenStyle)
-                    val pad = 9.dp.toPx()
-                    // The label goes on whichever side of the dot it fits whole, so it never sits on the dot.
-                    val right = x + pad
-                    val leftSide = x - pad - text.size.width
-                    val lx = when {
-                        right + text.size.width <= size.width && (f <= 0.6f || leftSide < 0f) -> right
-                        leftSide >= 0f -> leftSide
-                        else -> right.coerceAtMost(max(0f, size.width - text.size.width))
-                    }
-                    drawRoundRect(labelBg, Offset(lx - 3f, cy - text.size.height / 2f), Size(text.size.width + 6f, text.size.height.toFloat()), CornerRadius(4f))
-                    drawText(text, topLeft = Offset(lx, cy - text.size.height / 2f))
-                }
-            }
-        }
-    }
+private fun quotasHistoryForecast(c: QuotasHistoryCurrent?, nowMs: Long): Pair<MagpieTone, String>? {
+    if (c == null) return null
+    val out = c.runsOutAt
+    val share = c.projected
+    return when {
+        out != null -> MagpieTone.Warn to stringResource(
+            Res.string.magpie_quotas_history_runs_out,
+            magpieUntil(out.toString(), quotasInstant(nowMs)),
+            magpieDuration(max(60_000L, (c.reset - out) * 1000).toDouble()),
+        )
+        share != null -> MagpieTone.Good to stringResource(Res.string.magpie_quotas_history_projected, quotasWhole(share))
+        else -> null
+    }?.let { (tone, words) -> tone to words.replaceFirstChar { it.uppercase() } }
 }
 
-// ── history ──
+/** What a window has used now, or got to at most when it isn't running. */
+@Composable
+private fun quotasStands(w: QuotasHistoryWindow): String {
+    val used = w.current?.used
+    return if (used != null) stringResource(Res.string.magpie_quotas_used, quotasWhole(used)) else stringResource(Res.string.magpie_quotas_peak, quotasWhole(w.peak))
+}
 
+// ── the history on the page ──
+
+/** The stretches of time the history can cover, in days. */
 private val QUOTAS_DAYS = listOf(1, 3, 7)
 
-/** How each window of an account filled over the range, and where its pace leads by its reset. */
-@OptIn(ExperimentalLayoutApi::class)
+/** How many other accounts stand under the one shown; the rest are in its menu. */
+private const val QUOTAS_OTHERS = 4
+
+private val QUOTAS_CHART = 172.dp
+
+/** How each window of an account filled over the days, where its pace leads by its reset, and the other accounts to look at. */
 @Composable
-internal fun QuotasHistoryCard(
+internal fun QuotasHistoryPart(
     history: QuotasHistoryReply?,
     error: String?,
     days: Int,
@@ -270,313 +199,248 @@ internal fun QuotasHistoryCard(
     nowMs: Long,
 ) {
     var wanted by rememberSaveable { mutableStateOf<String?>(null) }
-    MagpieCard(
-        title = if (days == 1) stringResource(Res.string.magpie_quotas_history_day) else stringResource(Res.string.magpie_quotas_history_days, days),
-        subtitle = stringResource(Res.string.magpie_quotas_history_hint),
-    ) {
-        MagpieChoices(QUOTAS_DAYS, days, onDays, label = { "${it}d" })
-        val list = history?.accounts.orEmpty()
-        val pick = quotasHistoryPick(list, wanted, accounts)
+    val list = history?.accounts.orEmpty()
+    val pick = quotasHistoryPick(list, wanted, accounts)
+    MagpieCard(title = stringResource(Res.string.moon_magpiea_quotas_history), subtitle = stringResource(Res.string.magpie_quotas_history_hint)) {
+        MagpieChoices(
+            QUOTAS_DAYS,
+            days,
+            onDays,
+            { if (it == 1) stringResource(Res.string.moon_magpiea_hours_24) else pluralStringResource(Res.plurals.moon_magpiea_n_days, it, it) },
+        )
         when {
             history == null && error != null -> MagpieNotice(error, MagpieTone.Bad)
-            history == null -> Skeleton(Modifier.fillMaxWidth().height(200.dp))
+            history == null -> QuotasChartOnItsWay()
             pick == null -> MagpieEmpty(stringResource(Res.string.magpie_quotas_history_none, days))
             else -> {
-                QuotasHistoryPicker(list, pick) { wanted = it }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    pick.windows.forEachIndexed { i, w ->
-                        val f = quotasHistoryForecast(w.current, nowMs)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Box(Modifier.size(8.dp).background(magpieSeriesColor(i), RoundedCornerShape(2.dp)))
-                            Text(w.name, style = Theme[typography][caption], color = Theme[colors][textSecondary], maxLines = 1)
-                            Text(
-                                w.current?.let { stringResource(Res.string.magpie_quotas_now_used, "${it.used.roundToLong()}%") }
-                                    ?: stringResource(Res.string.magpie_quotas_peak, "${w.peak.roundToLong()}%"),
-                                style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold),
-                                color = Theme[colors][text],
-                                maxLines = 1,
-                            )
-                            if (f != null) Text(f.second, style = Theme[typography][caption], color = f.first.color(), maxLines = 2)
-                        }
-                    }
-                }
-                QuotasHistoryChart(pick, history.start * 1000, history.now * 1000)
-                Text(stringResource(Res.string.magpie_quotas_history_legend), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                val others = list.filter { it.id != pick.id }
-                if (others.isNotEmpty()) {
-                    Text(stringResource(Res.string.magpie_quotas_other_accounts), style = Theme[typography][caption].copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), color = Theme[colors][textTertiary])
-                    others.take(4).chunked(2).forEach { pair ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { QuotasHistoryMini(it, nowMs, Modifier.weight(1f)) { wanted = it.id } }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                    if (others.size > 4) Text(stringResource(Res.string.magpie_quotas_more_in_picker, others.size - 4), style = Theme[typography][caption], color = Theme[colors][textTertiary])
-                }
+                QuotasHistoryChoice(list, pick) { wanted = it }
+                QuotasCourse(pick, history, nowMs)
+                QuotasOthers(list.filter { it.id != pick.id }, nowMs) { wanted = it }
             }
         }
         if (history != null && history.idleAccounts > 0) {
-            Text(
-                pluralStringResource(Res.plurals.magpie_quotas_idle, history.idleAccounts, history.idleAccounts),
-                style = Theme[typography][caption],
-                color = Theme[colors][textTertiary],
-            )
+            MagpieQuiet(pluralStringResource(Res.plurals.magpie_quotas_idle, history.idleAccounts, history.idleAccounts))
         }
     }
 }
 
-private fun quotasHistoryLabel(a: QuotasHistoryAccount): String =
-    listOf(a.name, a.plan, a.user.removeSuffix("…")).filter { it.isNotBlank() }.joinToString(" · ")
-
+/** The chart before it can be drawn: the lines of its levels, as light passing over them. */
 @Composable
-private fun QuotasHistoryPicker(list: List<QuotasHistoryAccount>, pick: QuotasHistoryAccount, onPick: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    DropdownMenu(
-        expanded = open,
-        onExpandedChange = { open = it },
-        alignment = com.composeunstyled.AnchorAlignment.Start,
-        maxHeight = 360.dp,
-        items = {
-            list.forEach { a ->
-                MenuChoice(quotasHistoryLabel(a), Lucide.User, selected = a.id == pick.id, onClick = { onPick(a.id); open = false }, count = a.peak.roundToInt())
+private fun QuotasChartOnItsWay() {
+    Column(Modifier.fillMaxWidth().height(QUOTAS_CHART).padding(vertical = 20.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        repeat(3) { Skeleton(Modifier.fillMaxWidth().height(2.dp), CircleShape) }
+    }
+}
+
+/** Whose windows the chart shows, in words that open a menu of every account with a history and how far each got. */
+@Composable
+private fun QuotasHistoryChoice(list: List<QuotasHistoryAccount>, pick: QuotasHistoryAccount, onPick: (String) -> Unit) {
+    val name = quotasHistoryWords(pick)
+    if (list.size == 1) {
+        MagpieLabel(name, maxLines = 2)
+        return
+    }
+    val spoken = stringResource(Res.string.magpie_quotas_pick_account) + ", " + name
+    MagpiePicker(
+        options = list,
+        selected = pick,
+        onSelect = { onPick(it.id) },
+        label = { quotasHistoryWords(it) + ", " + stringResource(Res.string.magpie_quotas_peak, quotasWhole(it.peak)) },
+        icon = Glyphs.User,
+        alignment = AnchorAlignment.Start,
+    ) { _, open -> MagpieLink(name, open, Modifier.semantics { contentDescription = spoken }, Glyphs.ChevronDown) }
+}
+
+/** An [account]'s chart and, under it, what each window has used: now, or at the moment that was tapped. */
+@Composable
+private fun QuotasCourse(account: QuotasHistoryAccount, history: QuotasHistoryReply, nowMs: Long) {
+    val inks = magpieSeries()
+    val readMs = history.now * 1000
+    var picked by remember(account.id, history.days) { mutableStateOf<Long?>(null) }
+    QuotasChart(account, inks, history.start * 1000, readMs, picked, onPick = { picked = it })
+    val at = picked
+    Column {
+        MagpieLabel(
+            when {
+                at == null -> stringResource(Res.string.magpie_quotas_now).replaceFirstChar { it.uppercase() }
+                at > readMs -> quotasWhen(at, nowMs) + ", " + stringResource(Res.string.magpie_quotas_forecast)
+                else -> quotasWhen(at, nowMs)
+            },
+            Modifier.padding(bottom = 2.dp),
+        )
+        account.windows.forEachIndexed { i, w ->
+            QuotasReading(
+                w,
+                inks[i % inks.size],
+                if (at == null) quotasStands(w) else w.quotasShareAt(at, readMs)?.let { stringResource(Res.string.magpie_quotas_used, quotasWhole(it)) } ?: "—",
+                if (at == null) quotasHistoryForecast(w.current, nowMs) else null,
+            )
+        }
+    }
+    MagpieQuiet(stringResource(Res.string.moon_magpiea_quotas_chart_words))
+}
+
+/** A window by the chart: a bit of its line, its name, the share used, and under them where its pace leads. */
+@Composable
+private fun QuotasReading(w: QuotasHistoryWindow, ink: Color, value: String, forecast: Pair<MagpieTone, String>?) {
+    val first = with(LocalDensity.current) { lunaRowWords.lineHeight.toDp() }
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.width(16.dp).height(first), contentAlignment = Alignment.Center) { Box(Modifier.fillMaxWidth().height(2.dp).background(ink, CircleShape)) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(w.name, style = lunaRowWords, color = Theme[colors][text])
+            if (forecast != null) {
+                val (tone, words) = forecast
+                Text(words, style = Theme[typography][bodySmall], color = if (tone == MagpieTone.Warn) tone.color() else Theme[colors][textTertiary])
             }
-        },
-        anchor = {
-            Row(
-                Modifier
-                    .widthIn(max = 360.dp)
-                    .border(1.dp, Theme[colors][stroke], shape)
-                    .clickable { open = true }
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                UnstyledIcon(Lucide.User, contentDescription = null, tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-                Text(
-                    quotasHistoryLabel(pick),
-                    style = Theme[typography][bodySmall],
-                    color = Theme[colors][text],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                UnstyledIcon(Lucide.ChevronDown, contentDescription = stringResource(Res.string.magpie_quotas_pick_account), tint = Theme[colors][textTertiary], modifier = Modifier.size(14.dp))
-            }
-        },
-    )
+        }
+        Text(value, style = lunaRowWords.copy(fontWeight = FontWeight.Normal).magpieFigures(), color = Theme[colors][text], maxLines = 1)
+    }
+}
+
+/** The other accounts with a history, each with the course of its fullest window, on a key that puts it in the chart. */
+@Composable
+private fun QuotasOthers(others: List<QuotasHistoryAccount>, nowMs: Long, onPick: (String) -> Unit) {
+    if (others.isEmpty()) return
+    Column(Modifier.padding(top = 6.dp)) {
+        MagpieLabel(stringResource(Res.string.magpie_quotas_other_accounts), Modifier.padding(bottom = 2.dp))
+        others.take(QUOTAS_OTHERS).forEach { a -> key(a.id) { QuotasOther(a, nowMs) { onPick(a.id) } } }
+    }
+    if (others.size > QUOTAS_OTHERS) MagpieQuiet(stringResource(Res.string.magpie_quotas_more_in_picker, others.size - QUOTAS_OTHERS))
 }
 
 @Composable
-private fun QuotasHistoryMini(a: QuotasHistoryAccount, nowMs: Long, modifier: Modifier, onClick: () -> Unit) {
+private fun QuotasOther(a: QuotasHistoryAccount, nowMs: Long, onClick: () -> Unit) {
     val w = a.windows.firstOrNull() ?: return
-    val f = quotasHistoryForecast(w.current, nowMs)
-    val bad = f?.first == MagpieTone.Bad
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    val used = w.current?.used
-    Column(
-        modifier
-            .background(Theme[colors][surface2], shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    val early = quotasHistoryForecast(w.current, nowMs)?.takeIf { it.first == MagpieTone.Warn }
+    Row(
+        Modifier.magpieKey(onClick = onClick).padding(horizontal = LunaRowInset).fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                a.name + (a.user.takeIf { it.isNotBlank() }?.let { " · " + it.removeSuffix("…") } ?: ""),
-                style = Theme[typography][caption],
-                color = Theme[colors][text],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                used?.let { "${it.roundToLong()}%" } ?: stringResource(Res.string.magpie_quotas_peak, "${w.peak.roundToLong()}%"),
-                style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold),
-                color = when {
-                    bad -> Theme[colors][danger]
-                    used != null && used >= QUOTAS_WARN -> quotasTone(used).color()
-                    else -> Theme[colors][textSecondary]
-                },
-                maxLines = 1,
-            )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(quotasHistoryWords(a), style = lunaRowWords, color = Theme[colors][text])
+            Text(w.name + ", " + quotasStands(w), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
+            if (early != null) Text(early.second, style = Theme[typography][bodySmall], color = early.first.color())
         }
-        QuotasSpark(w.readings.map { it.second }, color = if (bad) Theme[colors][danger] else magpieSeriesColor(0), height = 20.dp)
-        if (bad && f != null) Text(f.second, style = Theme[typography][caption], color = Theme[colors][danger], maxLines = 3, overflow = TextOverflow.Ellipsis)
+        MagpieSparkline(
+            w.readings.map { it.second },
+            Modifier.width(64.dp),
+            color = early?.first?.color() ?: Theme[colors][accent],
+            height = 22.dp,
+            range = 0.0..100.0,
+        )
     }
 }
 
-/** Where a window's pace leads by its reset: running out first (a problem), or the share used by then. */
-@OptIn(ExperimentalTime::class)
-@Composable
-private fun quotasHistoryForecast(c: QuotasHistoryCurrent?, nowMs: Long): Pair<MagpieTone, String>? {
-    if (c == null) return null
-    val out = c.runsOutAt
-    if (out != null) {
-        val early = magpieDuration(max(60_000L, (c.reset - out) * 1000).toDouble())
-        return MagpieTone.Bad to stringResource(Res.string.magpie_quotas_history_runs_out, magpieUntil(out.toString(), quotasInstant(nowMs)), early)
-    }
-    val p = c.projected ?: return null
-    return (if (p >= 80) MagpieTone.Warn else MagpieTone.Good) to stringResource(Res.string.magpie_quotas_history_projected, "${p.roundToLong()}%")
-}
-
-private class QuotasSeries(val name: String, val color: Color, val points: List<Pair<Long, Double>>, val segments: List<List<Pair<Long, Double>>>, val current: QuotasHistoryCurrent?)
+/** A window's line on the chart: its [ink], its readings between resets, and its pace. */
+private class QuotasCurve(val ink: Color, val stretches: List<List<Pair<Long, Double>>>, val pace: QuotasHistoryCurrent?)
 
 /**
- * One account's windows over time (used %): resets as breaks and dotted lines, the future shaded, a dashed forecast
- * to the current window's reset (red when it runs out first). A tap shows the readings at that time.
+ * One account's windows over time (share used), the first lit and the others in their series' colours: broken at each reset,
+ * the first window's resets dotted, the pace dashed on to the reset with a ring where it runs out first. A tap picks a
+ * moment, whose readings stand under the chart; one on the moment picked drops it.
  */
 @Composable
-private fun QuotasHistoryChart(account: QuotasHistoryAccount, startMs: Long, nowMs: Long) {
+private fun QuotasChart(account: QuotasHistoryAccount, inks: List<Color>, startMs: Long, nowMs: Long, picked: Long?, onPick: (Long?) -> Unit) {
     val measurer = rememberTextMeasurer()
-    val textTint = Theme[colors][textTertiary]
-    val nowTint = Theme[colors][textSecondary]
-    val grid = Theme[colors][stroke]
-    val warnTint = Theme[colors][warning].copy(alpha = 0.55f)
-    val bad = Theme[colors][danger]
-    val future = Theme[colors][text].copy(alpha = 0.04f)
-    val nowWord = stringResource(Res.string.magpie_quotas_now)
-    var tapX by remember(account.id) { mutableStateOf<Float?>(null) }
-    val palette = magpieSeries()
-    val series = remember(account, palette) {
-        account.windows.mapIndexed { i, w ->
-            val pts = w.readings
-            val segs = mutableListOf(mutableListOf<Pair<Long, Double>>())
-            pts.forEachIndexed { k, p -> if (k > 0 && pts[k - 1].second - p.second > 25) segs += mutableListOf(p) else segs.last() += p }
-            QuotasSeries(w.name, palette[i % palette.size], pts, segs.filter { it.isNotEmpty() }, w.current)
-        }
-    }
-    val resets = account.windows.firstOrNull()?.resets.orEmpty().map { it * 1000 }
-    val latestReset = account.windows.mapNotNull { it.current?.reset?.times(1000) }.maxOrNull() ?: 0L
-    val end = min(max(nowMs, latestReset), nowMs + ((nowMs - startMs) * 0.45).toLong()).coerceAtLeast(startMs + 1)
-    val stepMs = if (end - startMs <= 2 * QUOTAS_DAY_MS) 6 * 3_600_000L else QUOTAS_DAY_MS
     val words = TimeWords.current
     val use24 = uses24HourClock()
-    val axis = TextStyle(fontSize = 12.sp, color = textTint)
-    val padL = 34.dp
-    val padR = 10.dp
-    val padT = 16.dp
-    val padB = 20.dp
-    val height = 200.dp
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val widthPx = constraints.maxWidth.toFloat()
+    val small = Theme[typography][caption].magpieFigures().copy(color = Theme[colors][textTertiary])
+    val level = Theme[colors][stroke]
+    val quiet = Theme[colors][textMuted]
+    val ink = Theme[colors][text]
+    val warn = Theme[colors][eclipse]
+    val nowWord = stringResource(Res.string.magpie_quotas_now)
+    val who = quotasHistoryWords(account)
+    val endMs = quotasChartEnd(startMs, nowMs, account.windows.maxOfOrNull { (it.current?.reset ?: 0L) * 1000 } ?: 0L)
+    val marks = remember(startMs, endMs, use24, words) { quotasAxis(startMs, endMs, use24, words) }
+    val curves = remember(account, inks) { account.windows.mapIndexed { i, w -> QuotasCurve(inks[i % inks.size], quotasStretches(w.readings), w.current) } }
+    val resets = account.windows.firstOrNull()?.resets.orEmpty().map { it * 1000 }
+    MagpiePlot {
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(height)
-                .pointerInput(account.id) { detectTapGestures { o -> tapX = if (tapX != null && kotlin.math.abs((tapX ?: 0f) - o.x) < 4f) null else o.x } }
-                .semantics { contentDescription = account.name },
+                .height(QUOTAS_CHART)
+                .pointerInput(account.id, startMs, endMs, picked, onPick) {
+                    detectTapGestures { tap ->
+                        val across = size.width.coerceAtLeast(1).toFloat()
+                        val held = picked?.let { (it - startMs).toFloat() / (endMs - startMs) * across }
+                        val at = startMs + ((tap.x / across).coerceIn(0f, 1f) * (endMs - startMs)).toLong()
+                        onPick(if (held != null && abs(held - tap.x) < 16.dp.toPx()) null else at)
+                    }
+                }
+                .semantics { contentDescription = who },
         ) {
-            val l = padL.toPx()
-            val r = padR.toPx()
-            val t = padT.toPx()
-            val b = padB.toPx()
-            val iw = max(10f, size.width - l - r)
-            val ih = size.height - t - b
-            fun x(ms: Long) = l + ((ms - startMs).toFloat() / (end - startMs)).coerceIn(0f, 1f) * iw
-            fun y(v: Double) = t + ih - (v.coerceIn(0.0, 110.0) / 110).toFloat() * ih
-            if (nowMs < end) drawRect(future, Offset(x(nowMs), t), Size(x(end) - x(nowMs), ih))
-            listOf(0, 50, 100).forEach { v ->
-                drawLine(grid, Offset(l, y(v.toDouble())), Offset(size.width - r, y(v.toDouble())), 1f, pathEffect = if (v == 0) null else PathEffect.dashPathEffect(floatArrayOf(3f, 5f)))
-                val label = measurer.measure("$v%", axis)
-                drawText(label, topLeft = Offset(l - 6f - label.size.width, y(v.toDouble()) - label.size.height / 2f))
+            val tall = measurer.measure("100%", small).size.height
+            val top = tall + 3.dp.toPx()
+            val floor = size.height - tall - 7.dp.toPx()
+            val over = top - tall - 1.dp.toPx()
+            val hair = 1.dp.toPx()
+            fun x(ms: Long) = ((ms - startMs).toFloat() / (endMs - startMs)).coerceIn(0f, 1f) * size.width
+            fun y(share: Double) = floor - (share / 100).coerceIn(0.0, 1.0).toFloat() * (floor - top)
+
+            drawLine(level, Offset(0f, floor), Offset(size.width, floor), hair)
+            listOf(50, 100).forEach { share ->
+                val at = y(share.toDouble())
+                drawLine(level, Offset(0f, at), Offset(size.width, at), hair, pathEffect = magpieDashes())
+                drawText(measurer.measure("$share%", small), topLeft = Offset(0f, at - top + over))
             }
-            drawLine(warnTint, Offset(l, y(QUOTAS_WARN)), Offset(size.width - r, y(QUOTAS_WARN)), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 4f)))
-            // Time ticks, as many labelled as fit.
-            val ticks = mutableListOf<Long>()
-            var tick = ((startMs + stepMs - 1) / stepMs) * stepMs
-            while (tick <= end) { ticks += tick; tick += stepMs }
-            val every = max(1, ceil(ticks.size / max(2f, iw / 64.dp.toPx())).toInt())
-            ticks.forEachIndexed { i, tm ->
-                if (i % every != 0) return@forEachIndexed
-                val at = localMoment(tm)
-                val text = if (stepMs < QUOTAS_DAY_MS) fill(words.weekdayAt, words.weekdaysShort[at.dayOfWeek - 1], clockTime(at, use24, words))
-                else fill(words.monthDay, words.monthsShort[at.month - 1], at.day)
-                val label = measurer.measure(text, axis)
-                val lx = (x(tm) - label.size.width / 2f).coerceIn(0f, size.width - label.size.width)
-                drawText(label, topLeft = Offset(lx, size.height - label.size.height))
+            drawLine(warn.fade(0.5f), Offset(0f, y(QUOTAS_WARN)), Offset(size.width, y(QUOTAS_WARN)), hair, pathEffect = magpieDashes())
+            resets.filter { it in startMs..endMs }.forEach { at ->
+                drawLine(quiet, Offset(x(at), top), Offset(x(at), floor), hair, pathEffect = magpieDashes(1.dp, 3.dp))
             }
-            resets.forEach { rs ->
-                drawLine(textTint.copy(alpha = 0.5f), Offset(x(rs), t), Offset(x(rs), t + ih), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 3f)))
-            }
-            series.withIndex().reversed().forEach { (i, s) ->
-                s.segments.forEach { seg ->
-                    val line = Path()
-                    seg.forEachIndexed { k, p -> if (k == 0) line.moveTo(x(p.first), y(p.second)) else line.lineTo(x(p.first), y(p.second)) }
-                    if (seg.size > 1) {
-                        val area = Path().apply {
-                            addPath(line)
-                            lineTo(x(seg.last().first), y(0.0))
-                            lineTo(x(seg.first().first), y(0.0))
+
+            // The first window last, over the others.
+            curves.indices.reversed().forEach { i ->
+                val curve = curves[i]
+                val lead = i == 0
+                curve.stretches.forEach { stretch ->
+                    val path = Path()
+                    stretch.forEachIndexed { k, (ms, share) -> if (k == 0) path.moveTo(x(ms), y(share)) else path.lineTo(x(ms), y(share)) }
+                    if (lead && stretch.size > 1) {
+                        val under = Path().apply {
+                            addPath(path)
+                            lineTo(x(stretch.last().first), floor)
+                            lineTo(x(stretch.first().first), floor)
                             close()
                         }
-                        drawPath(area, Brush.verticalGradient(listOf(s.color.copy(alpha = if (i == 0) 0.28f else 0.12f), Color.Transparent), t, t + ih))
+                        drawPath(under, curve.ink.fade(MAGPIE_WASH))
                     }
-                    drawPath(line, s.color, style = Stroke(if (i == 0) 2.dp.toPx() else 1.4.dp.toPx(), join = StrokeJoin.Round, cap = StrokeCap.Round))
+                    drawPath(path, curve.ink, style = Stroke((if (lead) 1.75.dp else 1.25.dp).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
-                val c = s.current
-                if (c != null && c.projected != null && c.reset * 1000 > nowMs) {
-                    val t0 = c.at * 1000
-                    val t1 = minOf(c.reset * 1000, end, c.runsOutAt?.times(1000) ?: Long.MAX_VALUE)
-                    val slope = (c.projected!! - c.used) / max(1L, c.reset * 1000 - t0)
+                val pace = curve.pace
+                if (pace != null && pace.projected != null && pace.reset * 1000 > nowMs) {
+                    val out = pace.runsOutAt?.let { it * 1000 }
+                    val to = minOf(pace.reset * 1000, endMs, out ?: Long.MAX_VALUE)
                     drawLine(
-                        if (c.runsOutAt != null) bad else s.color,
-                        Offset(x(t0), y(c.used)),
-                        Offset(x(t1), y(c.used + slope * (t1 - t0))),
-                        1.6.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
+                        if (out != null) warn else curve.ink.fade(0.7f),
+                        Offset(x(pace.at * 1000), y(pace.used)),
+                        Offset(x(to), y(pace.quotasPaceAt(to) ?: pace.used)),
+                        1.25.dp.toPx(),
+                        pathEffect = magpieDashes(5.dp, 4.dp),
                     )
-                    val out = c.runsOutAt
-                    if (out != null && out * 1000 <= end) drawCircle(bad, 3.5.dp.toPx(), Offset(x(out * 1000), y(100.0)))
+                    if (out != null && out <= endMs) drawCircle(warn, 3.5.dp.toPx(), Offset(x(out), y(100.0)), style = Stroke(1.5.dp.toPx()))
                 }
-                s.points.lastOrNull()?.let { last -> drawCircle(s.color, (if (i == 0) 3.4 else 2.6).dp.toPx(), Offset(x(last.first), y(last.second))) }
+                curve.stretches.lastOrNull()?.lastOrNull()?.let { (ms, share) -> drawCircle(curve.ink, (if (lead) 3.dp else 2.5.dp).toPx(), Offset(x(ms), y(share))) }
             }
-            drawLine(nowTint.copy(alpha = 0.6f), Offset(x(nowMs), t - 4f), Offset(x(nowMs), t + ih), 1f)
-            val nowLabel = measurer.measure(nowWord, axis.copy(color = nowTint))
-            drawText(nowLabel, topLeft = Offset((x(nowMs) - nowLabel.size.width / 2f).coerceIn(0f, size.width - nowLabel.size.width), 0f))
-            tapX?.let { tx -> if (tx in l..(size.width - r)) drawLine(textTint, Offset(tx, t), Offset(tx, t + ih), 1f) }
-        }
-        val tx = tapX
-        if (tx != null && widthPx > 0) {
-            val l = with(androidx.compose.ui.platform.LocalDensity.current) { padL.toPx() }
-            val r = with(androidx.compose.ui.platform.LocalDensity.current) { padR.toPx() }
-            val iw = max(10f, widthPx - l - r)
-            if (tx in l..(widthPx - r)) {
-                val at = startMs + (((tx - l) / iw) * (end - startMs)).toLong()
-                QuotasChartTip(at, nowMs, series, tx, widthPx)
-            }
-        }
-    }
-}
 
-@Composable
-private fun QuotasChartTip(at: Long, nowMs: Long, series: List<QuotasSeries>, x: Float, width: Float) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val tipWidth = 190.dp
-    val left = with(density) { (x - (tipWidth / 2).toPx()).coerceIn(0f, max(0f, width - tipWidth.toPx())) }
-    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
-    Column(
-        Modifier
-            .offset { IntOffset(left.roundToInt(), with(density) { 18.dp.roundToPx() }) }
-            .width(tipWidth)
-            .glass(shape)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(
-            quotasWhen(at, nowMs) + if (at > nowMs) " · " + stringResource(Res.string.magpie_quotas_forecast) else "",
-            style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold),
-            color = Theme[colors][text],
-        )
-        series.forEach { s ->
-            val v = if (at <= nowMs) s.points.lastOrNull { it.first <= at + 1 }?.second
-            else s.current?.takeIf { it.projected != null && at <= it.reset * 1000 }?.let { c ->
-                c.used + (c.projected!! - c.used) / max(1L, c.reset * 1000 - c.at * 1000) * (at - c.at * 1000)
+            drawLine(quiet, Offset(x(nowMs), top), Offset(x(nowMs), floor), hair)
+            val now = measurer.measure(nowWord, small)
+            drawText(now, topLeft = Offset((x(nowMs) - now.size.width / 2f).coerceAtMost(size.width - now.size.width).coerceAtLeast(0f), over))
+            if (picked != null) {
+                drawLine(ink, Offset(x(picked), top), Offset(x(picked), floor), hair)
+                account.windows.forEachIndexed { i, w ->
+                    w.quotasShareAt(picked, nowMs)?.let { drawCircle(curves[i].ink, 3.dp.toPx(), Offset(x(picked), y(it))) }
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(7.dp).background(s.color, RoundedCornerShape(2.dp)))
-                Text(s.name, style = Theme[typography][caption], color = Theme[colors][textSecondary], modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(v?.let { "${min(it, 999.0).roundToLong()}%" } ?: "—", style = Theme[typography][caption].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][text])
+
+            val named = marks.map { (ms, name) -> x(ms) to measurer.measure(name, small) }
+            val widest = named.maxOfOrNull { it.second.size.width } ?: 0
+            val every = ceil(named.size * (widest + 8.dp.toPx()) / size.width.coerceAtLeast(1f)).toInt().coerceAtLeast(1)
+            named.forEachIndexed { i, (at, name) ->
+                val left = at - name.size.width / 2f
+                // One that would hang over an end is left out rather than pushed under its neighbour.
+                if (i % every == 0 && left >= 0f && left + name.size.width <= size.width) drawText(name, topLeft = Offset(left, size.height - name.size.height))
             }
         }
     }

@@ -16,6 +16,9 @@ import dev.hermeskotlin.core.gateway.GatewayUrl
 import dev.hermeskotlin.core.media.MediaApi
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.rooms.Room
+import dev.hermeskotlin.core.rooms.RoomCapabilities
+import dev.hermeskotlin.core.rooms.RoomControlsApi
+import dev.hermeskotlin.core.rooms.RoomRoute
 import dev.hermeskotlin.core.rooms.RoomEvent
 import dev.hermeskotlin.core.rooms.RoomLine
 import dev.hermeskotlin.core.rooms.RoomMember
@@ -46,7 +49,10 @@ import dev.hermeskotlin.core.media.GatewayFile
 import dev.hermeskotlin.ui.chat.mimeTypeOf
 import dev.hermeskotlin.ui.chat.withoutEmptyListItem
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +62,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -87,6 +94,8 @@ data class RoomsUiState(
     val actionNotice: Words? = null,
     /** The rooms with lines the user hasn't seen, by id. */
     val unread: Set<String> = emptySet(),
+    /** Even a stopped driver can advertise the read-only host inventory. */
+    val canBrowse: Boolean = false,
 )
 
 /** The room open on screen: its transcript as far as it's read, and what it's waiting on. */
@@ -125,7 +134,13 @@ data class OpenRoom(
     val pickModelFor: RoomMember? = null,
     /** Bot rounds, settings, Continue and the room controls the gateway has (RoomsBotsRoom.kt). */
     val extras: RoomExtras = RoomExtras(),
-)
+    /** A listed profile might not serve a driver. Its own state and log must answer before any action. */
+    val driver: Boolean = false,
+    /** Only a confirmed alias of a launch room shares its read mark and notifications. */
+    val inSidebar: Boolean = room.route == null,
+) {
+    val canAct: Boolean get() = room.route == null || (driver && !loading && error == null)
+}
 
 /** One member's row in `/status`: where it stands, how its last turn went, and what its turns have used. */
 data class RoomMemberStatus(
@@ -167,9 +182,19 @@ class RoomsViewModel(
     /** The room open on screen, or null when the chat shows. */
     val opened: StateFlow<OpenRoom?> = _opened.asStateFlow()
 
-    /** Bot-to-bot follow-up rounds and the room controls beside the core ones (rooms-bots). */
-    private val roomsBotsRoom = RoomsBotsRoom(viewModelScope, api, dev.hermeskotlin.core.rooms.RoomControlsApi(connection), _opened,
-        gateway = { gateway.value?.value }, readSoon = { readRoomSoon(it) })
+    internal val browser = RoomBrowser(viewModelScope, api, connection)
+
+    // The controls and background read belong to one opening. Cancelling the scope also retires late
+    // answers when another profile opens a room with the same id.
+    private var roomScope = newRoomScope()
+    private fun newRoomScope() = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext[Job]))
+    private var roomsBotsRoom = controls(null)
+    private fun controls(route: RoomRoute?): RoomsBotsRoom {
+        val scope = roomScope
+        return RoomsBotsRoom(scope, api.forRoute(route), RoomControlsApi(connection, route), _opened,
+            gateway = { gateway.value?.value?.let { url -> if (route == null) url else "$url|${route.profile.orEmpty()}" } },
+            readSoon = { roomId -> scope.launch { readRoom(roomId) } })
+    }
 
     override val roomsBots: RoomsBotsActions get() = roomsBotsRoom
 
@@ -181,8 +206,9 @@ class RoomsViewModel(
 
     private val gateway = MutableStateFlow<GatewayUrl?>(null)
 
-    /** Dictation into the composer, with the gateway's default profile's speech-to-text where it writes it down. */
-    override val dictation: RoomDictation? = RoomDictation.fromApp(viewModelScope, composer) { gateway.value }
+    /** Capture the room owner, not the foreground chat profile, when recording starts. */
+    override val dictation: RoomDictation? = RoomDictation.fromApp(viewModelScope, composer,
+        profile = { _opened.value?.room?.route?.profile }) { gateway.value }
 
     /** Whether the sidebar is on screen; it stays composed while closed. */
     private val visible = MutableStateFlow(false)
@@ -212,28 +238,50 @@ class RoomsViewModel(
 
     /** Counts deletes and renames that landed, so a list read from before one doesn't undo it. */
     private var listEdits = 0
+    private var sidebarSocket: ConnectionState.Connected? = null
+
+    // Standalone groups.list_all labels shared rows with the asking profile. Conversely, on a host
+    // two stores can have the same id, name and installation. Compare the actual room records on
+    // this socket; never use the foreground profile, or turn a routed write into an unscoped one.
+    private fun Room.isSidebarRoom(): Boolean {
+        val owner = route ?: return true
+        if (!owner.matches(connection.state.value)) return false
+        if (owner.profile == null) return true // unscoped groups.list fallback
+        if (sidebarSocket !== connection.state.value || authorityGatewayId.isNullOrBlank() || createdAt == null) return false
+        return _state.value.rooms.any { it.roomId == roomId && it.authorityGatewayId == authorityGatewayId && it.createdAt == createdAt }
+    }
 
     /** The ids of deletes asked without an answer back, by room, so asking again is the same ask. */
     private val disbandIds = mutableMapOf<String, String>()
+    private val editing = mutableSetOf<String>()
 
     /** Events per log page: [PAGE], or less when the gateway's `max_log_limit` says so. */
     private var logLimit = PAGE
+    private var launchMethods = emptyList<String>()
+    private var ownerCapabilities: RoomCapabilities? = null
+    private val openLimit: Int get() = ownerCapabilities?.maxLogLimit?.coerceIn(1, PAGE) ?: logLimit
 
     /** The last message sent without an answer back, kept so a retry of it can't post twice. */
     private var unansweredSend: UnansweredSend? = null
     /** Unknown file sends keep their identity even while a different room is used. */
     private val unansweredFiles = mutableMapOf<String, UnansweredSend>()
 
-    /** The last room asked for (name and roster) without an answer back, with the id it was asked under. */
-    private var unansweredCreate: Pair<Pair<String, List<RoomMemberInput>>, String>? = null
+    // Keep only the interrupted editor, not its socket, controls or permission to send.
+    private class InterruptedDraft(val key: String, val text: String, val files: List<OutgoingAttachment>)
+    private var interruptedDraft: InterruptedDraft? = null
+
+    // A named owner is stable across sockets on this gateway. An implicit fallback is not.
+    private fun RoomRoute?.implicitScope() = this?.takeIf { it.profile == null }
+    private data class CreateKey(val name: String, val roster: List<RoomMemberInput>, val profile: String?, val implicit: RoomRoute?)
+    private var unansweredCreate: Pair<CreateKey, String>? = null
 
     init {
         // While the sidebar and the connection are live: read the rooms, then slowly besides.
         viewModelScope.launch {
             combine(gateway, visible, connection.state) { url, shown, conn ->
-                url != null && shown && conn is ConnectionState.Connected
+                (conn as? ConnectionState.Connected)?.takeIf { shown && it.gateway == url }
             }.distinctUntilChanged().collectLatest { live ->
-                while (live) {
+                while (live != null) {
                     readRooms()
                     delay(REFRESH_MS)
                 }
@@ -261,21 +309,27 @@ class RoomsViewModel(
         open(_state.value.rooms.firstOrNull { it.roomId == roomId } ?: Room(roomId = roomId, name = name.orEmpty()))
     }
 
-    fun bind(url: GatewayUrl) {
+    fun bind(url: GatewayUrl, profile: String? = null) {
+        browser.bind(url, profile)
         val previous = gateway.value
         if (previous == url) return
         // Another gateway's rooms are other rooms, whatever their names.
         gatewayGeneration++
-        gateway.value = url
+        // The first bind isn't a switch: a room opened from a notification at launch stays open.
+        if (previous != null) close()
         _state.value = RoomsUiState()
+        seenSeqs = emptyMap()
+        sidebarSocket = null
+        interruptedDraft = null
+        launchMethods = emptyList()
         logLimit = PAGE
         unansweredSend = null
         unansweredFiles.clear()
         unansweredCreate = null
         disbandIds.clear()
+        editing.clear()
         quietChecked.clear()
-        // The first bind isn't a switch: a room opened from a notification at launch stays open.
-        if (previous != null) close()
+        gateway.value = url
     }
 
     fun setVisible(shown: Boolean) {
@@ -324,20 +378,44 @@ class RoomsViewModel(
      * screen, until [close]. A room already open is left as it is.
      */
     fun open(room: Room) {
-        if (_opened.value?.room?.roomId == room.roomId && roomJob?.isActive == true) return
+        val route = room.route
+        if (route != null && (route.gateway != gateway.value || !route.matches(connection.state.value))) return
+        browser.dismiss()
+        val previous = _opened.value?.room
+        if (previous?.roomId == room.roomId && previous.route == route && roomJob?.isActive == true) return
         close()
+        roomScope = newRoomScope()
+        roomsBotsRoom = controls(route)
+        if (route == null) roomsBotsRoom.capabilities(launchMethods)
+        // An unscoped fallback on a new socket could mean a different profile, even for the same id.
+        if (route != null && route.profile == null) {
+            if (unansweredFiles[room.localKey]?.implicitScope != route) unansweredFiles.remove(room.localKey)
+            if (unansweredSend?.key == room.localKey && unansweredSend?.implicitScope != route) unansweredSend = null
+        }
         // Files left on their way out come back: still a draft before Send, locked to a retry once it went.
-        val pending = unansweredFiles[room.roomId]?.takeIf { it.files.isNotEmpty() }
+        val pending = unansweredFiles[room.localKey]?.takeIf { it.files.isNotEmpty() }
         _opened.value = OpenRoom(room = room, draftKey = openGeneration,
-            attachmentsSupported = _state.value.attachmentsSupported,
+            attachmentsSupported = route == null && _state.value.attachmentsSupported,
             attachments = pending?.files.orEmpty(), attachmentRetry = pending?.submitted == true,
-            retryText = pending?.text.orEmpty(), extras = roomsBotsRoom.opening(room.roomId))
+            retryText = pending?.text.orEmpty(), extras = roomsBotsRoom.opening(room.roomId, browsing = route != null))
         pending?.let { composer.setTextAndPlaceCursorAtEnd(it.text) }
-        roomJob = viewModelScope.launch {
+        if (route != null) {
+            // Re-list after a reconnect: even the same URL may now serve a different launch profile or grant.
+            val scope = roomScope
+            scope.launch {
+                connection.state.first { !route.matches(it) }
+                dictation?.cancel()
+                statusJob?.cancel()
+                scope.cancel()
+                _opened.update { it?.copy(driver = false, loading = false, canLoadEarlier = false, loadingEarlier = false,
+                    attachmentsSupported = false, error = words(Res.string.rooms85_disconnected)) }
+            }
+        }
+        roomJob = roomScope.launch {
             while (true) {
                 val current = _opened.value ?: break
-                if (current.room.roomId != room.roomId) break
-                if (_state.value.loading) readRooms()
+                if (current.room.localKey != room.localKey) break
+                if (route == null && _state.value.loading) readRooms()
                 readRoom(room.roomId)
                 val after = _opened.value ?: break
                 delay(if (after.working || after.pendingActions.isNotEmpty()) ACTIVE_POLL_MS else IDLE_POLL_MS)
@@ -353,25 +431,32 @@ class RoomsViewModel(
         // What it carried is kept for that opening, uploads and all: always while it's on its way (Send was
         // tapped, whatever is typed since), otherwise while the composer still holds it.
         _opened.value?.let { open ->
-            val roomId = open.room.roomId
-            val pending = unansweredSend?.takeIf { it.roomId == roomId } ?: unansweredFiles[roomId]
+            val key = open.room.localKey
+            val pending = unansweredSend?.takeIf { it.key == key } ?: unansweredFiles[key]
             val kept = pending?.takeIf {
                 it.files.isNotEmpty() && it.files == open.attachments &&
                     (it.submitted || open.sending || composerText() == it.text)
             }
+            val route = open.room.route
+            if (route?.profile != null && !route.matches(connection.state.value) &&
+                (composer.text.isNotEmpty() || open.attachments.isNotEmpty())) {
+                // A submitted selection is restored from its retry receipts, never from the original bytes.
+                interruptedDraft = InterruptedDraft(key, composer.text.toString(), if (kept == null) open.attachments else emptyList())
+            }
             if (kept != null) {
                 kept.markUnknown()
-                unansweredFiles[roomId] = kept
-            } else if (unansweredFiles[roomId]?.submitted != true) {
-                unansweredFiles.remove(roomId)
+                unansweredFiles[key] = kept
+            } else if (unansweredFiles[key]?.submitted != true) {
+                unansweredFiles.remove(key)
             }
         }
         fileSendJob?.cancel()
         fileSendJob = null
         statusJob?.cancel()
         statusJob = null
-        roomJob?.cancel()
+        roomScope.cancel()
         roomJob = null
+        ownerCapabilities = null
         _opened.value = null
         openEvents = emptyList()
         readThrough = 0
@@ -398,19 +483,20 @@ class RoomsViewModel(
             current?.takeIf { stillOpen() }?.let(change) ?: current
         }
         updateOpen { it.copy(loadingEarlier = true) }
-        viewModelScope.launch {
+        val owner = api.forRoute(open.room.route)
+        roomScope.launch {
             readMutex.withLock {
                 try {
                     val end = loadedFrom ?: return@withLock
                     if (!stillOpen() || end <= 0) return@withLock
-                    val limit = logLimit
+                    val limit = openLimit
                     val window = minOf(earlierWindow ?: limit, limit)
                     val from = maxOf(0, end - window)
                     val earlier = mutableListOf<RoomEvent>()
                     var since = from
                     var pages = 0
                     while (since < end && pages < MAX_PAGES_PER_READ) {
-                        val page = api.log(roomId, sinceSeq = since, limit = minOf(limit, end - since))
+                        val page = owner.log(roomId, sinceSeq = since, limit = minOf(limit, end - since))
                         if (!stillOpen()) return@withLock
                         earlier += page.events.filter { it.seq <= end }
                         if (page.cursor <= since) break
@@ -453,7 +539,7 @@ class RoomsViewModel(
         if (open.draftKey != draftKey || open.sending || open.attachmentRetry) return
         val files = open.attachments + picked
         // A file whose bytes went after an earlier Send counts by its upload receipt.
-        val receipts = (unansweredFiles[open.room.roomId] ?: unansweredSend)?.takeIf { it.roomId == open.room.roomId }?.uploaded.orEmpty()
+        val receipts = (unansweredFiles[open.room.localKey] ?: unansweredSend)?.takeIf { it.key == open.room.localKey }?.uploaded.orEmpty()
         fun size(file: OutgoingAttachment) = if (file.bytes.isEmpty()) receipts[file.id]?.size ?: 0 else file.bytes.size
         val error = when {
             !open.attachmentsSupported -> words(Res.string.rooms_attachments_unsupported)
@@ -479,7 +565,7 @@ class RoomsViewModel(
     /** Uploads the selected files, then posts one idempotent room event; a room command ([RoomCommand]) is answered here instead. */
     override fun send() {
         val open = _opened.value ?: return
-        if (open.sending) return
+        if (open.sending || !open.canAct || open.room.route?.matches(connection.state.value) == false) return
         val text = composerText()
         if (text.isEmpty() && open.attachments.isEmpty()) return
         if (open.attachments.isEmpty() && !open.attachmentRetry) {
@@ -503,15 +589,18 @@ class RoomsViewModel(
         // The user's own message: follow-ups may run again after a Stop.
         roomsBotsRoom.userSent()
         val roomId = open.room.roomId
+        val key = open.room.localKey
+        val owner = api.forRoute(open.room.route)
+        val gatewayAtSend = gatewayGeneration
         val url = gateway.value
         val generation = openGeneration
         val socket = connection.state.value
         fun stillOpen() = gateway.value == url && openGeneration == generation &&
             _opened.value?.room?.roomId == roomId
         fun canSend() = stillOpen() && connection.state.value == socket
-        val previous = (unansweredFiles[roomId] ?: unansweredSend)?.takeIf { it.roomId == roomId }
+        val previous = (unansweredFiles[key] ?: unansweredSend)?.takeIf { it.key == key }
         val attempt = previous?.takeIf { (it.files.isNotEmpty() && it.submitted) || (it.text == text && it.files == open.attachments) }
-            ?: UnansweredSend(roomId, text, newId("message"), readThrough, open.attachments).also { next ->
+            ?: UnansweredSend(key, text, newId("message"), readThrough, open.attachments, open.room.route.implicitScope()).also { next ->
                 // Files an unsent try already uploaded go out with this one rather than up again. The gateway
                 // binds an upload to one event once it's sent, so only a try that surely didn't post is free.
                 previous?.takeUnless { it.mayHavePosted }?.uploaded
@@ -526,7 +615,7 @@ class RoomsViewModel(
         }
         unansweredSend = attempt
         // A newer message in this room replaces an older unsent selection.
-        if (unansweredFiles[roomId] !== attempt) unansweredFiles.remove(roomId)
+        if (unansweredFiles[key] !== attempt) unansweredFiles.remove(key)
         _opened.update { it?.copy(sending = true, notice = null) }
         // The socket changed under the uploads: nothing was posted, so the selection stays to send again.
         fun interrupted() {
@@ -537,16 +626,17 @@ class RoomsViewModel(
                 for (file in attempt.files) {
                     if (!canSend()) return@launch interrupted()
                     if (file.id !in attempt.uploaded) {
-                        attempt.uploaded[file.id] = api.upload(roomId, "${attempt.eventId}-${file.id}", file)
+                        attempt.uploaded[file.id] = owner.upload(roomId, "${attempt.eventId}-${file.id}", file)
                     }
                 }
                 if (!canSend()) return@launch interrupted()
                 attempt.submitted = true
-                val event = api.send(roomId, attempt.text, MAIN_THREAD, attempt.eventId, attempt.files.map { attempt.uploaded.getValue(it.id) })
+                val event = owner.send(roomId, attempt.text, MAIN_THREAD, attempt.eventId, attempt.files.map { attempt.uploaded.getValue(it.id) })
                 if (unansweredSend === attempt) unansweredSend = null
-                if (unansweredFiles[roomId] === attempt) unansweredFiles.remove(roomId)
+                if (unansweredFiles[key] === attempt) unansweredFiles.remove(key)
                 // The room may have been left and opened again meanwhile: that opening shows the message too.
-                if (gateway.value != url || _opened.value?.room?.roomId != roomId) return@launch
+                if (gatewayAtSend != gatewayGeneration || _opened.value?.room?.localKey != key ||
+                    open.room.route?.matches(connection.state.value) == false) return@launch
                 if (composerText() == attempt.text) composer.clearText()
                 openEvents = mergeRoomEvents(openEvents, listOf(event))
                 _opened.update {
@@ -554,18 +644,18 @@ class RoomsViewModel(
                     it?.copy(attachments = left, attachmentRetry = it.attachmentRetry && left.isNotEmpty(),
                         lines = roomLines(openEvents, it.room.members), waiting = waitingFor(openEvents, it.room.members))?.withStatus()
                 }
-                readRoomSoon(roomId)
+                readRoomSoon(open.room)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Polling may already have confirmed this send while its reply was lost.
-                if (unansweredSend !== attempt && unansweredFiles[roomId] !== attempt) return@launch
+                if (unansweredSend !== attempt && unansweredFiles[key] !== attempt) return@launch
                 // A server refusal is known; a lost answer after Send may already be a posted message, and so
                 // may an answer this app couldn't read (code 0). A refused send's uploads stay free for the next.
                 if (e is RpcException && e.code != 0) attempt.submitted = false
                 if (attempt.files.isNotEmpty()) {
                     attempt.markUnknown()
-                    unansweredFiles[roomId] = attempt
+                    unansweredFiles[key] = attempt
                 }
                 if (stillOpen()) _opened.update { it?.copy(attachments = attempt.files, attachmentRetry = attempt.files.isNotEmpty() && attempt.submitted,
                     retryText = attempt.text, notice = wordsThen(Res.string.rooms_send_failed, e.message)) }
@@ -627,7 +717,8 @@ class RoomsViewModel(
      */
     private suspend fun memberRead(url: GatewayUrl, roomId: String, profile: String): Pair<RoomUsage?, Long?>? {
         if (profile.isEmpty()) return null
-        val session = api.memberSession(roomId, profile) ?: return null
+        val open = _opened.value ?: return null
+        val session = api.forRoute(open.room.route).memberSession(roomId, profile) ?: return null
         val usage = RoomUsage.of(sessions.totals(url, session, profile).orThrow())
         // An estimate that can't be read leaves the totals standing.
         val context = try {
@@ -671,13 +762,13 @@ class RoomsViewModel(
 
     /** Asks the open room to stop what it's doing. */
     override fun stop() {
-        val open = _opened.value ?: return
+        val open = _opened.value?.takeIf { it.canAct } ?: return
         // Stop ends a chain of bot rounds too.
         roomsBotsRoom.stopped()
-        viewModelScope.launch {
+        roomScope.launch {
             try {
-                api.stop(open.room.roomId, cancelId = newId("stop"))
-                readRoomSoon(open.room.roomId)
+                api.forRoute(open.room.route).stop(open.room.roomId, cancelId = newId("stop"))
+                readRoomSoon(open.room)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -689,7 +780,7 @@ class RoomsViewModel(
 
     /** Answers one pending approval: `once` or `deny`, exactly as the room's state carried it. */
     override fun approve(action: RoomPendingAction, choice: String) {
-        val open = _opened.value ?: return
+        val open = _opened.value?.takeIf { it.canAct } ?: return
         val memberId = action.memberId
         val taskId = action.taskId
         val generation = action.executionGeneration
@@ -698,10 +789,10 @@ class RoomsViewModel(
             _opened.update { it?.copy(notice = words(Res.string.rooms_approval_incomplete)) }
             return
         }
-        viewModelScope.launch {
+        roomScope.launch {
             try {
-                api.approve(open.room.roomId, memberId, taskId, generation, choice, requestId)
-                readRoomSoon(open.room.roomId)
+                api.forRoute(open.room.route).approve(open.room.roomId, memberId, taskId, generation, choice, requestId)
+                readRoomSoon(open.room)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -713,16 +804,16 @@ class RoomsViewModel(
 
     /** Gives one failed turn another go. */
     override fun retry(action: RoomPendingAction) {
-        val open = _opened.value ?: return
+        val open = _opened.value?.takeIf { it.canAct } ?: return
         val taskId = action.taskId
         if (taskId == null) {
             _opened.update { it?.copy(notice = words(Res.string.rooms_retry_unknown)) }
             return
         }
-        viewModelScope.launch {
+        roomScope.launch {
             try {
-                api.retry(open.room.roomId, taskId)
-                readRoomSoon(open.room.roomId)
+                api.forRoute(open.room.route).retry(open.room.roomId, taskId, action.memberId, action.executionGeneration)
+                readRoomSoon(open.room)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -737,20 +828,28 @@ class RoomsViewModel(
      * again after a lost answer is the same ask, so it can't fail on a room already gone.
      */
     override fun deleteRoom(room: Room) {
-        val cancelId = disbandIds.getOrPut(room.roomId) { newId("disband") }
+        if (!mayEdit(room) || !editing.add(room.localKey)) return
+        val generation = gatewayGeneration
+        val cancelId = disbandIds.getOrPut(room.localKey) { newId("disband") }
         viewModelScope.launch {
             try {
-                api.disband(room.roomId, cancelId)
-                disbandIds.remove(room.roomId)
-                unansweredFiles.remove(room.roomId)
-                if (unansweredSend?.roomId == room.roomId) unansweredSend = null
-                listEdits++
-                _state.update { state -> state.copy(rooms = state.rooms.filterNot { it.roomId == room.roomId }) }
-                if (_opened.value?.room?.roomId == room.roomId) close()
+                api.forRoute(room.route).disband(room.roomId, cancelId)
+                if (generation != gatewayGeneration || room.route?.matches(connection.state.value) == false) return@launch
+                disbandIds.remove(room.localKey)
+                if (interruptedDraft?.key == room.localKey) interruptedDraft = null
+                unansweredFiles.remove(room.localKey)
+                if (unansweredSend?.key == room.localKey) unansweredSend = null
+                if (room.isSidebarRoom()) {
+                    listEdits++
+                    _state.update { state -> state.copy(rooms = state.rooms.filterNot { it.roomId == room.roomId }).withUnread() }
+                }
+                if (_opened.value?.room?.localKey == room.localKey) close()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                say(room.roomId, wordsThen(Res.string.rooms_delete_failed, e.message, room.shownName()))
+                if (generation == gatewayGeneration) say(room.localKey, wordsThen(Res.string.rooms_delete_failed, e.message, room.shownName()))
+            } finally {
+                if (generation == gatewayGeneration) editing.remove(room.localKey)
             }
         }
     }
@@ -758,30 +857,44 @@ class RoomsViewModel(
     /** Renames [room] to [name] on the gateway; the list and the open room follow. */
     override fun renameRoom(room: Room, name: String) {
         val newName = name.trim()
-        if (newName.isEmpty() || newName == room.name) return
+        if (newName.isEmpty() || newName == room.name || !mayEdit(room) || !editing.add(room.localKey)) return
+        val generation = gatewayGeneration
         viewModelScope.launch {
             try {
-                val renamed = api.rename(room.roomId, newName, eventId = newId("rename"))
-                listEdits++
-                _state.update { state -> state.copy(rooms = state.rooms.map { if (it.roomId == renamed.roomId) renamed else it }) }
-                _opened.update { open -> open?.takeIf { it.room.roomId == renamed.roomId }?.copy(room = renamed) ?: open }
-                readRoomSoon(renamed.roomId)
+                val renamed = api.forRoute(room.route).rename(room.roomId, newName, eventId = newId("rename"))
+                if (generation != gatewayGeneration || room.route?.matches(connection.state.value) == false) return@launch
+                if (room.isSidebarRoom()) {
+                    listEdits++
+                    // Keep the sidebar's route and cursor. A rename isn't a new bot message.
+                    _state.update { state -> state.copy(rooms = state.rooms.map {
+                        if (it.roomId == renamed.roomId) it.copy(name = renamed.name) else it
+                    }) }
+                }
+                _opened.update { open -> open?.takeIf { it.room.localKey == renamed.localKey }?.copy(room = renamed) ?: open }
+                readRoomSoon(renamed)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                say(room.roomId, wordsThen(Res.string.rooms_rename_failed, e.message, room.shownName()))
+                if (generation == gatewayGeneration) say(room.localKey, wordsThen(Res.string.rooms_rename_failed, e.message, room.shownName()))
+            } finally {
+                if (generation == gatewayGeneration) editing.remove(room.localKey)
             }
         }
     }
+
+    // Launch rooms also have a sidebar menu. A browser row has no write actions until verified on screen.
+    private fun mayEdit(room: Room) = room.route == null || _opened.value?.let {
+        it.room.localKey == room.localKey && it.room.route == room.route && it.canAct
+    } == true
 
     fun dismissActionNotice() = _state.update { it.copy(actionNotice = null) }
 
     /** The room's name for a message: "Room" in the app's language while a room opened by id has none yet. */
     private fun Room.shownName(): Any = name.ifBlank { null } ?: words(Res.string.rooms_room)
 
-    /** Tells the user about [roomId]: on its screen while it's open, else in the sidebar's Rooms. */
-    private fun say(roomId: String, message: Words) {
-        if (_opened.value?.room?.roomId == roomId) {
+    /** Tells the user about [key]: on its screen while it's open, else in the sidebar's Rooms. */
+    private fun say(key: String, message: Words) {
+        if (_opened.value?.room?.localKey == key) {
             _opened.update { it?.copy(notice = message) }
         } else {
             _state.update { it.copy(actionNotice = message) }
@@ -816,8 +929,8 @@ class RoomsViewModel(
         _opened.update { it?.copy(notice = words(Res.string.rooms_making)) }
         val opening = openGeneration
         fun stillHere() = openGeneration == opening && _opened.value?.room?.roomId == room.roomId
-        makeRoom(room.name, roster, onFailed = { message ->
-            say(room.roomId, message)
+        makeRoom(room.name, roster, route = room.route, onFailed = { message ->
+            say(room.localKey, message)
         }) { made ->
             // Leaving, even if we later reopen this same room, cancels automatic navigation.
             if (stillHere()) open(made)
@@ -828,19 +941,19 @@ class RoomsViewModel(
      * Asks the gateway for a room named [name] with [roster], once at a time, and hands it to [onCreated]. Trying
      * the same room again after an unanswered try reuses its id, so the gateway makes it once.
      */
-    private fun makeRoom(name: String, roster: List<RoomMemberInput>, onFailed: (Words) -> Unit, onCreated: (Room) -> Unit) {
+    private fun makeRoom(name: String, roster: List<RoomMemberInput>, route: RoomRoute? = null, onFailed: (Words) -> Unit, onCreated: (Room) -> Unit) {
         if (_state.value.busy != null) return
         val generation = gatewayGeneration
-        val ask = name to roster
+        val ask = CreateKey(name, roster, route?.profile, route.implicitScope())
         val roomId = unansweredCreate?.takeIf { it.first == ask }?.second ?: newId("room")
         unansweredCreate = ask to roomId
         _state.update { it.copy(busy = words(Res.string.rooms_making), notice = null) }
         viewModelScope.launch {
             try {
-                val room = api.create(roomId = roomId, name = ask.first, members = roster)
-                if (gatewayGeneration != generation) return@launch
+                val room = api.forRoute(route).create(roomId = roomId, name = name, members = roster)
+                if (gatewayGeneration != generation || route?.matches(connection.state.value) == false) return@launch
                 unansweredCreate = null
-                readRooms()
+                if (route == null) readRooms()
                 if (gatewayGeneration == generation) onCreated(room)
             } catch (e: CancellationException) {
                 throw e
@@ -852,44 +965,56 @@ class RoomsViewModel(
         }
     }
 
+    private val RoomCapabilities.uploads: Boolean
+        get() = driver && "groups.attachment.upload" in methods && "groups.send" in methods
+
     private suspend fun readRooms() {
         val url = gateway.value ?: return
+        val socket = connection.state.value as? ConnectionState.Connected ?: return
+        if (socket.gateway != url) return
+        val generation = gatewayGeneration
+        fun current() = generation == gatewayGeneration && socket === connection.state.value
         try {
             val capabilities = api.capabilities()
-            if (gateway.value != url) return
+            if (!current()) return
+            launchMethods = capabilities.methods
+            // A sidebar refresh must not change another profile's controls or log window.
+            if (_opened.value?.room?.route == null) {
+                roomsBotsRoom.capabilities(launchMethods)
+                _opened.update { it?.copy(attachmentsSupported = capabilities.uploads) }
+            }
+            _state.update { it.copy(attachmentsSupported = capabilities.uploads,
+                canBrowse = capabilities.driver || "groups.list_all" in capabilities.methods) }
             if (!capabilities.driver) {
-                _state.update { it.copy(loading = false, available = false, attachmentsSupported = false, error = null) }
-                _opened.update { it?.copy(attachmentsSupported = false) }
+                _state.update { it.copy(loading = false, available = false, error = null) }
                 return
             }
-            roomsBotsRoom.capabilities(capabilities.methods)
-            val attachmentsSupported = "groups.attachment.upload" in capabilities.methods && "groups.send" in capabilities.methods
-            _state.update { it.copy(attachmentsSupported = attachmentsSupported) }
-            _opened.update { it?.copy(attachmentsSupported = attachmentsSupported) }
             logLimit = capabilities.maxLogLimit.coerceIn(1, PAGE)
             val edits = listEdits
             val rooms = api.list()
-            if (gateway.value != url) return
+            if (!current()) return
             // A delete or rename landed while this was read: the list may predate it, so wait for the next.
             if (listEdits != edits) return
             // Rooms first met now count as read so far: only what comes after is new.
             seen.takeStock(url, rooms)
             settleQuietRooms(url, rooms)
             // Stored meanwhile: the same checks again, as a switch or an edit may have landed during it.
-            if (gateway.value != url || listEdits != edits) return
+            if (!current() || listEdits != edits) return
+            sidebarSocket = socket
             _state.update { it.copy(rooms = rooms, loading = false, error = null, available = true).withUnread() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: RpcException) {
-            if (gateway.value != url) return
+            if (!current()) return
             // A gateway that doesn't serve `groups.*`: no section. Any other failure keeps what's known.
-            val unsupported = UNKNOWN_METHOD.containsMatchIn(e.message)
-            if (unsupported) _opened.update { it?.copy(attachmentsSupported = false) }
+            val unsupported = e.code == -32601 || UNKNOWN_METHOD.containsMatchIn(e.message)
+            if (unsupported && _opened.value?.room?.route == null) _opened.update { it?.copy(attachmentsSupported = false) }
             _state.update {
-                it.copy(loading = false, available = it.available && !unsupported, attachmentsSupported = it.attachmentsSupported && !unsupported, error = e.message.takeUnless { unsupported })
+                it.copy(loading = false, available = it.available && !unsupported, canBrowse = it.canBrowse && !unsupported,
+                    attachmentsSupported = it.attachmentsSupported && !unsupported, error = e.message.takeUnless { unsupported })
             }
         } catch (e: Exception) {
-            if (gateway.value != url) return
+            if (!current()) return
             _state.update { it.copy(loading = false, error = e.message ?: "Couldn't load the rooms.") }
         }
     }
@@ -921,16 +1046,30 @@ class RoomsViewModel(
     private val quietChecked = mutableMapOf<String, Int>()
 
     /** Reads the open room once, right away, e.g. after an action the driver should notice at once. */
-    private fun readRoomSoon(roomId: String) {
-        viewModelScope.launch { readRoom(roomId) }
+    private fun readRoomSoon(room: Room) {
+        if (_opened.value?.room?.localKey != room.localKey) return
+        roomScope.launch { readRoom(room.roomId) }
     }
 
     private suspend fun readRoom(roomId: String): Unit = readMutex.withLock {
+        val open = _opened.value?.takeIf { it.room.roomId == roomId } ?: return
+        val key = open.room.localKey
+        val route = open.room.route
+        val owner = api.forRoute(route)
+        val socket = connection.state.value
+        fun current() = open.draftKey == openGeneration && socket === connection.state.value
         try {
-            val state = api.state(roomId)
-            if (_opened.value?.room?.roomId != roomId) return
+            if (route != null && ownerCapabilities == null) {
+                val caps = owner.capabilities()
+                if (!current()) return
+                ownerCapabilities = caps
+                roomsBotsRoom.capabilities(caps.methods)
+                _opened.update { it?.copy(attachmentsSupported = caps.uploads, driver = caps.driver) }
+            }
+            val state = owner.state(roomId)
+            if (!current()) return
             // Never ask for more than the gateway serves in one page.
-            val limit = logLimit
+            val limit = openLimit
             // A first read starts a bounded way back from the end: a room's whole history can be long, and
             // scrolling up reads the rest (loadEarlier).
             if (loadedFrom == null) {
@@ -941,18 +1080,25 @@ class RoomsViewModel(
             // A page that stops short of the end is followed right away, so the newest lines aren't a poll late.
             var pages = 0
             do {
-                val page = api.log(roomId, sinceSeq = readThrough, limit = limit)
-                if (_opened.value?.room?.roomId != roomId) return
+                val page = owner.log(roomId, sinceSeq = readThrough, limit = limit)
+                if (!current()) return
                 openEvents = mergeRoomEvents(openEvents, page.events)
                 val advanced = page.cursor > readThrough
                 readThrough = maxOf(readThrough, page.cursor)
                 pages++
             } while (page.hasMore && advanced && pages < MAX_PAGES_PER_READ)
+            // Only a fresh listing followed by this owner's successful state and log unlocks a draft.
+            val draft = interruptedDraft?.takeIf { it.key == key && route?.profile != null && ownerCapabilities?.driver == true }
+            if (draft != null) {
+                interruptedDraft = null
+                composer.setTextAndPlaceCursorAtEnd(draft.text)
+                if (draft.files.isNotEmpty()) _opened.update { it?.copy(attachments = draft.files) }
+            }
             // An unanswered send that shows up in the log did land: the same words later are a new message.
             // A file send is known by its uploads' ids, which only it can carry; the gateway may keep its text
             // differently (absent when empty).
-            val files = unansweredFiles[roomId]
-            listOfNotNull(files, unansweredSend?.takeIf { it !== files }).filter { it.roomId == roomId }.forEach { pending ->
+            val files = unansweredFiles[key]
+            listOfNotNull(files, unansweredSend?.takeIf { it !== files }).filter { it.key == key }.forEach { pending ->
                 val ids = pending.files.map { pending.uploaded[it.id]?.attachmentId }
                 val landed = openEvents.any {
                     it.seq > pending.sentAfter && it.kind == "message.user" &&
@@ -961,18 +1107,20 @@ class RoomsViewModel(
                 }
                 if (landed) {
                     if (unansweredSend === pending) unansweredSend = null
-                    if (unansweredFiles[roomId] === pending) unansweredFiles.remove(roomId)
+                    if (unansweredFiles[key] === pending) unansweredFiles.remove(key)
+                    if ((pending.files.isNotEmpty() || draft != null) && composerText() == pending.text) composer.clearText()
                     if (pending.files.isNotEmpty()) {
                         fileSendJob?.cancel()
                         fileSendJob = null
-                        if (composerText() == pending.text) composer.clearText()
                         _opened.update { it?.copy(attachments = it.attachments.filterNot { file -> file in pending.files }, attachmentRetry = false, notice = null) }
                     }
                 }
             }
+            val inSidebar = state.room.isSidebarRoom()
             _opened.update { open ->
                 open?.copy(
                     room = state.room,
+                    inSidebar = inSidebar,
                     lines = roomLines(openEvents, state.room.members),
                     waiting = waitingFor(openEvents, state.room.members),
                     working = state.driverStatus?.working == true,
@@ -984,22 +1132,21 @@ class RoomsViewModel(
             }
             roomsBotsRoom.afterRead(roomId, openEvents, state, readThrough)
             // On screen, so read: the sidebar's dot and the next notification start after this.
-            gateway.value?.let { seen.markSeen(it, roomId, readThrough) }
+            if (inSidebar) gateway.value?.let { seen.markSeen(it, roomId, readThrough) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             // A late failure for a room that's no longer open leaves the one on screen alone.
-            _opened.update { open ->
-                open?.takeIf { it.room.roomId == roomId }?.copy(loading = false, error = e.message?.let(Words::Raw) ?: words(Res.string.rooms_read_failed)) ?: open
-            }
+            if (current()) _opened.update { it?.copy(loading = false,
+                error = e.message?.let(Words::Raw) ?: words(Res.string.rooms_read_failed)) }
         }
     }
 
     private fun newId(what: String): String = "$what-${Uuid.random()}"
 
     /** A send with no answer back: [sentAfter] is the log seq read through when it went out. */
-    private class UnansweredSend(val roomId: String, val text: String, val eventId: String, val sentAfter: Int,
-        var files: List<OutgoingAttachment> = emptyList(),
+    private class UnansweredSend(val key: String, val text: String, val eventId: String, val sentAfter: Int,
+        var files: List<OutgoingAttachment>, val implicitScope: RoomRoute?,
         val uploaded: MutableMap<String, RoomAttachment> = mutableMapOf(), var submitted: Boolean = false) {
 
         /** Send went out without a known answer at least once, so it may be in the room; a later refusal doesn't undo that. */

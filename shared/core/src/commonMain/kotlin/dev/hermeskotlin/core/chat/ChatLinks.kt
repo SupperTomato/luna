@@ -23,8 +23,8 @@ data class ChatLink(
     /** Optional notification ownership, checked again after deferred UI/storage work. */
     val current: () -> Boolean = { true },
     /**
-     * The profile [storedSessionId] lives in, when a notification names it: another profile's chat opens there, as
-     * the chat list would, not in the profile on screen. Null: the profile on screen.
+     * The profile [storedSessionId] lives in. Null selects the list on screen; an empty string explicitly
+     * selects the gateway's launch profile, which need not be named "default".
      */
     val profile: String? = null,
     /**
@@ -74,7 +74,7 @@ enum class DraftStart {
  * Hands a chat to open from outside the UI, like a tapped notification, to the screens. Only the latest
  * one is kept; the app takes it once it's signed in.
  */
-class ChatLinks {
+class ChatLinks(val mainWindow: Boolean = true) {
     private val _pending = MutableStateFlow<ChatLink?>(null)
     val pending: StateFlow<ChatLink?> = _pending.asStateFlow()
 
@@ -130,7 +130,7 @@ class ChatLinks {
         AppLink.NewChat -> newChat()
         AppLink.NewChatVoice -> newChat(ComposeDraft(start = DraftStart.Dictation))
         AppLink.VoiceChat -> newChat(ComposeDraft(start = DraftStart.VoiceChat))
-        is AppLink.Session -> open(link.id, title = null)
+        is AppLink.Session -> open(link.id, title = null, profile = if (link.launchProfile) "" else null)
         is AppLink.Bot -> openBot(link.profile, label = null)
         is AppLink.NewChatWith -> newChatFromLink(link)
     }

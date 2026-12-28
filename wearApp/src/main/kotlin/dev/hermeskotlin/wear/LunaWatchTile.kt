@@ -3,8 +3,9 @@ package dev.hermeskotlin.wear
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.annotation.PluralsRes
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
-import androidx.wear.protolayout.expression.ProtoLayoutExperimental
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
 import androidx.wear.protolayout.DimensionBuilders.dp
@@ -12,9 +13,14 @@ import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.DimensionBuilders.sp
 import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
+import androidx.wear.protolayout.expression.ProtoLayoutExperimental
 import androidx.wear.tiles.TileService
 import dev.hermeskotlin.wearlink.ChatList
+import dev.hermeskotlin.wearlink.WatchQuickPrompt
 import dev.hermeskotlin.wearlink.WatchRing
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -22,29 +28,40 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 /*
- * Luna's tile, as the mockup's watch tile draws it (luna-moonlight.html, "Watch app and tile"): the name at the top, a
- * large gold moon with the voice wave that starts a call, and chips that count what's waiting ("2 chats", "1 approval").
- * The counts are only what the watch really knows: chats with activity today in the last list the phone sent, and the
- * approvals and questions ringing now. With nothing to count it shows the last reply's first lines, as it did before.
+ * Luna's tile: a moon, one line and one key. The moon is tonight's, or in eclipse while something waits for the user. The
+ * line says what waits, and how many chats were active today; with nothing to count it is the last reply's first words. The
+ * key, lit like the one at the foot of every page of the app, starts a call. Everything counted is only what the watch
+ * really knows: chats with activity today in the last list the phone sent, and the approvals and questions ringing now.
  */
 
 /** What the tile counts: chats active today, and the approvals and questions Hermes is ringing about now. */
-internal data class LunaTileCounts(val chatsToday: Int = 0, val approvals: Int = 0, val questions: Int = 0)
+internal data class LunaTileCounts(val chatsToday: Int = 0, val approvals: Int = 0, val questions: Int = 0) {
+    /** Something waits for the user: the line is in copper, and the moon in eclipse. */
+    val waits: Boolean get() = approvals > 0 || questions > 0
+}
 
-/** One chip: how many, the plural that says it, and the one a screen reader says. */
-internal data class LunaTileChip(val count: Int, @PluralsRes val label: Int, @PluralsRes val spoken: Int)
+/** One thing the tile counts: how many, the plural that says it beside another, and the one that says it [alone]. */
+internal data class LunaTileCount(val count: Int, @PluralsRes val label: Int, @PluralsRes val alone: Int = label)
 
-/** The chips for [counts], at most two (the round screen's width): chats first, then approvals, then questions. */
-internal fun lunaTileChips(counts: LunaTileCounts): List<LunaTileChip> = listOfNotNull(
-    LunaTileChip(counts.chatsToday, R.plurals.luna_wear_tile_chats, R.plurals.luna_wear_tile_chats_today).takeIf { counts.chatsToday > 0 },
-    LunaTileChip(counts.approvals, R.plurals.luna_wear_tile_approvals, R.plurals.luna_wear_tile_approvals).takeIf { counts.approvals > 0 },
-    LunaTileChip(counts.questions, R.plurals.luna_wear_tile_questions, R.plurals.luna_wear_tile_questions).takeIf { counts.questions > 0 },
+/** The things [counts] has to say, two at most (a line's length): what waits for the user first, then the chats. */
+internal fun lunaTileCounts(counts: LunaTileCounts): List<LunaTileCount> = listOfNotNull(
+    LunaTileCount(counts.approvals, R.plurals.luna_wear_tile_approvals).takeIf { counts.approvals > 0 },
+    LunaTileCount(counts.questions, R.plurals.luna_wear_tile_questions).takeIf { counts.questions > 0 },
+    LunaTileCount(counts.chatsToday, R.plurals.luna_wear_tile_chats, alone = R.plurals.luna_wear_tile_chats_today).takeIf { counts.chatsToday > 0 },
 ).take(2)
+
+/** [counts] as the tile's line, null when there is nothing to count. */
+internal fun lunaTileCountLine(context: Context, counts: LunaTileCounts): String? {
+    val things = lunaTileCounts(counts)
+    val words = things.map { context.resources.getQuantityString(if (things.size == 1) it.alone else it.label, it.count, it.count) }
+    return when (words.size) {
+        0 -> null
+        1 -> words[0]
+        else -> context.getString(R.string.moon_watch_facts, words[0], words[1])
+    }
+}
 
 /** How many of [list]'s chats had activity on [today] (in [zone]); bots aren't chats. */
 internal fun chatsActiveOn(list: ChatList, today: LocalDate, zone: ZoneId): Int = list.chats.count { chat ->
@@ -101,170 +118,109 @@ internal fun followForLunaTile(context: Context, chats: StateFlow<ChatList?>, ri
     }
 }
 
-/** What the tile is drawn with: its counts, the last reply (shown when there's nothing to count), and the accent. */
+/** What the tile is drawn with: its counts, the last reply (shown when there's nothing to count), the key's colours and the moon. */
 internal class LunaTileModel(
     val counts: LunaTileCounts,
     val lastReply: String?,
-    val fill: Int,
-    val onFill: Int,
-    /** The quick prompts the phone picked (B1-8); none: the tile as before. */
-    val prompts: List<dev.hermeskotlin.wearlink.WatchQuickPrompt> = emptyList(),
+    /** The lit key's colour and the ink on it: moonlight, or the accent the phone sent. */
+    val fill: Int = TILE_LIGHT,
+    val onFill: Int = TILE_ON_LIGHT,
+    /** Which of the [MoonPictures] is tonight's. */
+    val moon: Int = WatchMoonPhase.at(System.currentTimeMillis()).picture,
+    /** The quick prompts the phone picked (B1-8); none: the tile without them. */
+    val prompts: List<WatchQuickPrompt> = emptyList(),
 )
 
 /**
- * The tile's layout for [model]: "Luna" over a gold moon that starts a call ([call]), then the counts as chips, which
- * open the app ([open]), or the last reply's first two lines. [wave] is the image resource id of the voice wave.
+ * The tile's layout for [model]: the moon and its line, which open the app ([open]), over the key that starts a call
+ * ([call]). With quick prompts ([promptLaunch], a tap on one) the key itself is the moon, at the top, and up to three of
+ * them stand under it and the line as soft keys, or two whose words need two lines. The images are [AskTileService]'s.
  */
 internal fun lunaTileLayout(
     context: Context,
     model: LunaTileModel,
     call: ModifiersBuilders.Clickable,
     open: ModifiersBuilders.Clickable,
-    wave: String,
-    sphere: String? = null,
-    /** A tap on a quick prompt ([LunaTileModel.prompts], B1-8, WatchQuickPrompts.kt); null: no prompt chips. */
-    promptLaunch: ((dev.hermeskotlin.wearlink.WatchQuickPrompt) -> ModifiersBuilders.Clickable)? = null,
+    promptLaunch: ((WatchQuickPrompt) -> ModifiersBuilders.Clickable)? = null,
 ): LayoutElementBuilders.LayoutElement {
-    // With quick prompts the moon is smaller, so up to three chips fit under it on a small round screen.
-    val prompts = if (promptLaunch == null) emptyList() else model.prompts
-    val compact = prompts.isNotEmpty()
-    val moonSize = if (compact) TILE_MOON_COMPACT else TILE_MOON
-    val glowSize = if (compact) TILE_GLOW_COMPACT else TILE_GLOW
-    val waveSize = if (compact) TILE_WAVE_COMPACT else TILE_WAVE
-    // In Luna's own gold the moon is the lit sphere in its glow ([sphere], an image); another accent the phone sent is
-    // a flat disc in that accent, as before.
-    val lit = sphere != null && model.fill == TILE_GOLD
-    val moon = LayoutElementBuilders.Box.Builder()
-        .setWidth(dp(moonSize))
-        .setHeight(dp(moonSize))
-        .setModifiers(
-            ModifiersBuilders.Modifiers.Builder()
-                .setClickable(call)
-                .apply { if (!lit) setBackground(round(model.fill, moonSize)) }
-                .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(context.getString(R.string.wear_call_hermes)).build())
-                .build(),
-        )
-        .addContent(
-            LayoutElementBuilders.Image.Builder()
-                .setResourceId(wave)
-                .setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(model.onFill)).build())
-                .setWidth(dp(waveSize))
-                .setHeight(dp(waveSize))
-                .build(),
-        )
-        .build()
-    // The moon's glow: the accent at a quarter, as a soft ring round it.
-    val glow = LayoutElementBuilders.Box.Builder()
-        .setWidth(dp(glowSize))
-        .setHeight(dp(glowSize))
-        .apply {
-            if (lit) {
-                addContent(LayoutElementBuilders.Image.Builder().setResourceId(sphere!!).setWidth(dp(glowSize)).setHeight(dp(glowSize)).build())
-            } else {
-                setModifiers(ModifiersBuilders.Modifiers.Builder().setBackground(round(softRing(model.fill), glowSize)).build())
-            }
-        }
-        .addContent(moon)
-        .build()
-    val chips = lunaTileChips(model.counts)
-    val below: LayoutElementBuilders.LayoutElement = if (compact && promptLaunch != null) {
-        // The counts (what waits on you) first, then the prompts, each row narrower down the round screen.
-        val stack = LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+    val opens = ModifiersBuilders.Modifiers.Builder().setClickable(open).build()
+    val column = LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+    val counted = lunaTileCountLine(context, model.counts)
+    if (promptLaunch != null && model.prompts.isNotEmpty()) {
+        column.addContent(callKey(context, model, call, TILE_KEY_SMALL))
         var row = 0
-        if (chips.isNotEmpty()) {
-            val counts = LayoutElementBuilders.Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-            chips.forEachIndexed { i, chip ->
-                if (i > 0) counts.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(6f)).build())
-                counts.addContent(chipOf(context, chip, open))
-            }
-            stack.addContent(counts.build())
+        if (counted != null) {
+            val words = LayoutElementBuilders.Box.Builder().setModifiers(opens)
+                .addContent(line(counted, model.counts.waits, TILE_LINE_SMALL, maxLines = 1)).build()
+            column.addContent(spacer(2f)).addContent(words)
             row++
         }
-        prompts.take(lunaTilePromptCount(chips.isNotEmpty(), prompts.size)).forEach { prompt ->
-            if (row > 0) stack.addContent(spacer(4f))
-            stack.addContent(lunaTilePromptChip(context, prompt, promptLaunch(prompt), TILE_PROMPT_WIDTHS[row], TILE_GLASS, TILE_TEXT))
+        val tall = lunaTilePromptsTall(context, model.prompts.take(lunaTilePromptCount(counted != null, model.prompts.size)), row)
+        model.prompts.take(lunaTilePromptCount(counted != null, model.prompts.size, tall)).forEach { prompt ->
+            val width = if (!tall) TILE_PROMPT_WIDTHS[row] else if (counted != null) TILE_TALL_ALONE else TILE_TALL_WIDTHS[row]
+            column.addContent(spacer(4f)).addContent(lunaTilePromptKey(context, prompt, promptLaunch(prompt), width, tall, TILE_SOFT_KEY, TILE_INK))
             row++
         }
-        stack.build()
-    } else if (chips.isNotEmpty()) {
-        val row = LayoutElementBuilders.Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-        chips.forEachIndexed { i, chip ->
-            if (i > 0) row.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(8f)).build())
-            row.addContent(chipOf(context, chip, open))
-        }
-        row.build()
     } else {
-        // Two lines: a third would run into the round edge.
-        text(model.lastReply ?: context.getString(R.string.wear_start_call), TILE_BODY, if (model.lastReply != null) TILE_TEXT else TILE_MUTED, maxLines = 2)
+        val words = counted ?: model.lastReply ?: context.getString(R.string.wear_start_call)
+        val moon = LayoutElementBuilders.Image.Builder()
+            .setResourceId(if (model.counts.waits) AskTileService.ECLIPSE else AskTileService.moonId(model.moon))
+            .setWidth(dp(TILE_MOON))
+            .setHeight(dp(TILE_MOON))
+            .build()
+        // Two lines: a third would push the key into the round edge.
+        val head = LayoutElementBuilders.Column.Builder()
+            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+            .setModifiers(opens)
+            .addContent(moon)
+            .addContent(spacer(5f))
+            .addContent(line(words, model.counts.waits, TILE_LINE, maxLines = 2))
+            .build()
+        column.addContent(head).addContent(spacer(5f)).addContent(callKey(context, model, call, TILE_KEY))
     }
-    val column = LayoutElementBuilders.Column.Builder()
-        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-        .addContent(text(context.getString(R.string.app_name), TILE_LABEL, TILE_TEXT, maxLines = 1, bold = true))
-        .addContent(spacer(if (compact) 2f else 4f))
-        .addContent(glow)
-        .addContent(spacer(if (compact) 4f else 8f))
-        .addContent(below)
-        .build()
     return LayoutElementBuilders.Box.Builder()
         .setWidth(expand())
         .setHeight(expand())
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-        .addContent(column)
+        .addContent(column.build())
         .build()
 }
 
-/** A count as a glass chip, its number in gold and its words in the text colour (the mockup's `.wchip`). */
-// FONT_WEIGHT_MEDIUM is marked experimental in protolayout; renderers without it draw the normal weight.
-@OptIn(markerClass = [ProtoLayoutExperimental::class])
-private fun chipOf(context: Context, chip: LunaTileChip, open: ModifiersBuilders.Clickable): LayoutElementBuilders.LayoutElement {
-    val words = context.resources.getQuantityString(chip.label, chip.count, chip.count)
-    val number = chip.count.toString()
-    val at = words.indexOf(number)
-    val spans = LayoutElementBuilders.Spannable.Builder()
-    fun span(value: String, color: Int) {
-        if (value.isEmpty()) return
-        spans.addSpan(
-            LayoutElementBuilders.SpanText.Builder()
-                .setText(value)
-                .setFontStyle(
-                    LayoutElementBuilders.FontStyle.Builder()
-                        .setSize(sp(TILE_CHIP))
-                        .setWeight(LayoutElementBuilders.FONT_WEIGHT_MEDIUM)
-                        .setColor(argb(color))
-                        .build(),
-                )
-                .build(),
-        )
-    }
-    if (at < 0) {
-        span(words, TILE_TEXT)
-    } else {
-        span(words.substring(0, at), TILE_TEXT)
-        span(number, TILE_GOLD_TEXT)
-        span(words.substring(at + number.length), TILE_TEXT)
-    }
-    return LayoutElementBuilders.Box.Builder()
-        .setHeight(dp(28f))
-        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+/**
+ * The lit key that starts a call, [size] across with the light round it. In moonlight it is a sphere lit from the upper
+ * left, an image; in an accent the phone sent it is a flat disc in that colour in a soft ring.
+ */
+private fun callKey(context: Context, model: LunaTileModel, call: ModifiersBuilders.Clickable, size: Float): LayoutElementBuilders.LayoutElement {
+    val moonlit = model.fill == TILE_LIGHT
+    val disc = size * KEY_DISC
+    val key = LayoutElementBuilders.Box.Builder()
+        .setWidth(dp(disc))
+        .setHeight(dp(disc))
         .setModifiers(
             ModifiersBuilders.Modifiers.Builder()
-                .setClickable(open)
-                .setBackground(
-                    ModifiersBuilders.Background.Builder()
-                        .setColor(argb(TILE_GLASS))
-                        .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(14f)).build())
-                        .build(),
-                )
-                .setPadding(ModifiersBuilders.Padding.Builder().setStart(dp(10f)).setEnd(dp(10f)).build())
-                .setSemantics(
-                    ModifiersBuilders.Semantics.Builder()
-                        .setContentDescription(context.resources.getQuantityString(chip.spoken, chip.count, chip.count))
-                        .build(),
-                )
+                .setClickable(call)
+                .apply { if (!moonlit) setBackground(round(model.fill, disc)) }
+                .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(context.getString(R.string.wear_call_hermes)).build())
                 .build(),
         )
-        .addContent(spans.setMaxLines(1).build())
+        .addContent(
+            LayoutElementBuilders.Image.Builder()
+                .setResourceId(AskTileService.WAVE)
+                .setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(model.onFill)).build())
+                .setWidth(dp(disc * KEY_SIGN))
+                .setHeight(dp(disc * KEY_SIGN))
+                .build(),
+        )
+        .build()
+    return LayoutElementBuilders.Box.Builder()
+        .setWidth(dp(size))
+        .setHeight(dp(size))
+        .apply {
+            if (moonlit) addContent(LayoutElementBuilders.Image.Builder().setResourceId(AskTileService.KEY).setWidth(dp(size)).setHeight(dp(size)).build())
+            else setModifiers(ModifiersBuilders.Modifiers.Builder().setBackground(round(softRing(model.fill), size)).build())
+        }
+        .addContent(key)
         .build()
 }
 
@@ -273,17 +229,19 @@ private fun round(color: Int, size: Float) = ModifiersBuilders.Background.Builde
     .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(size / 2)).build())
     .build()
 
+/** The tile's line; where something [waits] for the user it is in copper. */
+// FONT_WEIGHT_MEDIUM is marked experimental in protolayout; renderers without it draw the normal weight.
 @OptIn(markerClass = [ProtoLayoutExperimental::class])
-private fun text(value: String, size: Float, color: Int, maxLines: Int, bold: Boolean = false) = LayoutElementBuilders.Text.Builder()
-    .setText(value)
+private fun line(words: String, waits: Boolean, size: Float, maxLines: Int) = LayoutElementBuilders.Text.Builder()
+    .setText(words)
     .setMaxLines(maxLines)
     .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
     .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
     .setFontStyle(
         LayoutElementBuilders.FontStyle.Builder()
             .setSize(sp(size))
-            .setColor(argb(color))
-            .apply { if (bold) setWeight(LayoutElementBuilders.FONT_WEIGHT_MEDIUM) }
+            .setColor(argb(if (waits) TILE_WAITS else TILE_INK))
+            .setWeight(LayoutElementBuilders.FONT_WEIGHT_MEDIUM)
             .build(),
     )
     .setModifiers(ModifiersBuilders.Modifiers.Builder().setPadding(ModifiersBuilders.Padding.Builder().setStart(dp(24f)).setEnd(dp(24f)).build()).build())
@@ -304,19 +262,18 @@ internal fun lunaTileLaunch(context: Context, id: String, call: Boolean): Modifi
         .build()
 }
 
-/** Luna's gold and the ink on it, until the phone sends its accent. */
-internal const val TILE_GOLD = 0xFFF2CE86.toInt()
-internal const val TILE_ON_GOLD = 0xFF1D1405.toInt()
-private const val TILE_GOLD_TEXT = 0xFFF6DBA5.toInt()
-private const val TILE_TEXT = 0xFFEEF1F8.toInt()
-private const val TILE_MUTED = 0xFF8791AB.toInt()
-private const val TILE_GLASS = 0xFF23262E.toInt()
-private const val TILE_MOON = 76f
-private const val TILE_GLOW = 92f
-private const val TILE_WAVE = 32f
-private const val TILE_LABEL = 13f
-private const val TILE_BODY = 14f
-private const val TILE_CHIP = 12f
-private const val TILE_MOON_COMPACT = 46f
-private const val TILE_GLOW_COMPACT = 56f
-private const val TILE_WAVE_COMPACT = 20f
+/** Moonlight and the ink on it, until the phone sends its accent. */
+internal val TILE_LIGHT = Moonlight.toArgb()
+internal val TILE_ON_LIGHT = OnMoonlight.toArgb()
+private val TILE_INK = Ink.toArgb()
+private val TILE_WAITS = Eclipse.toArgb()
+private val TILE_SOFT_KEY = SoftKey.compositeOver(WatchNight).toArgb()
+private const val TILE_MOON = 52f
+private const val TILE_KEY = 66f
+private const val TILE_KEY_SMALL = 54f
+private const val TILE_LINE = 14f
+private const val TILE_LINE_SMALL = 13f
+
+/** The key's disc and the sign on it, as shares of the light it stands in and of the disc: those of the image (tile_moon.xml). */
+private const val KEY_DISC = 76f / 92f
+private const val KEY_SIGN = 0.46f

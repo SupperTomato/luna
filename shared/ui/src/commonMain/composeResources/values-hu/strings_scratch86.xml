@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scratch86_title">Privát jegyzetfüzet</string>
+    <string name="scratch86_locked">A privát jegyzetek megnyitása előtt csatlakozz a fiók és a profil ellenőrzéséhez.</string>
+    <string name="scratch86_verify">Ellenőrzés az átjárón</string>
+    <string name="scratch86_ask_upload">Elküldöd ezt a jegyzetet az átjáróra, és lecseréled a megjelenített példányt? A kiszolgáló felhasználója elolvashatja.</string>
+    <string name="scratch86_ask_use">Lecseréled az eszközön lévő piszkozatot az átjárón tárolt, most látott példányra?</string>
+    <string name="scratch86_ask_delete">Törlöd az átjárón tárolt példányt? Az eszközön lévő jegyzet megmarad.</string>
+    <string name="scratch86_ask_clear">Törlöd a jegyzetet erről az eszközről? Az átjárón lévő példány nem törlődik.</string>
+    <string name="scratch86_ask_discard">Elveted a nem mentett módosításokat, és újra megnyitod az eszközön utoljára mentett jegyzetet?</string>
+    <string name="scratch86_load_error">Nem sikerült beolvasni a jegyzetet az eszközről. Semmi sem lett felülírva.</string>
+    <string name="scratch86_retry">Újra</string>
+    <string name="scratch86_loading">Jegyzet megnyitása…</string>
+    <string name="scratch86_upload">Jegyzet feltöltése</string>
+    <string name="scratch86_use">Az átjáró példányának használata</string>
+    <string name="scratch86_clear">Törlés erről az eszközről</string>
+    <string name="scratch86_delete">Az átjáró példányának törlése</string>
+    <string name="scratch86_discard">Módosítások elvetése</string>
+    <string name="scratch86_local">Ezen az eszközön</string>
+    <string name="scratch86_private">Csak ehhez a beszélgetéshez. Az eszközön tároljuk, nem kerül a modellnek küldött kérésekbe, a csevegés exportjába vagy a biztonsági mentésekbe.</string>
+    <string name="scratch86_limit">A módosítás nem lépett életbe. Legfeljebb 16 KiB UTF-8 szöveget használj.</string>
+    <string name="scratch86_local_error">Nem sikerült menteni. A tárhely nem érhető el, vagy egy másik ablakban módosult a jegyzet. Próbáld újra, vagy vesd el a módosításokat.</string>
+    <string name="scratch86_saving">Mentés az eszközre…</string>
+    <string name="scratch86_match">Megegyezik az átjárón utoljára ellenőrzött példánnyal.</string>
+    <string name="scratch86_last_sync">Korábban szinkronizálva. Ellenőrizd kézzel a változásokat.</string>
+    <string name="scratch86_saved">Mentve az eszközön.</string>
+    <string name="scratch86_manual">Kézi szinkronizálás</string>
+    <string name="scratch86_server">Az ellenőrzés beolvassa az átjáró példányát a piszkozat feltöltése nélkül. Ha feltöltöd, a kiszolgáló felhasználója elolvashatja. Nincs automatikus szinkronizálás.</string>
+    <string name="scratch86_access">Nem sikerült ellenőrizni a hozzáférést. Ellenőrizd a bejelentkezést és az átjáró biztonságos címét.</string>
+    <string name="scratch86_unsupported">Ez az átjáró nem támogatja a jegyzeteket, vagy a beszélgetés már nem érhető el. A helyi jegyzet változatlan.</string>
+    <string name="scratch86_offline">Az átjáró nem érhető el. A piszkozat itt megmarad. Próbáld újra ellenőrizni az átjáró példányát.</string>
+    <string name="scratch86_invalid">Váratlan válasz az átjárótól. A helyi jegyzet változatlan.</string>
+    <string name="scratch86_check">Átjáró ellenőrzése</string>
+    <string name="scratch86_conflict">Egy másik eszközön módosult a jegyzet. A piszkozat megmaradt. Választás előtt nézd át a legújabb példányt.</string>
+    <string name="scratch86_none">Nincs jegyzet az átjárón.</string>
+    <string name="scratch86_copy">Az átjáró példánya</string>
+</resources>

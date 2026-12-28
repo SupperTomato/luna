@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spend86_title">Szigorú költési korlát</string>
+    <string name="spend86_off">Kikapcsolva. A figyelmeztetés nem tiltja le a küldést.</string>
+    <string name="spend86_active">Bekapcsolva · %1$s havonta (UTC). A figyelmeztetés szerkesztése nem módosítja a korlátot.</string>
+    <string name="spend86_scope">Az eszközön az adott fiók, átjáró és profil Luna-csevegéseire vonatkozik. A korlátot minden üzenettel elküldjük az átjárónak. A szolgáltatónál más kliensek és feladatok továbbra is költhetnek.</string>
+    <string name="spend86_mode">Csak egy szöveges válasz, legfeljebb 1024 kimeneti tokennel, eszközök nélkül. Közvetlen OpenAI GPT-4o vagy GPT-4o mini és ellenőrzött átjáróárak szükségesek. Az átjáró előre lefoglalja a teljes kontextus költségét. A többi mód és az ellenőrizhetetlen kérés le van tiltva.</string>
+    <string name="spend86_edit">Adj meg nullánál nagyobb havi USD-keretet legfeljebb két tizedesjeggyel.</string>
+    <string name="spend86_set">Korlát: %1$s</string>
+    <string name="spend86_disable">Korlát kikapcsolása</string>
+    <string name="spend86_confirm">Az új üzenetek és a kimenő üzenetek újraküldése túllépheti a korlátot.</string>
+    <string name="spend86_unavailable">A beállításhoz csatlakozz kompatibilis átjáróhoz. Ha a védelem már aktív, az ellenőrizetlen küldések tiltva maradnak.</string>
+    <string name="spend86_limit">A keret nem elég a maximális díjra. Nézd meg a Statisztika → Keretek részt, vagy várj a következő UTC-hónapig.</string>
+    <string name="spend86_pricing">Az árak hiányoznak vagy elavultak. Újrapróbálkozás előtt kérd az átjáró kezelőjét az árak ellenőrzésére.</string>
+    <string name="spend86_usage">A költés nem ellenőrizhető. Újrapróbálkozás előtt ellenőrizd a használatot és a függő kéréseket a Statisztika → Keretek résznél.</string>
+    <string name="spend86_update">A védelemhez kompatibilis átjáró kell. Frissítsd, és csatlakozz újra. Lásd: Statisztika → Keretek.</string>
+    <string name="spend86_unsupported">A korlát csak behatárolt szöveges választ enged. Ellenőrizd a modellt és a módot a Statisztika → Keretek résznél.</string>
+    <string name="spend86_changed">A csevegés vagy a költési beállítás megváltozott. Ellenőrizd a Statisztika → Keretek részt, és próbáld újra.</string>
+</resources>

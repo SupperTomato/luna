@@ -1,21 +1,17 @@
 package dev.hermeskotlin.ui.chat
 
-import dev.hermeskotlin.designsystem.components.Tooltip
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,10 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -49,55 +42,51 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.PanelLeft
-import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.X
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.rememberHoverIndication
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.accentSoft
-import dev.hermeskotlin.designsystem.accentText
 import dev.hermeskotlin.designsystem.background
 import dev.hermeskotlin.designsystem.bodySmall
-import dev.hermeskotlin.designsystem.caption
-import dev.hermeskotlin.ui.keysLabel
 import dev.hermeskotlin.designsystem.colors
 import dev.hermeskotlin.designsystem.components.IconButton
 import dev.hermeskotlin.designsystem.components.MinTouchTarget
-import dev.hermeskotlin.designsystem.label
-import dev.hermeskotlin.designsystem.onAccent
+import dev.hermeskotlin.designsystem.components.PhaseMark
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.Tooltip
+import dev.hermeskotlin.designsystem.components.World
+import dev.hermeskotlin.designsystem.components.WorldMark
+import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.designsystem.icons.ChevronLeft
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.PanelLeft
+import dev.hermeskotlin.designsystem.icons.X
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
-import dev.hermeskotlin.designsystem.radiusSmall
-import dev.hermeskotlin.designsystem.strokeStrong
-import dev.hermeskotlin.designsystem.surface
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.section
 import dev.hermeskotlin.designsystem.text as textColor
-import dev.hermeskotlin.designsystem.textMuted
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.designsystem.textTertiary
 import dev.hermeskotlin.designsystem.typography
-import dev.hermeskotlin.designsystem.warning
-import dev.hermeskotlin.designsystem.warningSoft
-import dev.hermeskotlin.designsystem.components.handCursor
+import dev.hermeskotlin.ui.components.PageCardSide
+import dev.hermeskotlin.ui.components.PageGutter
 import dev.hermeskotlin.ui.isDesktop
+import dev.hermeskotlin.ui.keysLabel
+import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.OtherChatEvent
-import dev.hermeskotlin.ui.sessions.onSecondaryPress
 import dev.hermeskotlin.ui.sessions.SessionsBadge
+import dev.hermeskotlin.ui.sessions.onSecondaryPress
+import dev.hermeskotlin.ui.settings.lunaMirrored
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.time.Clock
-import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The top bar's Sessions button, with a dot when another chat needs the user: the accent for a reply, the
- * warning colour when one waits on an approval or answer. A long press goes to the next chat needing the user.
+ * The way from a chat to the others: Back on a phone, the sidebar's key on a desktop. It wears a small full moon when
+ * another chat has a reply, a copper one when one waits on an approval or an answer. A long press goes to the next chat
+ * that needs the user.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -111,12 +100,13 @@ internal fun SessionsButton(badge: SessionsBadge, onClick: () -> Unit, onNext: (
 ) {
     val haptics = LocalHapticFeedback.current
     val spoken = badge.description
+    val shape = if (isDesktop) RoundedCornerShape(Theme[radii][radiusMedium]) else CircleShape
     Box(
         Modifier
-            .size(if (isDesktop) 32.dp else MinTouchTarget)
+            .size(MinTouchTarget)
             .handCursor()
             .then(if (isDesktop && onNext != null) Modifier.onSecondaryPress { onNext() } else Modifier)
-            .clip(RoundedCornerShape(Theme[radii][radiusSmall]))
+            .clip(shape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onNext?.let { next ->
@@ -129,40 +119,33 @@ internal fun SessionsButton(badge: SessionsBadge, onClick: () -> Unit, onNext: (
                 onLongClickLabel = if (onNext != null) stringResource(Res.string.chat_sessions_next) else null,
                 role = Role.Button,
                 interactionSource = null,
-                indication = rememberHoverIndication(Theme[colors][textColor]),
+                indication = rememberHoverIndication(Theme[colors][textColor], shape),
             )
             .semantics { contentDescription = spoken },
         contentAlignment = Alignment.Center,
     ) {
-        // A phone's chat goes back to the chats; a desktop's opens and closes its sidebar.
         UnstyledIcon(
-            if (isDesktop) Lucide.PanelLeft else Lucide.ArrowLeft,
+            if (isDesktop) Glyphs.PanelLeft else Glyphs.ChevronLeft,
             contentDescription = null,
-            tint = Theme[colors][if (isDesktop) textTertiary else dev.hermeskotlin.designsystem.textSecondary],
-            modifier = Modifier.size(if (isDesktop) 19.dp else 22.dp),
+            tint = Theme[colors][textSecondary],
+            modifier = if (isDesktop) Modifier.size(20.dp) else Modifier.size(22.dp).lunaMirrored(),
         )
         if (!badge.none) {
-            val dot = if (badge.urgent) Theme[colors][warning] else Theme[colors][accent]
-            // Ringed in the bar's background, so it reads over the icon's corner.
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .padding(start = 16.dp, bottom = 16.dp)
-                    .size(10.dp)
-                    .background(Theme[colors][background], CircleShape)
-                    .padding(2.dp)
-                    .background(dot, CircleShape),
-            )
+            // In a gap of the page's own ground, so it stands clear of the glyph.
+            Box(Modifier.padding(start = 20.dp, bottom = 20.dp).background(Theme[colors][background], CircleShape).padding(2.dp)) {
+                PhaseMark(1f, size = 8.dp, tone = if (badge.urgent) PhaseTone.NeedsYou else PhaseTone.Lit)
+            }
         }
     }
 }
 
 /**
- * The toast over the chat saying another chat replied or waits on the user, drawn as the design's top toast
- * (SystemStates, "Version … is out"): a floating card with the tone's icon in a tile, what happened over the start of
- * it, Open and ×. Next stays on a long press of Sessions. It goes after [BANNER_MILLIS] (or as long as the
- * accessibility settings ask; with a screen reader on, until it's closed), and a sideways swipe takes it away. The
- * view model holds the event, so a rotation doesn't show it twice or start its time over.
+ * What comes down over the chat when another one replied or waits on the user: that chat's own world with a small moon on
+ * it (copper where it waits), what happened, and in the serif how the reply or the question begins. It stands on the page's
+ * ground, on the page's margin. A tap anywhere on it opens the chat; next stays on a long press of Sessions. It goes after
+ * [BANNER_MILLIS] (or as long as the accessibility settings ask; with a screen reader on, until it's closed), and a
+ * sideways swipe takes it away. The view model holds the event, so a rotation doesn't show it twice or start its time
+ * over.
  */
 @Composable
 internal fun OtherChatBanner(
@@ -192,12 +175,10 @@ internal fun OtherChatBanner(
     // The swipe's handler outlives recompositions (the preview filling in), so it calls the latest dismiss.
     val dismiss by rememberUpdatedState(onDismiss)
     val dismissAt = with(LocalDensity.current) { 96.dp.toPx() }
-    val shape = RoundedCornerShape(Theme[radii][radiusLarge])
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
     Row(
         Modifier
-            .padding(horizontal = 14.dp)
-            // A floating card, not a bar across a tablet or an unfolded phone.
-            .widthIn(max = 480.dp)
+            .widthIn(max = READING_WIDTH)
             .fillMaxWidth()
             .hoverable(hover)
             .graphicsLayer {
@@ -210,80 +191,48 @@ internal fun OtherChatBanner(
                     onDragCancel = { offset = 0f },
                 ) { _, delta -> offset += delta }
             }
-            // The design's float shadow: a strong hairline and the undo toast's soft drop.
-            .dropShadow(shape, Shadow(radius = 24.dp, color = Color.Black.copy(alpha = 0.22f), offset = DpOffset(0.dp, 8.dp)))
-            .clip(shape)
-            .background(Theme[colors][surface])
-            .border(1.dp, Theme[colors][strokeStrong], shape)
-            // The whole card opens the chat; Open stays for those who look for a button.
-            .handCursor()
-            .clickable(onClickLabel = stringResource(Res.string.chat_open), role = Role.Button, onClick = onOpen)
-            .padding(start = 14.dp, top = 6.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .dockGround()
+            // The cross's glyph, inside a larger target, ends on the page's margin.
+            .padding(start = PageCardSide, end = PageGutter - (MinTouchTarget - CROSS) / 2, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Amber for a chat waiting on the user, the accent for a reply.
-        Box(
-            Modifier
-                .size(32.dp)
-                .background(Theme[colors][if (event.waiting) warningSoft else accentSoft], RoundedCornerShape(Theme[radii][radiusSmall])),
-            contentAlignment = Alignment.Center,
-        ) {
-            UnstyledIcon(
-                if (event.waiting) Lucide.ShieldAlert else Lucide.MessageCircle,
-                contentDescription = null,
-                tint = Theme[colors][if (event.waiting) warning else accentText],
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        Column(
-            // Announced once as it comes; a newer event replacing it is announced in turn.
+        Row(
             Modifier
                 .weight(1f)
-                .padding(vertical = 6.dp)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                .clip(shape)
+                .handCursor()
+                .clickable(null, rememberHoverIndication(Theme[colors][textColor], shape), onClickLabel = stringResource(Res.string.chat_open), role = Role.Button, onClick = onOpen)
+                // Said once as it comes; a newer event that takes its place is said in turn.
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .padding(horizontal = PageGutter - PageCardSide, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                event.message,
-                style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium),
-                color = Theme[colors][textColor],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            event.preview?.let { preview ->
+            World(event.chatId, size = 36.dp, mark = WorldMark(1f, if (event.waiting) PhaseTone.NeedsYou else PhaseTone.Lit))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    preview,
-                    style = Theme[typography][caption],
-                    color = Theme[colors][textTertiary],
-                    maxLines = 1,
+                    event.message,
+                    style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.Medium),
+                    color = Theme[colors][textColor],
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                event.preview?.let { preview ->
+                    Text(
+                        preview,
+                        style = Theme[typography][section],
+                        color = Theme[colors][textSecondary],
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        // A 36dp pill, as the design's, inside a full-height touch target (as the toast's action).
-        val openInteraction = remember { MutableInteractionSource() }
-        Box(
-            Modifier
-                .defaultMinSize(minHeight = MinTouchTarget)
-                .handCursor()
-                .clickable(openInteraction, indication = null, role = Role.Button, onClick = onOpen),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier
-                    .defaultMinSize(minHeight = 36.dp)
-                    .clip(CircleShape)
-                    .background(Theme[colors][accent], CircleShape)
-                    .indication(openInteraction, rememberHoverIndication(Theme[colors][onAccent]))
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(stringResource(Res.string.chat_open), style = Theme[typography][label].copy(fontWeight = FontWeight.SemiBold), color = Theme[colors][onAccent])
-            }
-        }
-        IconButton(Lucide.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = onDismiss, tint = Theme[colors][textMuted], iconSize = 15.dp)
+        IconButton(Glyphs.X, contentDescription = stringResource(Res.string.chat_dismiss), onClick = onDismiss, tint = Theme[colors][textTertiary], iconSize = CROSS)
     }
 }
+
+private val CROSS = 18.dp
 
 private const val BANNER_MILLIS = 5_000L
 

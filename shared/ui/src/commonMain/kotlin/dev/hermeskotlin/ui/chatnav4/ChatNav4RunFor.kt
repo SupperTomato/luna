@@ -5,15 +5,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.chat.AttentionTracker
 import dev.hermeskotlin.core.chat.LiveAttention
 import dev.hermeskotlin.core.sessions.CRON_SOURCE
 import dev.hermeskotlin.core.sessions.LiveSession
-import dev.hermeskotlin.designsystem.*
-import dev.hermeskotlin.designsystem.components.*
+import dev.hermeskotlin.designsystem.colors
+import dev.hermeskotlin.designsystem.components.PhaseTone
+import dev.hermeskotlin.designsystem.components.color
+import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.ui.resources.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.stringResource
@@ -22,7 +23,7 @@ import org.koin.mp.KoinPlatform
 /*
  * Who a bot's current run is for (chatnav4, R4-3-10): the roster's running mark and line say whether the bot works for
  * the user, for another bot that asked it, or on a scheduled routine (with the routine's name), from the running
- * session's source and title. The idea is from a Hermes bot dashboard's botActivity (no licence: written afresh).
+ * session's source and title.
  */
 
 /** Whom a run is for. */
@@ -73,11 +74,10 @@ fun botRunLine(run: BotRun): String = when (run.forWhom) {
     BotRunFor.Routine -> run.title?.let { stringResource(Res.string.port4_chatnav4_run_routine_named, it) } ?: stringResource(Res.string.port4_chatnav4_run_routine)
 }
 
-/** The ink of [run]'s mark and line: the accent for the user, green for another bot, violet for a routine. */
+/**
+ * The ink of [run]'s mark and line: earthshine, the tone of what is under way, while it works for the user; quiet for
+ * another bot's run or a routine's. Whose it is, the words say.
+ */
 @Composable
-fun botRunInk(run: BotRun): Color {
-    if (run.forWhom == BotRunFor.User) return Theme[colors][accentText]
-    val night = Theme[colors][background].luminance() < 0.5f
-    val tint = Theme[colors][if (run.forWhom == BotRunFor.Bot) tintMint else tintLilac]
-    return tintedIconColors(tint, night, Theme[colors][text], Theme[colors][surface2]).second
-}
+fun botRunInk(run: BotRun): Color =
+    if (run.forWhom == BotRunFor.User) PhaseTone.Working.color() else Theme[colors][textSecondary]

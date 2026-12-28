@@ -4,7 +4,9 @@ import dev.hermeskotlin.core.magpie.MagpieApi
 import dev.hermeskotlin.core.magpie.RoutingDecisionsReply
 import dev.hermeskotlin.core.magpie.RoutingGroupsReply
 import dev.hermeskotlin.core.magpie.decodeMagpie
+import dev.hermeskotlin.designsystem.components.PhaseTone
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -102,16 +104,44 @@ class MagpieRoutingSnapshotTest {
 
     private fun draw(name: String, width: Int, height: Int, dark: Boolean) {
         val file = magpieLunaSnapshot(name, widthDp = width, heightDp = height, dark = dark, page = MagpieTab.Routing.takeIf { "phone" in name }) {
-            MagpieRoutingView(groups, MagpieLoad(decisions), openGroups = setOf("alpha"), expandDecisions = true)
+            MagpieRoutingView(groups, MagpieLoad(decisions))
         }
         assertTrue(file.length() > 1000, "nothing drawn to $file")
     }
 
-    @Test fun phoneLight() = draw("routing-phone-light", 360, 5200, dark = false)
+    @Test fun phoneLight() = draw("routing-phone-light", 360, 4600, dark = false)
 
-    @Test fun phoneDark() = draw("routing-phone-dark", 360, 5200, dark = true)
+    @Test fun phoneDark() = draw("routing-phone-dark", 360, 4600, dark = true)
 
-    @Test fun desktop() = draw("routing-desktop", 1100, 3600, dark = false)
+    @Test fun desktop() = draw("routing-desktop", 1100, 2600, dark = false)
+
+    /** What the sheets hold: a group whose members are picked by quota, one that tries them in order, and requests that went well and badly. */
+    @Test
+    fun pagesOfGroupsAndRequests() {
+        for (group in groups.groups.take(3)) {
+            val file = magpieLunaSnapshot("routing-group-${group.id}", heightDp = 1500, dark = group.id == "beta") { MagpieRoutingGroupPage(group, groups) }
+            assertTrue(file.length() > 1000, "nothing drawn to $file")
+        }
+        for (request in decisions.decisions) {
+            val file = magpieLunaSnapshot("routing-request-${request.id}", heightDp = 800) { MagpieRoutingDecisionPage(request) }
+            assertTrue(file.length() > 1000, "nothing drawn to $file")
+        }
+    }
+
+    @Test
+    fun aRuleNamesTheModelOnlyWhereAProviderHasSeveral() {
+        val alpha = groups.groups.first { it.id == "alpha" }
+        assertEquals(listOf("Acme Cloud model-a", "Beta AI", "Gamma Labs", "Delta", "Acme Cloud model-a-fast"), routingNames(alpha, groups::providerName))
+        assertEquals(listOf("Beta AI", "Acme Cloud"), routingNames(groups.groups.first { it.id == "beta" }, groups::providerName))
+    }
+
+    @Test
+    fun aRequestsMoonSaysWhatCameOfIt() {
+        val moons = decisions.decisions.associate { it.id to routingMoon(it) }
+        assertEquals(1f to PhaseTone.Lit, moons["d1"])
+        assertEquals(1f to PhaseTone.NeedsYou, moons["d4"])
+        assertEquals(0f to PhaseTone.Quiet, moons["d5"])
+    }
 
     @Test
     fun loadingAndFailedDecisions() {

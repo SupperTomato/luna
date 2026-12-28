@@ -114,16 +114,24 @@ class Notify3GatewayInbox(private val connection: GatewayConnection) {
     }
 
     /** Marks [sessionId] of [profile]'s Inbox (the launch profile's when null) read or unread; false when it couldn't. */
-    suspend fun markRead(sessionId: String, read: Boolean = true, profile: String? = null): Boolean {
-        val client = (connection.state.value as? ConnectionState.Connected)?.client ?: return false
+    suspend fun markRead(
+        sessionId: String,
+        read: Boolean = true,
+        profile: String? = null,
+        expected: ConnectionState.Connected? = null,
+    ): Boolean {
+        val link = connection.state.value as? ConnectionState.Connected ?: return false
+        if (expected != null && link !== expected) return false
+        val client = link.client
         if (client === unsupportedOn) return false
         return try {
-            client.request("inbox.read", buildJsonObject {
+            val reply = client.request("inbox.read", buildJsonObject {
                 put("session_id", sessionId)
                 put("read", read)
                 if (profile != null) put("profile", profile)
-            })
-            true
+            }) as? JsonObject ?: return false
+            (reply["session_id"] as? JsonPrimitive)?.contentOrNull == sessionId &&
+                (reply["unread"] as? JsonPrimitive)?.booleanOrNull == !read
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

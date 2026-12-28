@@ -22,6 +22,10 @@ import dev.hermeskotlin.core.voice.DeviceDictation
 import dev.hermeskotlin.core.voice.DeviceSpeech
 import dev.hermeskotlin.core.voice.CushionedSpeechPlayer
 import dev.hermeskotlin.core.voice.DeviceDictationUnavailable
+import dev.hermeskotlin.core.auth.SignInGate
+import dev.hermeskotlin.core.voice.HandoffKey
+import dev.hermeskotlin.core.voice.HandoffRoute
+import dev.hermeskotlin.core.voice.LiveHistoryMessage
 import dev.hermeskotlin.core.voice.LiveAudioOutput
 import dev.hermeskotlin.core.voice.LiveCalls
 import dev.hermeskotlin.core.voice.LiveSystemCall
@@ -142,6 +146,8 @@ data class VoiceChatState(
     /** voice4: "heard only noise", or that the phone's microphone took over from the earphones'; shown on the voice screen. */
     val voice4Note: String? = null,
     val spoken4Decision: Spoken4Decision? = null,
+    /** A ready, managed live peer with a gateway-issued offer key. No proof in UI state. */
+    val canOfferHandoff: Boolean = false,
 )
 
 data class DictationState(
@@ -341,6 +347,37 @@ class VoiceController(
      */
     @Volatile private var dictationFinished = false
     private var live: LiveConversation? = null
+    internal val handoffApi get() = audio.handoff
+    internal fun canManageHandoff() = !outOfSight && !deviceLock.locked()
+    internal fun canClaimHandoff() = canManageHandoff() && _chat.value.phase == VoicePhase.Off &&
+        chatJob?.isActive != true && liveCalls != null && options.liveCalls && !_dictation.value.active
+    internal fun canReceiveHandoff() = canClaimHandoff() && !VoiceChats.activeOrStarting
+
+    internal fun handoffSource(session: ChatSession): Pair<HandoffRoute, HandoffKey>? {
+        val conversation = live ?: return null
+        val route = conversation.handoffRoute ?: return null
+        if (chatJob?.isActive != true || !options.liveCalls || !canManageHandoff()) return null
+        return route to (conversation.handoffKey(session) ?: return null)
+    }
+
+    /** Await the specific job's shutdown, including recording flush, peer disposal and managed close. */
+    internal suspend fun releaseForHandoff(session: ChatSession, proof: HandoffKey): List<LiveHistoryMessage>? {
+        val conversation = live ?: return null
+        val job = chatJob ?: return null
+        if (handoffSource(session)?.second !== proof) return null
+        conversation.releasing = true
+        stopChat()
+        if (withTimeoutOrNull(32_000L) { job.join() } == null || !conversation.mediaClosed || !conversation.settled ||
+            chatJob != null || conversation.answer?.callKey !== proof
+        ) return null
+        return conversation.recapHistory()
+    }
+
+    internal fun receiveHandoff(session: ChatSession, extras: LiveCallExtras, attempt: LiveHandoff.Attempt): Boolean {
+        if (!canReceiveHandoff() || extras.incomingSystemCallId != null) return false
+        startVoice(session, session.gateway, session.profile, VoiceActivity().silenceMs, null, false, extras, attempt)
+        return true
+    }
 
     /**
      * Photos taken in voice mode (the chat's composer tray), sent with the next thing said: the chained voice's next
@@ -399,6 +436,17 @@ class VoiceController(
         ringback: Boolean = false,
         /** Settings read now, and what a call the agent placed brings (LiveCallExtras). */
         extras: LiveCallExtras = LiveCallExtras(),
+    ) = startVoice(session, gateway, profile, pauseMs, opener, ringback, extras, null)
+
+    private fun startVoice(
+        session: ChatSession,
+        gateway: GatewayUrl,
+        profile: String?,
+        pauseMs: Long,
+        opener: CallReason?,
+        ringback: Boolean,
+        extras: LiveCallExtras,
+        transfer: LiveHandoff.Attempt?,
     ) {
         if (chatJob?.isActive == true) return
         // A voice chat is a spoken request: the chat's later turns may be read aloud (LaterRepliesAloud).
@@ -435,6 +483,13 @@ class VoiceController(
                 // Inside the try, so an End while it waits still puts the panel back. One that hasn't ended by then
                 // is stuck, and no later chat waits on it again.
                 if (withTimeoutOrNull(WIND_DOWN_MS) { windingDown.joinAll() } == null) VoiceChats.forget(windingDown)
+                // A transfer must not fall through to chained recording, a different chat or a fresh call.
+                if (transfer != null) {
+                    if (options.liveCalls && transfer.allowed()) {
+                        startLive(session, gateway, profile, null, extras, transfer) {}
+                    }
+                    return@launch
+                }
                 ringing = if (ringback) launch {
                     try {
                         while (isActive) {
@@ -472,6 +527,9 @@ class VoiceController(
                 ringing?.cancel()
                 phoneCalls.cancel()
                 dev.hermeskotlin.core.livenotes.LiveNotesMic.release(this@VoiceController)
+                if (transfer != null && !transfer.connected) {
+                    withContext(NonCancellable) { transfer.failed() }
+                }
 
                 // Also a chat ended before it found its mode (End during the status check). An ending the person
                 // chose needs no explanation; one forced by an error keeps it, and one ended by a chat started on
@@ -668,9 +726,12 @@ class VoiceController(
         profile: String?,
         opener: CallReason?,
         extras: LiveCallExtras,
+        transfer: LiveHandoff.Attempt? = null,
         onConnectionResult: suspend () -> Unit,
     ): Boolean {
         val calls = liveCalls ?: return false
+        val chatId = session.state.value.storedSessionId
+        val authority = transfer?.target?.epoch ?: SignInGate.holding { it }
         val incomingId = extras.incomingSystemCallId
         val incoming = keepAlive?.incomingLiveCall
         // A call the agent placed asked while it rang; a system call hung up meanwhile ends the chat here.
@@ -678,6 +739,7 @@ class VoiceController(
             ?: resolveWhileCallIsPresent(incomingId.takeIf { incoming != null }, incoming) { audio.voiceLiveStatus(gateway, profile) }
             ?: return true.also { _chat.update { it.copy(error = keepAlive.incomingCallError(incomingId)) } }
         if (status !is ApiResult.Success || !status.value.live) return false
+        if (transfer != null && !transfer.allowed()) return false
         val call = calls.create() ?: return false
         // Kept under the chat's verified account and session; it opens with that session's earlier calls.
         val setup = liveCallMemory(liveTranscripts?.takeIf { extras.memory }, gateway, session.state.value.storedSessionId, LiveTranscripts.Device.Phone)
@@ -698,13 +760,16 @@ class VoiceController(
             photos = voicePhotos,
             silenceSeconds = extras.silenceSeconds,
             now = liveClock,
+            handoffRoute = chatId?.let { HandoffRoute(gateway, profile, it, authority) },
+            transfer = transfer,
             onReady = {
                 systemCall?.activate()
+                transfer?.ready()
                 currentCoroutineContext().ensureActive()
                 if (incomingId != null) extras.onIncomingReady()
             },
-            // A dropped connection dials the same call again as a new session (LiveRedial.kt).
-            redial = gatewayLiveRedial(calls::create, audio, recorder, gateway, profile, setup.recording?.authority, appScope) { next ->
+            // A handoff authorizes one managed dial, never an ordinary replacement on drop or standby.
+            redial = if (transfer != null) null else gatewayLiveRedial(calls::create, audio, recorder, gateway, profile, setup.recording?.authority, appScope) { next ->
                 if (systemCall != null) next.useSystemAudioRouting() else _chat.update { it.copy(audioOutput = next.audioOutput) }
             },
             // Round 3 (LiveCalls3.kt): the cap, follow-ups, still-there, standby, parallel tasks, the link's sounds.
@@ -728,7 +793,18 @@ class VoiceController(
                 return true
             }
             error = conversation.run {
-                call.connect { offer ->
+                if (transfer != null) {
+                    check(transfer.allowed() && options.liveCalls)
+                    transfer.mediaOpen = true
+                    check(withTimeoutOrNull(55_000L) {
+                        call.connect { offer ->
+                            val sdp = conversation.answered(transfer.dial(offer))
+                            check(transfer.allowed())
+                            sdp
+                        }
+                        true
+                    } == true)
+                } else call.connect { offer ->
                     // Sent only on the sign-in its account was read for.
                     when (val answer = audio.startVoiceLive(gateway, offer, conversation.history(), profile, authority = setup.recording?.authority)) {
                         is ApiResult.Success -> conversation.answered(answer.value).ifBlank { error(getString(Res.string.voice_error_live_no_answer)) }
@@ -740,12 +816,28 @@ class VoiceController(
             sidecars.cancel()
             systemCall?.close()
             conversation.close()
+            if (conversation.mediaClosed) transfer?.mediaOpen = false
             // Its length, cost and why it ended for the panel; its span and (when kept) its words for the chat.
             val summary = conversation.summary()
             keepLiveCall(appScope, session, summary, callStartedAt, conversation.spoken(), extras.calls3)
             handsfree4.liveCallEnded(appScope, profile, conversation.spoken(), options)
             // A session billed on Nous credits ends with the call.
-            releaseLiveSession(audio, appScope, gateway, profile, conversation.answer)
+            if (conversation.releasing) {
+                conversation.settled = withContext(NonCancellable) {
+                    val answer = conversation.answer ?: return@withContext false
+                    handoffApi.settle(requireNotNull(conversation.handoffRoute), answer)
+                }
+            } else if (transfer != null) {
+                conversation.answer?.let { answer ->
+                    if (transfer.connected) appScope.launch { handoffApi.settle(transfer.target, answer) }
+                    else withContext(NonCancellable) { transfer.settle(answer) }
+                }
+            } else {
+                releaseLiveSession(audio, appScope, gateway, profile, conversation.answer)
+            }
+            if (transfer != null && !transfer.connected && error != null) {
+                error = withContext(NonCancellable) { getString(Res.string.handoff86_failed) }
+            }
             // A chat started again on this screen meanwhile has its own call and panel; this one leaves them be.
             if (live === conversation) live = null
             val mine = currentCoroutineContext().job

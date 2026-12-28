@@ -33,7 +33,7 @@ class ChatStatusTest {
         val asking = ChatState(running = true, inputRequests = listOf(InputRequest.Clarify("r1", emptyList())))
 
         assertEquals(ChatStatusPick(Words.Of(Res.string.chat_screen_opening), StatusTone.Busy), status(asking.copy(attachment = Attachment.Attaching)))
-        assertEquals(ChatStatusPick(Words.Of(Res.string.chat_status_needs_answer), StatusTone.Waiting), status(asking))
+        assertEquals(ChatStatusPick(Words.Of(Res.string.moon_chat_waiting), StatusTone.Waiting), status(asking))
         assertEquals(working, status(ChatState(running = true)))
     }
 
@@ -46,7 +46,7 @@ class ChatStatusTest {
         )
 
         // The cancelled step counts on neither side.
-        assertEquals(ChatStatusPick(Words.Of(Res.string.chat_status_working_step, listOf(2, 3)), StatusTone.Busy), status(state))
+        assertEquals(ChatStatusPick(Words.Of(Res.string.moon_chat_working_step, listOf(2, 3)), StatusTone.Busy), status(state))
     }
 
     @Test
@@ -67,15 +67,31 @@ class ChatStatusTest {
 
     @Test
     fun idleSaysWhereHermesRuns() {
-        assertEquals(ChatStatusPick(Words.Said("Hermes · homelab"), StatusTone.Ok), status(ChatState()))
+        assertEquals(ChatStatusPick(onHomelab, StatusTone.Ok), status(ChatState()))
         assertEquals(ChatStatusPick(Words.Said("Hermes"), StatusTone.Ok), status(ChatState(), place = null))
     }
 
     @Test
-    fun theGreetingNamesThePlaceAndProfile() {
-        assertEquals(Words.Of(Res.string.chat_greeting_place_profile, listOf("homelab", "work")), greetingPlace("homelab", "work"))
-        assertEquals(Words.Of(Res.string.chat_greeting_place_default, listOf("homelab")), greetingPlace("homelab", null))
-        assertEquals(Words.Of(Res.string.chat_greeting_profile, listOf("work")), greetingPlace(null, "work"))
-        assertEquals(Words.Of(Res.string.chat_greeting_default), greetingPlace(null, null))
+    fun theGreetingNamesThePlaceTheProfileAndTheProject() {
+        val work = Words.Of(Res.string.moon_chat_profile, listOf("work"))
+        val project = Words.Of(Res.string.moon_chat_in_project, listOf("Website"))
+        assertEquals(listOf(onHomelab, work, project), greetingPlace("homelab", "work", project))
+        // The usual profile isn't worth a word, nor a project where there are none to be in.
+        assertEquals(listOf<Words>(onHomelab), greetingPlace("homelab", null, null))
+        assertEquals(listOf(Words.Said("Hermes"), work), greetingPlace(null, "work", null))
     }
+
+    @Test
+    fun theHeadSaysTheModelUntilThereIsSomethingToSayInstead() {
+        val model = BarStatus("Opus 5.5", StatusTone.Neutral)
+        val waiting = BarStatus("Waiting for you", StatusTone.Waiting)
+        assertEquals(model, barSubtitle(BarStatus("On homelab", StatusTone.Ok), "Opus 5.5"))
+        assertEquals(model, barSubtitle(null, "Opus 5.5"))
+        assertEquals(waiting, barSubtitle(waiting, "Opus 5.5"))
+        // A status with nothing in it leaves the line to the model, and with no model there is no line.
+        assertEquals(model, barSubtitle(BarStatus(" ", StatusTone.Trouble), "Opus 5.5"))
+        assertEquals(null, barSubtitle(null, null))
+    }
+
+    private val onHomelab = Words.Of(Res.string.moon_chat_place, listOf("homelab"))
 }

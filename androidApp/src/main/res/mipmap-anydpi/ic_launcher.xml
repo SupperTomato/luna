@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Luna's moon on its night sky, the default; launchers with themed icons use its one-colour crescent. -->
+<!-- Luna's icon: the Moon, two thirds lit, its dark side still to be seen. Launchers with themed icons use its glyph. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <background android:drawable="@drawable/launcher_ground_moonlight" />
+    <foreground android:drawable="@drawable/launcher_moonlight" />
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>

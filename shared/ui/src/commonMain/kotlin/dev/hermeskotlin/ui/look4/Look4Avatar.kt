@@ -1,30 +1,29 @@
 package dev.hermeskotlin.ui.look4
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.*
 import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.appearance3.appearance3Hex
@@ -41,39 +40,57 @@ import dev.hermeskotlin.ui.settings.SwitchRow
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
+/** Whether a face speaks while Hermes does, and which: the three of them side by side, picked by what they look like. */
 @Composable
 internal fun Look4AvatarRows(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val look = settings.look4
     SwitchRow(
         title = stringResource(Res.string.look4_avatar),
         detail = stringResource(Res.string.look4_avatar_detail),
-        icon = Lucide.Smile,
         checked = look.avatar,
         onCheckedChange = { enabled -> onUpdate { it.copy(look4 = it.look4.copy(avatar = enabled)) } },
     )
     if (look.avatar) {
         Divider()
         Field(stringResource(Res.string.look4_avatar_model)) {
-            val shape = RoundedCornerShape(Theme[radii][radiusSmall])
-            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
                 for (model in Look4AvatarModel.entries) {
-                    val selected = model == look.avatarModel
-                    Column(
-                        Modifier.weight(1f).clip(shape)
-                            .background(Theme[colors][if (selected) accentSoft else surface])
-                            .border(1.dp, Theme[colors][if (selected) accentText else strokeStrong], shape)
-                            .selectable(selected, role = Role.RadioButton, onClick = { onUpdate { it.copy(look4 = it.look4.copy(avatarModel = model)) } })
-                            .padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Look4AvatarDrawing(model, 64.dp, Modifier, expression = { BlobatarExpression.Idle }) { 0f }
-                        Text(look4AvatarName(model), style = Theme[typography][label], color = Theme[colors][if (selected) accentText else text])
+                    AvatarChoice(model, picked = model == look.avatarModel, Modifier.weight(1f)) {
+                        onUpdate { it.copy(look4 = it.look4.copy(avatarModel = model)) }
                     }
                 }
             }
         }
     }
 }
+
+/** One face, free on the pane: the [picked] one in full light with a small moon after its name, the others stepped back. */
+@Composable
+private fun AvatarChoice(model: Look4AvatarModel, picked: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(Theme[radii][radiusMedium]))
+            .handCursor()
+            .selectable(selected = picked, role = Role.RadioButton, onClick = onPick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Look4AvatarDrawing(model, 72.dp, Modifier.alpha(if (picked) 1f else STEPPED_BACK), expression = { BlobatarExpression.Idle }) { 0f }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                look4AvatarName(model),
+                style = Theme[typography][bodySmall].copy(fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Medium),
+                color = Theme[colors][if (picked) text else textSecondary],
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (picked) PhaseMark(1f, size = 10.dp)
+        }
+    }
+}
+
+/** The light left on a face that isn't the one in use. */
+private const val STEPPED_BACK = 0.5f
 
 @Composable
 private fun look4AvatarName(model: Look4AvatarModel): String = stringResource(when (model) {

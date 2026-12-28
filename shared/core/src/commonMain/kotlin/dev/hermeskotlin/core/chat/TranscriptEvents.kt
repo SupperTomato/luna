@@ -42,8 +42,13 @@ sealed interface TranscriptEvent {
     /** A one-line fact about the session, e.g. that the model changed. */
     data class Label(val text: String) : TranscriptEvent
 
-    /** A display-only card posted by a gateway plugin (`ctx.post_card`, Hermes v0.23.5+). */
-    data class PluginCard(val text: String, val pluginId: String? = null, val cardId: String? = null) : TranscriptEvent
+    /** A plugin note, never a prompt. Only a known directive can offer native controls. */
+    data class PluginCard(
+        val text: String,
+        val pluginId: String? = null,
+        val cardId: String? = null,
+        val form: PluginForm? = null,
+    ) : TranscriptEvent
 }
 
 sealed interface DeliveryOutcome {
@@ -329,6 +334,8 @@ object TranscriptRows {
             text = displayText ?: row,
             pluginId = pluginId,
             cardId = cardId,
+            form = if (displayText == null || displayText.length > 2000) null else
+                pluginForm(card?.get("directive"), card.string("plugin_id"), card.string("card_id")),
         )
     }
 

@@ -49,7 +49,7 @@
     <string name="p6_at_risk_audio">Hangot rögzít</string>
     <string name="p6_at_risk_trail">Időben követ</string>
     <string name="p6_at_risk_response">Egyszerre több</string>
-    <string name="p6_at_ask_title">Az „Előbb kérdezzen” megakaszthatja</string>
+    <string name="p6_at_ask_title">Előbb kérdez</string>
     <string name="p6_at_ask_open">Telefoneszközök megnyitása</string>
     <string name="p6_at_trail_always">Mindig szükséges a helymeghatározás</string>
 </resources>

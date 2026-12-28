@@ -4,43 +4,36 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalDensity
-import com.composeunstyled.DialogPanel
-import com.composeunstyled.DialogScope
-import com.composeunstyled.UnstyledDialog
-import dev.hermeskotlin.designsystem.LocalDesktopLayout
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,23 +41,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.composeunstyled.DialogPanel
+import com.composeunstyled.DialogScope
 import com.composeunstyled.DragIndication
 import com.composeunstyled.ModalBottomSheetProperties
 import com.composeunstyled.Scrim
@@ -72,42 +91,59 @@ import com.composeunstyled.Sheet
 import com.composeunstyled.SheetDetent
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
+import com.composeunstyled.UnstyledDialog
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.UnstyledModalBottomSheet
 import com.composeunstyled.rememberModalBottomSheetState
 import com.composeunstyled.theme.Theme
-import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.LocalDesktopLayout
+import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.background as groundColor
 import dev.hermeskotlin.designsystem.body
 import dev.hermeskotlin.designsystem.bodySmall
+import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.radiusXLarge
-import dev.hermeskotlin.designsystem.radiusSheet
-import dev.hermeskotlin.designsystem.scrim
 import dev.hermeskotlin.designsystem.danger
-import dev.hermeskotlin.designsystem.dangerSoft
-import dev.hermeskotlin.designsystem.surface2
-import dev.hermeskotlin.designsystem.title as titleStyle
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
+import dev.hermeskotlin.designsystem.heading as headingStyle
+import dev.hermeskotlin.designsystem.icons.duotone
+import dev.hermeskotlin.designsystem.label
 import dev.hermeskotlin.designsystem.radii
-import dev.hermeskotlin.designsystem.radiusLarge
+import dev.hermeskotlin.designsystem.radiusMedium
+import dev.hermeskotlin.designsystem.radiusSmall
+import dev.hermeskotlin.designsystem.radiusXLarge
+import dev.hermeskotlin.designsystem.rememberHoverIndication
+import dev.hermeskotlin.designsystem.scrim
 import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.strokeStrong
+import dev.hermeskotlin.designsystem.surface2
+import dev.hermeskotlin.designsystem.surface3
 import dev.hermeskotlin.designsystem.surfaceElevated
 import dev.hermeskotlin.designsystem.text as textColor
 import dev.hermeskotlin.designsystem.textSecondary
-import dev.hermeskotlin.designsystem.caption
 import dev.hermeskotlin.designsystem.textTertiary
+import dev.hermeskotlin.designsystem.title as titleStyle
 import dev.hermeskotlin.designsystem.typography
 
 /**
- * Modal sheet from the bottom edge, sized to its content. Controlled: show with [visible];
+ * What a panel over the app is filled with (a sheet, a dialog, a menu, a toast, a tooltip): the elevated surface laid on
+ * the ground, so it is opaque in every scheme. Some schemes' elevated glass lets a few percent of the page through, which
+ * was enough for a large title behind a sheet to ghost between its rows.
+ */
+@Composable
+fun panelFill(): Color = opaquePanel(Theme[colors][surfaceElevated], Theme[colors][groundColor])
+
+/** [elevated] laid on [ground]. */
+internal fun opaquePanel(elevated: Color, ground: Color): Color = elevated.compositeOver(ground.copy(alpha = 1f))
+
+/**
+ * Modal sheet from the bottom edge, sized to its content: the ground of the bar coming up, its lit horizon for an edge
+ * ([horizon]). Controlled: show with [visible];
  * a drag-down, scrim tap or Back calls [onDismiss] once the sheet has slid out, which should set [visible] to false.
  * [onEscape], while set, takes the desktop's Escape instead: a sheet showing one of its items goes back to the list.
  * [anchor], on the desktop, is the button it opened from in window coordinates: it opens there as a popover.
  * [fromBottom] keeps the bottom-edge presentation on desktop.
+ *
+ * Its content starts [SheetGutter] in from the sides: a [SheetHeader], then [SheetAction] rows, grouped with
+ * [SheetSection] when they are for different things.
  */
 @Composable
 fun BottomSheet(
@@ -118,13 +154,16 @@ fun BottomSheet(
     fromBottom: Boolean = false,
     popoverWidth: Dp = POPOVER_WIDTH,
     popoverPage: Any? = null,
+    /** What stands behind the sheet's edge on a phone and comes up with it, such as the menu's moon; [risingHeight] of it shows. */
+    rising: (@Composable BoxScope.() -> Unit)? = null,
+    risingHeight: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     OpenModals.Count(visible)
     if (LocalDesktopLayout.current && !fromBottom) {
         DesktopSheet(visible, onDismiss, onEscape, anchor, popoverWidth, popoverPage, content)
     } else {
-        PhoneSheet(visible, onDismiss, content)
+        PhoneSheet(visible, onDismiss, rising, if (rising != null) risingHeight else 0.dp, content)
     }
 }
 
@@ -232,9 +271,8 @@ private fun DialogScope.SheetPanel(
         modifier = Modifier
             .widthIn(max = DESKTOP_SHEET_WIDTH)
             .fillMaxWidth()
-            // A popover floats over an undimmed window, so a shadow lifts it off what's under it, as a menu's does.
             // A popover floats over an undimmed window, so its lift shows; a centred panel's scrim does that job.
-            .glass(shape, Theme[colors][surfaceElevated], floating = popover)
+            .glass(shape, panelFill(), floating = popover)
             .onFocusChanged { onFocusInside(it.hasFocus) }
             .focusRequester(focus)
             .focusable()
@@ -244,12 +282,15 @@ private fun DialogScope.SheetPanel(
                 escape
             },
     ) {
-        Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp), content = content)
+        Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp), content = content)
     }
 }
 
-/** How far a phone's sheet floats in from the screen's sides and bottom. */
-private val SHEET_INSET = 8.dp
+/** Where a phone's sheet starts its content, below the highest point of its curved edge. */
+private val SHEET_TOP = HorizonRise + 14.dp
+
+/** On a wide phone or a tablet a sheet's ground still goes from side to side, and its content keeps to this. */
+private val SHEET_MOST = 640.dp
 
 /** How wide a sheet opens on the desktop. */
 private val DESKTOP_SHEET_WIDTH = 560.dp
@@ -264,7 +305,9 @@ private val POPOVER_GAP = 8.dp
 private val POPOVER_MIN_ROOM = 360.dp
 
 @Composable
-private fun PhoneSheet(visible: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun PhoneSheet(
+    visible: Boolean, onDismiss: () -> Unit, rising: (@Composable BoxScope.() -> Unit)?, risingHeight: Dp, content: @Composable ColumnScope.() -> Unit,
+) {
     val stillVisible by rememberUpdatedState(visible)
     val dismiss by rememberUpdatedState(onDismiss)
     val rules = remember { SheetDismissRules() }
@@ -288,41 +331,44 @@ private fun PhoneSheet(visible: Boolean, onDismiss: () -> Unit, content: @Compos
             if (rules.onPosition(idle = idle, hidden = hidden, visible = stillVisible)) dismiss()
         }
     }
-    // On a phone the sheet floats 8dp in from the edges, round on every corner.
-    val shape = RoundedCornerShape(Theme[radii][radiusSheet])
-
     UnstyledModalBottomSheet(
         state = state,
         // Constant on purpose: the library adds or drops a pointer input as this value changes, so a value derived
         // from the sheet's state rebuilt it mid-drag and every drag-down was cancelled. confirmDetentChange above
         // holds back early taps instead.
         properties = ModalBottomSheetProperties(dismissOnClickOutside = true, offsetForIme = false),
-        overlay = { Scrim(scrimColor = Theme[colors][scrim], enter = fadeIn(), exit = fadeOut()) },
+        // What rises behind a sheet has the sky to itself: the page goes, rather than show through beside it.
+        overlay = { Scrim(scrimColor = if (rising != null) Theme[colors][groundColor] else Theme[colors][scrim], enter = fadeIn(), exit = fadeOut()) },
     ) {
         // Measure the keyboard space with the sheet, so its bottom anchor follows IME animation instead of
         // subtracting a changing inset from an independently animated sheet offset.
         // A sheet tall enough to reach the top stops under the status bar rather than running beneath it.
         Box(Modifier.fillMaxWidth().statusBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
-            Sheet(
-                Modifier
-                    .navigationBarsPadding()
-                    .padding(start = SHEET_INSET, end = SHEET_INSET, bottom = SHEET_INSET)
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
-                    .glass(shape, Theme[colors][surfaceElevated], floating = true),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                    Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.Center) {
-                        DragIndication(
-                            Modifier.size(40.dp, 4.dp).background(Theme[colors][strokeStrong], CircleShape),
-                        )
-                    }
-                    content()
+            Sheet(Modifier.fillMaxWidth()) {
+                if (rising != null) {
+                    // Above the edge the page is still behind it: a tap there closes the sheet, as on the scrim.
+                    val still = remember { MutableInteractionSource() }
+                    Box(
+                        Modifier.matchParentSize().clickable(still, indication = null) { state.targetDetent = SheetDetent.Hidden }.clearAndSetSemantics { },
+                        contentAlignment = Alignment.TopCenter,
+                        content = rising,
+                    )
+                }
+                Box(Modifier.padding(top = risingHeight).fillMaxWidth().horizon().pointerInput(Unit) { }.navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.widthIn(max = SHEET_MOST).fillMaxWidth().padding(top = SHEET_TOP, bottom = 16.dp), content = content)
+                    // The curve itself is what a finger takes hold of; this is where a screen reader does.
+                    DragIndication(Modifier.size(96.dp, SHEET_TOP))
                 }
             }
         }
     }
 }
+
+/** A sheet's gutter: where its title, its rows and the content under them start, in from the sheet's sides. */
+val SheetGutter = 24.dp
+
+/** How far a row lights up short of the sheet's sides when it is pressed. */
+private val ROW_INSET = 10.dp
 
 /** Optional heading block for a [BottomSheet]: the title in the sheet's title style, a quiet line under it. */
 @Composable
@@ -330,24 +376,24 @@ fun SheetHeader(title: String, subtitle: String? = null) {
     if (LocalInMenu.current) return MenuHeader(title, subtitle)
     // A desktop panel's title is a heading, not a page's.
     val desktop = LocalDesktopLayout.current
-    val heading = Theme[typography][titleStyle]
     Column(
-        Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = if (desktop) 2.dp else 4.dp, bottom = if (desktop) 8.dp else 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        Modifier.fillMaxWidth().padding(start = SheetGutter, end = SheetGutter, top = if (desktop) 0.dp else 4.dp, bottom = if (desktop) 8.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Text(
+        val style = Theme[typography][if (desktop) headingStyle else titleStyle]
+        BasicText(
             title,
-            style = if (desktop) heading.copy(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold) else heading,
-            color = Theme[colors][textColor],
+            modifier = Modifier.semantics { heading() },
+            style = style.copy(color = Theme[colors][textColor]),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() },
+            autoSize = style.wholeWords(),
         )
         if (subtitle != null) {
             Text(
                 subtitle,
-                style = Theme[typography][bodySmall].copy(fontSize = 13.sp),
-                color = Theme[colors][textTertiary],
+                style = Theme[typography][bodySmall],
+                color = Theme[colors][textSecondary],
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -355,9 +401,62 @@ fun SheetHeader(title: String, subtitle: String? = null) {
     }
 }
 
+/** The parts of a [SheetSection], composed in the order they're needed. */
+private enum class SectionPart { Rows, Heading, Note }
+
 /**
- * One full-width row in a [BottomSheet]: its icon on a small tile, then the label. [destructive] tints both
- * with the danger color. [maxLines] cuts a long label (a chat's title) short with an ellipsis.
+ * A group of a sheet's rows under a quiet [heading], with an optional [note] after them. What goes in one often decides
+ * for itself whether it's offered (a phone without a scanner has no Scan row), so a group left with nothing in it shows
+ * no heading and no note.
+ */
+@Composable
+fun SheetSection(heading: String, note: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    // A desktop's menu asks its rows how wide they'd like to be, which a part composed as it's measured can't answer.
+    if (LocalInMenu.current) {
+        MenuHeading(heading)
+        Column(Modifier.fillMaxWidth(), content = content)
+        return
+    }
+    SubcomposeLayout { constraints ->
+        val loose = constraints.copy(minHeight = 0)
+        val rows = subcompose(SectionPart.Rows) { Column(Modifier.fillMaxWidth(), content = content) }.map { it.measure(loose) }
+        val height = rows.sumOf { it.height }
+        if (height == 0) {
+            layout(constraints.minWidth, 0) {}
+        } else {
+            val head = subcompose(SectionPart.Heading) { SectionHeading(heading) }.map { it.measure(loose) }
+            val foot = subcompose(SectionPart.Note) { if (note != null) SectionNote(note) }.map { it.measure(loose) }
+            val top = head.sumOf { it.height }
+            layout(
+                constraints.constrainWidth((head + rows + foot).maxOf { it.width }),
+                constraints.constrainHeight(top + height + foot.sumOf { it.height }),
+            ) {
+                head.forEach { it.placeRelative(0, 0) }
+                rows.forEach { it.placeRelative(0, top) }
+                foot.forEach { it.placeRelative(0, top + height) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeading(words: String) =
+    SectionLabel(words, Modifier.fillMaxWidth().padding(start = SheetGutter, end = SheetGutter, top = 16.dp, bottom = 4.dp))
+
+@Composable
+private fun SectionNote(words: String) {
+    Text(
+        words,
+        style = Theme[typography][caption],
+        color = Theme[colors][textTertiary],
+        modifier = Modifier.fillMaxWidth().padding(start = SheetGutter, end = SheetGutter, top = 4.dp, bottom = 4.dp),
+    )
+}
+
+/**
+ * One full-width row in a [BottomSheet]: its icon, then the label. [destructive] tints both with the danger color.
+ * [maxLines] cuts a long label (a chat's title) short with an ellipsis. In [SheetTiles] it is a tile, in a desktop's menu
+ * a compact [MenuRow].
  */
 @Composable
 fun SheetAction(
@@ -368,40 +467,177 @@ fun SheetAction(
     maxLines: Int = Int.MAX_VALUE,
 ) {
     if (LocalInMenu.current) return MenuRow(text, icon, onClick, destructive = destructive)
-    val tint = if (destructive) Theme[colors][danger] else Theme[colors][textColor]
-    UnstyledButton(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-        indication = rememberHoverIndication(tint),
-        contentAlignment = Alignment.CenterStart,
+    if (LocalSheetTile.current) return SheetTile(text, icon, onClick, destructive)
+    val rows = LocalSheetRows.current
+    val ink = Theme[colors][if (destructive) danger else textColor]
+    val shape = RoundedCornerShape(Theme[radii][radiusSmall])
+    val press = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .then(if (rows == null) Modifier else Modifier.notedIn(rows))
+            .handCursor()
+            // The row takes a tap from edge to edge; what lights up is the rounded fill inside it.
+            .clickable(press, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = ROW_INSET),
     ) {
         Row(
-            Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .clip(shape)
+                .background(pressFill(press))
+                .indication(press, rememberHoverIndication(ink, shape))
+                .padding(horizontal = SheetGutter - ROW_INSET, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier
-                    .size(34.dp)
-                    .background(if (destructive) Theme[colors][dangerSoft] else Theme[colors][surface2], CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                UnstyledIcon(
-                    icon,
-                    contentDescription = null,
-                    tint = if (destructive) tint else Theme[colors][textSecondary],
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Text(text, style = Theme[typography][body].copy(fontWeight = FontWeight.Medium), color = tint, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+            UnstyledIcon(
+                icon.duotone(),
+                contentDescription = null,
+                tint = if (destructive) ink else Theme[colors][accentText],
+                modifier = Modifier.size(25.dp),
+            )
+            Text(
+                text,
+                style = Theme[typography][body].copy(fontSize = 16.5.sp, fontWeight = FontWeight.Medium),
+                color = ink,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
         }
+    }
+}
+
+/** Tells the [ActionSheet] holding this row that it lays its rows out itself: a column that scrolls gives them endless room. */
+private fun Modifier.notedIn(rows: SheetRows): Modifier = layout { measurable, constraints ->
+    if (constraints.hasBoundedHeight) rows.direct = true
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+/**
+ * What a row or a tile is filled with under a finger: a step up from [rest], for as long as it's held. A mouse has the
+ * hover tint instead (`rememberHoverIndication`).
+ */
+@Composable
+fun pressFill(press: InteractionSource, rest: Color = Color.Transparent): Color {
+    val held by press.collectIsPressedAsState()
+    return if (held && !LocalDesktopLayout.current) Theme[colors][surface3] else rest
+}
+
+/** True inside [SheetTiles]' grid, where a [SheetAction] draws itself as a tile. */
+private val LocalSheetTile = staticCompositionLocalOf { false }
+
+/** The narrowest a tile gets at the usual text size: the longest word on one ("Dokumentum") still fits. */
+private val TILE_MIN = 84.dp
+
+/** The space between tiles. */
+private val TILE_GAP = 8.dp
+
+/** A tile's least height: the icon over one line of words, with room around both. */
+private val TILE_HEIGHT = 84.dp
+
+/**
+ * A sheet's first choices, the ones it was opened for, side by side: each [SheetAction] in [content] is a tile with its
+ * icon over its words, three to a row on a phone. At a large text size, where words that wide would break, they are the
+ * usual rows.
+ */
+@Composable
+fun SheetTiles(content: @Composable () -> Unit) {
+    if (LocalInMenu.current) return content()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val across = sheetTilesAcross(maxWidth - SheetGutter * 2, LocalDensity.current.fontScale)
+        if (across == 0) {
+            Column { content() }
+        } else {
+            CompositionLocalProvider(LocalSheetTile provides true) {
+                Layout(
+                    content = content,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SheetGutter, vertical = 4.dp),
+                ) { tiles, constraints ->
+                    val gap = TILE_GAP.roundToPx()
+                    val placed = ArrayList<Triple<Placeable, Int, Int>>(tiles.size)
+                    var next = 0
+                    var top = 0
+                    for (count in sheetTileRows(tiles.size, across)) {
+                        val row = tiles.subList(next, next + count)
+                        next += count
+                        // The full width to the last pixel: what doesn't divide goes to the row's first tiles.
+                        val room = constraints.maxWidth - gap * (count - 1)
+                        val widths = List(count) { room / count + if (it < room % count) 1 else 0 }
+                        // As tall as the row's tallest, so the row reads as one strip.
+                        val height = row.indices.maxOf { row[it].maxIntrinsicHeight(widths[it]) }
+                        var start = 0
+                        for (i in row.indices) {
+                            placed += Triple(row[i].measure(Constraints.fixed(widths[i], height)), start, top)
+                            start += widths[i] + gap
+                        }
+                        top += height + gap
+                    }
+                    layout(constraints.maxWidth, (top - gap).coerceAtLeast(0)) {
+                        for ((tile, x, y) in placed) tile.placeRelative(x, y)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * How many tiles go across [width] at this text size, or 0 when that is fewer than three: then the choices read better one
+ * under the other.
+ */
+internal fun sheetTilesAcross(width: Dp, fontScale: Float): Int {
+    val tile = TILE_MIN * fontScale.coerceAtLeast(1f)
+    return ((width + TILE_GAP) / (tile + TILE_GAP)).toInt().takeIf { it >= 3 } ?: 0
+}
+
+/**
+ * How [count] tiles share rows of at most [across]: as evenly as they go, the fuller rows first, so four are two and two
+ * rather than three and one left over.
+ */
+internal fun sheetTileRows(count: Int, across: Int): List<Int> {
+    if (count <= 0) return emptyList()
+    val rows = (count + across - 1) / across
+    return List(rows) { count / rows + if (it < count % rows) 1 else 0 }
+}
+
+@Composable
+private fun SheetTile(text: String, icon: ImageVector, onClick: () -> Unit, destructive: Boolean) {
+    val shape = RoundedCornerShape(Theme[radii][radiusMedium])
+    val ink = Theme[colors][if (destructive) danger else textColor]
+    val press = remember { MutableInteractionSource() }
+    Column(
+        Modifier
+            .clip(shape)
+            .background(pressFill(press, rest = Theme[colors][surface2]))
+            .litFromAbove()
+            .handCursor()
+            .clickable(press, indication = rememberHoverIndication(ink, shape), role = Role.Button, onClick = onClick)
+            .heightIn(min = TILE_HEIGHT)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        UnstyledIcon(icon.duotone(), contentDescription = null, tint = if (destructive) ink else Theme[colors][accentText], modifier = Modifier.size(27.dp))
+        Text(
+            text,
+            style = Theme[typography][label].copy(fontSize = 14.5.sp),
+            color = ink,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 /** A [SheetHeader] in a desktop menu: the title in small bold type, the line under it quieter, a rule below. */
 @Composable
 private fun MenuHeader(title: String, subtitle: String?) {
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
+    val edge = MenuRowSize.current().edge
+    Column(Modifier.fillMaxWidth().padding(start = edge, end = edge, top = 6.dp, bottom = 6.dp)) {
         Text(
             title,
             style = Theme[typography][bodySmall].copy(fontWeight = FontWeight.SemiBold),
@@ -411,7 +647,7 @@ private fun MenuHeader(title: String, subtitle: String?) {
             modifier = Modifier.semantics { heading() },
         )
         if (subtitle != null) {
-            Text(subtitle, style = Theme[typography][bodySmall].copy(fontSize = 12.sp), color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = Theme[typography][caption], color = Theme[colors][textTertiary], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     MenuSeparator()
@@ -442,13 +678,14 @@ fun MenuRow(
     // The row under the pointer takes the focus, so a menu has one row lit, as a desktop's does, and the arrow keys
     // carry on from where the pointer left off.
     val focus = remember { FocusRequester() }
+    val shape = menuRowShape()
     UnstyledButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .padding(horizontal = MENU_INSET)
+            .clip(shape)
             .heightIn(min = 32.dp)
             .semantics { if (accessibleLabel != null) contentDescription = accessibleLabel }
             .focusRequester(focus)
@@ -460,7 +697,7 @@ fun MenuRow(
                     }
                 }
             },
-        indication = rememberHoverIndication(tint),
+        indication = rememberHoverIndication(tint, shape),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
@@ -470,8 +707,8 @@ fun MenuRow(
         ) {
             val iconTint = if (destructive || !enabled) tint else Theme[colors][textSecondary]
             if (leading != null) leading()
-            else if (icon != null) UnstyledIcon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
-            else Spacer(Modifier.size(16.dp))
+            else if (icon != null) UnstyledIcon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+            else Spacer(Modifier.size(18.dp))
             Text(
                 text,
                 style = Theme[typography][bodySmall],
@@ -488,8 +725,27 @@ fun MenuRow(
     }
 }
 
-/** A rule between groups of [MenuRow]s. */
+/**
+ * A quiet heading over a group of a menu's rows, for a menu long enough to need finding your way in. It isn't a row: a tap
+ * on it does nothing and the arrow keys pass it by.
+ */
+@Composable
+fun MenuHeading(words: String) {
+    val edge = MenuRowSize.current().edge
+    Text(
+        words,
+        style = Theme[typography][label],
+        color = Theme[colors][textTertiary],
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .padding(start = edge, end = edge, top = if (LocalDesktopLayout.current) 8.dp else 12.dp, bottom = 4.dp)
+            .semantics { heading() },
+    )
+}
+
+/** A rule between groups of a menu's rows, from where their icons start. */
 @Composable
 fun MenuSeparator() {
-    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Theme[colors][stroke]))
+    Box(Modifier.fillMaxWidth().padding(horizontal = MenuRowSize.current().edge, vertical = 4.dp).height(1.dp).background(Theme[colors][stroke]))
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import dev.hermeskotlin.core.rooms.RoomLine
 import dev.hermeskotlin.core.rooms.RoomMember
 import dev.hermeskotlin.ui.bots.BotFaces
 import dev.hermeskotlin.ui.bots.BotsOrder5Reorder
+import dev.hermeskotlin.ui.chat.LocalLunaSheetInline
 import dev.hermeskotlin.ui.magpie.magpieLunaSnapshot
 import dev.hermeskotlin.ui.rooms.MemberLine
 import dev.hermeskotlin.ui.rooms.RoomFind5Mark
@@ -86,7 +88,7 @@ class Projects5SnapshotsTest {
     fun pinboard() {
         both("pins", 820) {
             val boards = remember { ProjectPinboards5(pinsIo, scope) { 1_000L } }
-            Centered { ProjectPinsDialog(Projects5PinsRequest(gateway, null, "/srv/orchard", "Orchard"), boards, onDismiss = {}) }
+            ProjectPinsSheet(Projects5PinsRequest(gateway, null, "/srv/orchard", "Orchard"), boards, onDismiss = {})
         }
     }
 
@@ -173,12 +175,12 @@ class Projects5SnapshotsTest {
     )
 
     @Test
-    fun shareDialog() {
+    fun shareSheet() {
         val project = Project("p1", "Orchard", "/srv/orchard", 4)
         for (supported in listOf(true, false)) {
             both(if (supported) "share" else "share-old", 640) {
                 val a = remember { agents(supported) }
-                Centered { ProjectShareDialog(Projects5ShareRequest(gateway, "default", project), a, profilesOf = { roster }, onDismiss = {}) }
+                ProjectShareSheet(Projects5ShareRequest(gateway, "default", project), a, profilesOf = { roster }, onDismiss = {})
             }
         }
     }
@@ -201,7 +203,8 @@ class Projects5SnapshotsTest {
     fun peerDialog() {
         both("peer", 600) {
             val peers = remember { RoomPeers5(home = { _, _ -> null }, links = { lender }, others = { listOf(away) }) }
-            Centered { RoomPeers5Dialog("r1", peers, onDismiss = {}, onSeated = {}) }
+            // The sheet in its place on the page: a picture has no window for one to rise in.
+            CompositionLocalProvider(LocalLunaSheetInline provides true) { RoomPeers5Dialog("r1", peers, onDismiss = {}, onSeated = {}) }
         }
     }
 }

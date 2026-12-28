@@ -26,9 +26,9 @@ class WatchAccentsTest {
     }
 
     @Test
-    fun anUnknownPresetIsBlueAndEachPresetHasItsOwnRevision() {
-        assertEquals(watchAccent("Blue"), watchAccent("Mauve"))
-        val revisions = listOf("Blue", "Violet", "Green", "Orange", "Pink", "Teal").map { watchAccent(it).revision }
+    fun anUnknownPresetIsMoonlightAndEachPresetHasItsOwnRevision() {
+        assertEquals(watchAccent("Moonlight"), watchAccent("Mauve"))
+        val revisions = listOf("Moonlight", "Blue", "Violet", "Green", "Orange", "Pink", "Teal").map { watchAccent(it).revision }
         assertEquals(revisions.size, revisions.toSet().size)
         assertNotEquals(watchAccent("Blue").revision, watchAccent("Teal").revision)
     }

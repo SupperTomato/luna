@@ -38,7 +38,7 @@ class CodeSkew5NoticeTest {
         mainClock.autoAdvance = false
         setContent {
             ProvideAppLanguage("en") {
-                hermesTheme(AccentPalette.Gold, HermesLook.Default)(MoonlightNight) {
+                hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(MoonlightNight) {
                     CodeSkew5View(null, gateway, canRestart = true, onRecheck = { checks++ }, onRestart = { restarts++ }, onCancel = {})
                 }
             }
@@ -63,7 +63,7 @@ class CodeSkew5NoticeTest {
         var cancels = 0
         setContent {
             ProvideAppLanguage("en") {
-                hermesTheme(AccentPalette.Gold, HermesLook.Default)(MoonlightNight) {
+                hermesTheme(AccentPalette.Moonlight, HermesLook.Default)(MoonlightNight) {
                     CodeSkew5View(RestartWait5State.Waiting(gateway, null, 2, 0, 1), gateway, canRestart = true, onRecheck = {}, onRestart = {}, onCancel = { cancels++ })
                 }
             }

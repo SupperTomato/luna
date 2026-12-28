@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="obsidian_activity_inbox_options">A beérkezett üzenetek beállításai</string>
+    <string name="obsidian_activity_planning">Tervezés</string>
+    <string name="obsidian_activity_no_reply">Nincs válasz</string>
+</resources>

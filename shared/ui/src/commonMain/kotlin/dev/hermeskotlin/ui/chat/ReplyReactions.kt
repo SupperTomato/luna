@@ -1,42 +1,33 @@
 package dev.hermeskotlin.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.BadgeAlert
-import com.composables.icons.lucide.CircleHelp
-import com.composables.icons.lucide.Heart
-import com.composables.icons.lucide.Laugh
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SearchCheck
-import com.composables.icons.lucide.StepForward
-import com.composables.icons.lucide.ThumbsDown
-import com.composables.icons.lucide.ThumbsUp
+import dev.hermeskotlin.designsystem.icons.BadgeAlert
+import dev.hermeskotlin.designsystem.icons.CircleHelp
+import dev.hermeskotlin.designsystem.icons.Heart
+import dev.hermeskotlin.designsystem.icons.Laugh
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.SearchCheck
+import dev.hermeskotlin.designsystem.icons.StepForward
+import dev.hermeskotlin.designsystem.icons.ThumbsDown
+import dev.hermeskotlin.designsystem.icons.ThumbsUp
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledIcon
 import com.composeunstyled.theme.Theme
 import dev.hermeskotlin.core.chat.ReplyReaction
-import dev.hermeskotlin.designsystem.accent
-import dev.hermeskotlin.designsystem.body
-import dev.hermeskotlin.designsystem.caption
+import dev.hermeskotlin.designsystem.accentText
+import dev.hermeskotlin.designsystem.bodySmall
 import dev.hermeskotlin.designsystem.colors
-import dev.hermeskotlin.designsystem.stroke
-import dev.hermeskotlin.designsystem.surfaceElevated
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.Res
 import dev.hermeskotlin.ui.resources.chat_agent_reaction
@@ -60,10 +51,10 @@ internal fun ReplyReaction.label(): String = stringResource(
 /** The line icon one of the four shows as, in the More menu and beside Copy once chosen. */
 internal val ReplyReaction.icon: ImageVector
     get() = when (this) {
-        ReplyReaction.Acknowledge -> Lucide.ThumbsUp
-        ReplyReaction.Continue -> Lucide.StepForward
-        ReplyReaction.Verify -> Lucide.SearchCheck
-        ReplyReaction.Explain -> Lucide.CircleHelp
+        ReplyReaction.Acknowledge -> Glyphs.ThumbsUp
+        ReplyReaction.Continue -> Glyphs.StepForward
+        ReplyReaction.Verify -> Glyphs.SearchCheck
+        ReplyReaction.Explain -> Glyphs.CircleHelp
     }
 
 /**
@@ -71,59 +62,40 @@ internal val ReplyReaction.icon: ImageVector
  * other clients see the same reaction; Desktop's own set gets icons too. Null: shown as the emoji itself.
  */
 internal fun reactionIcon(emoji: String): ImageVector? = ReplyReaction.entries.firstOrNull { it.emoji == emoji }?.icon ?: when (emoji) {
-    "❤️", "❤" -> Lucide.Heart
-    "👎" -> Lucide.ThumbsDown
-    "😂" -> Lucide.Laugh
-    "‼️", "‼" -> Lucide.BadgeAlert
+    "❤️", "❤" -> Glyphs.Heart
+    "👎" -> Glyphs.ThumbsDown
+    "😂" -> Glyphs.Laugh
+    "‼️", "‼" -> Glyphs.BadgeAlert
     else -> null
 }
 
 /**
- * The reaction the user chose, beside Copy: its icon in the accent, read out by its name. One set on another
- * client from outside these four shows as its icon, or as its emoji when there's none to match it.
+ * The reaction the user chose, after the reply's keys and as big as they are: its icon in the marks' ink, read out by its
+ * name. One set on another client from outside these four shows as its icon, or as its emoji when there's none to match it.
  */
 @Composable
-internal fun ReplyReactionBadge(emoji: String, modifier: Modifier = Modifier) {
-    val icon = reactionIcon(emoji)
+internal fun ReplyReactionBadge(emoji: String, glyph: Dp, modifier: Modifier = Modifier) {
     val spoken = ReplyReaction.entries.firstOrNull { it.emoji == emoji }?.label() ?: emoji
     Box(
-        modifier.padding(horizontal = ReplyReactionBadgePadding).semantics(mergeDescendants = true) {
+        modifier.semantics(mergeDescendants = true) {
             contentDescription = spoken
             selected = true
         },
         contentAlignment = Alignment.Center,
-    ) {
-        if (icon != null) {
-            UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][accent], modifier = Modifier.size(ReplyReactionBadgeIcon))
-        } else {
-            Text(emoji, style = Theme[typography][body], singleLine = true, modifier = Modifier.clearAndSetSemantics {})
-        }
-    }
+    ) { ReactionGlyph(emoji, glyph) }
 }
 
+/** How Hermes reacted to a prompt: the mark by itself, on the line of the prompt's time. */
 @Composable
 internal fun AgentReactionBadge(emoji: String, modifier: Modifier = Modifier) {
     val label = stringResource(Res.string.chat_agent_reaction, emoji)
-    val icon = reactionIcon(emoji)
-    Box(
-        modifier.background(Theme[colors][surfaceElevated], CircleShape)
-            .border(1.dp, Theme[colors][stroke], CircleShape)
-            .height(20.dp)
-            .widthIn(min = 26.dp, max = 56.dp)
-            .clearAndSetSemantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (icon != null) {
-            UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][accent], modifier = Modifier.size(13.dp))
-        } else {
-            // Emoji in this badge is a glyph sized like the vector icon. The spoken label carries its meaning.
-            val glyphStyle = with(LocalDensity.current) {
-                Theme[typography][caption].copy(fontSize = 12.dp.toSp(), lineHeight = 16.dp.toSp())
-            }
-            Text(emoji, style = glyphStyle, singleLine = true)
-        }
-    }
+    Box(modifier.clearAndSetSemantics { contentDescription = label }, contentAlignment = Alignment.Center) { ReactionGlyph(emoji, 16.dp) }
 }
 
-internal val ReplyReactionBadgeIcon = 16.dp
-internal val ReplyReactionBadgePadding = 6.dp
+/** A reaction's icon, or the emoji itself where there is none; whoever draws it says what it means. */
+@Composable
+private fun ReactionGlyph(emoji: String, size: Dp) {
+    val icon = reactionIcon(emoji)
+    if (icon != null) UnstyledIcon(icon, contentDescription = null, tint = Theme[colors][accentText], modifier = Modifier.size(size))
+    else Text(emoji, style = Theme[typography][bodySmall], singleLine = true, modifier = Modifier.clearAndSetSemantics {})
+}

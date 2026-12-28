@@ -19,11 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CircleAlert
-import com.composables.icons.lucide.Files
-import com.composables.icons.lucide.FolderInput
-import com.composables.icons.lucide.FolderCheck
-import com.composables.icons.lucide.Lucide
+import dev.hermeskotlin.designsystem.icons.CircleAlert
+import dev.hermeskotlin.designsystem.icons.Files
+import dev.hermeskotlin.designsystem.icons.FolderInput
+import dev.hermeskotlin.designsystem.icons.FolderCheck
+import dev.hermeskotlin.designsystem.icons.Glyphs
 import dev.hermeskotlin.core.chat.ChatHost
 import dev.hermeskotlin.core.chat.ChatState
 import dev.hermeskotlin.core.gateway.GatewayUrl
@@ -51,11 +51,11 @@ internal fun rememberChatFilesPanels(): ChatFilesPanels = remember { ChatFilesPa
 /** The chat menu's rows for them: Files in this chat, and Working folder. [dismiss] closes the menu first. */
 @Composable
 internal fun ChatFilesMenuActions(panels: ChatFilesPanels, dismiss: () -> Unit) {
-    SheetAction(stringResource(Res.string.portmedia_files_menu), Lucide.Files, {
+    SheetAction(stringResource(Res.string.portmedia_files_menu), Glyphs.Files, {
         dismiss()
         panels.filesOpen = true
     })
-    SheetAction(stringResource(Res.string.portmedia_cwd_menu), Lucide.FolderInput, {
+    SheetAction(stringResource(Res.string.portmedia_cwd_menu), Glyphs.FolderInput, {
         dismiss()
         panels.folderOpen = true
     })
@@ -113,13 +113,13 @@ internal fun ChatFilesOverlays(
         delay(4_000)
         panels.notice = null
     }
-    Box(Modifier.fillMaxSize().padding(14.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(visible = notice != null, enter = fadeIn(), exit = fadeOut()) {
             notice?.let { (text, failed) ->
                 Toast(
                     text,
                     modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
-                    icon = if (failed) Lucide.CircleAlert else Lucide.FolderCheck,
+                    icon = if (failed) Glyphs.CircleAlert else Glyphs.FolderCheck,
                     onDismiss = { panels.notice = null },
                 )
             }

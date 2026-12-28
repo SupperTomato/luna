@@ -8,8 +8,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Monitor
+import dev.hermeskotlin.designsystem.icons.Glyphs
+import dev.hermeskotlin.designsystem.icons.Monitor
 import dev.hermeskotlin.core.botscreen.BotScreenAvailability
 import dev.hermeskotlin.core.botscreen.BotScreenOffer
 import dev.hermeskotlin.core.bots.Bot
@@ -83,7 +83,7 @@ internal fun rememberBotScreenMenuItem(bot: Bot): RowMenuItem? {
     val offered = rememberBotScreenOffered()
     val label = stringResource(Res.string.botscreen_menu)
     if (!offered) return null
-    return RowMenuItem(label, Lucide.Monitor) { BotScreenOpener.open(botScreenTarget(bot)) }
+    return RowMenuItem(label, Glyphs.Monitor) { BotScreenOpener.open(botScreenTarget(bot)) }
 }
 
 /**
