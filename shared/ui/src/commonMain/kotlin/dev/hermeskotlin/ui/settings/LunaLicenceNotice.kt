@@ -30,16 +30,15 @@ import dev.hermeskotlin.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * About's credit: Luna contains the MIT-licensed work of the author named in [Res.string.luna_credit_based_on], whose
- * licence asks every copy to carry its notice. It stands at the page's end as the small print does; a tap shows the notice in
- * full, as the repository's LICENSE has it.
+ * About's licence: the MIT licence asks every copy of Luna to carry its notice. It stands at the page's end as the small
+ * print does; a tap shows the notice in full, as the repository's LICENSE has it.
  */
 @Composable
-internal fun LunaUpstreamCredit() {
-    val credit = stringResource(Res.string.luna_credit_based_on)
+internal fun LunaLicenceNotice() {
+    val title = stringResource(Res.string.luna_licence_title)
     var open by rememberSaveable { mutableStateOf(false) }
-    val toggle = stringResource(if (open) Res.string.luna_credit_hide_licence else Res.string.luna_credit_show_licence)
-    if (!settingShown(credit, toggle, LUNA_UPSTREAM_LICENCE)) return
+    val toggle = stringResource(if (open) Res.string.luna_licence_hide else Res.string.luna_licence_show)
+    if (!settingShown(title, toggle, LUNA_LICENCE)) return
     Column {
         Column(
             Modifier
@@ -50,13 +49,13 @@ internal fun LunaUpstreamCredit() {
                 .padding(horizontal = LunaRowInset, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(credit, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
+            Text(title, style = Theme[typography][bodySmall], color = Theme[colors][textSecondary])
             Text(toggle, style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
         }
         if (open) {
             CopyableOnDesktop {
                 Text(
-                    LUNA_UPSTREAM_LICENCE,
+                    LUNA_LICENCE,
                     modifier = Modifier.padding(start = LunaRowInset, end = LunaRowInset, top = 4.dp, bottom = 12.dp),
                     style = Theme[typography][bodySmall],
                     color = Theme[colors][textSecondary],
@@ -66,8 +65,8 @@ internal fun LunaUpstreamCredit() {
     }
 }
 
-/** That work's licence notice, word for word from the repository's LICENSE (MIT). */
-internal const val LUNA_UPSTREAM_LICENCE =
+/** The licence notice, word for word the repository's LICENSE (SupportLinksTest compares them). */
+internal const val LUNA_LICENCE =
     "MIT License\n" +
     "\n" +
     "Copyright (c) 2026 Giton22\n" +

@@ -9,7 +9,7 @@
 
     <string name="moon_desktop_quick_open">megnyitás</string>
 
-    <string name="moon_desktop_about_free">Szabad és nyílt forráskódú. A Hold a NASA térképei alapján készült.</string>
+    <string name="moon_desktop_about_free">Szabad és nyílt forráskódú.</string>
 
     <string name="moon_desktop_web_opening">Az oldal megnyitása folyamatban</string>
     <string name="moon_desktop_web_failed_title">Ez az oldal nem nyílt meg</string>

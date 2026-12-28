@@ -19,8 +19,6 @@ on:
       - ".github/workflows/linux-checks.yml"
       - ".github/workflows/release.yml"
       - ".github/actions/apt-install/**"
-      # The credits script's test runs in the checks.
-      - ".github/scripts/**"
       - "gradlew*"
   pull_request:
     paths: *paths

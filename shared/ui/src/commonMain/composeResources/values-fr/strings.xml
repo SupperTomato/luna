@@ -184,13 +184,6 @@
     <string name="settings_section_support">Soutenir</string>
     <string name="settings_support_star">Mettre une étoile sur GitHub</string>
     <string name="settings_support_star_detail">Une étoile aide d’autres personnes à trouver Luna.</string>
-    <string name="settings_credits">Contributeurs</string>
-    <string name="settings_credits_detail">Toutes les personnes dont le travail est dans Luna.</string>
-    <string name="settings_credits_intro">Luna est gratuite et open source. Voici les personnes dont le travail en fait partie. Merci à toutes.</string>
-    <string name="settings_credits_maintainers">Mainteneurs</string>
-    <string name="settings_credits_contributors">Contributeurs</string>
-    <string name="settings_credits_all">Tous les contributeurs</string>
-    <string name="settings_credits_all_detail">Les commits de chacun, sur GitHub.</string>
     <string name="support_card_title">Luna vous plaît ?</string>
     <string name="support_card_detail">Une étoile aide d’autres personnes à trouver Luna.</string>
     <string name="support_card_star">Étoile</string>

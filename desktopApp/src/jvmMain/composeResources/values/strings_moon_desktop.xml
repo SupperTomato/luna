@@ -13,8 +13,8 @@
     <!-- The quick entry, after the Enter key, while a chat found by its name is picked: “Enter to open”. -->
     <string name="moon_desktop_quick_open">to open</string>
 
-    <!-- The About window, under the credit for the work Luna contains, which shared/ui’s catalogue has. -->
-    <string name="moon_desktop_about_free">Free and open source. The Moon is drawn from NASA’s maps.</string>
+    <!-- The About window, under what Luna is. -->
+    <string name="moon_desktop_about_free">Free and open source.</string>
 
     <!-- A plugin’s page in the app’s own browser, on its way and when it doesn’t come. -->
     <string name="moon_desktop_web_opening">Opening the page</string>

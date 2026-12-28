@@ -11,8 +11,7 @@ import org.w3c.dom.Element
  * The app is called Luna. No string resource, in any of the app's catalogues and languages, may still call it by
  * its old names ([OLD_NAMES]), and every launcher label (`app_name`) is Luna.
  *
- * Allowed, because it isn't the app's name: what the push plugin is called on the gateway. The credit line on About
- * (`luna_credit_based_on`) names whose work Luna contains in every language, as the MIT licence asks. Comments
+ * Allowed, because it isn't the app's name: what the push plugin is called on the gateway. Comments
  * (translator notes, which may quote class names) aren't read here.
  * The old names are built from their bytes, so this file doesn't name them (LunaRebrandGuardTest).
  */
@@ -25,8 +24,6 @@ class LunaNameGuardTest {
 
     /** The one identifier kept on purpose (see the class doc); everything else naming the old app fails. */
     private val identifiers = listOf("$older-push")
-
-    private val creditKey = "luna_credit_based_on"
 
     private fun catalogues(): List<File> {
         val roots = listOf(
@@ -63,18 +60,12 @@ class LunaNameGuardTest {
         val files = catalogues()
         assertTrue(files.size > 300, "Found only ${files.size} string files under ${repo.path}")
         val problems = mutableListOf<String>()
-        var credits = 0
         files.forEach { file ->
             texts(file).forEach { (name, text) ->
-                if (name == creditKey) {
-                    credits++
-                    if ("Giton22" !in text || "MIT" !in text) problems += "${file.parentFile.name}/${file.name}: $name should name the author and the licence"
-                }
                 val rest = identifiers.fold(text) { acc, id -> acc.replace(id, "") }
                 if (oldName.containsMatchIn(rest)) problems += "${file.parentFile.name}/${file.name}: $name: $text"
             }
         }
-        assertEquals(7, credits, "The credit line should be in all 7 languages")
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 

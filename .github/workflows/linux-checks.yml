@@ -33,8 +33,6 @@ jobs:
           -Dkotlin.daemon.jvmargs="-Xmx3g"
           :shared:core:jvmTest :shared:designsystem:jvmTest :shared:ui:jvmTest
           :shared:wearlink:jvmTest :desktopApp:jvmTest :desktopApp:compileKotlinJvm
-      - name: Credits script
-        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
       # Without Pillow the installed-smoke tests skip, and no other job runs them.
       - uses: ./.github/actions/apt-install
         with:

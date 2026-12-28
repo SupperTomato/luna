@@ -53,7 +53,6 @@ import dev.hermeskotlin.desktop.resources.*
 import dev.hermeskotlin.ui.KeyCaps
 import dev.hermeskotlin.ui.LunaTheme
 import dev.hermeskotlin.ui.components.PageGutter
-import dev.hermeskotlin.ui.lunaCredit
 import org.jetbrains.compose.resources.stringResource
 
 internal val LUNA_ABOUT_SIZE = DpSize(640.dp, 400.dp)
@@ -115,7 +114,6 @@ internal fun LunaAboutContent(version: String?, onClose: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
                 Text(stringResource(Res.string.luna_about_line), style = Theme[typography][body], color = Theme[colors][text])
                 Spacer(Modifier.height(12.dp))
-                Text(lunaCredit(), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
                 Text(stringResource(Res.string.moon_desktop_about_free), style = Theme[typography][bodySmall], color = Theme[colors][textTertiary])
             }
             Row(

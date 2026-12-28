@@ -31,7 +31,7 @@
     <string name="luna_settings_backup_detail">文件、网关、设置同步</string>
     <string name="luna_settings_about">关于 Luna</string>
     <string name="luna_settings_about_detail">版本 %1$s</string>
-    <string name="luna_settings_about_detail_unknown">版本、更新、致谢</string>
+    <string name="luna_settings_about_detail_unknown">版本、更新、许可证</string>
     <string name="luna_settings_desktop_detail">窗口、托盘、快捷键、缩放</string>
     <string name="luna_settings_chats_reading">阅读</string>
     <string name="luna_settings_chats_reading_detail">推理、工具、时间戳、链接</string>
@@ -88,7 +88,6 @@
     <string name="luna_settings_group_sync">同步</string>
     <string name="luna_settings_group_luna">Luna</string>
     <string name="luna_settings_group_hermes">Hermes</string>
-    <string name="luna_settings_group_community">社区</string>
     <string name="luna_settings_group_voice_chat">语音对话</string>
     <string name="luna_settings_group_hands_free">免提</string>
     <string name="luna_settings_group_bedside">床头</string>

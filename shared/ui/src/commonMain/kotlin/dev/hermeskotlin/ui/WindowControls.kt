@@ -21,9 +21,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.hermeskotlin.ui.resources.Res
-import dev.hermeskotlin.ui.resources.luna_credit_based_on
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * A desktop window's top edge, which has no bar of its own: the screens run up to it, and the window's buttons sit over
@@ -101,7 +98,3 @@ fun WindowScreens(titleBar: TitleBar?, zoom: Float, content: @Composable () -> U
 
 /** From this width a chat's head and the window's buttons stand on one line with room left for the chat's name. */
 private val SHARED_ROW_FROM = 640.dp
-
-/** Whose work Luna contains, as Settings' About credits it, for the desktop's About window: one text, in one catalogue. */
-@Composable
-fun lunaCredit(): String = stringResource(Res.string.luna_credit_based_on)

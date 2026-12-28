@@ -20,10 +20,9 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class SupportSectionTest {
     @Test
-    fun aStarFromSettingsEndsTheCardButOpeningCreditsDoesNot() = runComposeUiTest {
+    fun aStarFromSettingsEndsTheCard() = runComposeUiTest {
         val opened = mutableListOf<String>()
         var dismissed = 0
-        var credits = 0
         setContent {
             ProvideAppLanguage("en") {
                 HermesTheme(ColorScheme.Light) {
@@ -35,17 +34,14 @@ class SupportSectionTest {
                         },
                         LocalSupportOffer provides SupportOffer(show = true) { dismissed++ },
                     ) {
-                        SupportSection(onOpenCredits = { credits++ })
+                        SupportSection()
                     }
                 }
             }
         }
         waitUntil { onAllNodes(hasText("Star on GitHub")).fetchSemanticsNodes().isNotEmpty() }
 
-        onNodeWithText("Contributors").performClick()
-        assertEquals(1, credits)
         assertEquals(0, dismissed)
-
         onNodeWithText("Star on GitHub").performClick()
         assertEquals(listOf(REPO_URL), opened)
         assertEquals(1, dismissed)

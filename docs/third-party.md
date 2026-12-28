@@ -1,6 +1,6 @@
-# Pictures, icons and typefaces
+# Third-party licences
 
-What Luna ships that others made, and where it is kept.
+The pictures, icons and typefaces Luna ships, and the licence each is under.
 
 | What | From | Licence |
 |---|---|---|

@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -168,7 +167,6 @@ internal class LunaSettingsDeps(
     val onOpenStartInstruction: () -> Unit = {},
     val onOpenConnectedDevices: () -> Unit = {},
     val onOpenSidebarPages: () -> Unit = {},
-    val onOpenCredits: () -> Unit = {},
     val onOpenVault: () -> Unit = {},
     val gatewayAdminRows: @Composable () -> Unit = {},
     val suggestions: SuggestionsPlugin = SuggestionsPlugin.Checking,
@@ -1596,12 +1594,9 @@ private fun AboutPage(d: LunaSettingsDeps) {
             // Whether this Hermes has the skill about Luna, and Add it (agents4/LunaSkillOffer.kt).
             dev.hermeskotlin.ui.agents4.LunaSkillSettingsRows()
         }
-        LunaGroup(stringResource(Res.string.luna_settings_group_community), flat = true) {
-            val uriHandler = LocalUriHandler.current
-        }
-        SupportSection(d.onOpenCredits)
-        // Whose work Luna contains, and its MIT notice (LunaUpstreamCredit.kt): last on the page.
-        LunaGroup(null, flat = true) { LunaUpstreamCredit() }
+        SupportSection()
+        // The licence notice every copy of Luna carries (LunaLicenceNotice.kt): last on the page.
+        LunaGroup(null, flat = true) { LunaLicenceNotice() }
     }
 }
 

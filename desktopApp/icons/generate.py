@@ -1,7 +1,7 @@
 """Regenerate the desktop's icons from luna-art.webp.
 
 Run python3 desktopApp/icons/generate.py with Pillow 10+. The art is the launcher icon's middle, as a launcher shows it
-before cutting it to a shape: a rendering of the Moon (docs/CREDITS.md). Nothing is drawn at build time.
+before cutting it to a shape: a rendering of the Moon (docs/third-party.md). Nothing is drawn at build time.
 """
 
 from pathlib import Path

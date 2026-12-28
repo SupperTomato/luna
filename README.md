@@ -17,7 +17,7 @@ Chat with your agent, talk to it, and approve what it wants&nbsp;to&nbsp;do.
 
 Android 8.0 or newer &nbsp;·&nbsp; Wear OS 3 or newer &nbsp;·&nbsp; Windows, macOS and Linux (experimental)
 
-[Get Luna](#get-luna) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [For developers](#for-developers) &nbsp;·&nbsp; [Credits](#credits)
+[Get Luna](#get-luna) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [For developers](#for-developers) &nbsp;·&nbsp; [License](#license)
 
 </div>
 
@@ -292,33 +292,10 @@ The scene names are the `PreviewScene` values in
 
 </details>
 
-## Credits
-
-Thank you to everyone whose work is in Luna.
-
-**Maintainer:** [SupperTomato](https://github.com/SupperTomato)
-
-**Contributors:** [Giton22](https://github.com/Giton22), [StavenCross](https://github.com/StavenCross),
-[AlexGreenUK](https://github.com/AlexGreenUK), [StefanoHernandez](https://github.com/StefanoHernandez),
-[Rockey011](https://github.com/Rockey011), [faultoverload](https://github.com/faultoverload),
-[jcrabapple](https://github.com/jcrabapple), [asmodaydoescoding](https://github.com/asmodaydoescoding),
-[goetterbote2342](https://github.com/goetterbote2342), [oriolj](https://github.com/oriolj),
-[0rcasec](https://github.com/0rcasec), [guberm](https://github.com/guberm), [matanrom](https://github.com/matanrom),
-[jaffer1979](https://github.com/jaffer1979), [vdexter221](https://github.com/vdexter221),
-[smhc](https://github.com/smhc), [maxdewald](https://github.com/maxdewald),
-[kiwipaulrob](https://github.com/kiwipaulrob), [humbledude](https://github.com/humbledude),
-[crabiosa](https://github.com/crabiosa), [ZeroOttantotto](https://github.com/ZeroOttantotto),
-[subhashhhhhh](https://github.com/subhashhhhhh), [rusty4444](https://github.com/rusty4444),
-[lamahuissn-web](https://github.com/lamahuissn-web), [danno131313](https://github.com/danno131313),
-[Aquillum](https://github.com/Aquillum) and [palominoz](https://github.com/palominoz)
-
-The Moon is NASA's, from the [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720). Icons are from
-[Phosphor](https://phosphoricons.com), and the typefaces are Newsreader, Hanken Grotesk and IBM Plex Mono. Their licences are in
-[docs/CREDITS.md](docs/CREDITS.md).
-
 ## License
 
-Luna is under the [MIT License](LICENSE).
+Luna is under the [MIT License](LICENSE). The licenses of the icons and typefaces it ships are in
+[docs/third-party.md](docs/third-party.md).
 
 It is an independent project, not made or endorsed by Nous Research. "Hermes" and "Hermes Agent" are names of their project,
 and Luna uses them only to say what it works with.

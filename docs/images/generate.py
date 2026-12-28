@@ -8,7 +8,7 @@ Run the snapshot tests, then this, with Pillow 10+ and NumPy:
     python3 docs/images/generate.py
 
 Every screen shows sample data. The README's pictures come twice, `-night` and `-day`, and have no ground of their own:
-GitHub shows the one that goes with the reader's theme, on its own page. The Moon is the app's (docs/CREDITS.md), and so
+GitHub shows the one that goes with the reader's theme, on its own page. The Moon is the app's (docs/third-party.md), and so
 are the typefaces. A path given as an argument names another tree to take the snapshots from, or a folder of them.
 """
 

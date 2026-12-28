@@ -31,7 +31,7 @@
     <string name="luna_settings_backup_detail">Fájlok, gateway, beállítások szinkronja</string>
     <string name="luna_settings_about">A Luna névjegye</string>
     <string name="luna_settings_about_detail">%1$s verzió</string>
-    <string name="luna_settings_about_detail_unknown">Verzió, frissítések, közreműködők</string>
+    <string name="luna_settings_about_detail_unknown">Verzió, frissítések, licenc</string>
     <string name="luna_settings_desktop_detail">Ablak, tálca, billentyűk, nagyítás</string>
     <string name="luna_settings_chats_reading">Olvasás</string>
     <string name="luna_settings_chats_reading_detail">Gondolkodás, eszközök, időbélyegek, linkek</string>
@@ -88,7 +88,6 @@
     <string name="luna_settings_group_sync">Szinkronizálás</string>
     <string name="luna_settings_group_luna">Luna</string>
     <string name="luna_settings_group_hermes">Hermes</string>
-    <string name="luna_settings_group_community">Közösség</string>
     <string name="luna_settings_group_voice_chat">Hangcsevegés</string>
     <string name="luna_settings_group_hands_free">Kihangosítás</string>
     <string name="luna_settings_group_bedside">Éjjeli mód</string>

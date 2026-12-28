@@ -184,13 +184,6 @@
     <string name="settings_section_support">Apoyo</string>
     <string name="settings_support_star">Dale una estrella en GitHub</string>
     <string name="settings_support_star_detail">Una estrella ayuda a otras personas a encontrar Luna.</string>
-    <string name="settings_credits">Colaboradores</string>
-    <string name="settings_credits_detail">Todas las personas cuyo trabajo está en Luna.</string>
-    <string name="settings_credits_intro">Luna es gratuita y de código abierto. Estas son las personas cuyo trabajo está en ella. Gracias a todas.</string>
-    <string name="settings_credits_maintainers">Mantenedores</string>
-    <string name="settings_credits_contributors">Colaboradores</string>
-    <string name="settings_credits_all">Todos los colaboradores</string>
-    <string name="settings_credits_all_detail">Los commits de todos, en GitHub.</string>
     <string name="support_card_title">¿Te gusta Luna?</string>
     <string name="support_card_detail">Una estrella ayuda a otras personas a encontrar Luna.</string>
     <string name="support_card_star">Estrella</string>

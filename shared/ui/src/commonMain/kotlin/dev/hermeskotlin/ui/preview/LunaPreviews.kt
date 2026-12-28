@@ -158,7 +158,6 @@ import dev.hermeskotlin.ui.sessions.SubscriptionUsageView
 import dev.hermeskotlin.ui.settings.AppIconScreen
 import dev.hermeskotlin.ui.settings.ConnectedDevicesView
 import dev.hermeskotlin.ui.settings.ConnectionCheckSheet
-import dev.hermeskotlin.ui.settings.CreditsView
 import dev.hermeskotlin.ui.settings.GatewayInfo
 import dev.hermeskotlin.ui.settings.SettingsView
 import dev.hermeskotlin.ui.settings.SidebarPagesView
@@ -216,7 +215,6 @@ enum class PreviewScene(val label: String) {
     BotEditor("Editing a bot"),
     Settings("Settings"),
     AppIcons("The app icons"),
-    Credits("Contributors"),
     StartInstruction("The starting instruction for new chats"),
     BackupExport("Exporting a backup: what to include, and its passphrase"),
     BackupPreview("A backup about to be restored: where it's from and what it changes"),
@@ -410,7 +408,6 @@ fun LunaPreview(
                     )
                 }
                 PreviewScene.AppIcons -> AppIconScreen(onBack = {})
-                PreviewScene.Credits -> CreditsView(onBack = {})
                 PreviewScene.Threads -> OpenSidebar {
                     SessionsSidebarSample(
                         ChatSamples.threadSessions(),
@@ -1169,10 +1166,6 @@ private fun VaultAddPreview() = LunaPreview(PreviewScene.VaultAdd)
 @Preview(widthDp = 412, heightDp = 892)
 @Composable
 private fun SidebarPagesPreview() = LunaPreview(PreviewScene.SidebarPages)
-
-@Preview(widthDp = 412, heightDp = 892)
-@Composable
-private fun CreditsPreview() = LunaPreview(PreviewScene.Credits)
 
 @Preview(widthDp = 412, heightDp = 892)
 @Composable

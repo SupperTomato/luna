@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- About: whose work Luna contains, as its MIT licence asks -->
-    <string name="luna_credit_based_on">包含 Giton22 的作品（MIT 许可证）</string>
-    <string name="luna_credit_show_licence">显示许可证</string>
-    <string name="luna_credit_hide_licence">隐藏许可证</string>
+    <!-- About: the MIT licence's notice, behind a tap -->
+    <string name="luna_licence_title">开源许可证</string>
+    <string name="luna_licence_show">显示许可证</string>
+    <string name="luna_licence_hide">隐藏许可证</string>
 </resources>

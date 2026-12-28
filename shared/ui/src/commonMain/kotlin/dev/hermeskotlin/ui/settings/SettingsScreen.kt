@@ -215,7 +215,6 @@ fun SettingsScreen(
     // Saveable, and open again after a pick redraws the screens, so a new language shows on the page it was picked on.
     var languageOpen by rememberSaveable { mutableStateOf(LanguagePageReturn.take()) }
     var connectedDevicesOpen by remember { mutableStateOf(false) }
-    var creditsOpen by remember { mutableStateOf(false) }
     // Saveable (only the flag, never the form): rotation or night-mode keeps Saved logins open with the view model's form.
     var vaultOpen by rememberSaveable { mutableStateOf(false) }
     val admin = rememberGatewayAdminPages()
@@ -232,10 +231,10 @@ fun SettingsScreen(
     val importBackup = rememberBackupFilePicker(onPicked = backup::openFile, onError = backup::openFailed)
     // Notifications anywhere asked for from a restore's summary: the same question its switch asks.
     var pushAsked by remember { mutableStateOf(false) }
-    PlatformBackHandler(enabled = !checkOpen && !phoneToolsOpen && !appIconOpen && !startInstructionOpen && !callTargetOpen && !languageOpen && !connectedDevicesOpen && !sidebarPagesOpen && !creditsOpen && !vaultOpen && !backupOpen && !admin.open, onBack = onBack)
+    PlatformBackHandler(enabled = !checkOpen && !phoneToolsOpen && !appIconOpen && !startInstructionOpen && !callTargetOpen && !languageOpen && !connectedDevicesOpen && !sidebarPagesOpen && !vaultOpen && !backupOpen && !admin.open, onBack = onBack)
     // A page opened over Settings takes the keyboard from the search, so nothing typed there lands in a hidden query.
     val focus = LocalFocusManager.current
-    val pageOver = phoneToolsOpen || appIconOpen || startInstructionOpen || callTargetOpen || languageOpen || connectedDevicesOpen || sidebarPagesOpen || creditsOpen || vaultOpen || backupOpen || admin.open
+    val pageOver = phoneToolsOpen || appIconOpen || startInstructionOpen || callTargetOpen || languageOpen || connectedDevicesOpen || sidebarPagesOpen || vaultOpen || backupOpen || admin.open
     LaunchedEffect(pageOver) { if (pageOver) focus.clearFocus() }
     // Signing out and removing a gateway ask for the fingerprint or screen lock first while Confirm Allow is on (approvals3).
     val danger = rememberApprovals3Danger()
@@ -285,7 +284,6 @@ fun SettingsScreen(
         onOpenStartInstruction = { startInstructionOpen = true },
         onOpenConnectedDevices = { connectedDevicesOpen = true },
         onOpenSidebarPages = { sidebarPagesOpen = true },
-        onOpenCredits = { creditsOpen = true },
         onOpenVault = { vaultOpen = true },
         gatewayAdminRows = { GatewayAdminSettingsRows(admin) },
         suggestions = suggestions,
@@ -326,7 +324,6 @@ fun SettingsScreen(
     Push4SettingsOverlay(settings, viewModel::update, gateway.gatewayUrl)
     Approvals3SettingsOverlay(settings, viewModel::update, gateway, profile)
     if (languageOpen) LanguageScreen(onBack = { languageOpen = false })
-    if (creditsOpen) CreditsScreen(onBack = { creditsOpen = false })
     if (vaultOpen) VaultScreen(gateway, profile, onBack = { vaultOpen = false }, onRegisterClose = onRegisterVaultClose)
     GatewayAdminOverlays(admin, gateway, profile, onOpenSession)
     BackupPages(
@@ -482,7 +479,6 @@ internal fun SettingsView(
     onOpenStartInstruction: () -> Unit = {},
     onOpenConnectedDevices: () -> Unit = {},
     onOpenSidebarPages: () -> Unit = {},
-    onOpenCredits: () -> Unit = {},
     onOpenVault: () -> Unit = {},
     /** Gateway admin and the diagnostics log, under Account. */
     gatewayAdminRows: @Composable () -> Unit = {},
@@ -536,7 +532,6 @@ internal fun SettingsView(
         onOpenStartInstruction = onOpenStartInstruction,
         onOpenConnectedDevices = onOpenConnectedDevices,
         onOpenSidebarPages = onOpenSidebarPages,
-        onOpenCredits = onOpenCredits,
         onOpenVault = onOpenVault,
         gatewayAdminRows = gatewayAdminRows,
         suggestions = suggestions,

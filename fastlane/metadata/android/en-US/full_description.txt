@@ -18,4 +18,4 @@ It works over local Wi-Fi, Tailscale, or HTTPS, including gateways behind Cloudf
 
 Source code: https://github.com/SupperTomato/luna
 
-Luna is an independent, MIT-licensed project and is not made or endorsed by Nous Research. It contains work by Giton22 (MIT licence).
+Luna is an independent, MIT-licensed project and is not made or endorsed by Nous Research.

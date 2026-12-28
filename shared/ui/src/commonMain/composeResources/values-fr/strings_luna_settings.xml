@@ -31,7 +31,7 @@
     <string name="luna_settings_backup_detail">Fichiers, gateway, synchro des réglages</string>
     <string name="luna_settings_about">À propos de Luna</string>
     <string name="luna_settings_about_detail">Version %1$s</string>
-    <string name="luna_settings_about_detail_unknown">Version, mises à jour, crédits</string>
+    <string name="luna_settings_about_detail_unknown">Version, mises à jour, licence</string>
     <string name="luna_settings_desktop_detail">Fenêtre, zone de notification, touches, zoom</string>
     <string name="luna_settings_chats_reading">Lecture</string>
     <string name="luna_settings_chats_reading_detail">Raisonnement, outils, horodatage, liens</string>
@@ -88,7 +88,6 @@
     <string name="luna_settings_group_sync">Synchronisation</string>
     <string name="luna_settings_group_luna">Luna</string>
     <string name="luna_settings_group_hermes">Hermes</string>
-    <string name="luna_settings_group_community">Communauté</string>
     <string name="luna_settings_group_voice_chat">Chat vocal</string>
     <string name="luna_settings_group_hands_free">Mains libres</string>
     <string name="luna_settings_group_bedside">Chevet</string>

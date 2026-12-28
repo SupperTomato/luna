@@ -85,8 +85,7 @@
     <string name="moon_settings_usage_off">Sin tokens bajo las respuestas</string>
     <string name="moon_settings_wake_off">No atiende a su nombre</string>
 
-    <!-- The small pages: credits, the menu's pages, the starting instruction and the watch. -->
-    <string name="moon_settings_credits_open">Cada nombre abre su página en GitHub.</string>
+    <!-- The small pages: the menu's pages, the starting instruction and the watch. -->
     <string name="moon_settings_pages_order">Arrastra una página por su tirador para moverla en el menú.</string>
     <string name="moon_settings_page_move">Arrastra %1$s para reordenar</string>
     <string name="moon_settings_start_what">Cada chat nuevo en Luna le dice esto primero al agente.</string>

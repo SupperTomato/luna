@@ -184,13 +184,6 @@
     <string name="settings_section_support">支持</string>
     <string name="settings_support_star">在 GitHub 上加星</string>
     <string name="settings_support_star_detail">一颗星能帮助更多人找到 Luna。</string>
-    <string name="settings_credits">贡献者</string>
-    <string name="settings_credits_detail">所有为 Luna 付出过劳动的人。</string>
-    <string name="settings_credits_intro">Luna 免费且开源。这里列出了为它付出过劳动的人。感谢每一位。</string>
-    <string name="settings_credits_maintainers">维护者</string>
-    <string name="settings_credits_contributors">贡献者</string>
-    <string name="settings_credits_all">所有贡献者</string>
-    <string name="settings_credits_all_detail">每个人的提交记录，在 GitHub 上。</string>
     <string name="support_card_title">喜欢 Luna 吗？</string>
     <string name="support_card_detail">一颗星能帮助更多人找到 Luna。</string>
     <string name="support_card_star">加星</string>

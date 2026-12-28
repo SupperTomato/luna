@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- About: whose work Luna contains, as its MIT licence asks -->
-    <string name="luna_credit_based_on">Giton22 munkáját is tartalmazza (MIT-licenc)</string>
-    <string name="luna_credit_show_licence">Licenc megjelenítése</string>
-    <string name="luna_credit_hide_licence">Licenc elrejtése</string>
+    <!-- About: the MIT licence's notice, behind a tap -->
+    <string name="luna_licence_title">Nyílt forráskódú licenc</string>
+    <string name="luna_licence_show">Licenc megjelenítése</string>
+    <string name="luna_licence_hide">Licenc elrejtése</string>
 </resources>

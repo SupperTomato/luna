@@ -18,7 +18,7 @@ kotlin {
         // module's merged Android resources (the bundled fonts) rather than stubs.
         withHostTest { isIncludeAndroidResources = true }
         // For the bundled fonts in res/font (licences: HANKEN-GROTESK-OFL.txt, NEWSREADER-OFL.txt, PLEX-MONO-OFL.txt)
-        // and the pictures in res/drawable-nodpi (docs/CREDITS.md).
+        // and the pictures in res/drawable-nodpi (docs/third-party.md).
         androidResources { enable = true }
     }
     // The desktop app (experimental). Lambdas as classes, which the app's warm-up loads ahead (see shared/ui).
