@@ -64,6 +64,7 @@ uses. The protocol itself is described in [hermes-protocol-research.md](hermes-p
 - [x] `Switch` and `SegmentedControl`; a pure black dark scheme (`PureBlack`)
 - [x] The app mark (`LunaMark`), also the launcher, themed and notification icons
 - [x] Moonlight, Luna's own look, on the phone, the desktop and the watch: true black Night and silver Day, the real Moon on Home, copper for what needs you, Talk at the Moon's edge, Ask, find and talk in one dock, Newsreader and Hanken Grotesk, Phosphor icons
+- [x] Motion: Settings pages turn the way you go, a closed page gives the one under it back, Home comes forward after signing in, the bar's moon rolls from place to place, the Moon rises on Home when Luna starts, chats glide to their new places, and on Android the chat follows a back swipe. None of it with the system's animations off, in battery saver or in the E Ink look
 - [x] Its own name, icon, app id (`io.github.suppertomato.luna`) and deep links (`luna://`)
 - [x] `DropdownMenu`, and `Toast` with an action ("Archived · Undo")
 - [ ] Chat bubble, tool card, approval card as design-system components (they live in `shared/ui` for now)

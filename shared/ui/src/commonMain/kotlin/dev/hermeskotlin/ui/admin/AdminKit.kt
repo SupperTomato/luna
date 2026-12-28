@@ -84,6 +84,7 @@ import dev.hermeskotlin.ui.resources.app_try_again
 import dev.hermeskotlin.ui.resources.common_cancel
 import dev.hermeskotlin.ui.resources.gwadmin_load_failed
 import dev.hermeskotlin.ui.resources.gwadmin_refresh
+import dev.hermeskotlin.ui.shell.opensOver
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -105,6 +106,7 @@ internal fun AdminScaffold(
             .fillMaxSize()
             .background(Theme[colors][background])
             .halo()
+            .opensOver()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding(),
         contentAlignment = Alignment.TopCenter,

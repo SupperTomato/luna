@@ -31,6 +31,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.window.OnBackInvokedDispatcher
 import androidx.core.content.ContextCompat
 import dev.hermeskotlin.android.R
 import dev.hermeskotlin.android.atNight
@@ -98,6 +99,10 @@ class PhoneCameraActivity : Activity() {
         countdown = intent.getIntExtra(EXTRA_COUNTDOWN, 3)
         videoSeconds = intent.getIntExtra(EXTRA_SECONDS, 10)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // From Android 13 on Back comes this way; onBackPressed is then never asked.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { onCancel() }
+        }
         buildViews()
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             return done(CameraOutcome.Failed("Luna may not use the camera; the user can allow it in Settings › Phone tools."))

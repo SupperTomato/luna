@@ -20,6 +20,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,6 +47,7 @@ import dev.hermeskotlin.designsystem.components.SidebarState
 import dev.hermeskotlin.designsystem.components.lunaMotionAllowed
 import dev.hermeskotlin.designsystem.components.rememberHeadFold
 import dev.hermeskotlin.ui.PlatformBackHandler
+import dev.hermeskotlin.ui.PlatformBackSwipe
 import dev.hermeskotlin.ui.coverPointer
 import dev.hermeskotlin.ui.isDesktop
 
@@ -74,6 +76,10 @@ class LunaShellState internal constructor(val sidebar: SidebarState, homeShown: 
     var homeShown by mutableStateOf(homeShown)
         private set
 
+    /** How far a back swipe over the chat has come, 0 to 1, while the finger can still think better of it. */
+    var backSwipe by mutableFloatStateOf(0f)
+        internal set
+
     /** The chat list is in view: Home on a phone, the docked sidebar left open on a wide screen. */
     val listShown: Boolean get() = if (docked) sidebar.isOpen else homeShown
 
@@ -98,6 +104,7 @@ class LunaShellState internal constructor(val sidebar: SidebarState, homeShown: 
     /** Home, at once (the phone's Back from the chat). */
     fun showHome() {
         homeShown = true
+        backSwipe = 0f
     }
 }
 
@@ -149,7 +156,7 @@ fun LunaShellLayout(
                 onDockedWidthChange = onDockedWidthChange,
             ) { movableContent() }
         } else {
-            LunaPhoneFrame(shell.homeShown, home = movableList, chat = movableContent)
+            LunaPhoneFrame(shell.homeShown, shell.backSwipe, home = movableList, chat = movableContent)
         }
     }
 }
@@ -165,12 +172,14 @@ fun lunaListDocks(width: Dp, height: Dp, sideInsets: Dp, listWidth: Dp): Boolean
 /**
  * A phone's two screens, one at a time. Home is the ground everything starts from, and a chat comes forward out of it:
  * Home passes by and is gone before the chat is there, so their words never cross, and Back takes the same way home. The
- * one out of sight is out of reach too: no screen reader, no keyboard focus, no touch.
+ * one out of sight is out of reach too: no screen reader, no keyboard focus, no touch. Under a back swipe ([swipe]) the chat
+ * draws away with the finger, and settles again when it lets go.
  */
 @Composable
-private fun LunaPhoneFrame(homeShown: Boolean, home: @Composable () -> Unit, chat: @Composable () -> Unit) {
+private fun LunaPhoneFrame(homeShown: Boolean, swipe: Float, home: @Composable () -> Unit, chat: @Composable () -> Unit) {
     val still = LocalLunaMotion.current == false
     val forward by animateFloatAsState(if (homeShown) 0f else 1f, if (still) snap() else tween(FORWARD_MILLIS, easing = FORWARD), label = "chat forward")
+    val drawn by animateFloatAsState(if (still) 0f else swipe, if (still || swipe > 0f) snap() else tween(FORWARD_MILLIS, easing = FORWARD), label = "back swipe")
     Box(Modifier.fillMaxSize().background(Theme[colors][background])) {
         Box(
             Modifier
@@ -189,8 +198,8 @@ private fun LunaPhoneFrame(homeShown: Boolean, home: @Composable () -> Unit, cha
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    alpha = ((forward - PASSED) / (1f - PASSED)).coerceIn(0f, 1f)
-                    val near = 1f - PASSING * (1f - forward)
+                    alpha = ((forward - PASSED) / (1f - PASSED)).coerceIn(0f, 1f) * (1f - SWIPE_DIMS * drawn)
+                    val near = 1f - PASSING * (1f - forward) - SWIPE_DRAWS * drawn
                     scaleX = near
                     scaleY = near
                 }
@@ -202,7 +211,7 @@ private fun LunaPhoneFrame(homeShown: Boolean, home: @Composable () -> Unit, cha
 
 /**
  * A page that takes another's place comes forward as a chat does out of Home: each time [what] changes, what is drawn
- * here grows the last bit to its size out of the ground it stands on. The first one is simply there, unless it is itself
+ * here grows the last bit to its size out of the ground it stands on, in sight from its first frame ([shownFrom]). The first one is simply there, unless it is itself
  * what was opened ([opened]). Give it to what stands on a ground of its own, so that two pages' words never cross.
  */
 @Composable
@@ -214,7 +223,7 @@ internal fun Modifier.comesForward(what: Any?, opened: Boolean = false): Modifie
     }
     LaunchedEffect(along) { along.animateTo(1f, tween(PAGE_MILLIS, easing = FORWARD)) }
     return graphicsLayer {
-        alpha = along.value
+        alpha = shownFrom(along.value)
         val near = 1f - PAGE_PASSING * (1f - along.value)
         scaleX = near
         scaleY = near
@@ -239,15 +248,19 @@ private class SeenPage {
 }
 
 /** A page's own way forward: shorter and slighter than a chat's, as pages are turned more often. */
-private const val PAGE_MILLIS = 240
-private const val PAGE_PASSING = 0.02f
+internal const val PAGE_MILLIS = 240
+internal const val PAGE_PASSING = 0.02f
 
 /** How long a chat takes to come forward, most of the way at once and settling after. */
 private const val FORWARD_MILLIS = 360
-private val FORWARD = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+internal val FORWARD = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /** How much larger Home gets as it passes, and how much smaller the chat starts. */
 private const val PASSING = 0.05f
+
+/** How much smaller and dimmer the chat is at the end of a back swipe. */
+private const val SWIPE_DRAWS = 0.14f
+private const val SWIPE_DIMS = 0.45f
 
 /** How far along Home has passed out of sight and the chat begins to show. */
 private const val PASSED = 0.3f
@@ -265,6 +278,6 @@ internal val Unreachable: Modifier = Modifier
  */
 @Composable
 fun LunaHomeBackHandler(shell: LunaShellState, chatShown: Boolean, onShowContent: () -> Unit, desktop: Boolean = isDesktop) {
-    PlatformBackHandler(enabled = !desktop && !shell.docked && !shell.homeShown && chatShown) { shell.showHome() }
+    PlatformBackSwipe(enabled = !desktop && !shell.docked && !shell.homeShown && chatShown, onProgress = { shell.backSwipe = it }) { shell.showHome() }
     PlatformBackHandler(enabled = desktop && shell.listOver) { onShowContent() }
 }

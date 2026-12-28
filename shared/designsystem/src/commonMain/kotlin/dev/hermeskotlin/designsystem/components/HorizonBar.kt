@@ -1,5 +1,10 @@
 package dev.hermeskotlin.designsystem.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -26,12 +31,16 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -48,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composeunstyled.Text
@@ -93,7 +103,7 @@ val HorizonBarVeil = 44.dp
 /**
  * The foot of every main page: a dark horizon with a line of light on its curve. On it stands one line to ask or find
  * anything ([askLabel], [onAsk]) with Talk at its end, and under that the app's places in words, the current one lit with
- * a small moon beneath it. [compact], for a window with little height, keeps the places and Talk and leaves the line out.
+ * a small moon beneath it, which rolls along to the next. [compact], for a window with little height, keeps the places and Talk and leaves the line out.
  *
  * It runs from edge to edge and under the system's bar; the page scrolls behind it into the dark ([Modifier.horizon]'s
  * veil), and leaves [HorizonBarHeight] clear at its end.
@@ -161,7 +171,7 @@ private fun Places(places: List<BarPlace>, modifier: Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val room = maxWidth / places.size.coerceAtLeast(1)
         val style = placeStyle(places, room)
-        Row(Modifier.fillMaxWidth().height(PLACE_HEIGHT).selectableGroup()) {
+        Row(Modifier.fillMaxWidth().height(PLACE_HEIGHT).placeMoon(places.indexOfFirst { it.selected }, places.size).selectableGroup()) {
             places.forEach { Place(it, style, Modifier.weight(1f)) }
         }
     }
@@ -169,8 +179,8 @@ private fun Places(places: List<BarPlace>, modifier: Modifier) {
 
 @Composable
 private fun Place(place: BarPlace, style: TextStyle, modifier: Modifier) {
-    val ink = Theme[colors][if (place.selected) textColor else textTertiary]
-    val lit = Theme[colors][accent]
+    val still = !lunaMotionAllowed()
+    val ink by animateColorAsState(Theme[colors][if (place.selected) textColor else textTertiary], if (still) snap() else tween(PLACE_LIGHTS_MILLIS), label = "place")
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(16.dp)
     Box(
@@ -198,7 +208,38 @@ private fun Place(place: BarPlace, style: TextStyle, modifier: Modifier) {
             )
             if (place.count > 0) Badge(place.count, Modifier.clearAndSetSemantics { })
         }
-        if (place.selected) Box(Modifier.align(Alignment.BottomCenter).offset(y = (-3).dp).size(5.dp).background(lit, CircleShape))
+    }
+}
+
+/**
+ * The small moon under the place [at] of [of]: to the next one it rolls along the horizon, its front ahead of its back, so
+ * it draws out on the way and is round again when it arrives. With no place lit (-1) it goes out where it stood.
+ */
+@Composable
+private fun Modifier.placeMoon(at: Int, of: Int): Modifier {
+    val still = !lunaMotionAllowed()
+    val stood = remember { mutableIntStateOf(at.coerceAtLeast(0)) }
+    if (at >= 0) stood.intValue = at
+    val there = stood.intValue.toFloat()
+    val quick by animateFloatAsState(there, if (still) snap() else spring(dampingRatio = 0.9f, stiffness = 700f), label = "moon, its front")
+    val slow by animateFloatAsState(there, if (still) snap() else spring(dampingRatio = 1f, stiffness = 240f), label = "moon, its back")
+    val shines by animateFloatAsState(if (at >= 0) 1f else 0f, if (still) snap() else tween(PLACE_LIGHTS_MILLIS), label = "moon, its light")
+    val lit = Theme[colors][accent]
+    return drawWithContent {
+        drawContent()
+        if (of == 0 || shines == 0f) return@drawWithContent
+        val room = size.width / of
+        val across = PLACE_MOON.toPx()
+        val from = (minOf(quick, slow) + 0.5f) * room
+        val to = (maxOf(quick, slow) + 0.5f) * room
+        val left = if (layoutDirection == LayoutDirection.Rtl) size.width - to else from
+        drawRoundRect(
+            lit,
+            topLeft = Offset(left - across / 2, size.height - PLACE_MOON_UP.toPx() - across),
+            size = Size(to - from + across, across),
+            cornerRadius = CornerRadius(across / 2),
+            alpha = shines,
+        )
     }
 }
 
@@ -295,6 +336,11 @@ private val PLACE_SIZE = 14.5.sp
 private val PLACE_MOST = 18.dp
 private val PLACE_LEAST = 11.5.dp
 private val PLACE_AIR = 6.dp
+
+/** The moon under the current place: how large, and how far over the bar's foot. */
+private val PLACE_MOON = 5.dp
+private val PLACE_MOON_UP = 3.dp
+private const val PLACE_LIGHTS_MILLIS = 180
 private val BADGE_ROOM = 24.dp
 
 private const val PRESS_TINT = 0.08f

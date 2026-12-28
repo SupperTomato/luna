@@ -159,6 +159,7 @@ import dev.hermeskotlin.ui.components.relativeTime
 import dev.hermeskotlin.ui.home.ledgerTime
 import dev.hermeskotlin.ui.isDesktop
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.shell.opensOver
 import dev.hermeskotlin.ui.windowControlsHeight
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.filterNotNull
@@ -1069,7 +1070,7 @@ internal fun DevicePage(
     content: @Composable () -> Unit,
 ) = LunaSettingsLook(LocalLunaSettingsTarget.current) {
     Box(
-        Modifier.fillMaxSize().background(Theme[colors][background]).halo().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
+        Modifier.fillMaxSize().background(Theme[colors][background]).halo().opensOver().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {

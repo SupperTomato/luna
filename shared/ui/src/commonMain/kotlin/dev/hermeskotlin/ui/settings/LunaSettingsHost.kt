@@ -50,6 +50,7 @@ import dev.hermeskotlin.designsystem.textSecondary
 import dev.hermeskotlin.ui.PlatformBackHandler
 import dev.hermeskotlin.ui.components.LunaPageHead
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.shell.turnsPage
 import dev.hermeskotlin.ui.windowControlsHeight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -144,57 +145,59 @@ internal fun LunaSettingsHost(d: LunaSettingsDeps, nav: LunaSettingsNav, onBack:
             contentAlignment = Alignment.TopCenter,
         ) {
             val page = nav.page
-            key(page) {
-                places.SaveableStateProvider(page.name) {
-                    val scroll = rememberScrollState()
-                    // New words show their matches from the top.
-                    LaunchedEffect(search, scroll) { snapshotFlow { search.text.toString() }.drop(1).collect { scroll.scrollTo(0) } }
-                    val fold = rememberHeadFold(page, lunaMotionAllowed())
-                    FoldsItsHead(fold) { Column(Modifier.widthIn(max = 640.dp).fillMaxSize().nestedScroll(fold)) {
-                        when (page) {
-                            LunaSettingsPage.Root -> {
-                                LunaPageHead(stringResource(Res.string.common_settings), { back() }, maxLines = 1)
-                                LunaSearchField(search, Modifier.padding(start = LunaPageGutter, end = LunaPageGutter, bottom = 12.dp))
+            Box(Modifier.fillMaxSize().turnsPage(page, nav.stack.size), contentAlignment = Alignment.TopCenter) {
+                key(page) {
+                    places.SaveableStateProvider(page.name) {
+                        val scroll = rememberScrollState()
+                        // New words show their matches from the top.
+                        LaunchedEffect(search, scroll) { snapshotFlow { search.text.toString() }.drop(1).collect { scroll.scrollTo(0) } }
+                        val fold = rememberHeadFold(page, lunaMotionAllowed())
+                        FoldsItsHead(fold) { Column(Modifier.widthIn(max = 640.dp).fillMaxSize().nestedScroll(fold)) {
+                            when (page) {
+                                LunaSettingsPage.Root -> {
+                                    LunaPageHead(stringResource(Res.string.common_settings), { back() }, maxLines = 1)
+                                    LunaSearchField(search, Modifier.padding(start = LunaPageGutter, end = LunaPageGutter, bottom = 12.dp))
+                                }
+                                LunaSettingsPage.Search -> {
+                                    LunaPageBar(stringResource(page.titleRes), onBack = { back() }, onSearch = null)
+                                    val focus = remember { FocusRequester() }
+                                    LunaSearchField(search, Modifier.padding(start = LunaPageGutter, end = LunaPageGutter, bottom = 12.dp).focusRequester(focus))
+                                    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+                                }
+                                else -> LunaPageBar(
+                                    stringResource(page.titleRes),
+                                    onBack = { back() },
+                                    onSearch = { nav.open(LunaSettingsPage.Search) },
+                                    category = page.category?.let { stringResource(it.titleRes) },
+                                )
                             }
-                            LunaSettingsPage.Search -> {
-                                LunaPageBar(stringResource(page.titleRes), onBack = { back() }, onSearch = null)
-                                val focus = remember { FocusRequester() }
-                                LunaSearchField(search, Modifier.padding(start = LunaPageGutter, end = LunaPageGutter, bottom = 12.dp).focusRequester(focus))
-                                LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-                            }
-                            else -> LunaPageBar(
-                                stringResource(page.titleRes),
-                                onBack = { back() },
-                                onSearch = { nav.open(LunaSettingsPage.Search) },
-                                category = page.category?.let { stringResource(it.titleRes) },
-                            )
-                        }
-                        Column(
-                            Modifier
-                                .fillMaxSize()
-                                .fadeWhereMore(scroll)
-                                .verticalScroll(scroll)
-                                .padding(start = LunaPageGutter, end = LunaPageGutter, top = 4.dp, bottom = 32.dp),
-                        ) {
-                            val searching = page == LunaSettingsPage.Search || (page == LunaSettingsPage.Root && query.isNotBlank())
-                            if (searching) {
-                                LunaSearchPane(d, query, openPage, openHit)
-                            } else if (page == LunaSettingsPage.Root) {
-                                LunaSettingsRoot(d, open)
-                            } else {
-                                CompositionLocalProvider(LocalLunaSettingsPage provides page) {
-                                    LunaSettingsPageBody(page, d, open)
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .fadeWhereMore(scroll)
+                                    .verticalScroll(scroll)
+                                    .padding(start = LunaPageGutter, end = LunaPageGutter, top = 4.dp, bottom = 32.dp),
+                            ) {
+                                val searching = page == LunaSettingsPage.Search || (page == LunaSettingsPage.Root && query.isNotBlank())
+                                if (searching) {
+                                    LunaSearchPane(d, query, openPage, openHit)
+                                } else if (page == LunaSettingsPage.Root) {
+                                    LunaSettingsRoot(d, open)
+                                } else {
+                                    CompositionLocalProvider(LocalLunaSettingsPage provides page) {
+                                        LunaSettingsPageBody(page, d, open)
+                                    }
                                 }
                             }
                         }
+                            TellsTheHead(scroll)
+                        }
+                        // Below the window's buttons, which sit over this corner.
+                        VerticalScrollbar(
+                            scroll,
+                            Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(top = windowControlsHeight() + 4.dp, bottom = 4.dp, end = 2.dp),
+                        )
                     }
-                        TellsTheHead(scroll)
-                    }
-                    // Below the window's buttons, which sit over this corner.
-                    VerticalScrollbar(
-                        scroll,
-                        Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(top = windowControlsHeight() + 4.dp, bottom = 4.dp, end = 2.dp),
-                    )
                 }
             }
         }

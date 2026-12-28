@@ -102,6 +102,7 @@ import dev.hermeskotlin.ui.components.PageCardSide
 import dev.hermeskotlin.ui.gateways.savedLabel
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.sessions.text
+import dev.hermeskotlin.ui.shell.opensOver
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -176,6 +177,7 @@ internal fun VaultView(
                 .fillMaxSize()
                 .background(Theme[colors][background])
                 .halo()
+                .opensOver()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding(),
             contentAlignment = Alignment.TopCenter,

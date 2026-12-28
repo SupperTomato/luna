@@ -185,17 +185,17 @@ You don't need a Luna account, and your chats never pass through a Luna server, 
 
 ### Install it on Android
 
-Get the newest build from [Releases](https://github.com/SupperTomato/luna/releases) and open it on your phone. If there
-are several phone APKs, `arm64-v8a` fits most phones of the last few years and `universal` fits all of them. These are test
-builds, and Luna isn't in any app store.
+Open the [latest release](https://github.com/SupperTomato/luna/releases/latest) on your phone, download the APK and tap it.
+The one ending in `_arm64-v8a` fits nearly every phone since 2017. If you're not sure, take the one without an ending: it
+runs on all of them and is larger. Luna isn't in any app store, so it tells you itself when there is a new version and
+installs it if you agree.
 
-If a release has an APK for the watch, take both apps from that release. The watch only pairs with a phone app that was
-signed with the same key.
+For a watch, install the `luna-wear` APK from the same release with `adb install`. It finds Luna on the phone by itself, as
+long as both came from here.
 
 > [!TIP]
-> If Android refuses to update Luna, the installed build was signed with another key. Export a backup under
-> **Settings → Backup & sync**, uninstall that build, install the new one and import the backup. Backups leave out your
-> sign-ins, so you sign in again.
+> Luna Dev, the test build, is an app of its own and stays beside Luna. To move from it, export a backup there under
+> **Settings → Backup & sync** and import it in Luna. Backups leave out your sign-ins, so you sign in again.
 
 ### Connect it
 

@@ -151,6 +151,7 @@ import dev.hermeskotlin.ui.settings.LunaMarkColumn
 import dev.hermeskotlin.ui.settings.LunaMarkGap
 import dev.hermeskotlin.ui.settings.lunaRowWords
 import dev.hermeskotlin.ui.settings.settingMatches
+import dev.hermeskotlin.ui.shell.opensOver
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -199,6 +200,7 @@ internal fun AdminPage(
             .fillMaxSize()
             .background(Theme[colors][background])
             .halo()
+            .opensOver()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding(),
         contentAlignment = Alignment.TopCenter,
@@ -257,6 +259,7 @@ internal fun AdminTextPage(
             .fillMaxSize()
             .background(Theme[colors][background])
             .halo()
+            .opensOver()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         LunaHermesBar(title, onBack = onBack, subtitle = subtitle, large = false) {

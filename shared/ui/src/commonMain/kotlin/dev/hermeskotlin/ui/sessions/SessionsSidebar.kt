@@ -1,5 +1,8 @@
 package dev.hermeskotlin.ui.sessions
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -132,6 +135,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -3471,6 +3475,8 @@ private fun SessionList(
     }
 
     val luna = listMode != LunaListMode.Classic
+    // A chat that something new came to glides up to its new place, and the ones it passes make way.
+    val glides = luna && lunaMotionAllowed()
     // Folders the user made of chats whose titles start alike (chatnav4/ChatNav4SmartFolders.kt); none, no change.
     val smartFolders = dev.hermeskotlin.ui.chatnav4.rememberSmartFolders()
     // The list under project headings, when that option is on and the list shows every project (projects5).
@@ -3526,7 +3532,7 @@ private fun SessionList(
             val nested = nestBranches(chats)
             val shown = nested.map { it.session }
             val branched = nested.filter { it.nested }.mapTo(HashSet()) { it.session.id }
-            items(shown, key = { it.id }, contentType = { SessionRowType }) { s -> lunaRow(s, s.id in branched) }
+            items(shown, key = { it.id }, contentType = { SessionRowType }) { s -> Box(glide(glides)) { lunaRow(s, s.id in branched) } }
         }
         if (!sectioned) {
             lunaGroup(pinned + unnested)
@@ -3613,7 +3619,7 @@ private fun SessionList(
         } else if (byDay && rest.isNotEmpty()) {
             groupByDateBucket(rest, nowMillis).forEach { (bucket, chats) ->
                 val atEnd = takeKey()
-                item(key = "bucket-${bucket.name}", contentType = SectionLabelType) { LunaSectionLabel(stringResource(bucket.lunaLabel), tools = atEnd) }
+                item(key = "bucket-${bucket.name}", contentType = SectionLabelType) { Box(glide(glides)) { LunaSectionLabel(stringResource(bucket.lunaLabel), tools = atEnd) } }
                 lunaGroup(chats)
             }
         } else {
@@ -4992,3 +4998,10 @@ private val SessionDateBucket.lunaLabel: StringResource
         SessionDateBucket.Previous7Days -> Res.string.luna_shell_section_week
         SessionDateBucket.Older -> Res.string.luna_shell_section_earlier
     }
+
+/** Where a row of the chat list goes when the list's order changes: there, in one easy move. It never fades on the way. */
+private fun LazyItemScope.glide(moves: Boolean): Modifier = if (!moves) Modifier else Modifier.animateItem(
+    fadeInSpec = null,
+    placementSpec = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold),
+    fadeOutSpec = null,
+)

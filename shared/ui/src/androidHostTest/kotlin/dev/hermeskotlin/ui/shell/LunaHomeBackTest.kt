@@ -1,6 +1,7 @@
 package dev.hermeskotlin.ui.shell
 
 import android.content.ComponentName
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.compose.foundation.layout.Box
@@ -106,6 +107,44 @@ class LunaHomeBackTest {
 
         assertTrue(shell.homeShown)
         assertFalse(composeRule.activity.isFinishing)
+    }
+
+    @Test
+    fun theChatFollowsABackSwipeAndComesBackWhenItIsLetGo() {
+        showShell()
+        openChat()
+        val back = composeRule.activity.onBackPressedDispatcher
+        fun swipe(progress: Float) = BackEventCompat(0f, 0f, progress, BackEventCompat.EDGE_LEFT)
+
+        composeRule.runOnUiThread {
+            back.dispatchOnBackStarted(swipe(0f))
+            back.dispatchOnBackProgressed(swipe(0.6f))
+        }
+        composeRule.waitForIdle()
+        assertEquals(0.6f, shell.backSwipe)
+        assertFalse(shell.homeShown)
+
+        composeRule.runOnUiThread { back.dispatchOnBackCancelled() }
+        composeRule.waitForIdle()
+        assertEquals(0f, shell.backSwipe)
+        assertFalse(shell.homeShown)
+    }
+
+    @Test
+    fun aBackSwipeCarriedThroughGoesHome() {
+        showShell()
+        openChat()
+        val back = composeRule.activity.onBackPressedDispatcher
+
+        composeRule.runOnUiThread {
+            back.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+            back.dispatchOnBackProgressed(BackEventCompat(0f, 0f, 0.9f, BackEventCompat.EDGE_LEFT))
+            back.onBackPressed()
+        }
+        composeRule.waitForIdle()
+
+        assertTrue(shell.homeShown)
+        assertEquals(0f, shell.backSwipe)
     }
 
     @Test

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -164,6 +165,8 @@ import dev.hermeskotlin.ui.keysLabel
 import dev.hermeskotlin.ui.macKeys
 import dev.hermeskotlin.ui.rememberLanguageChoice
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.shell.LocalOpensOver
+import dev.hermeskotlin.ui.shell.comesBack
 import dev.hermeskotlin.ui.systemTraySupported
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.pluralStringResource
@@ -236,6 +239,8 @@ fun SettingsScreen(
     val focus = LocalFocusManager.current
     val pageOver = phoneToolsOpen || appIconOpen || startInstructionOpen || callTargetOpen || languageOpen || connectedDevicesOpen || sidebarPagesOpen || vaultOpen || backupOpen || admin.open
     LaunchedEffect(pageOver) { if (pageOver) focus.clearFocus() }
+    val covered = pageOver || Notify3SettingsNav.open || EntryAutomation3Nav.open || SensitiveControlNav.open || Messages4Nav.open ||
+        PhoneControl4Nav.open || AntiTheftNav.open || Push4Nav.open || dev.hermeskotlin.ui.approvals3.Approvals3Nav.page != null
     // Signing out and removing a gateway ask for the fingerprint or screen lock first while Confirm Allow is on (approvals3).
     val danger = rememberApprovals3Danger()
     // Which page shows; a page asked for from outside (the Inbox, a backup restore) opens straight away.
@@ -243,113 +248,117 @@ fun SettingsScreen(
     val asked = LunaSettingsLinks.pending
     LaunchedEffect(asked) { LunaSettingsLinks.take()?.let { page -> nav.goTo(page) } }
     LunaSettingsLook(nav.target) {
-    SettingsView(
-        settings, info, gateway.url, viewModel::update, onBack, { danger(onSignOut) }, onOpenGateways,
-        gatewayName = gateway.savedLabel(),
-        gateway = gateway,
-        primary = primary,
-        onSetPrimary = onSetPrimary,
-        onRenameGateway = onRenameGateway,
-        onSetClientCert = onSetClientCert,
-        onRemoveGateway = { saved -> danger { onRemoveGateway(saved) } },
-        onCheckConnection = {
-            checkOpen = true
-            viewModel.runConnectionCheck()
-        },
-        push = push,
-        pushAvailable = viewModel.pushAvailable,
-        pushTest = pushTest,
-        onPushAnywhere = viewModel::setPushAnywhere,
-        onPushTest = viewModel::sendPushTest,
-        onPushUpdate = viewModel::updatePushPlugin,
-        wallpaper = rememberWallpaperBitmap(wallpaper),
-        hasWallpaper = wallpaper != null,
-        wallpaperError = wallpaperError,
-        onChooseWallpaper = chooseWallpaper,
-        onRemoveWallpaper = {
-            wallpaperError = null
-            viewModel.removeWallpaper()
-        },
-        onOpenPhoneTools = { phoneToolsOpen = true },
-        assistantEntryChat = { AssistantEntryChatSetting(gateway, settings, viewModel, botFaces) },
-        desktopAgentCards = {
-            if (agentScreenRendererAvailable()) DesktopAgentCardsSetting(settings, viewModel::update)
-        },
-        botFaces = botFaces,
-        onChooseCallTarget = { callTargetOpen = true },
-        appIcon = appIcons.current,
-        onOpenAppIcon = { appIconOpen = true },
-        language = appLanguage(language.picked),
-        onOpenLanguage = { languageOpen = true },
-        onOpenStartInstruction = { startInstructionOpen = true },
-        onOpenConnectedDevices = { connectedDevicesOpen = true },
-        onOpenSidebarPages = { sidebarPagesOpen = true },
-        onOpenVault = { vaultOpen = true },
-        gatewayAdminRows = { GatewayAdminSettingsRows(admin) },
-        suggestions = suggestions,
-        onInstallSuggestions = viewModel::installSuggestions,
-        onCheckSuggestions = viewModel::checkSuggestions,
-        backup = BackupRows(
-            canUndo = canUndoRestore,
-            onExport = { backup.openExport(BackupTarget.File) },
-            onImport = importBackup,
-            onBackUpToGateway = { backup.openExport(BackupTarget.Gateway) },
-            onRestoreFromGateway = backup::openGatewayList,
-            onUndo = backup::undoLast,
-        ),
-        nav = nav,
-    )
-    if (callTargetOpen) CallTargetPicker(gateway, viewModel, botFaces, onDismiss = { callTargetOpen = false }) { target ->
-        viewModel.update { it.copy(callTargets = it.callTargets + (gateway.url to target)) }
-        callTargetOpen = false
-    }
-    if (startInstructionOpen) {
-        StartInstructionScreen(
-            text = settings.startInstruction,
-            onChange = { text -> viewModel.update { it.copy(startInstruction = text) } },
-            onBack = { startInstructionOpen = false },
+    Box(Modifier.fillMaxSize().comesBack(covered)) {
+        SettingsView(
+            settings, info, gateway.url, viewModel::update, onBack, { danger(onSignOut) }, onOpenGateways,
+            gatewayName = gateway.savedLabel(),
+            gateway = gateway,
+            primary = primary,
+            onSetPrimary = onSetPrimary,
+            onRenameGateway = onRenameGateway,
+            onSetClientCert = onSetClientCert,
+            onRemoveGateway = { saved -> danger { onRemoveGateway(saved) } },
+            onCheckConnection = {
+                checkOpen = true
+                viewModel.runConnectionCheck()
+            },
+            push = push,
+            pushAvailable = viewModel.pushAvailable,
+            pushTest = pushTest,
+            onPushAnywhere = viewModel::setPushAnywhere,
+            onPushTest = viewModel::sendPushTest,
+            onPushUpdate = viewModel::updatePushPlugin,
+            wallpaper = rememberWallpaperBitmap(wallpaper),
+            hasWallpaper = wallpaper != null,
+            wallpaperError = wallpaperError,
+            onChooseWallpaper = chooseWallpaper,
+            onRemoveWallpaper = {
+                wallpaperError = null
+                viewModel.removeWallpaper()
+            },
+            onOpenPhoneTools = { phoneToolsOpen = true },
+            assistantEntryChat = { AssistantEntryChatSetting(gateway, settings, viewModel, botFaces) },
+            desktopAgentCards = {
+                if (agentScreenRendererAvailable()) DesktopAgentCardsSetting(settings, viewModel::update)
+            },
+            botFaces = botFaces,
+            onChooseCallTarget = { callTargetOpen = true },
+            appIcon = appIcons.current,
+            onOpenAppIcon = { appIconOpen = true },
+            language = appLanguage(language.picked),
+            onOpenLanguage = { languageOpen = true },
+            onOpenStartInstruction = { startInstructionOpen = true },
+            onOpenConnectedDevices = { connectedDevicesOpen = true },
+            onOpenSidebarPages = { sidebarPagesOpen = true },
+            onOpenVault = { vaultOpen = true },
+            gatewayAdminRows = { GatewayAdminSettingsRows(admin) },
+            suggestions = suggestions,
+            onInstallSuggestions = viewModel::installSuggestions,
+            onCheckSuggestions = viewModel::checkSuggestions,
+            backup = BackupRows(
+                canUndo = canUndoRestore,
+                onExport = { backup.openExport(BackupTarget.File) },
+                onImport = importBackup,
+                onBackUpToGateway = { backup.openExport(BackupTarget.Gateway) },
+                onRestoreFromGateway = backup::openGatewayList,
+                onUndo = backup::undoLast,
+            ),
+            nav = nav,
         )
     }
-    if (connectedDevicesOpen) {
-        ConnectedDevicesScreen(settings, onUpdate = viewModel::update, onOpenPhoneTools = { phoneToolsOpen = true }, onBack = { connectedDevicesOpen = false })
-    }
-    if (appIconOpen) AppIconScreen(onBack = { appIconOpen = false })
-    if (sidebarPagesOpen) SidebarPagesScreen(settings, viewModel::update, onBack = { sidebarPagesOpen = false })
-    Notify3SettingsOverlay(settings, viewModel::update)
-    EntryAutomation3SettingsOverlay(settings, viewModel::update)
-    SensitiveControlSettingsOverlay(settings, viewModel::update)
-    Messages4SettingsOverlay(settings, viewModel::update)
-    PhoneControl4SettingsOverlay(settings, viewModel::update)
-    AntiTheftSettingsOverlay(settings, viewModel::update, onOpenPhoneTools = { phoneToolsOpen = true })
-    Push4SettingsOverlay(settings, viewModel::update, gateway.gatewayUrl)
-    Approvals3SettingsOverlay(settings, viewModel::update, gateway, profile)
-    if (languageOpen) LanguageScreen(onBack = { languageOpen = false })
-    if (vaultOpen) VaultScreen(gateway, profile, onBack = { vaultOpen = false }, onRegisterClose = onRegisterVaultClose)
-    GatewayAdminOverlays(admin, gateway, profile, onOpenSession)
-    BackupPages(
-        backup,
-        gatewayName = gateway.savedLabel(),
-        pushAvailable = viewModel.pushAvailable,
-        // The summary stays open under each of these, so what's left on its list is still there afterwards.
-        onTurnBackOn = { item ->
-            when (item) {
-                TurnBackOn.PhoneTools -> phoneToolsOpen = true
-                TurnBackOn.PushAnywhere -> pushAsked = true
-                TurnBackOn.LiveUpdates -> viewModel.update { it.copy(liveUpdates = true) }
-            }
-        },
-        turnedOn = turnedBackOn(settings),
-    )
-    // After the backup pages, so that opened from a restore's summary it's drawn over it, and Back returns there.
-    if (phoneToolsOpen) PhoneToolsScreen(onBack = { phoneToolsOpen = false })
-    PluginInstallDialog(
-        visible = pushAsked,
-        feature = stringResource(Res.string.settings_notifications_anywhere),
-        what = stringResource(if (isDesktop) Res.string.plugin_notifications_what_desktop else Res.string.plugin_notifications_what),
-        onDismiss = { pushAsked = false },
-    ) {
-        pushAsked = false
-        viewModel.setPushAnywhere(true)
+    CompositionLocalProvider(LocalOpensOver provides true) {
+        if (callTargetOpen) CallTargetPicker(gateway, viewModel, botFaces, onDismiss = { callTargetOpen = false }) { target ->
+            viewModel.update { it.copy(callTargets = it.callTargets + (gateway.url to target)) }
+            callTargetOpen = false
+        }
+        if (startInstructionOpen) {
+            StartInstructionScreen(
+                text = settings.startInstruction,
+                onChange = { text -> viewModel.update { it.copy(startInstruction = text) } },
+                onBack = { startInstructionOpen = false },
+            )
+        }
+        if (connectedDevicesOpen) {
+            ConnectedDevicesScreen(settings, onUpdate = viewModel::update, onOpenPhoneTools = { phoneToolsOpen = true }, onBack = { connectedDevicesOpen = false })
+        }
+        if (appIconOpen) AppIconScreen(onBack = { appIconOpen = false })
+        if (sidebarPagesOpen) SidebarPagesScreen(settings, viewModel::update, onBack = { sidebarPagesOpen = false })
+        Notify3SettingsOverlay(settings, viewModel::update)
+        EntryAutomation3SettingsOverlay(settings, viewModel::update)
+        SensitiveControlSettingsOverlay(settings, viewModel::update)
+        Messages4SettingsOverlay(settings, viewModel::update)
+        PhoneControl4SettingsOverlay(settings, viewModel::update)
+        AntiTheftSettingsOverlay(settings, viewModel::update, onOpenPhoneTools = { phoneToolsOpen = true })
+        Push4SettingsOverlay(settings, viewModel::update, gateway.gatewayUrl)
+        Approvals3SettingsOverlay(settings, viewModel::update, gateway, profile)
+        if (languageOpen) LanguageScreen(onBack = { languageOpen = false })
+        if (vaultOpen) VaultScreen(gateway, profile, onBack = { vaultOpen = false }, onRegisterClose = onRegisterVaultClose)
+        GatewayAdminOverlays(admin, gateway, profile, onOpenSession)
+        BackupPages(
+            backup,
+            gatewayName = gateway.savedLabel(),
+            pushAvailable = viewModel.pushAvailable,
+            // The summary stays open under each of these, so what's left on its list is still there afterwards.
+            onTurnBackOn = { item ->
+                when (item) {
+                    TurnBackOn.PhoneTools -> phoneToolsOpen = true
+                    TurnBackOn.PushAnywhere -> pushAsked = true
+                    TurnBackOn.LiveUpdates -> viewModel.update { it.copy(liveUpdates = true) }
+                }
+            },
+            turnedOn = turnedBackOn(settings),
+        )
+        // After the backup pages, so that opened from a restore's summary it's drawn over it, and Back returns there.
+        if (phoneToolsOpen) PhoneToolsScreen(onBack = { phoneToolsOpen = false })
+        PluginInstallDialog(
+            visible = pushAsked,
+            feature = stringResource(Res.string.settings_notifications_anywhere),
+            what = stringResource(if (isDesktop) Res.string.plugin_notifications_what_desktop else Res.string.plugin_notifications_what),
+            onDismiss = { pushAsked = false },
+        ) {
+            pushAsked = false
+            viewModel.setPushAnywhere(true)
+        }
     }
     ConnectionCheckSheet(
         visible = checkOpen,

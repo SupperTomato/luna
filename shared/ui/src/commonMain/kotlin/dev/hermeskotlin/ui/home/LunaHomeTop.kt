@@ -59,6 +59,7 @@ import dev.hermeskotlin.ui.components.TimeWords
 import dev.hermeskotlin.ui.components.localMoment
 import dev.hermeskotlin.ui.resources.*
 import dev.hermeskotlin.ui.resources.Res
+import dev.hermeskotlin.ui.shell.moonrise
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -144,7 +145,7 @@ internal fun LunaHomeHero(
         if (roomy) {
             // Beside the words, not above them: it takes no room of its own.
             Box(Modifier.matchParentSize().wrapContentSize(Alignment.TopEnd, unbounded = true)) {
-                RealMoon(HERO_MOON, Modifier.offset(x = LunaListSide + HERO_PAST, y = down), phase = hello.moon ?: MoonPhase.CalmCrescent)
+                RealMoon(HERO_MOON, Modifier.offset(x = LunaListSide + HERO_PAST, y = down).moonrise(), phase = hello.moon ?: MoonPhase.CalmCrescent)
             }
         }
         Column(Modifier.fillMaxWidth().heightIn(min = if (roomy && now == null) down + HERO_MOON - 6.dp else 0.dp)) {

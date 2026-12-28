@@ -54,6 +54,7 @@ import dev.hermeskotlin.designsystem.stroke
 import dev.hermeskotlin.designsystem.textSecondary as textSecondaryColor
 import dev.hermeskotlin.designsystem.typography
 import dev.hermeskotlin.ui.resources.*
+import dev.hermeskotlin.ui.shell.opensOver
 import dev.hermeskotlin.ui.windowControlsHeight
 import org.jetbrains.compose.resources.stringResource
 
@@ -88,6 +89,7 @@ fun ScreenScaffold(
             .fillMaxSize()
             .background(Theme[colors][background])
             .halo()
+            .opensOver()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding(),
         contentAlignment = Alignment.TopCenter,

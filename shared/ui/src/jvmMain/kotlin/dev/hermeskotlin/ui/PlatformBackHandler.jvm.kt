@@ -46,3 +46,7 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
         onDispose { back.remove(handler) }
     }
 }
+
+/** Escape has no way back once it is pressed. */
+@Composable
+actual fun PlatformBackSwipe(enabled: Boolean, onProgress: (Float) -> Unit, onBack: () -> Unit) = PlatformBackHandler(enabled, onBack)

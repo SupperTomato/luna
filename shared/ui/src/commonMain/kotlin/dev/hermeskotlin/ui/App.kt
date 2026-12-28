@@ -129,6 +129,7 @@ import dev.hermeskotlin.ui.settings.PhoneQuestion
 import dev.hermeskotlin.ui.settings.PhoneQuestionDialog
 import dev.hermeskotlin.ui.settings.SettingsScreen
 import dev.hermeskotlin.ui.shell.LunaPageOver
+import dev.hermeskotlin.ui.shell.comesBack
 import dev.hermeskotlin.ui.shell.comesForward
 import dev.hermeskotlin.ui.signin.SignInScreen
 import dev.hermeskotlin.ui.update.LocalSupportOffer
@@ -429,68 +430,71 @@ private fun Routes(bubble: BubbleModels?) {
 
     PlatformBackHandler(enabled = (route as? Route.SignIn)?.adding == true || (route as? Route.Connect)?.canCancel == true) { app.back() }
 
-    when (val r = route) {
-        Route.Loading -> Box(
-            Modifier.fillMaxSize().background(Theme[colors][background]),
-            contentAlignment = Alignment.Center,
-        ) { Spinner() }
+    // From the first screens into Home each comes forward out of the one before, as a chat does out of Home.
+    Box(Modifier.fillMaxSize().comesForward(route::class)) {
+        when (val r = route) {
+            Route.Loading -> Box(
+                Modifier.fillMaxSize().background(Theme[colors][background]),
+                contentAlignment = Alignment.Center,
+            ) { Spinner() }
 
-        is Route.Connect -> ConnectScreen(
-            onContinue = app::onGatewayChosen,
-            onCancel = if (r.canCancel) app::cancelAddGateway else null,
-            onBackupRestored = app::onBackupRestored,
-            firstRun = firstRun,
-        )
-
-        is Route.SignIn -> {
-            // Signing out or losing a session clears any open backup page and typed passphrases for the old session.
-            val backup: BackupViewModel = koinViewModel()
-            LaunchedEffect(Unit) { backup.bind(null) }
-            SignInScreen(
-                gateway = r.gateway,
-                firstRun = firstRun.includes(r),
-                notice = when (r.notice) {
-                    SignInNotice.SessionExpired -> stringResource(Res.string.app_sign_in_again)
-                    null -> null
-                },
-                onSignedIn = { app.onSignedIn(r.gateway) },
-                onFirstSignIn = { app.onFirstSignIn(r.gateway) },
-                // With nothing else saved, the sheet would only offer "Add a gateway".
-                onChangeGateway = {
-                    when {
-                        r.adding -> app.back()
-                        choices.list.gateways.any { it.url != r.gateway.url } -> gatewaysOpen = true
-                        else -> app.addGateway()
-                    }
-                },
+            is Route.Connect -> ConnectScreen(
+                onContinue = app::onGatewayChosen,
+                onCancel = if (r.canCancel) app::cancelAddGateway else null,
+                onBackupRestored = app::onBackupRestored,
+                firstRun = firstRun,
             )
-        }
 
-        is Route.Chat -> {
-            val chat: ChatViewModel = bubble?.chatModel ?: koinViewModel()
-            SideEffect { boundChat.value = chat }
-            // The backup found on this gateway after the sign-in, offered on a card in the chat list. Restore opens
-            // its preview over Settings, where what it turns up can be set up.
-            val backup: BackupViewModel = koinViewModel()
-            val offer by app.backupOffers.offer.collectAsStateWithLifecycle()
-            var restoreAsked by remember { mutableStateOf(false) }
-            val here = r.gateway.gatewayUrl
-            val card = BackupOfferCard(
-                entry = offer?.takeIf { it.gateway == here }?.entry,
-                onRestore = {
-                    app.backupOffers.answer()?.takeIf { it.gateway == here }?.let { answered ->
-                        backup.openOffered(answered.gateway, answered.entry)
-                        restoreAsked = true
-                    }
-                },
-                onDismiss = { app.backupOffers.answer() },
-            )
-            CompositionLocalProvider(LocalBackupOffer provides card) {
-                Home(
-                    r, app, onOpenGateways = { gatewaysOpen = true }, onRevealChat = { revealChat() }, chat = chat,
-                    bubble = bubble != null,
-                    openSettings = restoreAsked, onSettingsOpened = { restoreAsked = false }, onCloseBackup = backup::close,
+            is Route.SignIn -> {
+                // Signing out or losing a session clears any open backup page and typed passphrases for the old session.
+                val backup: BackupViewModel = koinViewModel()
+                LaunchedEffect(Unit) { backup.bind(null) }
+                SignInScreen(
+                    gateway = r.gateway,
+                    firstRun = firstRun.includes(r),
+                    notice = when (r.notice) {
+                        SignInNotice.SessionExpired -> stringResource(Res.string.app_sign_in_again)
+                        null -> null
+                    },
+                    onSignedIn = { app.onSignedIn(r.gateway) },
+                    onFirstSignIn = { app.onFirstSignIn(r.gateway) },
+                    // With nothing else saved, the sheet would only offer "Add a gateway".
+                    onChangeGateway = {
+                        when {
+                            r.adding -> app.back()
+                            choices.list.gateways.any { it.url != r.gateway.url } -> gatewaysOpen = true
+                            else -> app.addGateway()
+                        }
+                    },
                 )
+            }
+
+            is Route.Chat -> {
+                val chat: ChatViewModel = bubble?.chatModel ?: koinViewModel()
+                SideEffect { boundChat.value = chat }
+                // The backup found on this gateway after the sign-in, offered on a card in the chat list. Restore opens
+                // its preview over Settings, where what it turns up can be set up.
+                val backup: BackupViewModel = koinViewModel()
+                val offer by app.backupOffers.offer.collectAsStateWithLifecycle()
+                var restoreAsked by remember { mutableStateOf(false) }
+                val here = r.gateway.gatewayUrl
+                val card = BackupOfferCard(
+                    entry = offer?.takeIf { it.gateway == here }?.entry,
+                    onRestore = {
+                        app.backupOffers.answer()?.takeIf { it.gateway == here }?.let { answered ->
+                            backup.openOffered(answered.gateway, answered.entry)
+                            restoreAsked = true
+                        }
+                    },
+                    onDismiss = { app.backupOffers.answer() },
+                )
+                CompositionLocalProvider(LocalBackupOffer provides card) {
+                    Home(
+                        r, app, onOpenGateways = { gatewaysOpen = true }, onRevealChat = { revealChat() }, chat = chat,
+                        bubble = bubble != null,
+                        openSettings = restoreAsked, onSettingsOpened = { restoreAsked = false }, onCloseBackup = backup::close,
+                    )
+                }
             }
         }
     }
@@ -985,7 +989,9 @@ private fun Home(
         shell = shell,
         // Under Settings, a plugin's page or the bot editor, Home and the chat are out of reach: a screen reader moved
         // onto Home's chips behind Settings, and Tab went in (seen on an emulator's UI tree).
-        modifier = if (settingsOpen || pluginUrl != null || editing != null) dev.hermeskotlin.ui.shell.Unreachable else Modifier,
+        modifier = (settingsOpen || pluginUrl != null || editing != null).let { covered ->
+            (if (covered) dev.hermeskotlin.ui.shell.Unreachable else Modifier).comesBack(covered)
+        },
         // A desktop window keeps its sidebar docked down to the window's smallest size: a phone's drawer, with a
         // scrim and the chat dragged aside, has no place in one. A phone or tablet docks it where the chat keeps a
         // phone's width beside it.
